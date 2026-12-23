@@ -1,53 +1,51 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
-// A key of the keyboard or a button of the controller, drawn as a key: an edge, no fill.
-export const KbdVariant = {
-  // On a surface: a strong edge, ink.
+// A key named in a hint (Kit «Kbd»): one shape per object. Not a button: it is never pressed.
+export const KbdShape = {
+  // A keyboard key (Esc, Ctrl, K, the arrows): radius 4 (TV 8), the edge thicker below.
+  Key: 'key',
+  // A face button of the controller (A B X Y): a circle.
+  Face: 'face',
+  // A shoulder or system button (L R, LB R1, Start, Select): a pill.
+  Shoulder: 'shoulder',
+  // The d-pad: a square key holding its glyph (`move-horizontal`, `chevron-left`…), named by the
+  // caller's `aria-label`.
+  Dpad: 'dpad',
+} as const
+export type KbdShape = (typeof KbdShape)[keyof typeof KbdShape]
+
+export const KbdTone = {
+  // On a surface, or inside a Medium button, where it loses its fill and goes to `ink-muted` by
+  // itself so the button's name stays the strongest thing.
   Default: 'default',
-  // On the main action's accent fill (the quick menu's «Riprendi il gioco»).
+  // Inside a High button («Riprendi il gioco Esc»): no fill, text and edge `on-accent`.
   OnAccent: 'onAccent',
-  // A key beside a quiet text, in no more than a thin edge and muted ink (the quick menu's keys at the
-  // right of its entries, G12).
-  Hint: 'hint',
 } as const
-export type KbdVariant = (typeof KbdVariant)[keyof typeof KbdVariant]
+export type KbdTone = (typeof KbdTone)[keyof typeof KbdTone]
 
-export const KbdSize = {
-  // In a line of text or a list (G06 «Esc o Home per il menu rapido», C01's shortcuts): 20 tall,
-  // at least as wide (a one-character key is square), the caption on the body's line.
-  Default: 'default',
-  // A hint beside an action's label (Esc, B): 18 tall and at least as wide, the badge's type
-  // (pending design).
-  Small: 'small',
-  // TV mode (#30): a face button of the connected controller, seen from the sofa (the button bar,
-  // the hero's actions): a round key, 30 tall, the TV hint's type.
-  TvFace: 'tvFace',
-  // TV mode: a shoulder button (L1 R1, LB RB): the same key with a control's corners.
-  TvShoulder: 'tvShoulder',
-} as const
-export type KbdSize = (typeof KbdSize)[keyof typeof KbdSize]
-
-// The corners are the size's: a round TV key would lose to a shared radius.
+// One size per density, the Badge's: 20 · 24 · 36 tall, the caption at 500. The side padding is
+// the Badge's (6 · 8 · 12); a shoulder takes it one and a half times (9 · 12 · 18).
 export const kbdVariants = cva(
-  'inline-flex items-center justify-center border font-sans font-semibold whitespace-nowrap',
+  'inline-flex h-(--d-tag-h) min-w-(--d-tag-h) flex-none items-center justify-center border border-b-strong border-outline align-middle font-sans text-(length:--d-caption-fs) leading-none font-medium whitespace-nowrap',
   {
     variants: {
-      variant: {
-        [KbdVariant.Default]: 'border-line-strong text-ink',
-        [KbdVariant.OnAccent]: 'border-on-accent-edge text-on-accent',
-        [KbdVariant.Hint]: 'border-line text-ink-muted',
+      shape: {
+        [KbdShape.Key]: 'rounded-(--d-r-tag) px-(--d-tag-pad)',
+        [KbdShape.Face]: 'w-(--d-tag-h) rounded-full border-b px-0',
+        [KbdShape.Shoulder]: 'rounded-full border-b px-(--d-tag-shoulder-x)',
+        // Radius 4 in every density, TV included (bundle.css).
+        [KbdShape.Dpad]: 'w-(--d-tag-h) rounded-xs border-b px-0',
       },
-      size: {
-        [KbdSize.Default]: 'h-20 min-w-20 rounded-badge px-6 text-caption-tall',
-        [KbdSize.Small]: 'h-18 min-w-18 rounded-badge px-5 text-badge',
-        [KbdSize.TvFace]:
-          'h-tv-glyph min-w-tv-glyph justify-center rounded-full px-8 text-tv-hint font-semibold',
-        [KbdSize.TvShoulder]:
-          'h-tv-glyph min-w-tv-glyph justify-center rounded-control px-8 text-tv-hint font-semibold',
+      tone: {
+        [KbdTone.Default]:
+          'bg-tonal text-ink in-data-[emphasis=medium]:bg-transparent in-data-[emphasis=medium]:text-ink-muted ' +
+          // Ridisegno 05: in a Snackbar, on the inverse ground (bundle.css `.ed-snackbar .ed-kbd`).
+          'in-data-[slot=ed-snackbar]:border-on-inverse-edge in-data-[slot=ed-snackbar]:bg-transparent in-data-[slot=ed-snackbar]:text-ink-inverse',
+        [KbdTone.OnAccent]: 'border-on-accent-edge bg-transparent text-on-accent',
       },
     },
-    defaultVariants: { variant: KbdVariant.Default, size: KbdSize.Default },
+    defaultVariants: { shape: KbdShape.Key, tone: KbdTone.Default },
   },
 )
 export type KbdVariants = VariantProps<typeof kbdVariants>

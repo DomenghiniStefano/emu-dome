@@ -1,144 +1,190 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
+// Kit «Dialog» (DS v2, v2.1, v2.2): a question or a notice that stops everything until it is
+// answered. One component, its look by the density around it, never by a prop: a window on the
+// desktop, a sheet from the bottom on the phone (on its side the 480 landscape window, Dialog.vue),
+// a centred panel in TV. Opaque (`surface-high`,
+// the phone's sheet `surface-sheet`), radius 28, padding 24 (TV 32); its Medium buttons take the
+// overlay's ink veil (`data-surface`, lib/surface.ts) and a List in it is one level higher
+// (`surface-highest`, list/variants.ts reads `data-slot="ed-dialog"`).
+
+// The tone, with the icon in its head for a real Warning or Error.
 export const DialogTone = {
-  // A question or a notice: the title in ink.
-  Default: 'default',
-  // Something failed (G02 cannot start, E11 the emulator stopped).
-  Danger: 'danger',
-  // Something needs a look but nothing is lost (E04 the save cannot be read, E12 slow).
+  // A question («Riprendere Pocket Quest Advance?»): no icon.
+  Neutral: 'neutral',
+  // Something that loses progress if one goes on («Il salvataggio è lento»): `triangle-alert`.
   Warning: 'warning',
+  // Something failed («Il salvataggio non si può leggere»): `circle-x`; and a confirmation that
+  // throws something away («Eliminare lo slot 3?»), drawn without its icon (`icon` false: the bin
+  // is in the High·Danger button).
+  Danger: 'danger',
 } as const
 export type DialogTone = (typeof DialogTone)[keyof typeof DialogTone]
 
+// Its width.
 export const DialogSize = {
-  // A question with its answers (FlowDialog): 520px at most, centred.
-  Default: 'default',
-  // A choice laid out wide (L12 «Scegli la copertina»): the panel's width, the screen behind
-  // blurred; the panel scrolls when the window is short. The 8px blur and the 640px width are
-  // not design system values yet (design, spec Decision 5).
+  // 512 on the desktop, the whole width on the phone, 896 in TV (512 holding a Menu).
+  Normal: 'normal',
+  // 896 (`ed-dialog--wide`).
   Wide: 'wide',
-  // The search everywhere (X01, #32): the panel's width, near the top of the window
-  // (`palette-top`), no padding of its own (its rows are edge to edge); its list scrolls when the
-  // window is short. On the phone (#214) the whole screen, no edge or corners, kept clear of the
-  // system's bars and the camera (`safe-*`), so the field sits under the status bar, never under
-  // the camera, and the results fill the rest.
-  Palette: 'palette',
-  // A choice from the sofa (Settings in TV mode, #30, TvChoiceSheet): the whole screen, the
-  // glass over the blurred screen behind, no edge, corners or padding of its own (the sheet
-  // lays out its column).
-  TvSheet: 'tvSheet',
-  // A small panel of a section's own things (the Cloud section's «Gestisci»): Default on the
-  // desktop and in TV mode; on the phone a sheet that rises from the bottom edge, the window's
-  // whole width, square at the bottom, kept clear of the system's bar (`sheet-bottom`). Its
-  // rise is motion.css's (`data-size="sheet"`).
-  Sheet: 'sheet',
+  // As wide as its content, at most 896 (`ed-dialog--fit`): the image choice.
+  Fit: 'fit',
+  // The phone on its side (`ed-dialog--landscape`): a 480 window centred, radius 28 on every
+  // corner, no handle, padding 24, the actions in a row on the right. Elsewhere the Normal one.
+  // Dialog takes it by itself on the phone on its side (#461); DialogPanel at rest by this prop.
+  Landscape: 'landscape',
 } as const
 export type DialogSize = (typeof DialogSize)[keyof typeof DialogSize]
 
-// One column as wide as the window less its gutter (`minmax(0,1fr)`): a panel never grows past
-// it, whatever its content (a long path without a break point, #29 on a 412 px phone).
-export const dialogOverlayVariants = cva('fixed inset-0 z-dialog grid bg-scrim p-12', {
-  variants: {
-    size: {
-      [DialogSize.Default]: 'grid-cols-[minmax(0,1fr)] place-items-center',
-      [DialogSize.Wide]: 'grid-cols-[minmax(0,1fr)] place-items-center backdrop-blur-dim',
-      [DialogSize.Palette]:
-        'grid-cols-[minmax(0,1fr)] items-start justify-items-center pt-palette-top touch:p-0',
-      [DialogSize.TvSheet]: 'grid-cols-[minmax(0,1fr)] p-0 backdrop-blur-dim',
-      [DialogSize.Sheet]: 'grid-cols-[minmax(0,1fr)] place-items-center touch:items-end touch:p-0',
+/** The scrim over the page, holding the dialog: centred, on the phone at the bottom edge (on its
+ * side centred again). Blurred `blur-dim`, on the phone `blur-veil`. One column as wide as the
+ * scrim (`grid-cols-1`, `minmax(0, 1fr)`): an `auto` column grew to the content's longest
+ * unbreakable line, so the sheet's `max-w-full` (bundle.css `.ed-dialog{max-width:100%}`) let it
+ * spill past the screen (#461). */
+export const dialogOverlayVariants = cva(
+  'fixed inset-0 z-dialog grid grid-cols-1 place-items-center overflow-hidden bg-scrim p-layout-margin backdrop-blur-dim touch:p-0 touch:backdrop-blur-veil',
+  {
+    variants: {
+      size: {
+        [DialogSize.Normal]: 'touch:items-end',
+        [DialogSize.Wide]: 'touch:items-end',
+        [DialogSize.Fit]: 'touch:items-end',
+        [DialogSize.Landscape]: 'touch:items-center',
+      },
     },
+    defaultVariants: { size: DialogSize.Normal },
   },
-  defaultVariants: { size: DialogSize.Default },
-})
+)
 
-// TV mode: every panel (not the full-screen TvSheet, which has its own TV sizes) is drawn at the
-// desk's sizes and shown `zoom-tv` larger, as the quick menu is (#233), so every dialog of every
-// screen gets the TV's reading size here, in one place.
-export const dialogContentVariants = cva('glass-thick flex flex-col', {
-  variants: {
-    size: {
-      [DialogSize.Default]: 'w-full max-w-dialog gap-8 p-dialog-pad tv:zoom-tv',
-      [DialogSize.Wide]:
-        'max-h-full w-panel max-w-full gap-8 overflow-auto p-dialog-pad tv:zoom-tv',
-      [DialogSize.Palette]:
-        'max-h-full w-panel max-w-full gap-0 overflow-hidden p-0 tv:zoom-tv touch:size-full touch:max-h-none touch:rounded-none touch:border-0 touch:pt-safe-top touch:pr-safe-right touch:pb-safe-bottom touch:pl-safe-left',
-      [DialogSize.TvSheet]:
-        'size-full min-h-0 gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none',
-      [DialogSize.Sheet]:
-        'max-h-full w-full max-w-dialog gap-12 overflow-auto p-dialog-pad tv:zoom-tv touch:max-w-none touch:rounded-b-none touch:border-b-0 touch:pb-sheet-bottom',
+// The panel. On the phone the sheet's radius only on top, its handle's room above (12) and the
+// system's bar below, the floating shadow (bundle.css: the sheet's own shadow loses to the
+// overlays' `shadow-lg` rule). It enters fading in from `scale-enter`, the sheet rising.
+export const dialogVariants = cva(
+  'relative z-dialog flex max-h-(--d-dialog-max-h) w-(--d-dialog-w) max-w-full flex-col gap-(--d-gap-lg) rounded-(--d-r-sheet) bg-surface-high p-(--d-dialog-pad) font-sans text-ink shadow-dialog motion-ok:animate-dialog-in touch:rounded-b-none touch:bg-surface-sheet touch:pt-(--d-sheet-pad-top) touch:pb-(--d-sheet-pad-bottom) touch:shadow-lg touch:motion-ok:animate-sheet-in tv:has-[[data-slot=ed-menu]]:w-lg',
+  {
+    variants: {
+      size: {
+        [DialogSize.Normal]: '',
+        [DialogSize.Wide]: 'w-4xl touch:w-full',
+        [DialogSize.Fit]: 'w-fit max-w-dialog-fit touch:w-full touch:max-w-full',
+        [DialogSize.Landscape]:
+          'touch:w-dialog-landscape touch:rounded-(--d-r-sheet) touch:p-(--d-dialog-pad) touch:motion-ok:animate-dialog-in',
+      },
+      // Without a safe exit the sheet has no handle: its padding on top is the plain 24.
+      locked: { true: 'touch:pt-(--d-dialog-pad)', false: '' },
     },
+    defaultVariants: { size: DialogSize.Normal, locked: false },
   },
-  defaultVariants: { size: DialogSize.Default },
-})
+)
+export type DialogVariants = VariantProps<typeof dialogVariants>
 
-export const DialogTitleSize = {
-  // A dialog's question (FlowDialog).
-  Dialog: 'dialog',
-  // The title over a wide choice (L12), in the heading step.
-  Heading: 'heading',
-  // The title of a full-screen choice from the sofa (DialogSize.TvSheet), and its description
-  // (DialogDescriptionSize.Tv): the TV display and lead types.
-  Tv: 'tv',
-} as const
-export type DialogTitleSize = (typeof DialogTitleSize)[keyof typeof DialogTitleSize]
-
-export const DialogDescriptionSize = {
-  // Under a dialog's title: the body's type.
-  Default: 'default',
-  // Under a TV sheet's title (DialogTitleSize.Tv): the TV lead's type.
-  Tv: 'tv',
-} as const
-export type DialogDescriptionSize =
-  (typeof DialogDescriptionSize)[keyof typeof DialogDescriptionSize]
-
-// A word longer than the line (a path, a file name) breaks anywhere rather than overflowing.
-export const dialogDescriptionVariants = cva('m-0 text-ink-muted wrap-anywhere', {
-  variants: {
-    size: {
-      [DialogDescriptionSize.Default]: 'text-body',
-      [DialogDescriptionSize.Tv]: 'text-tv-lead',
-    },
-  },
-  defaultVariants: { size: DialogDescriptionSize.Default },
-})
-
-export const dialogTitleVariants = cva('m-0 wrap-anywhere', {
+export const DIALOG_HEAD = 'flex items-start gap-3 tv:gap-4'
+/** The tone's icon sits on the title's first line: as tall as `heading`'s line. */
+export const dialogIconVariants = cva('grid h-(--d-heading-lh) flex-none place-items-center', {
   variants: {
     tone: {
-      [DialogTone.Default]: 'text-ink',
-      [DialogTone.Danger]: 'text-danger',
+      [DialogTone.Neutral]: '',
       [DialogTone.Warning]: 'text-warning',
-    },
-    size: {
-      [DialogTitleSize.Dialog]: 'text-dialog',
-      [DialogTitleSize.Heading]: 'text-heading',
-      [DialogTitleSize.Tv]: 'text-tv-display',
+      [DialogTone.Danger]: 'text-danger',
     },
   },
-  defaultVariants: { tone: DialogTone.Default, size: DialogTitleSize.Dialog },
 })
-export type DialogTitleVariants = VariantProps<typeof dialogTitleVariants>
+export const DIALOG_ICON = 'icon size-(--d-icon-solo)'
+export const DIALOG_TITLES = 'flex min-w-0 flex-1 flex-col gap-1 tv:gap-2'
+export const DIALOG_TITLE = 'm-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
+export const DIALOG_TEXT =
+  'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink tv:font-book'
+/** In TV the text is 450 (bundle.css), the metadata keeps the dialog's 400. */
+export const DIALOG_META =
+  'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted'
+/** Ridisegno 17: a path as the metadata (`ed-dialog__meta` holding `ed-path`, G02): label weight,
+ * broken anywhere, at most two lines (an Android URI or a deep path has no spaces). */
+export const DIALOG_PATH =
+  'm-0 line-clamp-2 text-(length:--d-body-fs) leading-(--d-body-lh) font-medium wrap-anywhere text-ink-muted'
+/** Ridisegno 17: a file's name as a text (G02, in `<strong>`): broken anywhere, like the path. */
+export const DIALOG_FILE = `${DIALOG_TEXT} wrap-anywhere`
+/** The phone's cover in the head (a Menu's game): as wide as a control, 4:5 like every cover
+ * (UX decision 45). */
+export const DIALOG_THUMB = 'aspect-4/5 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
+/** The ×: desktop only, pulled into the padding's corner. */
+export const DIALOG_CLOSE = '-mr-1 touch:hidden tv:hidden'
+/** The body scrolls; it keeps room for the focus ring of what is at its edges, at its sides that of
+ * a choice row too, which hangs out of the column (`--d-dialog-room`, Ridisegno 25f). In the phone's
+ * landscape window it grows to its content instead: the scroller around the head scrolls it. */
+export const dialogBodyVariants = cva(
+  '-mx-(--d-dialog-room) -my-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto px-(--d-dialog-room) py-(--d-ring-room)',
+  {
+    variants: {
+      landscape: { true: 'touch:shrink-0 touch:overflow-visible', false: '' },
+    },
+    defaultVariants: { landscape: false },
+  },
+)
 
-export const DialogFooterLayout = {
-  // One row at the end, wrapping when it must: a dialog's actions.
-  Row: 'row',
-  // Three actions or more (G05 «Aspetta» / «Gioca comunque» / «Annulla», #195; E03, «Chiudere
-  // senza salvare?»): the same row on the desktop; on the phone one column at the end, the last
-  // action (the main one) on top, each drawn at its own compact height with the touch minimum
-  // taken by an invisible area (as ButtonSize.RowTool), 16 apart so the areas never overlap: no
-  // two rows of buttons squeezed together, no slabs.
-  Stack: 'stack',
-} as const
-export type DialogFooterLayout = (typeof DialogFooterLayout)[keyof typeof DialogFooterLayout]
-
-export const dialogFooterVariants = cva('mt-4 flex flex-wrap justify-end gap-6', {
+/** UX decision 57 (name not in the Kit, `ed-dialog__scroll`): around the head and the body. No box
+ * of its own (`contents`) except in the phone's landscape window, where the 360 px height left the
+ * body a sliver: there the title, the text and the body scroll together and only the actions stay
+ * fixed. It keeps the ring's room like the body. */
+export const dialogScrollVariants = cva('contents', {
   variants: {
-    layout: {
-      [DialogFooterLayout.Row]: '',
-      [DialogFooterLayout.Stack]:
-        'touch:flex-col-reverse touch:flex-nowrap touch:items-end touch:gap-16 touch:*:relative touch:*:before:absolute touch:*:before:inset-x-0 touch:*:before:top-1/2 touch:*:before:h-touch touch:*:before:-translate-y-1/2',
+    landscape: {
+      true: 'touch:-mx-(--d-dialog-room) touch:-my-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-x-hidden touch:overflow-y-auto touch:overscroll-contain touch:px-(--d-dialog-room) touch:py-(--d-ring-room) touch:touch-pan-y',
+      false: '',
     },
   },
-  defaultVariants: { layout: DialogFooterLayout.Row },
+  defaultVariants: { landscape: false },
 })
+
+// The actions: on the right, the High last; on the phone one under the other, full width; in TV on
+// the left. Stacked (`ed-dialog__foot--stack`, two labels too long for one row): one column as wide
+// as the longest, on the right (TV on the left).
+export const dialogFootVariants = cva('mt-2 tv:mt-4', {
+  variants: {
+    stack: {
+      true: 'grid grid-cols-dialog-stack items-stretch justify-end gap-(--d-gap-lg) touch:grid-cols-1 touch:justify-stretch tv:justify-start',
+      false:
+        'flex flex-wrap items-center justify-end gap-(--d-gap-lg) touch:flex-col touch:items-stretch tv:justify-start',
+    },
+    landscape: {
+      true: 'touch:flex-row touch:items-center touch:justify-end',
+      false: '',
+    },
+  },
+  defaultVariants: { stack: false, landscape: false },
+})
+/** An action on the phone's sheet: the whole width (not on its side). */
+export const DIALOG_ACTION_SHEET = 'touch:w-full'
+/** The note above the actions, on a line of its own. */
+export const DIALOG_NOTE = 'basis-full'
+
+/** The handle (phone only, while it can be dragged away): a 32 × 4 bar 8 from the top, in a strip
+ * as tall as the padding above the head so the thumb can catch it. */
+export const DIALOG_HANDLE =
+  'absolute inset-x-0 top-0 hidden h-7 cursor-grab touch-none justify-center pt-2 touch:flex'
+export const DIALOG_HANDLE_BAR = 'h-1 w-8 rounded-full bg-outline'
+
+// The image choice (`ed-imagepick`, was CoverPicker): covers 4:5 with their caption, in a row that
+// wraps (96 a column, TV 128); on the phone three columns. After the group, the place for one's
+// own image.
+export const IMAGEPICK = 'flex flex-wrap gap-3 touch:grid touch:grid-cols-3 tv:pt-5'
+/** The radiogroup lays its options in the row with the place for one's own image. */
+export const IMAGEPICK_GROUP = 'contents'
+export const IMAGEPICK_OPTION =
+  'group/pick relative flex w-(--d-pick-w) min-w-0 cursor-pointer flex-col gap-1.5 border-0 bg-transparent p-0 text-left font-sans touch:w-auto'
+/** The cover: the ring around it while its option has the focus, and in TV it grows from its foot
+ * (`data-ring="cover"`, styles/focus.css); lighter under the pointer. 4:5, the GameCover's (bundle.css
+ * «GameCover (SPEC §8): 4:5» over `.ed-cover`'s 2:3); the add tile beside it 4:5 too (UX decision 45). */
+export const IMAGEPICK_COVER =
+  'block aspect-4/5 w-full overflow-hidden rounded-sm pointer-hover:brightness-108 tv:origin-bottom motion-ok:tv:transition-transform motion-ok:tv:duration-fast motion-ok:tv:ease-out'
+/** The check on the chosen one: `surface-inverse`, top right. */
+export const IMAGEPICK_CHECK =
+  'absolute top-1.5 right-1.5 z-raised hidden size-(--d-icon-solo) place-items-center rounded-full bg-surface-inverse text-ink-inverse shadow-sm group-data-[state=checked]/pick:grid'
+export const IMAGEPICK_CHECK_GLYPH = 'size-(--d-glyph) stroke-3'
+export const IMAGEPICK_CAPTION =
+  'flex flex-col text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted group-data-[state=checked]/pick:text-ink'
+export const IMAGEPICK_DETAIL = 'text-ink-muted'
+/** The dashed place for one's own image: a button as tall as a cover. */
+export const IMAGEPICK_ADD =
+  'grid aspect-4/5 w-full cursor-pointer place-items-center content-center gap-1.5 rounded-sm border border-dashed border-outline bg-transparent p-2 text-center font-sans text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink pointer-hover:bg-tonal-hover'
+export const IMAGEPICK_ADD_ICON = 'icon size-(--d-icon-solo) text-ink-muted'

@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// The console a layout editor opens for (Trello #111), asked when its row is at «Tutti i giochi»
-// (or at a console the editor has nothing for): C09 offers the two-screen consoles, C06 every
-// console with touch controls (layoutEditors.ts). The first is focused; B, Esc and «Annulla»
-// leave. Controller / keyboard: FlowDialog's own nav scope.
+// The console a layout editor opens for (Trello #111; frames r07-c06-scegli-la-console-d / -p): a
+// Dialog asked when the editor's row is at «Tutti i giochi» (or at a console the editor has nothing
+// for), a List of the consoles: C09 the two-screen ones, C06 every console with touch controls
+// (layoutEditors.ts). The first row takes the focus; B, Esc, the × and a press outside leave
+// (the Dialog's safe exit), as the old «Annulla» did.
 import { useI18n } from '@/i18n/typed'
 import { Gamepad2 } from '@lucide/vue'
 import type { ConsoleId } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import FlowDialog from '@/components/game/FlowDialog.vue'
+import { Dialog } from '@/design-system/components/dialog'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { EDITOR_CONSOLES, type LayoutEditor } from './layoutEditors'
 
 defineProps<{ editor: LayoutEditor }>()
@@ -17,29 +18,22 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <FlowDialog
+  <Dialog
+    :open="true"
     :title="t(`settingsUi.layoutEditor.${editor}.title`)"
-    escape-closes
-    @back="emit('cancel')"
+    :text="t(`settingsUi.layoutEditor.${editor}.text`)"
+    @exit="emit('cancel')"
   >
-    <p class="m-0">{{ t(`settingsUi.layoutEditor.${editor}.text`) }}</p>
-    <div class="flex flex-col gap-2">
-      <Button
+    <List>
+      <ListItem
         v-for="(c, i) in EDITOR_CONSOLES[editor]"
         :key="c"
-        :variant="ButtonVariant.Menu"
-        :size="ButtonSize.MenuRow"
         :icon="Gamepad2"
+        :title="t(`console.${c}`)"
+        :trail="ListItemTrail.Page"
         :data-nav-initial="i === 0 ? '' : undefined"
         @click="emit('choose', c)"
-      >
-        {{ t(`console.${c}`) }}
-      </Button>
-    </div>
-    <template #actions>
-      <Button :size="ButtonSize.Medium" @click="emit('cancel')">
-        {{ t('settingsUi.layoutEditor.cancel') }}
-      </Button>
-    </template>
-  </FlowDialog>
+      />
+    </List>
+  </Dialog>
 </template>

@@ -1,42 +1,79 @@
 <script setup lang="ts">
-import { Progress } from '@/design-system/components/progress'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
+// Kit «Progress» (project/components/Progress/preview.html), block by block. The sweep with no
+// known length moves only with motion allowed; with «reduce motion» the bar stays full and muted.
+import { Progress, ProgressOutcome } from '@/design-system/components/progress'
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
 </script>
 
 <template>
-  <KitSection title="Progress">
-    <KitState label="Indeterminate (no total known: the band sweeps)">
-      <Progress class="w-scan max-w-full" label="Scanning" />
-    </KitState>
-    <KitState label="Determinate: 40%, done">
-      <div class="flex w-scan max-w-full flex-col gap-8">
-        <Progress :value="40" label="Importing" />
-        <Progress :value="100" label="Done" />
+  <section :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Progress
+          class="w-xs"
+          label="Cerco i giochi in D:/Giochi"
+          :value="128"
+          :max="412"
+          detail="128 di 412"
+        />
+        <span :class="cap">Avanzamento noto</span>
       </div>
-    </KitState>
-    <KitState label="On a card, its text above (a game copying to Google Drive)">
-      <div
-        class="flex w-scan max-w-full flex-col gap-8 rounded-card border border-line bg-surface p-12"
-      >
-        <span class="text-caption text-ink-muted tabular-nums">12 MB of 30 MB</span>
-        <Progress :value="40" label="Copying, on a card" />
+      <div :class="ex">
+        <Progress class="w-xs" label="Avvio di Pocket Quest Advance" />
+        <span :class="cap">Senza durata nota</span>
       </div>
-    </KitState>
-    <template #review>
-      <KitIssue title="In Chiaro non si vede quanto manca">
-        Il binario è surface-raised senza bordo: in Chiaro contro lo sfondo fa 1,03:1 e contro una
-        card bianca 1,08:1. Al 40% si vede la parte fatta ma non la lunghezza totale, quindi non
-        quanto manca; con la banda che scorre (indeterminata) sembra una linea che si muove nel
-        vuoto. Passa il Kit a Chiaro e guarda gli stati qui sopra. Nessun token di oggi va bene:
-        line-strong sarebbe troppo scuro per un fondo pieno, line è troppo chiaro.
-        <template #solution>
-          Un token «binario» per tema in colors.css (in Chiaro circa il 10–12% di nero, in Scuro e
-          Nero l'attuale surface-raised), usato dal fondo di Progress (progress/variants.ts) e dal
-          binario dello Slider; il valore lo decide il proprietario.
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+      <div :class="ex">
+        <Progress
+          class="w-xs"
+          label="Sincronizzazione completata"
+          :value="100"
+          detail="412 file"
+          :outcome="ProgressOutcome.Done"
+        />
+        <span :class="cap">Completato</span>
+      </div>
+      <div :class="ex">
+        <Progress
+          class="w-xs"
+          label="Copia interrotta"
+          :value="64"
+          detail="spazio esaurito"
+          :outcome="ProgressOutcome.Stopped"
+        />
+        <span :class="cap">Interrotto</span>
+      </div>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="ex" data-density="touch">
+      <Progress class="w-xs" label="Cerco i giochi" :value="128" :max="412" detail="128 di 412" />
+      <span :class="cap">Sul telefono: testo più grande, barra alta 4</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="ex" data-layout="tv">
+      <Progress class="w-4xl" label="Cerco i giochi" :value="128" :max="412" detail="128 di 412" />
+      <span :class="cap">Barra alta 8</span>
+    </div>
+  </section>
+
+  <!-- Ridisegno 26: the bar with no label, a meter under words of its own (Spazio). -->
+  <section :class="block">
+    <h3 :class="head">Senza etichetta</h3>
+    <div :class="ex">
+      <p id="kit-meter-words" class="m-0 text-body text-ink">38,4 GB liberi</p>
+      <Progress class="w-xs" :value="62" aria-labelledby="kit-meter-words" />
+      <span :class="cap">Solo la barra: il nome da aria-labelledby</span>
+    </div>
+  </section>
 </template>

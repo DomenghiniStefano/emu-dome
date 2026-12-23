@@ -1,6 +1,23 @@
-// What the first run shows of the library: S02's search, S06's covers (S02's count per console
-// is lib/consoleCounts.ts).
+// What the first run shows of the library: S02's search, its games per console (counted by
+// lib/consoleCounts.ts), S06's covers.
 import type { LibraryGame } from '@/emu'
+import type { MessageKey } from '@/i18n/typed'
+import { consoleCounts, countByConsole } from '@/lib/consoleCounts'
+
+/** S02's tiles in the frame's order and with its short names: GB e GBC, GBA, DS, 3DS. */
+const TILES: { id: string; label: MessageKey }[] = [
+  { id: 'gb', label: 'firstRun.games.gbAndColor' },
+  { id: 'gba', label: 'consoleShort.gba' },
+  { id: 'nds', label: 'consoleShort.nds' },
+  { id: '3ds', label: 'consoleShort.3ds' },
+]
+
+export function stepTiles(
+  games: Pick<LibraryGame, 'console'>[],
+): { id: string; label: MessageKey; count: number }[] {
+  const counts = consoleCounts(countByConsole(games))
+  return TILES.map(tile => ({ ...tile, count: counts.find(c => c.id === tile.id)?.count ?? 0 }))
+}
 
 /**
  * S02: the search (its bar, the games found, the count per console) shows from the moment a

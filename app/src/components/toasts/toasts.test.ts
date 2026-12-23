@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { ToastKind, toastAreaStyle, toastDuration, visibleToasts, type Toast } from './toasts'
+import { describe, expect, it, vi } from 'vitest'
+import { SnackbarTone } from '@/design-system/components/snackbar'
+import {
+  ToastKind,
+  snackbarOf,
+  stillCurrent,
+  toastAreaStyle,
+  visibleToasts,
+  type Toast,
+} from './toasts'
 
 describe('toastAreaStyle', () => {
   it('spans the sections room and keeps 12 above its bottom edge (#142)', () => {
@@ -7,25 +15,54 @@ describe('toastAreaStyle', () => {
     expect(toastAreaStyle({ left: 0, right: 0, bottom: 60 })).toEqual({
       left: '0px',
       right: '0px',
-      bottom: 'calc(60px + var(--spacing-12))',
+      bottom: 'calc(60px + var(--spacing-3))',
     })
-    // On its side, the column on the camera's left: the stack starts past it.
+    // On its side, the column on the left: it starts past it.
     expect(toastAreaStyle({ left: 98, right: 24, bottom: 0 }).left).toBe('98px')
   })
 })
 
-describe('toastDuration', () => {
-  it('keeps a notice 2 s, in game or not', () => {
-    expect(toastDuration(ToastKind.Info, false)).toBe(2000)
-    expect(toastDuration(ToastKind.Info, true)).toBe(2000)
+describe('snackbarOf', () => {
+  it('a notice is a neutral Snackbar, its note after a middle dot, its action kept', () => {
+    const run = vi.fn()
+    const item = snackbarOf({
+      id: 0,
+      text: 'Slot 2 loaded',
+      kind: ToastKind.Info,
+      note: 'Undo from the quick menu',
+      action: { label: 'Undo', run },
+      system: true,
+    })
+    expect(item).toMatchObject({
+      text: 'Slot 2 loaded · Undo from the quick menu',
+      tone: SnackbarTone.Neutral,
+      action: { label: 'Undo' },
+      system: true,
+    })
+    item.action?.run()
+    expect(run).toHaveBeenCalledOnce()
   })
-  it('keeps an error 5 s outside the game, 2 s in it', () => {
-    expect(toastDuration(ToastKind.Error, false)).toBe(5000)
-    expect(toastDuration(ToastKind.Error, true)).toBe(2000)
+  it('a game’s action runs only while that game is the one open (rule 7)', () => {
+    const run = vi.fn()
+    let open: string | null = 'gba:01'
+    const t = { id: 2, text: 'Slot 2 loaded', kind: ToastKind.Info, game: 'gba:01' }
+    const item = snackbarOf({ ...t, action: { label: 'Undo', run } }, () => open)
+    open = 'nds:02'
+    item.action?.run()
+    open = null
+    item.action?.run()
+    expect(run).not.toHaveBeenCalled()
+    open = 'gba:01'
+    item.action?.run()
+    expect(run).toHaveBeenCalledOnce()
+    expect(stillCurrent(t, 'gba:01')).toBe(true)
+    expect(stillCurrent(t, null)).toBe(false)
+    expect(stillCurrent({}, null)).toBe(true)
   })
-  it('takes the duration asked', () => {
-    expect(toastDuration(ToastKind.Info, true, 5000)).toBe(5000)
-    expect(toastDuration(ToastKind.Error, false, 0)).toBe(0)
+  it('an error is an Error Snackbar', () => {
+    expect(snackbarOf({ id: 1, text: 'Save failed', kind: ToastKind.Error }).tone).toBe(
+      SnackbarTone.Error,
+    )
   })
 })
 

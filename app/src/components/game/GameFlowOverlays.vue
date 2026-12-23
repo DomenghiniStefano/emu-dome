@@ -1,42 +1,38 @@
 <script setup lang="ts">
-// What the game flow shows over the game or the shell (boards «Stati» and «Errori»):
-// G01 starting (with G03, the saves coming down from Google Drive), G02 cannot start, G06 the
-// quick-menu hint, «Chiudere senza salvare?» (closeAsk.ts), G14 closing, the resume question, E04
-// the in-game save cannot be read, E11 the emulator stopped, E12 slower than normal.
-// State in gameFlow.ts; App.vue reacts to the emitted choices.
+// What the game flow shows over the game or the shell (Screens 04 «Avvio e chiusura del gioco»):
+// G01 starting (with G03, the saves coming down from Google Drive, and #195's wait for another
+// device), G02 cannot start (G06's quick-menu hint is the HUD's, GameHud.vue), «Chiudere senza salvare?»
+// (closeAsk.ts), G14 closing, the resume question, E04 the in-game save cannot be read, E11 the emulator
+// stopped (E12, slower than normal, is the HUD's badge and Snackbar, not a Dialog). State in gameFlow.ts;
+// App.vue reacts to the emitted choices.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import type { GameInfo } from '@/emu'
 import CloudLaunchWait from '@/components/cloud/CloudLaunchWait.vue'
 import CloudPull from '@/components/cloud/CloudPull.vue'
 import type { CloseAnswer } from './closeAsk'
-import { progressOf, transferShare } from '@/components/cloud/cloud'
+import { progressOf } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
-import { waitShare } from '@/components/cloud/launchWait'
-import { flow } from './gameFlow'
+import { flow, type ResumeAnswer } from './gameFlow'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import CrashDialog from './CrashDialog.vue'
 import GameScene from './GameScene.vue'
-import QuickMenuHint from './QuickMenuHint.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
-import SlowDialog from './SlowDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
-import type { StateLoadBlock } from '@/emu'
+import { SCENE_STATUS } from './scene'
 
 defineProps<{
-  /** The open game's `stateLoadBlock`: the resume question shows «Riprendi» disabled with it. */
-  loadBlock: StateLoadBlock | null
-  /** The close flow asks (ClosingAsk: the saves failed or are slow): the closing scene's bar
-   * stops moving meanwhile (#161). */
-  closingAsks?: boolean
+  /** The open game: the resume question names it, says when its save was made, and shows
+   * «Riprendi» unavailable with its `stateLoadBlock`. */
+  game: GameInfo | null
 }>()
 const emit = defineEmits<{
   startErrorClose: []
-  resume: [boolean]
+  resume: [ResumeAnswer]
   crashCopy: []
   crashLibrary: []
   crashResume: []
-  slowClose: []
   brokenUse: []
   brokenPlay: []
   brokenClose: []
@@ -46,25 +42,43 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const pull = computed(() => progressOf(cloud.progress, 'pulling', null))
-// #195: waiting for another device; its push's share once its size is known.
+// #195: waiting for another device.
 const wait = computed(() => cloud.launchWait)
-const share = computed(() =>
-  wait.value ? waitShare(wait.value.done, wait.value.total) : transferShare(pull.value),
+
+// G14: what the close writes (`savedOnClose`), as the frame's bar names its step; Rust tells no
+// step while it runs, so the bar names them all.
+const closeSteps = computed(() => {
+  const saved = flow.closing?.saved ?? null
+  // «Torna alla libreria» from the resume question writes nothing: no step to name.
+  if (saved === 'nothing') return ''
+  const first =
+    saved === 'auto' ? [t('flow.stepAuto')] : saved === 'quick' ? [t('flow.stepQuick')] : []
+  return [...first, t('flow.stepInGame')].join(' · ')
+})
+// The scenes' live region (item 45: always in the page, so the first message is read).
+const sceneStatus = computed(() =>
+  flow.closing
+    ? [t('flow.closing', { title: flow.closing.title }), closeSteps.value]
+        .filter(Boolean)
+        .join(' · ')
+    : flow.launching
+      ? `${flow.launching.title} · ${t('flow.starting')}`
+      : '',
 )
 </script>
 
 <template>
+  <!-- G01: «Avvio in corso»; the waits draw their own Progress and buttons. -->
   <GameScene
     v-if="flow.launching"
     :title="flow.launching.title"
     :colour="flow.launching.colour"
-    :value="share"
+    :label="wait || pull ? undefined : t('flow.starting')"
   >
     <!-- #195: another device still has the game, or its saves are going up. -->
     <CloudLaunchWait v-if="wait" :wait="wait" />
     <!-- G03 (#31): the newest saves coming down from Google Drive first. -->
     <CloudPull v-else-if="pull" :progress="pull" />
-    <div v-else class="text-ink-muted">{{ t('flow.starting') }}</div>
   </GameScene>
 
   <!-- Over the quick menu; gone when the game closes some other way or stops (E11). -->
@@ -74,19 +88,14 @@ const share = computed(() =>
     @answer="a => emit('closeAnswer', a)"
   />
 
+  <!-- G14: the bar names what the close writes; Rust tells no step, only the phases. It stays
+       behind ClosingAsk (slow or failed save) as the frames r04-g14 -p draw it. -->
   <GameScene
     v-if="flow.closing"
     :title="t('flow.closing', { title: flow.closing.title })"
-    :held="closingAsks"
-  >
-    <ul class="m-0 list-none p-0 text-center text-ink-muted">
-      <li v-if="flow.closing.saved === 'auto'">{{ t('flow.stepAuto') }}</li>
-      <li v-else-if="flow.closing.saved === 'quick'">{{ t('flow.stepQuick') }}</li>
-      <li>{{ t('flow.stepInGame') }}</li>
-    </ul>
-  </GameScene>
-
-  <QuickMenuHint :shown="flow.hint" />
+    :label="closeSteps"
+  />
+  <p role="status" :class="SCENE_STATUS">{{ sceneStatus }}</p>
 
   <StartFailedDialog
     v-if="flow.startError"
@@ -110,8 +119,8 @@ const share = computed(() =>
   />
 
   <ResumeDialog
-    v-if="flow.resumeAsk"
-    :load-block="loadBlock"
+    v-if="flow.resumeAsk && game"
+    :game="game"
     @answer="resume => emit('resume', resume)"
   />
 
@@ -122,12 +131,5 @@ const share = computed(() =>
     @copy="emit('crashCopy')"
     @library="emit('crashLibrary')"
     @resume="emit('crashResume')"
-  />
-
-  <SlowDialog
-    v-if="flow.slow"
-    :fps="flow.slow.fps"
-    :target="flow.slow.target"
-    @close="emit('slowClose')"
   />
 </template>

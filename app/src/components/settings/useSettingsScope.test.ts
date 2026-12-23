@@ -155,24 +155,6 @@ describe('useSettingsScope', () => {
     expect(scope.effective.value).toBe('console')
   })
 
-  it('L1 / R1 step round the levels of the page; with one level they do nothing', async () => {
-    const { scope, page } = setup([perConsole], focus)
-    await scope.findContextConsole()
-    expect(scope.levels.value).toEqual(['global', 'console', 'game'])
-    scope.tab(1)
-    expect(scope.level.value).toBe('global')
-    scope.tab(1)
-    expect(scope.level.value).toBe('console')
-    scope.tab(-1)
-    scope.tab(-1)
-    expect(scope.level.value).toBe('game')
-
-    page.value = [globalOnly]
-    scope.level.value = 'global'
-    scope.tab(1)
-    expect(scope.level.value).toBe('global')
-  })
-
   it('names the levels: the chosen console’s, the game’s, all games’', async () => {
     const { scope } = setup()
     const { t } = i18n.global

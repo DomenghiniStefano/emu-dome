@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// C04's live stick: the dashed circle is the dead zone, the dot the stick's position now.
+// C04's live stick (no frame draws it: kept from the old C04): the dashed circle is the dead zone,
+// the dot the stick's position now.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Card } from '@/design-system/components/card'
+import { Text, TextTone } from '@/design-system/components/text'
 import { deadZoneDiameter, stickDot } from './stick'
 
 const props = defineProps<{
@@ -30,19 +32,19 @@ const deadStyle = computed(() => {
 </script>
 
 <template>
-  <Card class="flex-row items-center gap-16">
+  <Card class="flex-row items-center gap-4">
     <div
-      class="relative flex-none rounded-full border border-line bg-surface-raised"
+      class="relative flex-none rounded-full border border-outline-variant bg-surface-high"
       role="img"
       :aria-label="t('controls.stickLabel')"
       :style="padStyle"
     >
       <span
-        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-line-strong"
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-outline"
         :style="deadStyle"
       ></span>
-      <span class="absolute size-12 rounded-full bg-accent-text" :style="dotStyle"></span>
+      <span class="absolute size-3 rounded-full bg-ink" :style="dotStyle"></span>
     </div>
-    <div class="text-ink-muted">{{ t('controls.stickHint') }}</div>
+    <Text :tone="TextTone.Muted">{{ t('controls.stickHint') }}</Text>
   </Card>
 </template>

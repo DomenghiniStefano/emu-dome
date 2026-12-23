@@ -8,11 +8,20 @@ const controllerMenu = `window.__emit('emu://menu')`;
 /** Clicks the first button whose text matches `re` (a regular expression source: the labels in
  * English and Italian, since headless Chrome takes the system's language). */
 const click = (re) =>
-  `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); b.click(); return !!b })()`;
+  `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); const now = Date.now; Date.now = () => now() + 1 + performance.now(); b.click(); Date.now = now; return !!b })()`;
 
-/** Opens a pause tab (#381): Reka's tabs open on the mouse's press, not on a click. */
-const tab = (re) =>
-  `(() => { const b = [...document.querySelectorAll('[role=tab]')].find(b => /${re}/.test(b.textContent.trim())); b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return !!b })()`;
+/** Opens a page of the menu (Ridisegno 19: the first level's rows, the phone's «Altro» rows): its
+ * row by its title, or else, on the phone's first level, «Altro» (so `phonePage` runs it twice).
+ * The mock's frozen clock makes Vue drop a click on an element with a capture listener too (its
+ * second invoker sees the event as older than itself, `_vts <= attached`): the clock moves for
+ * the click only. */
+const page = (re) =>
+  `(() => { const all = [...document.querySelectorAll('button, a')]; const b = all.find(b => /${re}/.test(b.textContent.trim())) ?? all.find(b => /^(More|Altro)$/.test(b.textContent.trim())); const now = Date.now; Date.now = () => now() + 1 + performance.now(); b?.click(); Date.now = now; return !!b })()`;
+/** The second press of `phonePage`: the row, now that «Altro» is open on the phone; where the first
+ * press already opened the page (the desktop, TV), nothing, as long as the page's title says so. */
+const pageReached = (re) =>
+  `(() => { if ([...document.querySelectorAll('[data-slot=ed-qm] [data-slot=ed-dialog__title]')].some(h => /${re}/.test(h.textContent.trim()))) return true; const b = [...document.querySelectorAll('button, a')].find(b => /${re}/.test(b.textContent.trim())); b?.click(); return !!b })()`;
+const phonePage = (re) => [page(re), pageReached(re)];
 
 const STATES = {
   home: { mock: { slots: "full" }, steps: [escape] },
@@ -20,7 +29,8 @@ const STATES = {
   "home-auto": { mock: { slots: "some" }, steps: [escape, click("^(Automatic|Automatico)")] },
   "home-mute": { mock: { slots: "full" }, steps: [escape, click("^(Mute|Muto)$")] },
   "home-volume": { mock: { slots: "full", volumeRow: 35 }, steps: [escape] },
-  saved: { mock: { slots: "full" }, steps: [escape, click("^(Save to slot|Salva nello slot)")] },
+  // «Salva nello slot 1»: the verb and the slot in two spans, no space between them in the text.
+  saved: { mock: { slots: "full" }, steps: [escape, click("^(Save ?to slot|Salva ?nello slot)")] },
   "nds-controller": {
     mock: { slots: "full", game: "nds" },
     steps: [
@@ -28,23 +38,23 @@ const STATES = {
       controllerMenu,
     ],
   },
-  slots: { mock: { slots: "full" }, steps: [escape, click("^(More slots|Altri slot)")] },
+  slots: { mock: { slots: "full" }, steps: [escape, page("^(All slots|Tutti gli slot)")] },
   // #381: «Torna indietro» over 42 s of rewind, and the Audio tab.
   rewind: { mock: { slots: "full", rewind: true }, steps: [escape] },
-  audio: { mock: { volumeRow: 35 }, steps: [escape, tab("^Audio$")] },
+  audio: { mock: { volumeRow: 35 }, steps: [escape, ...phonePage("^Audio")] },
   speed: { mock: {}, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
-  screens: { mock: {}, steps: [escape, tab("^(Picture|Immagine)$")] },
-  controls: { mock: {}, steps: [escape, tab("^(Controls|Controlli)$")] },
+  screens: { mock: {}, steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")] },
+  controls: { mock: {}, steps: [escape, ...phonePage("^(Controls|Controlli)")] },
   shortcuts: {
     mock: {},
-    steps: [escape, tab("^(Controls|Controlli)$"), click("^(Controller shortcuts|Scorciatoie del controller)")],
+    steps: [escape, ...phonePage("^(Controls|Controlli)"), click("^(Controller shortcuts|Scorciatoie del controller)")],
   },
   restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
   trial: { mock: { trial: true }, steps: [escape] },
   "trial-speed": { mock: { trial: true }, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
   "trial-screens": {
     mock: { trial: true },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
   // DS screens (#28): swap and the lid among the tools (a 3DS core has no lid), G09's layout
   // card and «Personalizza gli schermi», the C09 editor open and folded, G15 with the lid closed.
@@ -52,13 +62,13 @@ const STATES = {
   "nds-lidless": { mock: { slots: "full", game: "nds", lidless: true }, steps: [escape] },
   "nds-screens": {
     mock: { game: "nds" },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
   "nds-editor": {
     mock: { game: "nds" },
     steps: [
       escape,
-      tab("^(Picture|Immagine)$"),
+      ...phonePage("^(Screens and picture|Schermi e immagine)"),
       click("(Customise the screens|Personalizza gli schermi)$"),
     ],
   },
@@ -66,7 +76,7 @@ const STATES = {
     mock: { game: "nds" },
     steps: [
       escape,
-      tab("^(Picture|Immagine)$"),
+      ...phonePage("^(Screens and picture|Schermi e immagine)"),
       click("(Customise the screens|Personalizza gli schermi)$"),
       click("^(Collapse|Riduci)"),
     ],
@@ -76,21 +86,22 @@ const STATES = {
   // Compatible (every other scenario) the effect card is locked with its reason.
   effects: {
     mock: { nativeVideo: true, trial: "crt" },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
 };
 
 // The phone (owner, 2026-11-22, proposal «A»): the first level, «Altro» and its pages.
 const PHONE_STATES = {
   home: { mock: { slots: "full" }, steps: [escape] },
-  slots: { mock: { slots: "full" }, steps: [escape, tab("^(Saves|Salvataggi)$")] },
+  slots: { mock: { slots: "full" }, steps: [escape, ...phonePage("^(All slots|Tutti gli slot)")] },
   speed: { mock: { trial: true }, steps: [escape] },
-  screens: { mock: { trial: true }, steps: [escape, tab("^(Picture|Immagine)$")] },
+  screens: { mock: { trial: true }, steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")] },
   effects: {
     mock: { nativeVideo: true, trial: "crt" },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
-  restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
+  // The phone's «Riavvia il gioco» is the last row of «Altro» (frame r06-g07-altro-p).
+  restart: { mock: {}, steps: [escape, ...phonePage("^(Restart game|Riavvia il gioco)$")] },
 };
 // The same on the Galaxy S23 as its webview reports itself (360 × 780 upright, 780 × 360 on its
 // side), a touch screen over a game picture, in Italian; GBA and DS: `qm-s23-*`.
@@ -101,21 +112,25 @@ const S23_STATES = {
   "home-rewind": { mock: { slots: "some", rewind: true }, steps: [escape] },
   "home-on": {
     mock: { slots: "some", rewind: true },
-    steps: [escape, click("^(Speed up|Accelera)$"), click("^(Mute|Silenzia)$")],
+    // The strip's words (phoneMenu.ts): «Veloce», «Muto».
+    steps: [escape, click("^(Fast|Veloce)$"), click("^(Mute|Muto)$")],
   },
-  saved: { mock: { slots: "some" }, steps: [escape, click("^(Quick save|Salva rapido)")] },
+  // The «Salva» tile with the quick slot under it.
+  saved: { mock: { slots: "some" }, steps: [escape, click("^(Save|Salva) ?Slot")] },
   loaded: {
     mock: { slots: "some" },
     steps: [`window.__emit('emu://session',{ type: 'stateLoaded', slot: 1, resumed: false })`, escape],
   },
   "home-volume": { mock: { slots: "some", volumeRow: 35 }, steps: [escape] },
-  saves: { mock: { slots: "some" }, steps: [escape, tab("^(Saves|Salvataggi)$")] },
+  saves: { mock: { slots: "some" }, steps: [escape, ...phonePage("^(All slots|Tutti gli slot)")] },
   "saves-auto": {
     mock: { slots: "some" },
-    steps: [escape, tab("^(Saves|Salvataggi)$"), click("(Automatic|Automatico)")],
+    steps: [escape, ...phonePage("^(All slots|Tutti gli slot)"), click("(Automatic|Automatico)")],
   },
   speed: { mock: { slots: "some" }, steps: [escape] },
-  restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
+  restart: { mock: {}, steps: [escape, ...phonePage("^(Restart game|Riavvia il gioco)$")] },
+  // «Cheat» (#287) from «Altro» with two cheats, one on: the rows' Switch and «Rimuovi».
+  cheats: { mock: { slots: "some", cheats: true }, steps: [escape, ...phonePage("^(Cheats|Cheat)$")] },
 };
 
 const THEMES = ["dark", "black", "light"];
@@ -155,7 +170,7 @@ for (const game of ["gba", "nds"])
 // G09 on the phone (#140, #167): the cards' values readable at 360 and 412 px, upright and on
 // its side, and `video.scale` held by a touch placement (`phoneHeld`).
 const G09_SIZES = { ...S23, p915: [412, 915], l915: [915, 412] };
-const openG09 = [escape, tab("^(Picture|Immagine)$")];
+const openG09 = [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")];
 for (const game of ["gba", "nds"])
   for (const [name, extra] of [
     ["", {}],
@@ -169,6 +184,62 @@ for (const game of ["gba", "nds"])
         width,
         height,
       };
+// Ridisegno 25f: TV's side panel («Schermi e immagine»), opened with the controller and walked
+// to its end (`-end`): its last control clear of the panel's foot and of the keys' bar. PROBE
+// `window.__sideFoot()` gives the last control's bottom, the panel's bottom and the bar's top.
+const sideFoot = `(window.__sideFoot = () => { const p = document.querySelector('[data-slot=ed-qm]'); const all = [...p.querySelectorAll('button, input, [tabindex="0"]')].filter(e => e.getClientRects().length); const last = all.at(-1); const bar = document.querySelector('[data-slot="ed-hints"]'); const r = (e) => e ? Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom) : '-'; return 'focus ' + r(document.activeElement) + ' last ' + r(last) + ' panel ' + r(p) + ' bar ' + r(bar) + ' scroll ' + p.scrollTop + '/' + (p.scrollHeight - p.clientHeight) }, true)`;
+for (const game of ["gba", "nds"])
+  for (const [name, downs] of [
+    ["", 0],
+    ["-end", 16],
+  ])
+    quickMenuScenarios[`qm-g09-${game}${name}-tv`] = {
+      mock: { game, lang: "it", theme: "dark", ui: "tv", pads: true },
+      steps: [
+        controllerMenu,
+        page("^(Screens and picture|Schermi e immagine)"),
+        sideFoot,
+        ...Array(downs)
+          .fill([
+            `(window.__emit('emu://nav', { action: 'down' }), true)`,
+            `((window.__trail ??= []).push((document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent).trim().slice(0, 24) + '@' + Math.round(document.activeElement.getBoundingClientRect().top)), true)`,
+          ])
+          .flat(),
+      ],
+      focus: true,
+      stepMs: 250,
+      width: 1920,
+      height: 1080,
+    };
+// Ridisegno 25f, review: the foot's ground in the three themes, scrolled to the end
+// (`qm-g09-nds-end-tv-<theme>`).
+for (const theme of ["dark", "black", "light"])
+  quickMenuScenarios[`qm-g09-nds-end-tv-${theme}`] = {
+    ...quickMenuScenarios["qm-g09-nds-end-tv"],
+    mock: { ...quickMenuScenarios["qm-g09-nds-end-tv"].mock, theme },
+  };
+// Ridisegno 25f, review: the sticky foot's ↓ in the desktop's forms, the centre one (home) and
+// the bottom one («Schermi e immagine»), in a short window: `qm-foot-desk-<form>`. The trail
+// (`window.__trail`) has each step's focus with `!` when its line ends under the foot.
+const footTrail = `(() => { const e = document.activeElement; const foot = document.querySelector('[data-slot="ed-qm__foot"]'); const line = e.closest('[data-nav-row]') ?? e; const under = foot && !foot.contains(e) && line.getBoundingClientRect().bottom > foot.getBoundingClientRect().top + 1; (window.__trail ??= []).push((e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 18) + (foot?.contains(e) ? '[foot]' : '') + (under ? '!' : '')); return true })()`;
+for (const [form, steps] of [
+  ["centre", []],
+  ["bottom", [page("^(Screens and picture|Schermi e immagine)")]],
+])
+  quickMenuScenarios[`qm-foot-desk-${form}`] = {
+    mock: { game: "nds", lang: "it", theme: "dark", ui: "desktop", pads: true },
+    steps: [
+      controllerMenu,
+      ...steps,
+      ...Array(18)
+        .fill([`(window.__emit('emu://nav', { action: 'down' }), true)`, footTrail])
+        .flat(),
+    ],
+    focus: true,
+    stepMs: 250,
+    width: 1280,
+    height: 600,
+  };
 quickMenuScenarios["qm-s23-gba-home-en-p780"] = {
   mock: { game: "gba", phone: true, frame: true, lang: "en", slots: "some", rewind: true },
   steps: [escape],
@@ -201,7 +272,7 @@ for (const [name, extra] of [
   };
 }
 quickMenuScenarios["qm-unsaved-tv"] = {
-  mock: { game: "gba", lang: "it", unsaved: true, ui: "tv", pads: true, theme: "dark" },
+  mock: { game: "gba", lang: "it", unsaved: true, noAutoExit: true, ui: "tv", pads: true, theme: "dark" },
   steps: [controllerMenu, closeFooter],
   width: 1920,
   height: 1080,
@@ -209,7 +280,8 @@ quickMenuScenarios["qm-unsaved-tv"] = {
 // The controller's way through it: the focus starts on «Salva e chiudi», B (`emu://nav` back)
 // answers «Annulla» and the quick menu is still there. A step answering false prints `step failed`.
 quickMenuScenarios["qm-unsaved-nav-desk"] = {
-  mock: { game: "gba", lang: "it", unsaved: true, theme: "dark" },
+  // `saves.autoexit` off: only then does closing ask (asksBeforeClose, #197).
+  mock: { game: "gba", lang: "it", unsaved: true, noAutoExit: true, theme: "dark" },
   steps: [
     controllerMenu,
     closeFooter,
@@ -221,6 +293,90 @@ quickMenuScenarios["qm-unsaved-nav-desk"] = {
   width: 1280,
   height: 800,
 };
+// «Riprendere da dove eri?» with the game open (#442): the question holds the game, so Esc opens no
+// quick menu under it (`setMenu` refuses it while `flow.resumeAsk`); the question stays with the
+// focus on «Riprendi». The Esc is cancelable here, as a real key press: the Dialog cancels it to
+// stay open (a non-cancelable one, `escape` above, closes it, answering «Ricomincia»).
+const flowSet = (state) =>
+  `import('/src/components/game/gameFlow.ts').then(m => { Object.assign(m.flow, ${state}); return true })`;
+const focusOn = (re) => `/${re}/.test(document.activeElement?.textContent?.trim() ?? '')`;
+const realEscape = `(window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })), true)`;
+quickMenuScenarios["qm-resume-esc-desk"] = {
+  mock: { game: "gba", lang: "it", theme: "dark" },
+  steps: [
+    flowSet(`{ resumeAsk: true }`),
+    focusOn("^Riprendi$"),
+    realEscape,
+    `new Promise(r => setTimeout(() => r(!document.querySelector('[data-slot=ed-qm]') && !!document.activeElement?.closest('[role=dialog]')), 300))`,
+    focusOn("^Riprendi$"),
+  ],
+  focus: true,
+  width: 1280,
+  height: 800,
+};
+// The same with the controller: Home (`emu://menu`) opens no menu either.
+quickMenuScenarios["qm-resume-pad-desk"] = {
+  ...quickMenuScenarios["qm-resume-esc-desk"],
+  mock: { game: "gba", lang: "it", theme: "dark", pads: true },
+  steps: [
+    flowSet(`{ resumeAsk: true }`),
+    focusOn("^Riprendi$"),
+    controllerMenu,
+    `new Promise(r => setTimeout(() => r(!document.querySelector('[data-slot=ed-qm]') && !!document.activeElement?.closest('[role=dialog]')), 300))`,
+    focusOn("^Riprendi$"),
+  ],
+};
+// E12 (#442): the game not at full speed, the quick menu's Banner and its action, which opens the
+// same preset confirmation as the HUD's Snackbar with the focus on «Applica»; B closes it and the
+// focus is back on the Banner's action. Desktop, the S23 upright and on its side, TV.
+const slow = flowSet(`{ slow: { fps: 41, target: 60 } }`);
+// Named after the preset (on the phone in its accessible name: the words say «Alleggerisci»).
+const slowAction = `[...document.querySelectorAll('[data-slot=ed-banner] button')].find(b => /Prestazioni massime/.test(b.getAttribute('aria-label') ?? b.textContent))`;
+for (const [name, extra, size, open] of [
+  ["desk", {}, [1280, 800], escape],
+  ["p780", { phone: true, frame: true }, S23.p780, escape],
+  ["l780", { phone: true, frame: true }, S23.l780, escape],
+  ["tv", { ui: "tv", pads: true }, [1920, 1080], controllerMenu],
+]) {
+  quickMenuScenarios[`qm-slow-${name}`] = {
+    mock: { game: "gba", lang: "it", theme: "dark", slots: "some", ...extra },
+    steps: [slow, open, `!!${slowAction}`],
+    touch: !!extra.phone,
+    focus: true,
+    width: size[0],
+    height: size[1],
+  };
+  quickMenuScenarios[`qm-slow-${name}-confirm`] = {
+    ...quickMenuScenarios[`qm-slow-${name}`],
+    steps: [
+      slow,
+      open,
+      // Focused first, as the controller's A presses the focused control.
+      `(() => { const b = ${slowAction}; b.focus(); const now = Date.now; Date.now = () => now() + 1 + performance.now(); b.click(); Date.now = now; return !!b })()`,
+      focusOn("^Applica$"),
+    ],
+  };
+  quickMenuScenarios[`qm-slow-${name}-back`] = {
+    ...quickMenuScenarios[`qm-slow-${name}-confirm`],
+    steps: [
+      ...quickMenuScenarios[`qm-slow-${name}-confirm`].steps,
+      `window.__emit('emu://nav', { action: 'back' })`,
+      `!document.querySelector('[data-slot=ed-dialog]') && !!document.querySelector('[data-slot=ed-qm]')`,
+      `document.activeElement === ${slowAction}`,
+    ],
+  };
+  // «Applica»: the confirmation closes with the focus back on the action, then E12 ends and the
+  // Banner goes; the focus moves to a control of the menu, never <body> (item 53).
+  quickMenuScenarios[`qm-slow-${name}-applied`] = {
+    ...quickMenuScenarios[`qm-slow-${name}-confirm`],
+    steps: [
+      ...quickMenuScenarios[`qm-slow-${name}-confirm`].steps,
+      `(() => { const a = document.activeElement; const now = Date.now; Date.now = () => now() + 1 + performance.now(); a.click(); Date.now = now; return /^Applica$/.test(a.textContent.trim()) })()`,
+      flowSet(`{ slow: null }`),
+      `new Promise(r => setTimeout(() => r(!document.querySelector('[data-slot=ed-banner] [aria-label*=Prestazioni], [data-slot=ed-banner] button') && !!document.activeElement?.closest('[data-slot=ed-qm]')), 300))`,
+    ],
+  };
+}
 // Nothing unsaved: «Chiudi» closes straight away (G14 «Chiusura»), no question.
 quickMenuScenarios["qm-unsaved-none-desk"] = {
   mock: { game: "gba", lang: "it", theme: "dark" },
@@ -249,7 +405,8 @@ quickMenuScenarios["qm-desk-home-s640-end"] = {
   ...quickMenuScenarios["qm-desk-home-s640"],
   steps: [
     ...STATES.home.steps,
-    `(() => { const b = [...document.querySelectorAll('section[role=dialog] div')].find(d => getComputedStyle(d).overflowY === 'auto'); b.scrollTop = b.scrollHeight; return !!b })()`,
+    // The panel itself scrolls (Kit «QuickMenu»: the foot stays, the panel scrolls above it).
+    `(() => { const b = document.querySelector('[data-slot=ed-qm]'); b.scrollTop = b.scrollHeight; return b.scrollHeight > b.clientHeight })()`,
   ],
 };
 

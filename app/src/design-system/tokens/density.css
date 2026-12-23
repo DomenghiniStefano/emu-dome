@@ -1,0 +1,824 @@
+/* The Kit's density variables (`--d-*`, bundle.css `.ed-root,.ed-root [data-density],.ed-root
+   [data-layout]`): the desktop value on the root and on every element that sets a density, re-set
+   under `[data-density="touch"]` and `[data-layout="tv"]`. Declared again on each density's element,
+   so a value computed from another (`--d-ring-room`) follows the density it sits in. Components use
+   them by name (`w-(--d-dialog-w)`, `text-(length:--d-body-fs)`). */
+
+/* Ridisegno 05: the overlays (Dialog, Menu, Popover, Snackbar). Names not in the Kit, in its style:
+   `--d-ring-room`, `--d-dialog-max-h`, `--d-sheet-pad-top`, `--d-sheet-pad-bottom`,
+   `--d-menu-item-y`, `--d-snack-h`, `--d-snack-bottom`, `--d-snack-land-bottom`. */
+/* Ridisegno 08: the controls' density variables (bundle.css 71-115).
+   - `--d-bind-w`: a BindingRow group's key column (bundle.css 79 / 97 / 115).
+   - `--d-tester-w`: a TesterCard's width (same lines).
+   - `--d-icon`: the density's small icon, 16 / 20 / 24 (bundle.css 71 / 89 / 107), shared with 05.
+   - `--d-tag-h` inside a TesterCard's keys: 28 / 36 / 48 (bundle.css 758-760, `.ed-tester__keys`).
+   Names not in the Kit (it writes the value as a formula):
+   - `--d-tester-shoulder-w`: a shoulder key at least 1.75 times its height (bundle.css 765).
+   - `--d-tester-gap`: between a page's column and the TesterCard beside it, 24 / 48 on TV (Screens
+     r09-c01-panoramica-del-controller-d / -t, `gap: var(--spacing-6)` / `var(--spacing-12)`).
+   - `--d-setting-control-min`: a setting row's control as tall as a name and its line under it,
+     `calc(var(--d-label-lh) + var(--spacing-0.5) + var(--d-caption-lh))` (bundle.css 653).
+   - `--d-capture-hint-pull`: a key's position after it in a CaptureField moves back by half the
+     field's gap, `calc(var(--d-gap) * -0.5)` (bundle.css 731).
+   Both written with the type and spacing tokens they come from (the text column's `gap-0.5`, the
+   field's `gap-1.5 · 2 · 3`, components/fieldBox.ts), so a change there follows. */
+:root,
+[data-density],
+[data-layout] {
+  --d-ctl: var(--size-control);
+  --d-icon: var(--size-icon-sm);
+  --d-icon-solo: var(--size-icon);
+  --d-glyph: 12px;
+  --d-pad-x-sm: var(--spacing-3);
+  --d-gap: var(--spacing-1\.5);
+  --d-gap-lg: var(--spacing-2);
+  --d-label-fs: var(--text-label);
+  --d-label-lh: var(--text-label--line-height);
+  --d-heading-fs: var(--text-heading);
+  --d-heading-lh: var(--text-heading--line-height);
+  --d-body-fs: var(--text-body);
+  --d-body-lh: var(--text-body--line-height);
+  --d-caption-fs: var(--text-caption);
+  --d-caption-lh: var(--text-caption--line-height);
+  /* `overline` is an alias of `subhead` (typography.css). */
+  --d-overline-fs: var(--text-subhead);
+  --d-overline-lh: var(--text-subhead--line-height);
+  --d-ring: var(--ring-width);
+  --d-ring-off: var(--ring-offset);
+  --d-r-sheet: var(--radius-2xl);
+  --d-dialog-pad: var(--spacing-6);
+  --d-dialog-w: var(--container-lg);
+  --d-pick-w: 96px;
+  --d-snack-r: var(--radius-md);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* The section bar's height under the page (bundle.css `--nav-h`: 0, the phone 66). */
+  --nav-h: 0px;
+  /* Room for the focus ring around a scrolling body (bundle.css `.ed-dialog__body`). */
+  --d-ring-room: calc(var(--d-ring) + var(--d-ring-off));
+  /* A Dialog is never taller than the window less its margins (the phone's sheet 90 %). */
+  --d-dialog-max-h: calc(100dvh - var(--layout-margin) * 2);
+  /* The phone's sheet: 12 more on top for the handle, the system's bar below. */
+  --d-sheet-pad-top: calc(var(--d-dialog-pad) + var(--spacing-3));
+  --d-sheet-pad-bottom: calc(var(--d-dialog-pad) + var(--safe-b));
+  /* A Menu item's padding above and below its label (bundle.css `.ed-menu__item`). */
+  --d-menu-item-y: calc((var(--d-ctl) - var(--d-label-lh)) / 2);
+  /* A Snackbar's height (bundle.css `.ed-snackbar`, 48; TV 72). */
+  --d-snack-h: 48px;
+  /* Where the phone's Snackbar host stands: 8 over the section bar and the system's bar; on its
+     side 12 over the system's bar (bundle.css `.ed-snackbar-host--phone`, `--phone-land`). */
+  --d-snack-bottom: calc(var(--nav-h) + var(--safe-b) + var(--spacing-2));
+  --d-snack-land-bottom: calc(var(--safe-b) + var(--spacing-3));
+  /* Ridisegno 08 */
+  --d-bind-w: 200px;
+  --d-tester-w: 288px;
+  --d-tester-gap: var(--spacing-6);
+  --d-setting-control-min: calc(
+    var(--text-label--line-height) + var(--spacing-0\.5) + var(--text-caption--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-1\.5) * -0.5);
+}
+[data-density='touch'] {
+  --d-ctl: var(--size-control-touch);
+  --d-icon: var(--size-icon);
+  --d-icon-solo: var(--size-icon-lg);
+  --d-glyph: 16px;
+  --d-pad-x-sm: var(--spacing-4);
+  --d-gap: var(--spacing-2);
+  --d-gap-lg: var(--spacing-2);
+  --d-label-fs: var(--text-label-touch);
+  --d-label-lh: var(--text-label-touch--line-height);
+  --d-heading-fs: var(--text-heading-touch);
+  --d-heading-lh: var(--text-heading-touch--line-height);
+  --d-body-fs: var(--text-body-touch);
+  --d-body-lh: var(--text-body-touch--line-height);
+  --d-caption-fs: var(--text-caption-touch);
+  --d-caption-lh: var(--text-caption-touch--line-height);
+  --d-overline-fs: var(--text-subhead-touch);
+  --d-overline-lh: var(--text-subhead-touch--line-height);
+  --d-dialog-pad: var(--spacing-6);
+  --d-dialog-w: 100%;
+  --d-pick-w: 88px;
+  --d-snack-r: var(--radius-lg);
+  --d-dialog-max-h: 90dvh;
+  --nav-h: 66px;
+  /* Ridisegno 08 */
+  --d-bind-w: 192px;
+  --d-tester-w: 100%;
+  --d-setting-control-min: calc(
+    var(--text-label-touch--line-height) + var(--spacing-0\.5) +
+      var(--text-caption-touch--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-2) * -0.5);
+}
+[data-layout='tv'] {
+  --d-ctl: var(--size-control-tv);
+  --d-icon: var(--size-icon-lg);
+  --d-icon-solo: var(--size-icon-xl);
+  --d-glyph: calc(20px * var(--tv-scale));
+  --d-pad-x-sm: var(--spacing-6);
+  --d-gap: var(--spacing-3);
+  --d-gap-lg: var(--spacing-4);
+  --d-label-fs: var(--text-label-tv);
+  --d-label-lh: var(--text-label-tv--line-height);
+  --d-heading-fs: var(--text-heading-tv);
+  --d-heading-lh: var(--text-heading-tv--line-height);
+  --d-body-fs: var(--text-body-tv);
+  --d-body-lh: var(--text-body-tv--line-height);
+  --d-caption-fs: var(--text-caption-tv);
+  --d-caption-lh: var(--text-caption-tv--line-height);
+  --d-overline-fs: var(--text-subhead-tv);
+  --d-overline-lh: var(--text-subhead-tv--line-height);
+  --d-ring: var(--ring-width-tv);
+  --d-ring-off: var(--ring-offset-tv);
+  --d-dialog-pad: var(--spacing-8);
+  --d-dialog-w: var(--container-4xl);
+  --d-pick-w: calc(128px * var(--tv-scale));
+  --d-snack-r: var(--radius-full);
+  --d-dialog-max-h: calc(100dvh - var(--layout-margin-y-tv) * 2);
+  --d-snack-h: calc(72px * var(--tv-scale));
+  /* Ridisegno 08 */
+  --d-bind-w: calc(360px * var(--tv-scale));
+  --d-tester-w: calc(560px * var(--tv-scale));
+  --d-tester-gap: calc(48px * var(--tv-scale));
+  --d-setting-control-min: calc(
+    var(--text-label-tv--line-height) + var(--spacing-0\.5) + var(--text-caption-tv--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-3) * -0.5);
+}
+[data-slot='ed-tester__keys'] {
+  --d-tag-h: 28px;
+  --d-tester-shoulder-w: calc(var(--d-tag-h) * 1.75);
+}
+[data-density='touch'] [data-slot='ed-tester__keys'] {
+  --d-tag-h: 36px;
+}
+[data-layout='tv'] [data-slot='ed-tester__keys'] {
+  --d-tag-h: calc(48px * var(--tv-scale));
+}
+
+/* Ridisegno 08: the touch controls' own values (`.ed-pad`, `--pk-*`, bundle.css 775-778), the same
+   in every density and every theme: the style «Fumé» on the pad, «Contorno» (`ed-pad--outline`)
+   changing only the fill, the edge and the held fill. Not in the Kit: `--pk-menu-icon` (the quick
+   menu's glyph, written 18px in bundle.css 787). */
+[data-slot='ed-pad'] {
+  --pk-fill: var(--pad-smoke);
+  --pk-edge: var(--pad-smoke-edge);
+  --pk-held: var(--pad-smoke-held);
+  --pk-line: 1.5px;
+  --pk-opacity: 0.6;
+  --pk-opacity-held: 0.9;
+  --pk-face: 48px;
+  --pk-dpad: 116px;
+  --pk-stick: 104px;
+  --pk-knob: 56px;
+  --pk-sh-w: 84px;
+  --pk-sh-h: 36px;
+  --pk-sys-w: 60px;
+  --pk-sys-h: 32px;
+  --pk-menu: 36px;
+  --pk-menu-icon: 18px;
+}
+[data-slot='ed-pad'][data-pad='outline'] {
+  --pk-fill: transparent;
+  --pk-edge: var(--pad-outline-edge);
+  --pk-held: var(--pad-outline-held);
+}
+
+/* Kit names (#457): the values cards 01–04 and 06 wrote as `x touch:x-touch tv:x-tv` triplets,
+   under the Kit's `--d-*` names (bundle.css 69-121, DS v2 values), in its three blocks again: the
+   desktop value on the root and on every density's element, re-set below. The TV values are the
+   old triplets' (drawn for 1920 x 1080, `--tv-scale`). Names not in the Kit, in its style:
+   - `--d-choice-y`: a choice row's padding above and below its first line, the row as tall as a
+     control (bundle.css `.ed-choice` `padding-block`, written as this formula).
+   - `--d-choice-max`: a choice row's widest, its column and its bleed at both sides (`.ed-choice`
+     `max-width: 100%` of a box that reaches out by `--d-gap`). */
+:root,
+[data-density],
+[data-layout] {
+  --d-ctl-sm: var(--size-control-sm);
+  --d-ctl-lg: var(--size-control-lg);
+  --d-row: var(--size-control);
+  --d-pad-x: var(--spacing-4);
+  --d-pad-x-lg: var(--spacing-5);
+  --d-tag-h: 20px;
+  --d-tag-pad: var(--spacing-1\.5);
+  --d-card-pad: var(--spacing-4);
+  --d-row-py: var(--spacing-2\.5);
+  --d-row-min: 44px;
+  --d-subhead-fs: var(--text-subhead);
+  --d-subhead-lh: var(--text-subhead--line-height);
+  --d-stat-fs: var(--text-stat);
+  --d-stat-lh: var(--text-stat--line-height);
+  --d-r-card: var(--radius-lg);
+  --d-r-chip: var(--radius-sm);
+  --d-r-field: var(--radius-md);
+  --d-r-tag: var(--radius-xs);
+  --d-chip-h: 28px;
+  --d-ia: 24px;
+  --d-box: 16px;
+  --d-dot: 6px;
+  --d-sw-w: 32px;
+  --d-sw-h: 18px;
+  --d-track: 4px;
+  --d-thumb: 14px;
+  --d-tile: 48px;
+  --d-mark: var(--border-width-strong);
+  --d-choice-y: calc((var(--d-row) - var(--d-label-lh)) / 2);
+  --d-choice-max: calc(100% + 2 * var(--d-gap));
+  --d-tag-icon: var(--size-icon-sm);
+  --d-box-border: var(--border-width);
+  --d-bar: 4px;
+  /* The Kit's formulas over `--d-*`, written as bundle.css does; names not in the Kit:
+     - `--d-item-rule`: where a list row's separator starts between two rows with an icon
+       (`.ed-item:has(> .ed-item__lead) + …::before` `left`).
+     - `--d-check-room`, `--d-check-pull`: a choice card laid as a row keeps room for its check at
+       its end, the check centred on the row (`.ed-card--choice.ed-choicerow` `padding-right`,
+       `.ed-choicerow .ed-card__check` `margin-top`).
+     - `--d-slider-inset`: the track's inset at each end, half the thumb (`.ed-slider__track`).
+     - `--d-sw-knob`, `--d-sw-travel`: a Switch's knob and how far it slides when on: the Kit's
+       `left` 2px off, `calc(100% - var(--d-sw-h) + 4px)` on, 100% being the track less its edges
+       (`.ed-switch::after`).
+     - `--d-capture-min`: a CaptureField is at least four controls wide (`.ed-capture`).
+     - `--d-tag-shoulder-x`: a shoulder Kbd's side padding (`.ed-kbd--shoulder`).
+     - `--d-seg-icon`: a Segmented option that is an icon alone (`.ed-seg--icon .ed-seg__opt`).
+     - `--d-slider-tick`: a Slider's step mark (`.ed-slider__ticks i`).
+     - `--d-choice-media-r`: a choice card's picture (`.ed-card--choice .ed-card__media`). */
+  --d-item-rule: calc(var(--d-card-pad) + var(--d-icon-solo) + var(--spacing-3));
+  --d-check-room: calc(var(--d-card-pad) + var(--d-icon-solo) + var(--spacing-2));
+  --d-check-pull: calc(var(--d-icon-solo) / -2);
+  --d-slider-inset: calc(var(--d-thumb) / 2);
+  --d-sw-knob: calc(var(--d-sw-h) - 6px);
+  --d-sw-travel: calc(var(--d-sw-w) - 2 * var(--d-box-border) - var(--d-sw-h) + 2px);
+  --d-capture-min: calc(var(--d-ctl) * 4);
+  --d-seg-pad: var(--spacing-0\.5);
+  --d-tag-shoulder-x: calc(var(--d-tag-pad) * 1.5);
+  --d-seg-icon: calc(var(--d-ctl) - var(--d-seg-pad) * 2);
+  --d-slider-tick: calc(var(--d-track) + 4px);
+  --d-choice-media-r: calc(var(--d-r-field) - 8px);
+}
+[data-density='touch'] {
+  --d-ctl-sm: var(--size-control-sm-touch);
+  --d-ctl-lg: var(--size-control-lg-touch);
+  --d-row: var(--size-control-touch);
+  --d-pad-x: var(--spacing-5);
+  --d-pad-x-lg: var(--spacing-6);
+  --d-tag-h: 24px;
+  --d-tag-pad: var(--spacing-2);
+  --d-row-py: var(--spacing-3);
+  --d-row-min: 56px;
+  --d-subhead-fs: var(--text-subhead-touch);
+  --d-subhead-lh: var(--text-subhead-touch--line-height);
+  --d-stat-fs: var(--text-stat-touch);
+  --d-stat-lh: var(--text-stat-touch--line-height);
+  --d-r-card: var(--radius-xl);
+  --d-r-field: var(--radius-lg);
+  --d-chip-h: 36px;
+  --d-ia: 40px;
+  --d-box: 20px;
+  --d-dot: 8px;
+  --d-sw-w: 44px;
+  --d-sw-h: 24px;
+  --d-track: 6px;
+  --d-thumb: 24px;
+  --d-tile: 56px;
+}
+[data-layout='tv'] {
+  --d-ctl-sm: var(--size-control-sm-tv);
+  --d-ctl-lg: var(--size-control-lg-tv);
+  --d-row: var(--size-control-tv);
+  --d-pad-x: var(--spacing-8);
+  --d-pad-x-lg: var(--spacing-10);
+  --d-tag-h: calc(36px * var(--tv-scale));
+  --d-tag-pad: var(--spacing-3);
+  --d-card-pad: var(--spacing-8);
+  --d-row-py: var(--spacing-5);
+  --d-row-min: calc(96px * var(--tv-scale));
+  --d-subhead-fs: var(--text-subhead-tv);
+  --d-subhead-lh: var(--text-subhead-tv--line-height);
+  --d-stat-fs: var(--text-stat-tv);
+  --d-stat-lh: var(--text-stat-tv--line-height);
+  --d-r-card: var(--radius-2xl);
+  --d-r-chip: var(--radius-lg);
+  --d-r-field: var(--radius-xl);
+  --d-r-tag: var(--radius-sm);
+  --d-chip-h: calc(56px * var(--tv-scale));
+  --d-ia: calc(56px * var(--tv-scale));
+  --d-box: calc(28px * var(--tv-scale));
+  --d-dot: calc(12px * var(--tv-scale));
+  --d-sw-w: calc(60px * var(--tv-scale));
+  --d-sw-h: calc(32px * var(--tv-scale));
+  --d-track: calc(8px * var(--tv-scale));
+  --d-thumb: calc(32px * var(--tv-scale));
+  --d-tile: calc(80px * var(--tv-scale));
+  --d-mark: calc(var(--border-width-strong) * 2);
+  --d-tag-icon: var(--size-icon);
+  --d-box-border: var(--border-width-strong);
+  --d-bar: calc(8px * var(--tv-scale));
+  --d-seg-pad: var(--spacing-1);
+}
+
+/* Ridisegno 07: SettingRow and ScopeBar. Names not in the Kit, in its style:
+   - `--d-setting-field-w`: a field beside a setting's name (Select, Input, Slider, DateTimeField),
+     240 on the desktop, the whole width where the control goes under it (bundle.css 655, 684).
+   - `--d-order-num`: an ordered choice's number, the small control less 8 (bundle.css 1109).
+   - `--d-swatch-gap`, `--d-swatches-gap`, `--d-swatch-glyph`: the accent circles' gaps and tick,
+     from the density's control (bundle.css 1225, 1226, 1229). */
+:root,
+[data-density],
+[data-layout] {
+  --d-setting-field-w: 240px;
+  --d-order-num: calc(var(--d-ctl-sm) - var(--spacing-2));
+  --d-swatch-gap: calc(var(--d-ctl) * 0.3);
+  --d-swatches-gap: calc(var(--d-ctl) * 0.5);
+  --d-swatch-glyph: calc(var(--d-ctl) * 0.5);
+}
+[data-density='touch'],
+[data-layout='tv'] {
+  --d-setting-field-w: 100%;
+}
+/* Ridisegno 07: the ScopeBar's levels share the width evenly, on the phone never under their
+   short names' width (bundle.css 699, 717); the info icon of the row with no levels, `icon-sm`, the
+   density's small icon on the phone, centred on the note's first line (1280, 1281). Names not in
+   the Kit. */
+:root,
+[data-density],
+[data-layout] {
+  --d-scope-cols: minmax(0, 1fr);
+  --d-scope-icon: var(--size-icon-sm);
+  --d-scope-icon-top: calc((var(--d-caption-lh) - var(--d-scope-icon)) / 2);
+}
+[data-density='touch'] {
+  --d-scope-cols: minmax(min-content, 1fr);
+  --d-scope-icon: var(--d-icon);
+}
+/* Ridisegno 11: the patterns (SectionPage, LabelledBlock, AppShell, CommandPalette, GameHud).
+   Kit names: `--d-page-x`, `--d-page-top`, `--d-page-bottom`, `--d-block-gap`, `--d-title-fs`,
+   `--d-title-lh` (bundle.css 1132-1134), `--d-block-in` (85 / 103 / 121),
+   `--d-palette-w` (1211-1213). Names not in the Kit, in its style:
+   - `--d-page-scroll-b`: the room a page keeps under what it brings into view, 48, on the phone
+     the section bar, the system's bar and 64 more (1151, 1774);
+   - `--d-shell-top`: the page's top inside the shell, TV 40 (1420; elsewhere the page's own);
+   - `--d-hud-edge`: the GameHud's distance from the game's edge, 16 · 16 · 48 (GameHud README);
+   - `--d-hud-gap`: between its badges, 4 · 4 · 8 (806);
+   - `--d-palette-pad`, `--d-palette-in`, `--d-palette-gap`: the search's results, 8 · 8 · 12 around,
+     8 · 8 · 16 inside a row and a group label, 12 · 12 · 20 between a row's head and its text (1926-1928);
+   - the gaps and paddings the Kit writes as fixed `spacing-*` steps, drawn for TV at 1920 × 1080
+     and scaled by `--tv-scale` there (one name per role): `--d-page-head-gx` 16 and `--d-page-head-gy`
+     8 (1157), `--d-page-lead-mt` 4 (1159), `--d-page-actions-gap` 8, `--d-page-scroll-t` 48 (1151),
+     `--d-block-head-gx` 16, `--d-block-head-gy` 4, `--d-block-titles-gap` 2, `--d-states-gap` 8 (988),
+     `--d-shell-bar-gap` 12 (1167), `--d-palette-row-gap` 2, `--d-palette-label-mt` 4 and
+     `--d-palette-group-pt` 4 more above every group but the first (1196-1197: 8, the first 4), `--d-palette-empty-x` 16, `--d-palette-empty-y` 24
+     (1208), `--d-palette-lead` max(28, the solo icon) (1929), `--d-shell-device-gap` 8 (1169). */
+:root,
+[data-density],
+[data-layout] {
+  --d-page-x: var(--layout-margin);
+  --d-page-top: var(--spacing-4);
+  --d-page-bottom: var(--spacing-6);
+  --d-block-gap: var(--spacing-8);
+  --d-block-in: var(--spacing-3);
+  --d-title-fs: var(--text-title);
+  --d-title-lh: var(--text-title--line-height);
+  --d-palette-w: var(--container-lg);
+  --d-page-scroll-b: var(--spacing-12);
+  --d-shell-top: var(--d-page-top);
+  --d-hud-edge: var(--spacing-4);
+  --d-hud-gap: var(--spacing-1);
+  --d-palette-pad: var(--spacing-2);
+  --d-palette-in: var(--spacing-2);
+  --d-palette-gap: var(--spacing-3);
+  --d-page-head-gx: var(--spacing-4);
+  --d-page-head-gy: var(--spacing-2);
+  --d-page-lead-mt: var(--spacing-1);
+  --d-page-actions-gap: var(--spacing-2);
+  --d-page-scroll-t: var(--spacing-12);
+  --d-block-head-gx: var(--spacing-4);
+  --d-block-head-gy: var(--spacing-1);
+  --d-block-titles-gap: var(--spacing-0\.5);
+  --d-states-gap: var(--spacing-2);
+  --d-shell-bar-gap: var(--spacing-3);
+  --d-palette-row-gap: var(--spacing-0\.5);
+  --d-palette-label-mt: var(--spacing-1);
+  --d-palette-group-pt: var(--spacing-1);
+  --d-palette-empty-x: var(--spacing-4);
+  --d-palette-empty-y: var(--spacing-6);
+  --d-palette-lead: max(28px, var(--d-icon-solo));
+  --d-shell-device-gap: var(--spacing-2);
+}
+[data-density='touch'] {
+  --d-page-x: var(--layout-margin-touch);
+  --d-page-top: var(--spacing-3);
+  --d-page-bottom: calc(var(--spacing-3) + var(--safe-b));
+  --d-block-gap: var(--spacing-7);
+  --d-title-fs: var(--text-title-touch);
+  --d-title-lh: var(--text-title-touch--line-height);
+  --d-palette-w: 100%;
+  --d-page-scroll-b: calc(var(--nav-h) + var(--safe-b) + var(--spacing-16));
+}
+[data-layout='tv'] {
+  --d-page-x: var(--layout-margin-tv);
+  --d-page-top: var(--layout-margin-y-tv);
+  --d-page-bottom: var(--layout-margin-y-tv);
+  --d-block-gap: calc(56px * var(--tv-scale));
+  --d-block-in: calc(20px * var(--tv-scale));
+  --d-title-fs: var(--text-title-tv);
+  --d-title-lh: var(--text-title-tv--line-height);
+  --d-palette-w: calc(896px * var(--tv-scale));
+  --d-shell-top: calc(40px * var(--tv-scale));
+  --d-hud-edge: calc(48px * var(--tv-scale));
+  --d-hud-gap: calc(8px * var(--tv-scale));
+  --d-palette-pad: calc(12px * var(--tv-scale));
+  --d-palette-in: calc(16px * var(--tv-scale));
+  --d-palette-gap: calc(20px * var(--tv-scale));
+  --d-page-scroll-b: calc(48px * var(--tv-scale));
+  --d-page-head-gx: calc(16px * var(--tv-scale));
+  --d-page-head-gy: calc(8px * var(--tv-scale));
+  --d-page-lead-mt: calc(4px * var(--tv-scale));
+  --d-page-actions-gap: calc(8px * var(--tv-scale));
+  --d-page-scroll-t: calc(48px * var(--tv-scale));
+  --d-block-head-gx: calc(16px * var(--tv-scale));
+  --d-block-head-gy: calc(4px * var(--tv-scale));
+  --d-block-titles-gap: calc(2px * var(--tv-scale));
+  --d-states-gap: calc(8px * var(--tv-scale));
+  --d-shell-bar-gap: calc(12px * var(--tv-scale));
+  --d-palette-row-gap: calc(2px * var(--tv-scale));
+  --d-palette-label-mt: calc(4px * var(--tv-scale));
+  --d-palette-group-pt: calc(4px * var(--tv-scale));
+  --d-palette-empty-x: calc(16px * var(--tv-scale));
+  --d-palette-empty-y: calc(24px * var(--tv-scale));
+  --d-palette-lead: max(calc(28px * var(--tv-scale)), var(--d-icon-solo));
+  --d-shell-device-gap: calc(8px * var(--tv-scale));
+}
+
+/* Ridisegno 10: the quick menu's and the saves' density variables (bundle.css 1059-1061, 1078-1080).
+   - `--d-slot-w`: a SlotTile grid's narrowest column, 160 / 140 / 240.
+   - `--d-tool-w`, `--d-tool-h`: a ToolTiles grid's narrowest column and a tile's height. The phone's
+     tile is 72 (bundle.css 1568 `[data-density="touch"] .ed-tool{min-height:72px}` beats the 76 the
+     variable declares, and nothing else on the phone reads it). */
+:root,
+[data-density],
+[data-layout] {
+  --d-slot-w: 160px;
+  --d-tool-w: 120px;
+  --d-tool-h: 64px;
+  /* Name not in the Kit: a low tool tile (`ed-tools--low`) is two thirds as tall (bundle.css 1262). */
+  --d-tool-low-h: calc(var(--d-tool-h) * 2 / 3);
+  /* A quick settings grid's narrowest column (1098-1100). */
+  --d-qset-w: 176px;
+  /* The quick menu's panel (1018-1020). */
+  --d-qm-w: 640px;
+  /* Names not in the Kit:
+     - `--d-qm-side-w`: its side panel (`ed-qm--side`), 780 on the desktop and in TV (1258), 300 on
+       the phone (1346).
+     - `--d-qm-pad-t`, `--d-qm-pad-x`, `--d-qm-pad-b`: its padding, the dialog's (995); the phone's
+       sheet 28 16 and 16 over the system's bar (1557, 1629). The foot and the action bar reach its
+       edges by the same values.
+     - `--d-qm-max-h`: never taller than the window less 48, on the phone less 32 (995, 1021), in TV
+       less the margins, the safe area and the ButtonBar under it (1254). */
+  --d-qm-side-w: 780px;
+  --d-qm-pad-t: var(--d-dialog-pad);
+  --d-qm-pad-x: var(--d-dialog-pad);
+  --d-qm-pad-b: var(--d-dialog-pad);
+  --d-qm-max-h: calc(100dvh - var(--spacing-12));
+  /* Names not in the Kit, its formulas: the Low that undoes a save in the status line pulls back by
+     half its padding (1017); a level's «Riprendi» lines up with the level's title (1243). */
+  --d-qm-status-pull: calc(var(--d-pad-x-sm) * -0.5);
+  /* The action bar's bottom padding: 12, on the phone over the system's bar (1269, 1631). */
+  --d-actionbar-pb: var(--spacing-3);
+  --d-qm-resume-top: calc(
+    var(--d-caption-lh) + var(--spacing-1) + (var(--d-heading-lh) - var(--d-ctl-sm)) / 2
+  );
+  /* Names not in the Kit: the gaps and paddings drawn for TV at 1920 x 1080, scaled by
+     `--tv-scale` there. The panel's sections 20 · 12 · 24 apart (995, 1557, 1254); its head 12, TV 16;
+     a section's title over its content 8, TV 12 (1035, 1253); the slots, the tools and the quick
+     settings 8, TV 16 (1065, 1035); a quick setting's padding 8 12, TV 12 16, its lines 4 apart, in
+     TV 12 · 24 (1086, 1101); TV's saves: the slots and their actions 24 apart, the actions 16
+     (1907, 1908, read by `tv:` classes only). */
+  --d-qm-gap: var(--spacing-5);
+  --d-qm-head-gap: var(--spacing-3);
+  --d-qm-sec-gap: var(--spacing-2);
+  --d-slots-gap: var(--spacing-2);
+  --d-tools-gap: var(--spacing-2);
+  --d-qset-gap: var(--spacing-2);
+  --d-qset-item-pad-x: var(--spacing-3);
+  --d-qset-item-pad-y: var(--spacing-2);
+  --d-qset-item-gap-x: var(--spacing-1);
+  --d-qset-item-gap-y: var(--spacing-1);
+}
+[data-density='touch'] {
+  --d-qm-gap: var(--spacing-3);
+  --d-slot-w: 140px;
+  --d-tool-w: 72px;
+  --d-tool-h: 72px;
+  --d-qset-w: 100%;
+  --d-qm-w: 100%;
+  --d-qm-side-w: 300px;
+  --d-qm-pad-t: var(--spacing-7);
+  --d-qm-pad-x: var(--spacing-4);
+  --d-qm-pad-b: calc(var(--spacing-4) + var(--safe-b));
+  --d-qm-max-h: calc(100dvh - var(--spacing-8));
+  --d-actionbar-pb: calc(var(--spacing-3) + var(--safe-b));
+}
+[data-layout='tv'] {
+  --d-slot-w: calc(240px * var(--tv-scale));
+  --d-tool-w: calc(200px * var(--tv-scale));
+  --d-tool-h: calc(120px * var(--tv-scale));
+  --d-qset-w: 100%;
+  --d-qm-w: calc(1120px * var(--tv-scale));
+  --d-qm-side-w: calc(780px * var(--tv-scale));
+  --d-qm-max-h: calc(100dvh - 48px * var(--tv-scale) - var(--layout-margin-y-tv) - var(--d-ctl-lg));
+  --d-qm-pad-t: calc(32px * var(--tv-scale));
+  --d-qm-pad-x: calc(32px * var(--tv-scale));
+  --d-qm-pad-b: calc(32px * var(--tv-scale));
+  --d-qm-gap: calc(24px * var(--tv-scale));
+  --d-qm-head-gap: calc(16px * var(--tv-scale));
+  --d-qm-sec-gap: calc(12px * var(--tv-scale));
+  --d-slots-gap: calc(16px * var(--tv-scale));
+  --d-tools-gap: calc(16px * var(--tv-scale));
+  --d-qset-gap: calc(16px * var(--tv-scale));
+  --d-qset-item-pad-x: calc(16px * var(--tv-scale));
+  --d-qset-item-pad-y: calc(12px * var(--tv-scale));
+  --d-qset-item-gap-x: calc(24px * var(--tv-scale));
+  --d-qset-item-gap-y: calc(12px * var(--tv-scale));
+  --d-qm-saves-gap: calc(24px * var(--tv-scale));
+  --d-qm-saves-actions-gap: calc(16px * var(--tv-scale));
+}
+/* Ridisegno 09: the games' components. The Kit's `--d-tile-w` (a cover tile's least column, bundle.css
+   `.ed-root … --d-tile-w`); names not in the Kit, for the values bundle.css writes on its density
+   selectors (Fase 3 «Libreria», R7, R8, DS v2.1):
+   - `--d-tiles-cols`: the grid of tiles (`.ed-tiles`; TV seven columns).
+   - `--d-cover-hero`, `--d-cover-hero-compact`, `--d-cover-small`, `--d-cover-thumb`: a cover's
+     widths (`.ed-cover--hero` 192 · 112 · 280, `--hero-compact` TV 200, `--small`, `--thumb`).
+   - `--d-cover-r`, `--d-cover-r-row`, `--d-cover-r-thumb`: its radius (12, rows 8, thumbnails 4;
+     every cover 16 in TV, `[data-layout="tv"] .ed-cover`).
+   - `--d-cover-mono`: the mark's size, a whole cell of Geist Pixel (52.63 =
+     cell 2, 78.95 = cell 3, 105.26 = cell 4: never scaled, or the cell breaks).
+   - `--d-continue-shot`, `--d-continue-shot-r`: a continue card's picture (168 · 120 · the whole
+     card in TV) and its radius (the card's less 12; TV none).
+   - `--d-continues-cols`: the row of continue cards (desktop 360 columns, TV four).
+   - `--d-continue-w`: a continue card on the phone, 300 in its row that scrolls.
+   - `--d-tile-ring-off`, `--d-tile-ring-off-stack`: the ring around a tile's cover, 6 further
+     out on a game with versions; in TV divided by the growth, so it stays the same.
+   - The gaps and paddings drawn for TV at 1920 × 1080, scaled by `--tv-scale` there:
+     `--d-tiles-gap-x` / `-y` (16 × 28 · 12 × 20 · 40 × 48), `--d-tile-gap` (10, TV 16),
+     `--d-continues-gap` (16 · 12 · 40); the continue card in TV, upright: `--d-continue-x` (24),
+     `--d-continue-pb` (20), `--d-continue-gap` (4), `--d-continue-shot-mb` (12), read by `tv:`
+     classes only; the details head: `--d-hero-gap` (16, TV 32), `--d-hero-pb` (TV 48, read by a
+     `tv:` class only), `--d-hero-main-gap` (24, TV 56), `--d-hero-actions-mt` (12 · 16 · 24),
+     `--d-hero-actions-gap` (8, TV 16). */
+:root,
+[data-density],
+[data-layout] {
+  --d-tile-w: 152px;
+  --d-tiles-cols: repeat(auto-fill, minmax(var(--d-tile-w), 1fr));
+  --d-cover-hero: 192px;
+  --d-cover-hero-compact: var(--d-cover-hero);
+  --d-cover-small: 96px;
+  --d-cover-thumb: 32px;
+  --d-cover-r: var(--radius-md);
+  --d-cover-r-row: var(--radius-sm);
+  --d-cover-r-thumb: var(--radius-xs);
+  --d-cover-mono: 52.63px;
+  --d-continue-shot: 168px;
+  --d-continue-shot-r: calc(var(--d-r-card) - 12px);
+  --d-continues-cols: repeat(auto-fill, minmax(360px, 1fr));
+  --d-continue-w: auto;
+  --d-tile-ring-off: var(--d-ring-off);
+  --d-tile-ring-off-stack: calc(var(--d-ring-off) + 6px);
+  --d-tiles-gap-x: var(--spacing-4);
+  --d-tiles-gap-y: var(--spacing-7);
+  --d-tile-gap: var(--spacing-2\.5);
+  --d-continues-gap: var(--spacing-4);
+  --d-hero-gap: var(--spacing-4);
+  --d-hero-main-gap: var(--spacing-6);
+  --d-hero-actions-mt: var(--spacing-3);
+  --d-hero-actions-gap: var(--spacing-2);
+}
+[data-density='touch'] {
+  --d-tile-w: 104px;
+  --d-cover-hero: 112px;
+  --d-cover-small: 80px;
+  --d-continue-shot: 120px;
+  --d-continue-w: 300px;
+  --d-tiles-gap-x: var(--spacing-3);
+  --d-tiles-gap-y: var(--spacing-5);
+  --d-continues-gap: var(--spacing-3);
+  --d-hero-actions-mt: var(--spacing-4);
+}
+[data-layout='tv'] {
+  --d-tile-w: calc(200px * var(--tv-scale));
+  --d-tiles-cols: repeat(7, minmax(0, 1fr));
+  --d-cover-hero: calc(280px * var(--tv-scale));
+  --d-cover-hero-compact: calc(200px * var(--tv-scale));
+  --d-cover-small: calc(168px * var(--tv-scale));
+  --d-cover-thumb: calc(56px * var(--tv-scale));
+  --d-cover-r: var(--radius-lg);
+  --d-cover-r-row: var(--radius-lg);
+  --d-cover-r-thumb: var(--radius-lg);
+  --d-cover-mono: 78.95px;
+  --d-continue-shot: 100%;
+  --d-continue-shot-r: 0px;
+  --d-continues-cols: repeat(4, minmax(0, 1fr));
+  --d-tile-ring-off: calc(var(--d-ring-off) / var(--scale-focus-tv));
+  --d-tile-ring-off-stack: var(--d-tile-ring-off);
+  --d-tiles-gap-x: calc(40px * var(--tv-scale));
+  --d-tiles-gap-y: calc(48px * var(--tv-scale));
+  --d-tile-gap: calc(16px * var(--tv-scale));
+  --d-continues-gap: calc(40px * var(--tv-scale));
+  --d-continue-x: calc(24px * var(--tv-scale));
+  --d-continue-pb: calc(20px * var(--tv-scale));
+  --d-continue-gap: calc(4px * var(--tv-scale));
+  --d-continue-shot-mb: calc(12px * var(--tv-scale));
+  --d-hero-gap: calc(32px * var(--tv-scale));
+  --d-hero-pb: calc(48px * var(--tv-scale));
+  --d-hero-main-gap: calc(56px * var(--tv-scale));
+  --d-hero-actions-mt: calc(24px * var(--tv-scale));
+  --d-hero-actions-gap: calc(16px * var(--tv-scale));
+}
+/* Ridisegno 09, pending (bundle.css writes them with no name): the games' values that hold at
+   every density.
+   - `--media-cols`: a picture's column and the text's (a continue card, the phone's details head).
+   - `--gamerow-rule`: where the separator starts between two game rows (after the 48 cover); set
+     on every density selector, since it reads the density's card padding.
+   - `--continues-cols-lead`, `--continue-rows-lead`, `--continue-cols-rest`,
+     `--continue-shot-lead`, `--continue-shot-rest`, `--continue-gap-rest`: the desktop's «scene +
+     list», the first card and the others (264 / 108 pictures, the rows of the first, the columns of
+     the others, 14 apart).
+   - `--hero-title-max`: the game's name in its head, about 28 characters a line.
+   - `--hero-actions`: the head's buttons on the phone, «Riprendi» wide, the two icons. */
+:root {
+  --media-cols: auto minmax(0, 1fr);
+  --continues-cols-lead: 1.25fr 1fr;
+  --continue-rows-lead: auto auto auto 1fr;
+  --continue-cols-rest: auto minmax(0, 1fr) auto;
+  --continue-shot-lead: 264px;
+  --continue-shot-rest: 108px;
+  --continue-gap-rest: 14px;
+  --hero-title-max: 28ch;
+  --hero-actions: 1fr auto auto;
+}
+:root,
+[data-density],
+[data-layout] {
+  --gamerow-rule: calc(var(--d-card-pad) + 48px + var(--spacing-4));
+}
+/* Ridisegno 21, pending (the r08 frames write them inline, unnamed): the Saves section.
+   - `--d-saves-cols`: the games' list and the game's panel side by side (360 · 1fr; TV 560 · 1fr);
+     the phone shows one at a time.
+   - `--d-saves-gap`: between the two columns (24, TV 48); `--d-saves-list-gap`: the list column's
+     head, search and list (12; the phone's page block gap 28; TV 16).
+   - `--saves-split-cols`: the phone on its side, a panel's head column beside its blocks (232 · 1fr). */
+:root {
+  --d-saves-cols: 360px minmax(0, 1fr);
+  --d-saves-gap: var(--spacing-6);
+  --d-saves-list-gap: var(--spacing-3);
+  --saves-split-cols: 232px minmax(0, 1fr);
+}
+[data-density='touch'] {
+  --d-saves-list-gap: var(--d-block-gap);
+}
+[data-layout='tv'] {
+  --d-saves-cols: calc(560px * var(--tv-scale)) minmax(0, 1fr);
+  --d-saves-gap: calc(48px * var(--tv-scale));
+  --d-saves-list-gap: calc(16px * var(--tv-scale));
+}
+/* Ridisegno 14: the first run's Scene (Screens r01-s01 … s06, written there inline with no name).
+   Names not in the Kit, in its style:
+   - `--d-scene-w`: the column, 600 (TV 1200, composed: no TV frame);
+   - `--d-scene-px`, `--d-scene-py`: the page's padding around it, 32 and 48 (touch the touch
+     page's margins, TV the page's margin and 48 scaled);
+   - `--d-scene-gap`: between its parts, 16; `--d-scene-list-gap`: inside a part (the points, the
+     cards, the covers), 12;
+   - `--d-scene-foot-mt`: the actions' row under them, 32;
+   - `--d-scene-field-w`: the language's field, 260;
+   - `--scene-foot-pb`: the phone's actions above the system's bar, 8 more (phone only);
+   - `--safe-t`, `--safe-r`, `--safe-l`: the system's insets beside `--safe-b`. */
+:root,
+[data-density],
+[data-layout] {
+  --d-scene-w: 600px;
+  --d-scene-px: var(--spacing-8);
+  --d-scene-py: var(--spacing-12);
+  --d-scene-gap: var(--spacing-4);
+  --d-scene-list-gap: var(--spacing-3);
+  --d-scene-foot-mt: var(--spacing-8);
+  --d-scene-field-w: 260px;
+}
+/* The phone on its side (the Scene at touch density, no frame): the touch page's margins, so a
+   360 px high window does not lose 96 px to the desktop's 48 + 48. */
+[data-density='touch'] {
+  --d-scene-px: var(--d-page-x);
+  --d-scene-py: var(--d-page-top);
+}
+[data-layout='tv'] {
+  --d-scene-w: calc(1200px * var(--tv-scale));
+  --d-scene-px: var(--layout-margin-tv);
+  --d-scene-py: calc(48px * var(--tv-scale));
+  --d-scene-gap: calc(16px * var(--tv-scale));
+  --d-scene-list-gap: calc(12px * var(--tv-scale));
+  --d-scene-foot-mt: calc(32px * var(--tv-scale));
+  --d-scene-field-w: calc(520px * var(--tv-scale));
+}
+:root {
+  --scene-foot-pb: calc(var(--spacing-2) + var(--safe-b));
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+
+/* Ridisegno 26: «Spazio»'s game rows, the end of each row (not a Kit name: r12-t01-spazio-d writes
+   `grid-template-columns: 72px 236px` inline): the size and the action in one column each down the
+   list. On the phone and in TV (no frame) each row's own widths. */
+:root,
+[data-density],
+[data-layout] {
+  --d-storage-trail: 72px 236px;
+}
+[data-density='touch'],
+[data-layout='tv'] {
+  --d-storage-trail: auto auto;
+}
+
+/* Ridisegno 16, pending (the r03 frames write them inline, unnamed): the game's details.
+   - `--d-details-saves-cols`: «Salvataggi», the quick saves beside the in-game save's card and
+     the backups (1fr · 420, TV 1fr · 760); the phone one column.
+   - `--d-details-files-cols`, `--d-details-files-gap`: «File», its two data cards side by side,
+     12 apart (TV scaled); the phone one column, the page's block gap.
+   - `--d-crop-cols`: «Adatta la copertina», the cover's preview beside its controls (168, the
+     phone 120; TV composed, no frame: 336 scaled). On the phone the controls keep their own
+     width (the Segmented does not shrink) and the preview gives way under 393 wide (96 at 360). */
+:root,
+[data-density],
+[data-layout] {
+  --d-details-saves-cols: minmax(0, 1fr) 420px;
+  --d-details-files-cols: repeat(2, minmax(0, 1fr));
+  --d-details-files-gap: var(--spacing-3);
+  --d-crop-cols: 168px minmax(0, 1fr);
+}
+[data-density='touch'] {
+  --d-details-saves-cols: minmax(0, 1fr);
+  --d-details-files-cols: minmax(0, 1fr);
+  --d-details-files-gap: var(--d-block-gap);
+  --d-crop-cols: minmax(0, 120px) minmax(min-content, 1fr);
+}
+[data-layout='tv'] {
+  --d-details-saves-cols: minmax(0, 1fr) calc(760px * var(--tv-scale));
+  --d-details-files-gap: calc(12px * var(--tv-scale));
+  --d-crop-cols: calc(336px * var(--tv-scale)) minmax(0, 1fr);
+}
+/* Ridisegno 17: the scenes that open and close a game (not Kit names: r04-g01-scena-di-avvio-d /
+   -p / -t and r04-g14-chiusura-p write them inline): the column under the name, 360 · 320 · 720,
+   and its Progress, 320 · 296 · 720. */
+:root,
+[data-density],
+[data-layout] {
+  --d-start-w: 360px;
+  --d-start-bar-w: 320px;
+}
+[data-density='touch'] {
+  --d-start-w: 320px;
+  --d-start-bar-w: 296px;
+}
+[data-layout='tv'] {
+  --d-start-w: calc(720px * var(--tv-scale));
+  --d-start-bar-w: calc(720px * var(--tv-scale));
+}
+/* The closing strip's place: the Snackbar over the game (16 from the top and the sides) clear of
+   the system's bars and the notch, which come back once the game ends on a phone (#161). */
+:root {
+  --closing-top: calc(var(--spacing-4) + var(--safe-t));
+  --closing-left: calc(var(--spacing-4) + var(--safe-l));
+  --closing-right: calc(var(--spacing-4) + var(--safe-r));
+}
+/* Ridisegno 25e: «Novità»'s bulleted lines (not Kit names: no Kit part draws a bulleted list), the
+   bullets' indent 20 and a line's padding 4 above and below, drawn for TV at 1920 × 1080 and
+   scaled by `--tv-scale` there. */
+:root,
+[data-density],
+[data-layout] {
+  --d-bullets-indent: var(--spacing-5);
+  --d-bullets-line-y: var(--spacing-1);
+}
+[data-layout='tv'] {
+  --d-bullets-indent: calc(20px * var(--tv-scale));
+  --d-bullets-line-y: calc(4px * var(--tv-scale));
+}
+/* Ridisegno 25f: a Dialog body's room at its sides (not a Kit name: bundle.css 507 keeps the ring's
+   room only, and its own choice rows hang `--d-gap` out of their column, 220, so their ring is cut
+   at the body's left edge): the ring's room plus that hang, 10 · 12 · 20, inside the Dialog's
+   padding (24 · 24 · 32). Computed per density, as `--d-ring-room`. */
+:root,
+[data-density],
+[data-layout] {
+  --d-dialog-room: calc(var(--d-ring-room) + var(--d-gap));
+}
+/* Ridisegno 25f: TV's side panel, the quick menu's foot's ground carried down under it to the
+   panel's end (not Kit names). `--d-qm-side-room`: the ButtonBar's room under the panel, the one
+   value of `qm-side-tv` (spacing.css); the ground is that room less the foot's pull into the
+   padding (`--d-qm-pad-b`), so it ends at the scroll's end. */
+[data-layout='tv'] {
+  --d-qm-side-room: calc(
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
+  );
+  --d-qm-foot-ground: calc(var(--d-qm-side-room) - var(--d-qm-pad-b));
+}

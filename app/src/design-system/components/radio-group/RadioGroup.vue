@@ -1,26 +1,21 @@
 <script setup lang="ts">
-// A one-of-several choice on Reka's RadioGroup (the settings scope bar's levels, the cover
-// picker's covers, the library's order): `radiogroup` / `radio` roles, `aria-checked`, roving
-// focus. The arrows along `orientation` move and choose (Reka); no looping, so past the last item
-// nav.ts moves on, as on Tabs and Segmented. A click, Space or A chooses. Entering the group from
-// outside, nav.ts lands on the chosen item (Reka would choose whatever item a keyboard arrow
-// focused).
-//
-// No look of its own: each item is `as-child` on the screen's own primitive (a Card, a Button),
-// which keeps its look and its `selected` state.
-import type { RadioGroupRootEmits, RadioGroupRootProps } from 'reka-ui'
-import { RadioGroupRoot, useForwardPropsEmits } from 'reka-ui'
+// One option among several, all in view (Kit «RadioGroup»): more than four, or options that need a
+// line of description. `role="radiogroup"` named by `label`; its RadioGroupItems are native
+// radios sharing one name, each in its row. With the controller (and the arrows, which nav.ts takes)
+// the focus moves between the options without choosing; A or a click chooses: in TV the chosen one
+// (filled) and the focused one (ring) are seen together. `disabled`: every option.
+import { provide, toRef, useId } from 'vue'
+import { RadioGroupKey } from './context'
+import { RADIO_GROUP } from './variants'
 
-const props = withDefaults(defineProps<RadioGroupRootProps>(), {
-  loop: false,
-  orientation: 'horizontal',
-})
-const emits = defineEmits<RadioGroupRootEmits>()
-const forwarded = useForwardPropsEmits(props, emits)
+const props = defineProps<{ label: string; disabled?: boolean }>()
+const model = defineModel<string>({ required: true })
+
+provide(RadioGroupKey, { name: useId(), model, disabled: toRef(props, 'disabled') })
 </script>
 
 <template>
-  <RadioGroupRoot v-bind="forwarded">
+  <div data-slot="ed-radio-group" role="radiogroup" :aria-label="label" :class="RADIO_GROUP">
     <slot />
-  </RadioGroupRoot>
+  </div>
 </template>

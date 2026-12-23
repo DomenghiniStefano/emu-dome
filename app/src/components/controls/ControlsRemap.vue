@@ -1,41 +1,52 @@
 <script setup lang="ts">
-// C02 «Rimappatura dei pulsanti» (board «Controlli», CaptureField): which button of the chosen
-// device gives each game button, at «Tutti i giochi», «Giochi <console>» or «Solo questo gioco».
-// A row (click, A or Enter) starts the capture: 5 s to press the button; B or Esc held 1 s
-// cancel. A button already used by another row asks «… è già … Scambiali?».
-// Beside it the tester: every position held lights up, and the last press says what it does.
+// C02 «Rimappa» (Screens r09-c02-rimappa-i-pulsanti-d / -p / -t): the level being edited
+// (ScopeBar: «Tutti i giochi», a console with its Select, «Solo questo gioco»), «Pulsanti A e B»
+// (`pad.ab`, controllers only), then «Rimappatura dei pulsanti»: one BindingRow per game button,
+// the device's key that gives it. A row (click, A or Enter) starts the capture: 5 s to press the
+// key; B (or Esc) held 1 s cancels. A key already used by another row asks under the row: «Sposta
+// qui», «Scambia i tasti», «Annulla». Beside it (under it on the phone; not in TV) the TesterCard:
+// every key held lights up, the last press says what it does; then «Altre azioni».
 //
 // Values: `pad.remap` (overrides per controller type, `crates/emudome-core/src/bindings.rs`),
 // resolved with the defaults by `emu.controls.bindings`; the level and its table are
 // controls/useRemapLevel.ts's, the capture's conflicts controls/useBindingConflict.ts's.
 import { computed, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Copy, RotateCcw, Zap } from '@lucide/vue'
-import { type Button as GameButton, type PadFamily, type PadState, type SettingRow } from '@/emu'
+import {
+  type Button as GameButton,
+  type PadFamily,
+  type PadState,
+  type Pos,
+  type SettingRow,
+} from '@/emu'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
 import type { GameFocus } from '@/lib/gameDetails'
+import { AB_LAYOUTS, abLayout, buttonName, isFace, posName, useCapture } from '@/lib/controls'
+import type { CaptureDevice } from '@/lib/controls'
 import {
-  abLayout,
-  buttonName,
-  posName,
-  sourceName,
-  testerCells,
-  useCapture,
-  type CaptureDevice,
-} from '@/lib/controls'
-import { Button, ButtonFade } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
-import ConflictBanner from './ConflictBanner.vue'
-import RemapTableRow from './RemapTableRow.vue'
-import TesterCard from './TesterCard.vue'
-import RemapToolbar from './RemapToolbar.vue'
-import { remapRowStatus, sourceUses } from './remapTable'
+  BindingGroup,
+  BindingHead,
+  BindingHeadKind,
+  BindingRow,
+} from '@/design-system/components/binding-row'
+import { Kbd } from '@/design-system/components/kbd'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List } from '@/design-system/components/list'
+import { ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
+import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
+import { SettingRow as SettingRowView } from '@/design-system/components/setting-row'
+import { TesterCard } from '@/design-system/components/tester-card'
+import { RemapLevel, levelName } from './levels'
+import RemapActions from './RemapActions.vue'
+import { sourceUses, isUsedTwice } from './remapTable'
 import { buttonsUsing } from './tester'
+import { keyboardTesterKeys, sourceKey, testerKeys } from './testerKeys'
 import { useBindingConflict } from './useBindingConflict'
 import { useButtonTester } from './useButtonTester'
 import { useGlobalSettings } from './useGlobalSettings'
 import { useRemapLevel } from './useRemapLevel'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
 
 const props = defineProps<{
   family: PadFamily
@@ -47,22 +58,62 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const failWith = useErrorSink()
+const { touchDensity } = useDeviceLayout()
+/** The desktop puts the tester and «Altre azioni» in a column of their own (r09-c02-d). */
+const aside = computed(() => !touchDensity.value && !uiMode.tv)
+/** No tester in TV (r09-c02-t). */
+const withTester = computed(() => !uiMode.tv)
+const keyboard = computed(() => props.family === 'keyboard')
 
 // ---- The table at the level being edited ----
-const {
-  level,
-  contextConsole,
-  levels,
-  rows,
-  change,
-  restoreDefaults: restoreLevel,
-} = useRemapLevel({
+const remap = useRemapLevel({
   family: () => props.family,
   game: () => props.game,
   onError: failWith,
 })
+const { level, contextConsole, consoles, levels, rows, change } = remap
 const uses = computed(() => sourceUses(rows.value))
-const name = (source: string | null) => sourceName(props.family, source)
+const keyOf = (source: string) => sourceKey(props.family, source)
+
+/** The ScopeBar's levels from useRemapLevel's: their names, short names and lines. */
+const scopeLevels = computed<ScopeLevel[]>(() =>
+  levels.value.map(l => {
+    if (l === RemapLevel.Console)
+      return {
+        value: l,
+        name: levelName(l, contextConsole.value),
+        hint: contextConsole.value
+          ? t('controls.scope.consoleHint', { console: t(`console.${contextConsole.value}`) })
+          : undefined,
+        consoles: consoles.value.map(c => ({
+          value: c,
+          label: t(`console.${c}`),
+          short: t(`consoleShort.${c}`),
+        })),
+      }
+    if (l === RemapLevel.Game)
+      return {
+        value: l,
+        name: levelName(l, null),
+        short: t('controls.scope.gameShort'),
+        hint: props.game?.title,
+      }
+    return {
+      value: l,
+      name: levelName(l, null),
+      short: t('controls.scope.globalShort'),
+      hint: t('controls.scope.globalHint'),
+    }
+  }),
+)
+const levelValue = computed({
+  get: () => level.value,
+  set: v => (level.value = v as RemapLevel),
+})
+const consoleValue = computed({
+  get: () => contextConsole.value ?? '',
+  set: c => remap.pickConsole(c),
+})
 
 // ---- Capture and conflicts ----
 const capture = useCapture({
@@ -70,30 +121,26 @@ const capture = useCapture({
   state: id => props.states.find(s => s.id === id),
   done: (id, source) => void assign(id as GameButton, source),
 })
-const { conflict, assign, swap } = useBindingConflict({
+const { conflict, assign, move, swap } = useBindingConflict({
   rows: () => rows.value.map(r => ({ id: r.button, source: r.source })),
   write: change,
   assigned: (button, source) =>
-    (tester.last.value = t('controls.assigned', {
-      source: name(source),
-      button: buttonName(button),
-    })),
+    (tester.last.value = { button: keyOf(source).label, action: buttonName(button) }),
 })
 
 // ---- Tester: what is held lights up; the last press says what it does in the game ----
-function describe(source: string) {
-  const users = buttonsUsing(rows.value, source).map(buttonName)
-  return users.length
-    ? t('controls.pressInGame', { source: name(source), button: users.join(', ') })
-    : t('controls.pressUnused', { source: name(source) })
-}
 const tester = useButtonTester({
   padId: () => (props.device.kind === 'pad' ? props.device.id : null),
-  describe,
+  describe: source => ({
+    button: keyOf(source).label,
+    action: buttonsUsing(rows.value, source).map(buttonName).join(', ') || undefined,
+  }),
   paused: () => capture.target.value !== null,
 })
-/** The tester's cells: the 12 buttons of a controller, or the keys in use on the keyboard. */
-const cells = computed(() => testerCells(props.family, rows.value))
+/** The tester's keys: the 16 of a controller, or the keys in use on the keyboard. */
+const testerKeyList = computed(() =>
+  keyboard.value ? keyboardTesterKeys(rows.value.map(r => r.source)) : testerKeys(props.family),
+)
 // The capture first: a press that ends it is then described by the tester.
 watch(
   () => props.states,
@@ -108,10 +155,41 @@ function startCapture(button: GameButton) {
   if (capture.target.value === button) return capture.stop()
   capture.start(button)
 }
+/** A row's «Ripristina»: its default key, asking like a capture when another row has it. */
+function resetRow(button: GameButton, to: string | null) {
+  conflict.value = null
+  if (to) void assign(button, to)
+  else void change({ [button]: null })
+}
+
+/** The other row that has this row's key: «L lo usa anche Select.» */
+function warningOf(button: GameButton, source: string | null): string | undefined {
+  // A row listening says nothing else: its field does.
+  if (capture.target.value === button) return undefined
+  const row = rows.value.find(r => r.button === button)
+  if (!row || !source || !isUsedTwice(row, uses.value)) return undefined
+  const other = rows.value.find(r => r.button !== button && r.source === source)
+  return other
+    ? t('controls.usedAlso', { key: keyOf(source).label, button: buttonName(other.button) })
+    : undefined
+}
+const resolveText = computed(() =>
+  conflict.value
+    ? t('controls.usedAlready', {
+        key: keyOf(conflict.value.source).label,
+        button: buttonName(conflict.value.other),
+      })
+    : undefined,
+)
+/** A face button's side, after its name («a destra»): a name alone does not say where it is. */
+const whereOf = (source: string | null) =>
+  !keyboard.value && source && isFace(source as Pos)
+    ? t(`controls.where.${source as 'south' | 'east' | 'west' | 'north'}`)
+    : undefined
 
 async function restoreDefaults() {
   conflict.value = null
-  await restoreLevel()
+  await remap.restoreDefaults()
 }
 
 // ---- A/B layout (`pad.ab`, «Tutti i giochi») ----
@@ -121,96 +199,89 @@ const ab = computed({
   set: id => void settings.set('pad.ab', id),
 })
 
-const hint = computed(() => {
+/** The key held to cancel a capture: the menu's back button on a controller, else Esc. */
+const backName = computed(() =>
+  props.device.kind === 'pad' ? posName(props.family, props.device.back, false) : 'Esc',
+)
+/** While listening: what to press, and how to cancel (B or Esc held). */
+const prompt = computed(() => {
   const target = capture.target.value
-  if (!target) return t('controls.testerHint')
-  const back = props.device.kind === 'pad' ? posName(props.family, props.device.back, false) : 'Esc'
+  if (!target) return undefined
   return t(props.device.kind === 'pad' ? 'controls.captureHintPad' : 'controls.captureHintKey', {
     button: buttonName(target as GameButton),
-    back,
+    back: backName.value,
   })
 })
 </script>
 
 <template>
-  <div class="flex flex-col gap-12">
-    <RemapToolbar
-      v-model:level="level"
-      v-model:ab="ab"
-      :levels="levels"
-      :context-console="contextConsole"
-      :with-ab="family !== 'keyboard'"
-    />
+  <!-- The tester's column beside the table on the desktop only (`aside`). -->
+  <div class="flex items-start gap-(--d-tester-gap)">
+    <div class="flex min-w-0 flex-1 flex-col gap-4">
+      <ScopeBar v-model="levelValue" v-model:console="consoleValue" :levels="scopeLevels" />
+      <List v-if="!keyboard">
+        <SettingRowView :title="t('firstRun.controller.layouts')">
+          <Segmented v-model="ab" :label="t('firstRun.controller.layouts')">
+            <SegmentedItem v-for="id in AB_LAYOUTS" :key="id" :value="id">
+              {{ t(`firstRun.controller.option.${id}`) }}
+            </SegmentedItem>
+          </Segmented>
+        </SettingRowView>
+      </List>
 
-    <div class="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-12">
-      <Card as="section" :variant="CardVariant.List">
-        <div
-          class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_var(--spacing-shortcut-key)] items-center gap-8 bg-surface-raised px-12 py-6 text-overline text-ink-muted"
-        >
-          <span>{{ t('controls.inGame') }}</span>
-          <span>{{ family === 'keyboard' ? t('controls.onKeyboard') : t('controls.onPad') }}</span>
-          <span></span>
-        </div>
-        <template v-for="(r, i) in rows" :key="r.button">
-          <RemapTableRow
-            :button="buttonName(r.button)"
-            :source="name(r.source)"
-            :status="remapRowStatus(r, capture.target.value === r.button, uses)"
+      <LabelledBlock :title="t('controls.remapTitle')">
+        <BindingGroup :label="t('controls.gameKeys')">
+          <BindingHead :kind="keyboard ? BindingHeadKind.GameKeyboard : BindingHeadKind.Game" />
+          <BindingRow
+            v-for="r in rows"
+            :key="r.button"
+            :title="buttonName(r.button)"
+            :where="whereOf(r.source)"
             :listening="capture.target.value === r.button"
-            :seconds-left="capture.left.value"
-            :keyboard="family === 'keyboard'"
-            :nav-initial="i === 0"
+            :countdown="capture.left.value"
+            :controller="!keyboard"
+            :cancel-key="backName"
+            :modified="r.changed"
+            :warning="warningOf(r.button, r.source)"
+            :resolve="conflict && conflict.id === r.button ? resolveText : undefined"
             @capture="startCapture(r.button)"
-          />
-          <ConflictBanner
-            v-if="conflict && conflict.id === r.button"
-            :text="
-              t('controls.conflict', {
-                source: name(conflict.source),
-                button: buttonName(conflict.other),
-              })
-            "
+            @reset="resetRow(r.button, r.default)"
+            @move="move"
             @swap="swap"
             @cancel="conflict = null"
-          />
-        </template>
-      </Card>
+          >
+            <Kbd
+              v-if="r.source"
+              :shape="keyOf(r.source).shape"
+              :icon="keyOf(r.source).icon"
+              :label="keyOf(r.source).label"
+              >{{ keyOf(r.source).label }}</Kbd
+            >
+            <span v-else>{{ t('controls.none') }}</span>
+          </BindingRow>
+        </BindingGroup>
+      </LabelledBlock>
 
-      <aside class="flex flex-col gap-8">
+      <template v-if="!aside">
         <TesterCard
-          :hint="hint"
-          :cells="cells"
-          :held="tester.held.value"
+          v-if="withTester"
+          :keys="testerKeyList"
+          :held="[...tester.held.value]"
           :last="tester.last.value"
-          :idle="t('controls.noPress')"
+          :prompt="prompt"
         />
-        <Card class="gap-8">
-          <Heading as="h2" :variant="HeadingVariant.Overline">{{
-            t('controls.otherActions')
-          }}</Heading>
-          <Button class="self-start" :icon="RotateCcw" @click="restoreDefaults">
-            {{ t('controls.restoreDefaults') }}
-          </Button>
-          <Button
-            :fade="ButtonFade.Dim"
-            class="self-start"
-            :icon="Copy"
-            disabled
-            :title="t('settingsUi.notYet')"
-          >
-            {{ t('controls.copyFrom') }}
-          </Button>
-          <Button
-            :fade="ButtonFade.Dim"
-            class="self-start"
-            :icon="Zap"
-            disabled
-            :title="t('settingsUi.notYet')"
-          >
-            {{ t('controls.turbo') }}
-          </Button>
-        </Card>
-      </aside>
+        <RemapActions :small="false" @restore="restoreDefaults" />
+      </template>
+    </div>
+
+    <div v-if="aside" class="mt-7 flex flex-none flex-col gap-(--d-block-gap)">
+      <TesterCard
+        :keys="testerKeyList"
+        :held="[...tester.held.value]"
+        :last="tester.last.value"
+        :prompt="prompt"
+      />
+      <RemapActions small @restore="restoreDefaults" />
     </div>
   </div>
 </template>

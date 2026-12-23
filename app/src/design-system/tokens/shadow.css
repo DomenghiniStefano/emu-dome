@@ -1,60 +1,62 @@
-/* Shadow and glow tokens (README «Forme», tokens.json `shadow`), plus the blurs of the glass
-   (tokens.json `blur`).
-
-   `--shadow-float` changes with the theme, so its values live on :root / [data-theme], under the
-   name the scoped CSS already reads, and Tailwind's `shadow-float` points at it (`inline
-   reference`, as colors.css explains). The glows are the accent's colour at a fixed alpha,
-   mixed from `--violet`, so they follow the user's accent like the screens' own glows do. */
-:root {
-  --shadow-float: 0 24px 64px #0000008c, 0 2px 8px #00000059;
-  /* A cover at rest (LibraryView). The design system's `shadow-card` has a lighter Chiaro value,
-     0 1px 2px #1a1b2014: not applied until a design decision says so (spec, Decision 5). */
-  --shadow-card: 0 1px 2px #00000052;
+/* Elevation and blurs: the Kit's (FOUNDATIONS «Elevazione e materiali»). At rest nothing has a
+   shadow (`shadow-sm` is empty: covers and cards stand out by tone); `shadow-md` what is raised (a
+   knob, a cover with the TV focus), `shadow-lg` what floats (menus, popovers, the Snackbar),
+   `shadow-xl` what is above everything (dialogs, sheets, the quick menu). Chiaro has its own. The
+   blurs: `blur-glass` under every glass, `blur-dim` and `blur-veil` over a picture. */
+:root,
+[data-theme] {
+  --shadow-sm: 0 0 0 0 #00000000;
+  --shadow-md: 0 2px 8px #00000059;
+  --shadow-lg: 0 24px 64px #0000008c, 0 2px 8px #00000059;
+  --shadow-xl: 0 32px 96px #000000a6;
+  /* Pending (a literal in bundle.css with no name yet): the thick glass's colour boost behind it. */
+  --saturate-glass: 140%;
 }
-:root[data-theme='light'] {
-  --shadow-float: 0 24px 64px #1a1b202e, 0 2px 8px #1a1b2014;
+[data-theme='light'] {
+  --shadow-md: 0 2px 8px #1a1b2014;
+  --shadow-lg: 0 24px 64px #1a1b202e, 0 2px 8px #1a1b2014;
+  --shadow-xl: 0 32px 96px #1a1b2038;
 }
-
 @theme inline reference {
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
-
-  /* Thick glass: panels, menus, quick search, toasts. */
-  --shadow-float: var(--shadow-float);
-  /* The same, with the glass's lit top edge: what `.glass-thick` draws. */
-  --shadow-glass: inset 0 1px 0 var(--glass-edge), var(--shadow-float);
-  /* glow-sm: the main action and a switch that is on. */
-  --shadow-glow-sm: 0 0 12px color-mix(in srgb, var(--violet) 45%, transparent);
-  /* A cover at rest. */
-  --shadow-card: var(--shadow-card);
-  /* The current section's marker on the rail (AppShell), drawn inside like the tab's. */
-  --shadow-rail: inset 2px 0 0 var(--violet);
-  /* glow-lg: the focus moments' mark (the design system's; the brand mark draws its own glow). */
-  --shadow-glow-lg: 0 0 60px color-mix(in srgb, var(--violet) 35%, transparent);
-  /* The active tab's underline, drawn inside so it takes no room. */
-  --shadow-tab: inset 0 -2px 0 var(--accent-text);
-  /* A slider's thumb lifted off its track (not in the design system yet: design). */
-  --shadow-thumb: 0 1px 3px #00000080;
-  /* Pending design (spec Decision 5): the quick menu's own, the same in every theme.
-     - panel: the panel's lit top edge and a deeper shadow than `float`, over the paused game;
-     - sheet: the phone's sheet lifted off the game above it. */
-  --shadow-panel: inset 0 1px 0 var(--glass-edge), 0 32px 96px #000000a6;
-  --shadow-sheet: 0 -24px 64px #0000008c;
-  /* Pending design: the shadow under a glyph alone (ButtonVariant.Glyph), so the library's play
-     triangle reads over a light cover. */
-  --glyph-shadow: 0 1px 3px #000000b3;
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
 }
-
-@theme {
+@theme static {
   --blur-*: initial;
-  /* Glass and thick glass (with saturate 140%). Never on things repeated in a grid. */
-  --blur-glass: 24px;
-  /* Behind focus moments and under dialogs. */
-  --blur-scene: 32px;
-  /* Pending design: the paused game behind the quick menu (2), the screen behind the cover picker
-     and the drop target (8). */
   --blur-veil: 2px;
   --blur-dim: 8px;
+  --blur-glass: 24px;
+}
+/* Ridisegno 05, pending (bundle.css writes them with no name): a floating Dialog's shadow (the glass
+   edge and `shadow-xl`; Chiaro a lighter one), a Menu's and a Popover's on the desktop (the glass
+   edge and `shadow-lg`), the Snackbar's. */
+:root,
+[data-theme] {
+  --shadow-dialog: inset 0 1px 0 var(--glass-edge), var(--shadow-xl);
+  --shadow-float: inset 0 1px 0 var(--glass-edge), var(--shadow-lg);
+  --shadow-snackbar: 0 12px 32px #00000059;
+}
+[data-theme='light'] {
+  --shadow-dialog: 0 24px 64px #1a1b202e;
+}
+@theme inline reference {
+  --shadow-dialog: var(--shadow-dialog);
+  --shadow-float: var(--shadow-float);
+  --shadow-snackbar: var(--shadow-snackbar);
+}
+/* Ridisegno 09, pending (bundle.css writes it with no name): the glass's line of light along the
+   top edge, alone (`.ed-card--glass`, bundle 345), on a ContinueCard whose ground is the game's
+   light and not glass; none on the phone (903). */
+:root,
+[data-theme] {
+  --shadow-glass-edge: inset 0 1px 0 var(--glass-edge);
+}
+@theme inline reference {
+  --shadow-glass-edge: var(--shadow-glass-edge);
 }

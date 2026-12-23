@@ -10,10 +10,11 @@ defineProps<{ cursor: StickCursor | null }>()
 
 <template>
   <div v-if="cursor" class="pointer-events-none fixed inset-0 z-raised" aria-hidden="true">
+    <!-- Pressed, the accent's container (opaque) where the old one had a see-through accent. -->
     <span
       :class="[
-        'absolute size-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-strong border-accent-text',
-        cursor.pressed && 'bg-accent-soft',
+        'absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-strong border-solid border-accent-text',
+        cursor.pressed && 'bg-accent-container',
       ]"
       :style="cursorPlace(cursor)"
     ></span>

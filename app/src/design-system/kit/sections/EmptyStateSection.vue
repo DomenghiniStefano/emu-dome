@@ -1,68 +1,100 @@
 <script setup lang="ts">
-import { Save } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
+// Kit «EmptyState» (project/components/EmptyState/preview.html), block by block. The framed one
+// also in its `dropping` state, which the preview does not draw.
+import { Download, FolderOpen, FolderPlus, Gamepad2, Library, Save } from '@lucide/vue'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Card } from '@/design-system/components/card'
+import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
+const { High, Low } = ButtonEmphasis
+const go = () => {}
 </script>
 
 <template>
-  <KitSection title="EmptyState">
-    <KitState label="Page: icon, title, text, actions, footer">
-      <div class="flex w-menu max-w-full border border-dashed border-line">
+  <section :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
         <EmptyState
+          class="w-lg"
           :icon="Save"
-          title="Nothing saved yet"
-          text="Your progress saves itself when you close a game."
+          title="Ancora nessun salvataggio"
+          text="Il gioco si salva da solo quando lo chiudi. I salvataggi che importi compaiono qui."
         >
-          <Button :size="ButtonSize.Medium">Open the library</Button>
-          <Button :size="ButtonSize.Medium">Import saves…</Button>
-          <template #footer>
-            <p class="m-0 text-caption text-ink-faint">.sav, .srm, .dsv</p>
+          <template #actions>
+            <Button :icon="Library" @click="go">Apri la libreria</Button>
+            <Button :emphasis="Low" :icon="Download" @click="go">Importa un salvataggio…</Button>
+          </template>
+          <template #foot>Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc</template>
+        </EmptyState>
+        <span :class="cap">Pagina: icona, titolo, testo, azioni</span>
+      </div>
+      <div v-for="dropping in [false, true]" :key="String(dropping)" :class="ex">
+        <EmptyState
+          class="w-lg"
+          :shape="EmptyStateShape.Framed"
+          :dropping="dropping"
+          :icon="FolderPlus"
+          title="Aggiungi i tuoi giochi"
+          text="Scegli una cartella, oppure trascina qui i giochi."
+        >
+          <template #actions>
+            <Button :emphasis="High" :icon="FolderOpen" @click="go">Scegli una cartella…</Button>
           </template>
         </EmptyState>
+        <span :class="cap">{{
+          dropping ? 'Mentre si trascina sopra' : 'Riquadro che accetta il trascinamento'
+        }}</span>
       </div>
-    </KitState>
-    <KitState label="Framed: a box that also takes a drop">
+      <div :class="ex">
+        <Card class="w-xs p-0">
+          <EmptyState
+            :shape="EmptyStateShape.Compact"
+            title="Nessuna impostazione con «crt»"
+            text="Prova con un’altra parola."
+          />
+        </Card>
+        <span :class="cap">Compatto, dentro una lista</span>
+      </div>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="ex" data-density="touch">
       <EmptyState
-        :variant="EmptyStateVariant.Framed"
-        :icon="Save"
-        title="Add your games"
-        text="Choose a folder, or drag games here."
+        class="w-xs"
+        :icon="FolderPlus"
+        title="Aggiungi i tuoi giochi"
+        text="Scegli la cartella dove li tieni."
       >
-        <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium">Choose a folder</Button>
+        <template #actions>
+          <Button :emphasis="High" :icon="FolderOpen" @click="go">Scegli una cartella…</Button>
+        </template>
       </EmptyState>
-    </KitState>
-    <KitState label="Card: inside a list, text only">
+      <span :class="cap">Sul telefono: l’azione alla misura del tocco</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="ex" data-layout="tv">
       <EmptyState
-        as="div"
-        :variant="EmptyStateVariant.Card"
-        class="w-menu max-w-full"
-        text="No setting matches “crt”."
-      />
-    </KitState>
-    <template #review>
-      <KitIssue
-        title="ink-faint è sotto il contrasto minimo per il testo"
-        :status="IssueStatus.Proposed"
+        class="w-4xl"
+        :icon="Gamepad2"
+        title="La libreria è vuota"
+        text="Aggiungi i giochi dal computer: Impostazioni › Cartelle dei giochi."
       >
-        ink-faint contro lo sfondo fa 3,8:1 in Scuro e 2,5:1 in Chiaro; il design system chiede
-        4,5:1 per il testo. In app lo usa testo che si deve leggere: il piede di SavesEmpty («.sav,
-        .srm, .dsv», stato Page qui sopra) e la riga «da …» di ContinueCard.
-        <template #current>
-          <p class="m-0 text-caption text-ink-faint">.sav, .srm, .dsv</p>
+        <template #actions>
+          <Button :emphasis="High" @click="go">Apri le impostazioni</Button>
         </template>
-        <template #proposed>
-          <p class="m-0 text-caption text-ink-muted">.sav, .srm, .dsv</p>
-        </template>
-        <template #solution>
-          Il testo da leggere usa ink-muted (SavesEmpty.vue, ContinueCard.vue); ink-faint resta per
-          ciò che è disabilitato o decorativo, scritto in docs/frontend-conventions.md. Oppure
-          ink-faint si sposta fino a 4,5:1 in colors.css, ma allora si avvicina a ink-muted.
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+      </EmptyState>
+      <span :class="cap">In TV i giochi si aggiungono dal computer</span>
+    </div>
+  </section>
 </template>

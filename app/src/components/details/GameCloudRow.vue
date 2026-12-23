@@ -1,16 +1,17 @@
 <script setup lang="ts">
-// The game details' Cloud row (#190), first in «Salvataggi»: this game's saves on Google Drive,
-// from this device's own sync state (useGameCloudSaves; opening the tab never calls Drive). Its
-// icon, two lines (cloudSavesRow.ts) and one action: «Sincronizza ora», «Invia ora» (icon and
-// words: a phone has no tooltip), «Scegli» (G04), or the way to Cloud to sign in. The
+// The game details' Cloud row (#190), first in «Salvataggi» (the r03 frames do not draw it: kept,
+// composed as a List of one ListItem): this game's saves on Google Drive, from this device's own
+// sync state (useGameCloudSaves; opening the tab never calls Drive). Its icon (the state: synced,
+// to look at, quiet), two lines (cloudSavesRow.ts) and one action: «Sincronizza ora», «Invia ora»
+// (icon and words: a phone has no tooltip), «Scegli» (G04), or the way to Cloud to sign in. The
 // action's button turns from the press until its answer. No row without sync in this build, or
 // with the saves sync off.
 import { computed, toRef, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ChevronRight, CloudCheck, CloudAlert, Cloud, CloudUpload, RefreshCw } from '@lucide/vue'
+import { ChevronRight, Cloud, CloudAlert, CloudCheck, CloudUpload, RefreshCw } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card } from '@/design-system/components/card'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { List, ListItem } from '@/design-system/components/list'
 import { useSay } from '@/i18n/message'
 import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
 import { noticeWhen } from '@/components/notifications/notifications'
@@ -31,67 +32,48 @@ const { saves, busy, sync, choose } = useGameCloudSaves(toRef(props, 'game'))
 const when = (at: number) => noticeWhen(at, Date.now(), { ago: timeAgoLabel, time: saveWhenLabel })
 const view = computed(() => (saves.value ? cloudSavesView(saves.value, when) : null))
 
-const TONE: Record<CloudRowTone, { icon: Component; tile: string }> = {
-  ok: { icon: CloudCheck, tile: 'bg-success-soft text-success' },
-  warn: { icon: CloudAlert, tile: 'bg-warning-soft text-warning' },
-  quiet: { icon: Cloud, tile: 'bg-surface-raised text-ink-muted' },
-}
-const tone = computed(() => (view.value ? TONE[view.value.tone] : null))
+const ICON: Record<CloudRowTone, Component> = { ok: CloudCheck, warn: CloudAlert, quiet: Cloud }
 </script>
 
 <template>
-  <Card v-if="view && tone" class="flex-row items-center gap-10">
-    <span
-      :class="[
-        'flex size-control flex-none items-center justify-center rounded-control',
-        tone.tile,
-      ]"
-      aria-hidden="true"
-    >
-      <component :is="tone.icon" :size="16" :stroke-width="1.75" />
-    </span>
-    <div class="flex min-w-0 flex-1 flex-col">
-      <span class="font-medium">{{ say(view.title) }}</span>
-      <span class="text-caption text-ink-muted">{{ say(view.line) }}</span>
-    </div>
-    <Button
-      v-if="view.action === 'sync'"
-      :variant="ButtonVariant.Soft"
-      :size="ButtonSize.RowTool"
-      :icon="RefreshCw"
-      :loading="busy"
-      class="flex-none"
-      @click="sync"
-    >
-      {{ t('details.cloud.syncNow') }}
-    </Button>
-    <Button
-      v-else-if="view.action === 'send'"
-      :size="ButtonSize.RowTool"
-      :icon="CloudUpload"
-      :loading="busy"
-      class="flex-none"
-      @click="sync"
-    >
-      {{ t('details.cloud.send') }}
-    </Button>
-    <Button
-      v-else-if="view.action === 'choose'"
-      :size="ButtonSize.RowTool"
-      :loading="busy"
-      class="flex-none"
-      @click="choose"
-    >
-      {{ t('details.cloud.choose') }}
-    </Button>
-    <Button
-      v-else
-      :variant="ButtonVariant.GhostRegular"
-      :size="ButtonSize.IconRow"
-      :icon="ChevronRight"
-      :label="t('details.cloud.openCloud')"
-      class="flex-none"
-      @click="emit('cloud')"
-    />
-  </Card>
+  <List v-if="view">
+    <ListItem as="div" :icon="ICON[view.tone]" :title="say(view.title)" :sub="say(view.line)">
+      <template #trail>
+        <Button
+          v-if="view.action === 'sync'"
+          :size="ButtonSize.Small"
+          :icon="RefreshCw"
+          :busy="busy"
+          @click="sync"
+        >
+          {{ t('details.cloud.syncNow') }}
+        </Button>
+        <Button
+          v-else-if="view.action === 'send'"
+          :size="ButtonSize.Small"
+          :icon="CloudUpload"
+          :busy="busy"
+          @click="sync"
+        >
+          {{ t('details.cloud.send') }}
+        </Button>
+        <Button
+          v-else-if="view.action === 'choose'"
+          :size="ButtonSize.Small"
+          :busy="busy"
+          @click="choose"
+        >
+          {{ t('details.cloud.choose') }}
+        </Button>
+        <Button
+          v-else
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
+          :icon="ChevronRight"
+          :label="t('details.cloud.openCloud')"
+          @click="emit('cloud')"
+        />
+      </template>
+    </ListItem>
+  </List>
 </template>

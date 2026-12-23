@@ -1,53 +1,48 @@
 <script setup lang="ts">
-// Tooltip (Trello #104): the name of an icon alone. A Button with `label` shows it by itself, on a
-// rest of the mouse and on the controller's or the keyboard's focus; «Mostra» pins one open on a
-// button here so its look can be read without hovering, in every theme.
-import { computed, ref } from 'vue'
-import { Pin, Play, Share, Trash2 } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Tooltip } from '@/design-system/components/tooltip'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
+// Kit «Tooltip» (project/components/Tooltip/preview.html): its look at rest (tooltipVariants on a
+// plain element) over the icon alone it names; the real one opens on those buttons with a mouse at
+// rest or the keyboard's focus. Desktop only: in the phone's and TV's density it never opens.
+import { Ellipsis, Search } from '@lucide/vue'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Kbd, KbdRow } from '@/design-system/components/kbd'
+import { TOOLTIP_KBD, tooltipVariants } from '@/design-system/components/tooltip'
 
-const pinned = ref(false)
-const target = ref<InstanceType<typeof Button> | null>(null)
-const targetEl = computed(() => (target.value?.$el as HTMLElement | undefined) ?? null)
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const pair = 'flex flex-col items-center gap-1.5'
+const cap = 'mt-1 font-mono text-caption text-ink-faint'
 </script>
 
 <template>
-  <KitSection title="Tooltip">
-    <KitState label="On a Button with label: hover, or move the focus with the arrows / Tab">
-      <div class="flex flex-wrap items-center gap-8">
-        <Button :size="ButtonSize.IconRow" :icon="Play" icon-filled label="Gioca questa" />
-        <Button
-          :variant="ButtonVariant.GhostRegular"
-          :size="ButtonSize.IconRow"
-          :icon="Pin"
-          label="Mostra questa in libreria"
-        />
-        <Button :size="ButtonSize.ToolIcon" :icon="Share" label="Esporta…" />
+  <section class="flex flex-col gap-4">
+    <h3 class="m-0 text-subhead text-ink">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <div :class="pair">
+          <span :class="tooltipVariants()">Altre azioni</span>
+          <Button :emphasis="ButtonEmphasis.Low" :icon="Ellipsis" label="Altre azioni" />
+        </div>
+        <span :class="cap">Il nome di un bottone a sola icona</span>
       </div>
-    </KitState>
-    <KitState label="A caller's title is shown in place of the label (aria-disabled, the reason)">
-      <Button
-        :size="ButtonSize.IconRow"
-        :icon="Trash2"
-        label="Togli"
-        aria-disabled="true"
-        title="Disponibile più avanti"
-      />
-    </KitState>
-    <KitState label="Pinned open (the look, without hovering)">
-      <div class="flex items-center gap-8 pt-24">
-        <Button ref="target" :size="ButtonSize.IconRow" :icon="Play" icon-filled label="Riprendi" />
-        <Button :size="ButtonSize.Small" @click="pinned = !pinned">Mostra</Button>
-        <Tooltip
-          v-if="pinned && targetEl"
-          :anchor="targetEl"
-          text="Riprendi"
-          @close="pinned = false"
-        />
+      <div :class="ex">
+        <div :class="pair">
+          <span :class="tooltipVariants()"
+            >Cerca ovunque
+            <KbdRow><Kbd :class="TOOLTIP_KBD">Ctrl</Kbd><Kbd :class="TOOLTIP_KBD">K</Kbd></KbdRow>
+          </span>
+          <Button
+            :icon="Search"
+            label="Cerca"
+            :shortcut="['Ctrl', 'K']"
+            aria-keyshortcuts="Control+K"
+          />
+        </div>
+        <span :class="cap">Con la scorciatoia</span>
       </div>
-    </KitState>
-  </KitSection>
+      <div :class="ex">
+        <span :class="tooltipVariants()">Altoparlanti (Realtek High Definition Audio)</span>
+        <span :class="cap">Il testo intero di un valore tagliato</span>
+      </div>
+    </div>
+  </section>
 </template>

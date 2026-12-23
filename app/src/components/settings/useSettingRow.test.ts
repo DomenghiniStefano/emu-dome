@@ -87,9 +87,9 @@ describe('useSettingRow', () => {
   it('shows the count Rust gives a row in its plural form', () => {
     const link = { type: 'action', style: 'link' } as const
     const many = setup(entry('cores.mgbaall', { kind: link, default: null, count: 17 })).row
-    expect(many.desc.value).toMatch(/^17 options,/)
+    expect(many.desc.value).toMatch(/^17 mGBA options,/)
     const one = setup(entry('cores.mdsall', { kind: link, default: null, count: 1 })).row
-    expect(one.desc.value).toMatch(/^1 option\./)
+    expect(one.desc.value).toMatch(/^1 melonDS DS option\./)
   })
 
   it('describes a row whose count is unknown without a number (#266)', () => {
@@ -106,32 +106,28 @@ describe('useSettingRow', () => {
     expect(row.buttonText.value).toBe('')
   })
 
-  it('says why a row is locked at this level before its own words', () => {
+  it('says why a row is locked at this level apart from its own words', () => {
     const { row, props } = setup(globalOnly('general.theme'), { level: 'console' })
     const own = t('settings.general.theme.desc')
-    expect(row.desc.value).toBe(`${t('settingsUi.lockedGlobal')} ${own}`)
+    expect(row.desc.value).toBe(own)
+    expect(row.locked.value).toBe(t('settingsUi.lockedGlobal'))
     expect(row.state.value.disabled).toBe(true)
     props.level = 'global'
-    expect(row.desc.value).toBe(own)
-  })
-
-  it('leaves out «only for all games» when the page says it once, not other reasons', () => {
-    const { row } = setup(globalOnly('general.theme'), { level: 'console', lockNote: true })
-    expect(row.desc.value).toBe(t('settings.general.theme.desc'))
+    expect(row.locked.value).toBeUndefined()
 
     const phoneOnly = entry('general.theme', { platform: 'phone' })
-    const other = setup(phoneOnly, { lockNote: true }).row
-    expect(other.desc.value.startsWith(t('settingsUi.lockedPhone'))).toBe(true)
+    expect(setup(phoneOnly).row.locked.value).toBe(t('settingsUi.lockedPhone'))
   })
 
-  it('adds «Arriva…» to a row with no backend yet, not to a locked one', () => {
+  it('says «Prossimamente» for a row with no backend yet, not for a locked one', () => {
     const { row } = setup(fileEntry('online.wfc'))
-    expect(row.desc.value).toBe(`${t('settings.online.wfc.desc')} ${t('settingsUi.notYet')}`)
+    expect(row.desc.value).toBe(t('settings.online.wfc.desc'))
+    expect(row.soon.value).toBe(true)
     const locked = setup(
       entry('online.wfc', { kind: { type: 'file' }, default: '', levels: ['default', 'global'] }),
       { level: 'console' },
     ).row
-    expect(locked.desc.value).not.toContain(t('settingsUi.notYet'))
+    expect(locked.soon.value).toBe(false)
   })
 
   it('gives rows with live data their neutral words: built-in BIOS, signed out, not yet', () => {
@@ -164,11 +160,18 @@ describe('useSettingRow', () => {
     }
     cloud.status = status
     const acct = setup(entry('cloud.acct')).row
-    expect(acct.desc.value).toBe(t('settings.cloud.acct.desc', { name: 'Ada' }))
+    expect(acct.desc.value).toBe(t('settings.cloud.acct.desc'))
+    // Whose account it is stays in the Cloud section (streamer mode has nothing to hide here).
+    expect(acct.desc.value).not.toContain('Ada')
     expect(acct.buttonText.value).toBe(t('settings.cloud.acct.value.open'))
     expect(setup(entry('cloud.space')).row.desc.value).toBe(
-      t('settings.cloud.space.desc', { used: '1 GB', free: '9 GB', total: '15 GB' }),
+      // The space before the unit does not break (lib/formats.ts).
+      t('settings.cloud.space.desc', {
+        free: '9 GB',
+        total: '15 GB',
+      }),
     )
+    expect(setup(entry('cloud.sgames')).row.desc.value).toBe('')
     cloud.status = { ...status, signedIn: false, configured: false }
     expect(setup(entry('cloud.acct')).row.desc.value).toBe(t('errors.cloudNotConfigured'))
     cloud.status = null
@@ -310,25 +313,33 @@ describe('useSettingRow', () => {
       kind: {
         type: 'choice',
         style: 'cards',
-        options: ['black', 'cover', 'blur'],
+        options: ['black', 'cover', 'blur', 'builtin'],
         moreAtRuntime: false,
       },
       default: 'black',
       hiddenOptions: ['cover'],
     })
     const { row } = setup(surround)
+    // An option with no words of its own has an empty description (Screens r11: only «Sfondo
+    // pronto» has one).
     expect(row.options.value).toEqual([
       {
         id: 'black',
         text: t('settings.video.surround.option.black'),
-        desc: t('settings.video.surround.optionDesc.black'),
+        desc: '',
         notYet: false,
       },
       {
         id: 'blur',
         text: t('settings.video.surround.option.blur'),
-        desc: t('settings.video.surround.optionDesc.blur'),
+        desc: '',
         notYet: true,
+      },
+      {
+        id: 'builtin',
+        text: t('settings.video.surround.option.builtin'),
+        desc: t('settings.video.surround.optionDesc.builtin'),
+        notYet: false,
       },
     ])
   })

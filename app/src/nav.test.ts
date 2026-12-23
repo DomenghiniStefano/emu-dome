@@ -1,10 +1,10 @@
-// nav.ts beyond the primitives (design-system/components/nav.test.ts): the first focus of a screen, Esc as
+// nav.ts beyond the primitives (design-system/components/navHarness.ts and each component's test): the first focus of a screen, Esc as
 // `back`, the scope tree (who receives the steps, `back` / `tab` bubbling) and which elements a
 // step can land on. happy-dom computes no layout: every element gets a rect (10x10 at the origin
 // unless placed), so it counts as shown.
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref, type Ref, type VNode } from 'vue'
+import { Teleport, defineComponent, h, nextTick, ref, type Ref, type VNode } from 'vue'
 import {
   dispatchNav,
   focusInitial,
@@ -204,6 +204,121 @@ describe('the scope tree', () => {
     expect(screenTab).toHaveBeenCalledWith(1)
   })
 
+  it('L2 / R2 go to the levels, apart from L1 / R1 (the tabs)', () => {
+    const screenTab = vi.fn()
+    const sectionLevel = vi.fn()
+    const Section = scoped(root => useNavSection(root, { level: sectionLevel }))
+    part(
+      root => useNavScope(root, { tab: screenTab }),
+      () => [h(Section)],
+    )
+    dispatchNav('prevLevel')
+    expect(sectionLevel).toHaveBeenCalledWith(-1)
+    dispatchNav('nextLevel')
+    expect(sectionLevel).toHaveBeenLastCalledWith(1)
+    expect(screenTab).not.toHaveBeenCalled()
+    // The section's levels do not take L1 / R1: they go on to the screen's tabs.
+    dispatchNav('prev')
+    expect(screenTab).toHaveBeenCalledWith(-1)
+    expect(sectionLevel).toHaveBeenCalledTimes(2)
+  })
+
+  it('of sections side by side, the one holding the focus receives the steps, not the newest', () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const First = scoped(
+      root => useNavSection(root, { back: firstBack }),
+      () => [h('button', { id: 'in-first' })],
+    )
+    const Last = scoped(root => useNavSection(root, { back: lastBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), h(Last)],
+    )
+    document.getElementById('in-first')?.focus()
+    dispatchNav('back')
+    expect(firstBack).toHaveBeenCalledOnce()
+    expect(lastBack).not.toHaveBeenCalled()
+  })
+
+  it('a popover the older section opened, portaled to the body, receives the steps', () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const popoverBack = vi.fn()
+    const Popover = scoped(
+      root => useNavScope(root, { back: popoverBack }),
+      () => [h('button', { id: 'in-popover' })],
+    )
+    const First = scoped(
+      root => useNavSection(root, { back: firstBack }),
+      () => [h(Teleport, { to: 'body' }, [h(Popover)])],
+    )
+    const Last = scoped(root => useNavSection(root, { back: lastBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), h(Last)],
+    )
+    document.getElementById('in-popover')?.focus()
+    dispatchNav('back')
+    expect(popoverBack).toHaveBeenCalledOnce()
+    expect(firstBack).not.toHaveBeenCalled()
+    expect(lastBack).not.toHaveBeenCalled()
+  })
+
+  it('a dialog newer than the section holding the focus still takes the steps', () => {
+    const sectionBack = vi.fn()
+    const dialogBack = vi.fn()
+    const Section = scoped(
+      root => useNavSection(root, { back: sectionBack }),
+      () => [h('button', { id: 'in-section' })],
+    )
+    const Dialog = scoped(root => useNavScope(root, { back: dialogBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(Section), h(Dialog)],
+    )
+    document.getElementById('in-section')?.focus()
+    dispatchNav('back')
+    expect(dialogBack).toHaveBeenCalledOnce()
+    expect(sectionBack).not.toHaveBeenCalled()
+  })
+
+  it('with the focus on the body the newest section receives the steps', () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const First = scoped(root => useNavSection(root, { back: firstBack }))
+    const Last = scoped(root => useNavSection(root, { back: lastBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), h(Last)],
+    )
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    dispatchNav('back')
+    expect(lastBack).toHaveBeenCalledOnce()
+    expect(firstBack).not.toHaveBeenCalled()
+  })
+
+  it('when the section holding the focus goes, the newest one left receives the steps', async () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const show = ref(true)
+    const First = scoped(root => useNavSection(root, { back: firstBack }))
+    const Last = scoped(
+      root => useNavSection(root, { back: lastBack }),
+      () => [h('button', { id: 'in-last' })],
+    )
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), show.value ? h(Last) : null].filter((v): v is VNode => v !== null),
+    )
+    document.getElementById('in-last')?.focus()
+    show.value = false
+    await nextTick()
+    expect(() => dispatchNav('back')).not.toThrow()
+    expect(firstBack).toHaveBeenCalledOnce()
+    expect(lastBack).not.toHaveBeenCalled()
+  })
+
   it('Y (search) bubbles from a section to the screen, and a dialog above stops it', () => {
     const search = vi.fn()
     const Section = scoped(root => useNavSection(root, {}))
@@ -394,6 +509,279 @@ describe('where a step lands', () => {
     // Nothing further down in the list: the whole screen.
     dispatchNav('right')
     expect(document.activeElement).toBe(out)
+  })
+
+  /**
+   * Two settings rows as the desk draws them (r11): the name on the left with «Ripristina» under
+   * it, the control at the top right; under them a full-width element in the left column.
+   */
+  async function settingRows() {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('button', { id: 'level' }),
+        h('button', { id: 'beside' }),
+        h('button', { id: 'column' }),
+        h('div', { 'data-nav-row': '' }, [
+          h('button', { id: 'reset1' }),
+          h('button', { id: 'control1' }),
+        ]),
+        h('div', { 'data-nav-row': '' }, [
+          h('button', { id: 'reset2' }),
+          h('button', { id: 'control2' }),
+        ]),
+        h('button', { id: 'jump' }),
+      ],
+    )
+    await nextTick()
+    const at = (id: string, x: number, y: number, w = 10, hh = 10) => {
+      const el = document.getElementById(id)
+      if (!el) throw new Error('not rendered')
+      rects.set(el, new DOMRect(x, y, w, hh))
+      return el
+    }
+    // Row 1 from 100 to 160: the control at its top right, «Ripristina» at its bottom left.
+    // Row 2 from 160 to 220 the same; the next row's control (172) is nearer to «Ripristina» (140)
+    // than this row's own (104) is, the score's way.
+    const els = {
+      level: at('level', 0, 0, 200, 30),
+      // On the level's line, a pixel lower (a visually hidden radio): beside it, not below.
+      beside: at('beside', 400, 29, 1, 1),
+      // Another column's element, in no marked line: the step does not zigzag to it.
+      column: at('column', 600, 60, 14, 14),
+      reset1: at('reset1', 0, 140, 80, 18),
+      control1: at('control1', 900, 104, 14, 14),
+      reset2: at('reset2', 0, 200, 80, 18),
+      control2: at('control2', 900, 172, 14, 14),
+      jump: at('jump', 0, 240, 1000, 40),
+    }
+    return els
+  }
+
+  it('◀ ▶ stay in the line marked data-nav-row while it has something that way', async () => {
+    const { reset1, control1 } = await settingRows()
+    reset1.focus()
+    dispatchNav('right')
+    expect(document.activeElement).toBe(control1)
+  })
+
+  it('↓ takes a line lying entirely before the best one in line (FocusFinder beamBeats)', async () => {
+    const { level, reset1, control1, reset2, control2, jump } = await settingRows()
+    // From the level down, every element line by line: the control at the top of a row comes
+    // before its «Ripristina», which the score would reach first (no sideways gap).
+    level.focus()
+    const walk = [level]
+    for (let i = 0; i < 5; i++) {
+      dispatchNav('down')
+      walk.push(document.activeElement as HTMLElement)
+    }
+    expect(walk).toEqual([level, control1, reset1, control2, reset2, jump])
+    // ↑ the same way: from the second «Ripristina», its own control before the first «Ripristina».
+    reset2.focus()
+    dispatchNav('up')
+    expect(document.activeElement).toBe(control2)
+  })
+
+  it('↑ takes the next line even with nothing in line above (Game Boy «Modello»)', async () => {
+    const { control1, control2, jump, reset1, reset2 } = await settingRows()
+    // From a wide control's left end: the first row's is less to the side, the second one's nearer.
+    rects.set(control1, new DOMRect(877, 353, 70, 24))
+    rects.set(control2, new DOMRect(977, 407, 240, 32))
+    rects.set(reset2, new DOMRect(746, 629, 123, 24))
+    rects.set(reset1, new DOMRect(0, 700, 80, 18))
+    rects.set(jump, new DOMRect(0, 740, 1000, 40))
+    reset2.focus()
+    dispatchNav('up')
+    expect(document.activeElement).toBe(control2)
+  })
+
+  // Ridisegno 25b: «Effetti schermo», ↓ from the chosen card skipped the next rows' controls.
+  it('↓ from a card with nothing in line under it takes the next line (Effetto schermo)', async () => {
+    const { control1, control2, jump, reset1, reset2 } = await settingRows()
+    // A card in the middle of its row; under it the next row's slider far right, its «Ripristina»
+    // at the left, and a left-aligned element further down that wins on score alone.
+    rects.set(control1, new DOMRect(300, 40, 120, 50))
+    rects.set(reset1, new DOMRect(0, 40, 80, 18))
+    rects.set(control2, new DOMRect(900, 172, 14, 14))
+    rects.set(reset2, new DOMRect(0, 200, 80, 18))
+    rects.set(jump, new DOMRect(0, 240, 200, 40))
+    control1.focus()
+    dispatchNav('down')
+    expect(document.activeElement).toBe(control2)
+    dispatchNav('down')
+    expect(document.activeElement).toBe(reset2)
+  })
+
+  /** A column 300 tall that scrolls: a bar 100 tall marked data-nav-sticky, row 1 scrolled under
+   * it (from 40 to 80), row 2 clear of it. */
+  async function underBar(position: string) {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('div', { id: 'box', style: 'overflow-y: auto' }, [
+          h('div', { id: 'bar', 'data-nav-sticky': '', style: `position: ${position}` }, [
+            h('button', { id: 'level' }),
+          ]),
+          h('div', { id: 'row1', 'data-nav-row': '' }, [h('button', { id: 'one' })]),
+          h('div', { id: 'row2', 'data-nav-row': '' }, [h('button', { id: 'two' })]),
+        ]),
+      ],
+    )
+    await nextTick()
+    const el = (id: string) => document.getElementById(id)!
+    const at = (id: string, y: number, hh: number) => rects.set(el(id), new DOMRect(0, y, 200, hh))
+    at('box', 0, 300)
+    at('bar', 0, 100)
+    at('level', 60, 30)
+    at('row1', 40, 40)
+    at('one', 44, 20)
+    at('row2', 110, 40)
+    at('two', 114, 20)
+    const box = el('box')
+    Object.defineProperty(box, 'scrollHeight', { value: 900 })
+    Object.defineProperty(box, 'clientHeight', { value: 300 })
+    // The page is drawn at a zoom of 2: 100 on screen are 50 of the box's own pixels.
+    Object.defineProperty(el('bar'), 'offsetHeight', { value: 50 })
+    box.scrollTop = 200
+    el('two').focus()
+    return box
+  }
+
+  it('↑ reaches the row under a sticky bar before the bar, and brings it out', async () => {
+    const box = await underBar('sticky')
+    // Scrolling back moves the row down twice as much on screen, and the bar, pushed out by 20 at
+    // the page's end, comes back over it: one scroll is not enough.
+    document.getElementById('row1')!.getBoundingClientRect = () =>
+      new DOMRect(0, 40 + (200 - box.scrollTop) * 2, 200, 40)
+    document.getElementById('bar')!.getBoundingClientRect = () =>
+      new DOMRect(0, box.scrollTop > 180 ? -20 : 0, 200, 100)
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('one')
+    // Row 1 from the bar's end: 60 on screen, 30 of the box's own pixels.
+    expect(box.scrollTop).toBe(170)
+  })
+
+  it('↑ from the first row reaches the sticky bar', async () => {
+    await underBar('sticky')
+    document.getElementById('one')!.focus()
+    rects.set(document.getElementById('one')!, new DOMRect(0, 104, 200, 6))
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('level')
+  })
+
+  // Ridisegno 25b: «Effetto schermo» in TV, its cards on two lines, taller than the column.
+  it('a row taller than the room under the bar: only the focused element is brought out', async () => {
+    const box = await underBar('sticky')
+    rects.set(document.getElementById('row1')!, new DOMRect(0, 40, 200, 400))
+    rects.set(document.getElementById('one')!, new DOMRect(0, 150, 200, 20))
+    rects.set(document.getElementById('row2')!, new DOMRect(0, 450, 200, 40))
+    rects.set(document.getElementById('two')!, new DOMRect(0, 454, 200, 20))
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('one')
+    expect(box.scrollTop).toBe(200)
+  })
+
+  it('a bar that scrolls with the page changes nothing', async () => {
+    const box = await underBar('static')
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('level')
+    expect(box.scrollTop).toBe(200)
+  })
+
+  /** Ridisegno 25f, the quick menu's foot: a column 300 tall that scrolls, a foot 100 tall at its
+   * bottom marked data-nav-sticky-foot, row 1 clear of it, row 2 scrolled under it (230 to 270). */
+  async function overFoot() {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('div', { id: 'box', style: 'overflow-y: auto' }, [
+          h('div', { id: 'row1', 'data-nav-row': '' }, [h('button', { id: 'one' })]),
+          h('div', { id: 'row2', 'data-nav-row': '' }, [h('button', { id: 'two' })]),
+          h('div', { id: 'foot', 'data-nav-sticky-foot': '', style: 'position: sticky' }, [
+            h('button', { id: 'close' }),
+          ]),
+        ]),
+      ],
+    )
+    await nextTick()
+    const el = (id: string) => document.getElementById(id)!
+    const at = (id: string, y: number, hh: number) => rects.set(el(id), new DOMRect(0, y, 200, hh))
+    at('box', 0, 300)
+    at('row1', 150, 40)
+    at('one', 154, 20)
+    at('row2', 230, 40)
+    at('two', 234, 20)
+    at('foot', 200, 100)
+    at('close', 220, 30)
+    const box = el('box')
+    Object.defineProperty(box, 'scrollHeight', { value: 900 })
+    Object.defineProperty(box, 'clientHeight', { value: 300 })
+    // Zoom 2: 100 on screen are 50 of the box's own pixels.
+    Object.defineProperty(el('foot'), 'offsetHeight', { value: 50 })
+    box.scrollTop = 100
+    el('one').focus()
+    return box
+  }
+
+  it('↓ reaches the row under a sticky foot before the foot, and brings it out', async () => {
+    const box = await overFoot()
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('two')
+    // Row 2's end 70 under the foot's top: 35 of the box's own pixels.
+    expect(box.scrollTop).toBe(135)
+  })
+
+  it('↓ from the last row into the foot scrolls the rest out, to the end', async () => {
+    const box = await overFoot()
+    document.getElementById('two')!.focus()
+    rects.set(document.getElementById('row2')!, new DOMRect(0, 150, 200, 40))
+    rects.set(document.getElementById('two')!, new DOMRect(0, 154, 200, 20))
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('close')
+    expect(box.scrollTop).toBe(900)
+  })
+})
+
+describe('a tall element (Ridisegno 25f)', () => {
+  /** A box 300 tall (zoom 2: 150 of its own pixels) that scrolls, `a` focused, `card` under it
+   * from `top` (on screen), `height` tall. */
+  async function tall(top: number, height: number) {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('div', { id: 'box', style: 'overflow-y: auto' }, [
+          h('button', { id: 'a' }),
+          h('button', { id: 'card' }),
+        ]),
+      ],
+    )
+    await nextTick()
+    const el = (id: string) => document.getElementById(id)!
+    rects.set(el('box'), new DOMRect(0, 60, 200, 300))
+    rects.set(el('a'), new DOMRect(0, 70, 200, 20))
+    rects.set(el('card'), new DOMRect(0, top, 200, height))
+    const box = el('box')
+    Object.defineProperty(box, 'scrollHeight', { value: 900 })
+    Object.defineProperty(box, 'clientHeight', { value: 150 })
+    box.scrollTop = 100
+    el('a').focus()
+    return box
+  }
+
+  it('↓ onto a card that fits the box brings its end in', async () => {
+    // Its end 20 past the box's, as `scrollIntoView` leaves it under a scroll padding.
+    const box = await tall(120, 260)
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('card')
+    // 20 on screen, 10 of the box's own pixels.
+    expect(box.scrollTop).toBe(110)
+  })
+
+  it('↓ onto one taller than the box leaves it at its top', async () => {
+    const box = await tall(100, 320)
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('card')
+    expect(box.scrollTop).toBe(100)
   })
 })
 

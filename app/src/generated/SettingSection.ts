@@ -8,4 +8,9 @@ export type SettingSection = { page: string,
 /**
  * Stable id; text `settings.sections.<page>.<id>`.
  */
-id: string, keys: Array<SettingKey>, };
+id: string, keys: Array<SettingKey>, 
+/**
+ * The page's own block, its title the page's: drawn for screen readers only (Screens r11
+ * «Audio», «Velocità di gioco», «Informazioni»).
+ */
+untitled: boolean, };

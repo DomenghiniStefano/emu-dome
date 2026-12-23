@@ -21,16 +21,22 @@ export const ThemeNamespace = {
   TransitionDuration: 'transition-duration',
   Opacity: 'opacity',
   Color: 'color',
+  // Ridisegno 14: the grids' column tracks (`grid-cols-stats`), so a caller's `grid-cols-4` wins.
+  GridTemplateColumns: 'grid-template-columns',
 } as const
 export type ThemeNamespace = (typeof ThemeNamespace)[keyof typeof ThemeNamespace]
 
-// `--<namespace>-<name>:` at a declaration. The name stops before a `--` sub-property, so
+// `--<namespace>-<name>:` at a declaration; a half step is escaped in CSS (`--spacing-0\.5`) and named
+// `0.5`, as Tailwind's class does (`p-0.5`). The name stops before a `--` sub-property, so
 // `--text-body--line-height` still names `body`; the `--text-*: initial` reset has no name and
 // does not match; `var(--text-body)` is not followed by a colon and does not either. The `(?<![\w-])`
 // keeps `--default-transition-duration` out of `transition-duration`, and the name must not run
 // into a longer namespace (`--font-weight-medium` is not the font `weight-medium`).
 const declaration = (namespace: ThemeNamespace) =>
-  new RegExp(`(?<![\\w-])--${namespace}-([a-z0-9]+(?:-[a-z0-9]+)*)(?:--[a-z0-9-]+)?\\s*:`, 'g')
+  new RegExp(
+    `(?<![\\w-])--${namespace}-([a-z0-9]+(?:\\\\\\.[0-9]+)?(?:-[a-z0-9]+)*)(?:--[a-z0-9-]+)?\\s*:`,
+    'g',
+  )
 
 const unique = (names: string[]) => [...new Set(names)]
 
@@ -41,7 +47,7 @@ export const themeKeys = (css: string, namespace: ThemeNamespace): string[] => {
   )
   return unique(
     [...css.matchAll(declaration(namespace))]
-      .map(([, name]) => name ?? '')
+      .map(([, name]) => (name ?? '').replace('\\.', '.'))
       .filter(name => !longer.some(other => `${namespace}-${name}`.startsWith(`${other}-`))),
   )
 }

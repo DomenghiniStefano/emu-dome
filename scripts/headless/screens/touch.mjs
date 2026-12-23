@@ -2,7 +2,7 @@
 // phone), in Italian as the mockup: the overlay in game for GB, GBA, DS and 3DS at the card's four
 // sizes (portrait 390 × 844 and 360 × 740, landscape 844 × 390 and 740 × 360), the two styles,
 // the C06 editor (opened from the quick menu's «Controlli»: as it opens, a tool open, «Altro»
-// open, folded into the pill; at 320 px too, the narrowest phone), and E14 (the last controller
+// open, folded into its row; at 320 px too, the narrowest phone), and E14 (the last controller
 // gone: the question, or the toast with «Passa al tocco»). The phone's layouts with a game
 // picture (`frame`, the `touch-frame-*` / `touch-qm-*` / `touch-start-failed-*` scenarios) add
 // 412 × 892 and 892 × 412: where the game sits beside the controls and the quick menu (opened
@@ -64,17 +64,6 @@ const add = (name, s, sizes = CARD) => {
 };
 
 for (const game of ["gb", "gba", "nds", "3ds"]) add(`play-${game}`, { mock: { game } });
-// The touchpad (#244): a finger lands in the pad's part and leans; the ring shows where it landed.
-// `padTouch(dx, dy)` lands at the middle of the pad (its first region) and moves by (dx, dy) CSS px; a
-// real browser refuses to capture a synthetic pointer, so the capture call is made a no-op.
-const padTouch = (dx, dy) =>
-  `(() => { Element.prototype.setPointerCapture = () => {}; const el = document.querySelector('[data-touchpad]'); if (!el) return false; const r = el.getBoundingClientRect(); const x = r.x + r.width / 2; const y = r.y + r.height / 2; const o = { pointerId: 9, pointerType: 'touch', isPrimary: true, bubbles: true }; el.dispatchEvent(new PointerEvent('pointerdown', { ...o, clientX: x, clientY: y })); el.dispatchEvent(new PointerEvent('pointermove', { ...o, clientX: x + ${dx}, clientY: y + ${dy} })); return true })()`;
-add("pad-gba", { mock: { game: "gba", frame: true }, steps: [padTouch(36, -28)] }, ["p780", "p412", "l780"]);
-add("pad-gba-rest", { mock: { game: "gba", frame: true }, steps: [] }, ["p780"]);
-add("pad-gba-off", { mock: { game: "gba", frame: true, touchRows: { "touch.tfree": false } }, steps: [padTouch(36, -28)] }, ["p780"]);
-add("pad-gb", { mock: { game: "gb", frame: true }, steps: [padTouch(-40, 20)] }, ["p780"]);
-add("pad-nds", { mock: { game: "nds", frame: true, touchRows: { "touch.tbpad": true } }, steps: [padTouch(0, 40)] }, ["p780", "l780"]);
-add("pad-nds-off", { mock: { game: "nds", frame: true }, steps: [padTouch(0, 40)] }, ["p780"]);
 add("skin-outline", { mock: { touchRows: { "touch.tskin": "outline" } } }, ["p390", "l844"]);
 add("skin-outline-nds", { mock: { game: "nds", touchRows: { "touch.tskin": "outline" } } }, [
   "p390",
@@ -83,7 +72,13 @@ add("skin-outline-nds", { mock: { game: "nds", touchRows: { "touch.tskin": "outl
 add("editor-gba", { steps: openEditor });
 add("editor-3ds", { mock: { game: "3ds" }, steps: openEditor });
 add("editor-gba", { steps: openEditor }, ["p320"]);
-add("editor-size", { steps: [...openEditor, click("^(Dimensione)$")] }, ["l844"]);
+// Ridisegno 20: a tool in the editor's row is an icon named by `aria-label` (words only for
+// «Togli»); one the row has no room for is in «Altro» (`[aria-label="Altro"]`), a menu item there.
+const tool = (name) => [
+  `(() => { const b = [...document.querySelectorAll('[role=toolbar] button')].find(b => b.getAttribute('aria-label') === '${name}' || b.textContent.trim() === '${name}') ?? document.querySelector('[aria-label="Altro"]'); b && b.click(); return !!b })()`,
+  `(() => { const m = [...document.querySelectorAll('[role=menuitem]')].find(b => b.textContent.trim().startsWith('${name}')); m && m.click(); return true })()`,
+];
+add("editor-size", { steps: [...openEditor, ...tool("Dimensione")] }, ["l844"]);
 add(
   "editor-more",
   { steps: [...openEditor, `document.querySelector('[aria-label="Altro"]').click()`] },
@@ -91,11 +86,7 @@ add(
 );
 // Android's back with a tool open (#132): the panel closes, the editor stays.
 const systemBack = `window.__emit('emu://nav', { action: 'back', system: true }); true`;
-const sizeTool = [
-  ...openEditor,
-  `(() => { const b = [...document.querySelectorAll('button')].find(b => /^Dimensione$/.test(b.textContent.trim())) ?? document.querySelector('[aria-label="Altro"]'); b && b.click(); return !!b })()`,
-  `(() => { const m = [...document.querySelectorAll('[role=menuitem]')].find(b => /Dimensione/.test(b.textContent)); m && m.click(); return true })()`,
-];
+const sizeTool = [...openEditor, ...tool("Dimensione")];
 add("editor-size-open", { steps: sizeTool }, ["p780", "l780"]);
 add("editor-size-back", { steps: [...sizeTool, systemBack] }, ["p780", "l780"]);
 add("editor-folded", { steps: [...openEditor, click("Riduci$")] }, ["p390", "l740"]);
@@ -128,8 +119,6 @@ add("hint-keyboard", { steps: [{ key: "ShiftLeft" }, showHint], stepMs: 200 }, [
 const openControls = [escape, click("^(More|Altro)$"), click("^(Controls|Controlli)")];
 add("qm-controls", { steps: openControls }, ["p780", "l780"]);
 add("qm-controls-pad", { mock: { pads: true }, steps: openControls }, ["p780"]);
-add("qm-pad-nds", { mock: { game: "nds", frame: true, bottomPadRow: "on" }, steps: openControls }, ["p780", "l780"]);
-add("qm-pad-nds-off", { mock: { game: "nds", frame: true, bottomPadRow: "off" }, steps: openControls }, ["p780"]);
 add(
   "lost-toast",
   // In game a toast stays 2 s: the picture is taken before it goes.
@@ -150,7 +139,7 @@ for (const game of ["gb", "gba", "nds"])
 // menu / R in the strip between them, on its side side by side at the top. The S23 with its
 // camera's 32 px (upright at the top, on its side on the left), as the webview reports it.
 const camera = (side, px = 32) =>
-  `(() => { document.documentElement.style.setProperty('--spacing-safe-${side}', '${px}px'); window.dispatchEvent(new Event('resize')); return true })()`;
+  `(() => { const s = document.documentElement.style; s.setProperty('--safe-${side[0]}', '${px}px'); s.setProperty('--spacing-safe-${side}-touch', '${px}px'); window.dispatchEvent(new Event('resize')); return true })()`;
 for (const game of ["nds", "3ds"]) {
   add(`apart-${game}`, { mock: { game, frame: true } }, ["p360", "l740", "p390", "l844"]);
   add(`apart-${game}`, { mock: { game, frame: true }, steps: [camera("top")] }, ["p412"]);

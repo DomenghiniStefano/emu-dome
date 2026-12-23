@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { canRedo, canUndo, commit, historyOf, redo, undo } from './editorHistory'
 import {
   fitToolbar,
+  lockedForScreen,
   menuTools,
   toolDisabled,
   TOOLS,
-  type Tool,
+  type RowTool,
   type ToolbarWidths,
 } from './editorToolbar'
 
@@ -36,45 +37,30 @@ describe("the editor's history", () => {
 })
 
 describe("the editor's toolbar on a phone", () => {
-  // The Italian labels, the longest (measured in a headless Chromium at the touch density):
-  // icon buttons 44, «Aggiungi» 96, «Dimensione» 108, «Trasparenza» 116, «Comportamento» 140,
-  // «Togli» 72, «Torna alla disposizione predefinita» 268, «Esci senza salvare» 164,
-  // «Riduci» 80, «Salva» 76; 4 between two buttons.
+  // The touch density's Kit buttons, measured on the frames (Ridisegno 20): an icon alone 48,
+  // «Togli» (icon and words) 103, «Altro» 48, «Salva» 109; 8 between two buttons.
   const widths: ToolbarWidths = {
-    tools: {
-      undo: 44,
-      redo: 44,
-      add: 96,
-      size: 108,
-      opacity: 116,
-      behaviour: 140,
-      remove: 72,
-      reset: 268,
-      discard: 164,
-    },
-    more: 44,
-    collapse: 80,
-    save: 76,
-    gap: 4,
+    tools: { undo: 48, redo: 48, add: 48, size: 48, opacity: 48, behaviour: 48, remove: 103 },
+    more: 48,
+    save: 109,
+    gap: 8,
   }
-  /** The toolbar's inside width on a phone `w` px wide: 16 px from each edge, 6 px of padding
-   * and its 1 px edge each side. */
-  const inside = (w: number) => w - 2 * 16 - 2 * 6 - 2
+  /** The row's width on a phone `w` px wide: the card 16 px from each edge, its 16 px padding. */
+  const inside = (w: number) => w - 2 * 16 - 2 * 16
 
-  const used = (shown: readonly string[], more: boolean) => {
+  const used = (shown: readonly string[]) => {
     const parts = [
       ...shown.map(t => widths.tools[t as keyof ToolbarWidths['tools']]),
-      ...(more ? [widths.more] : []),
-      widths.collapse,
+      widths.more,
       widths.save,
     ]
     return parts.reduce((a, b) => a + b, 0) + widths.gap * (parts.length - 1)
   }
 
-  for (const phone of [320, 360, 390, 430, 740, 844]) {
+  for (const phone of [320, 360, 393, 430, 740, 852]) {
     it(`never overflows at ${phone} px, and loses nothing`, () => {
       const fit = fitToolbar(inside(phone), widths)
-      expect(used(fit.shown, fit.more.length > 0)).toBeLessThanOrEqual(inside(phone))
+      expect(used(fit.shown)).toBeLessThanOrEqual(inside(phone))
       expect([...fit.shown, ...fit.more].sort()).toEqual([...TOOLS].sort())
     })
   }
@@ -82,15 +68,15 @@ describe("the editor's toolbar on a phone", () => {
   it('keeps undo and redo longest, and moves the rare actions first', () => {
     expect(fitToolbar(inside(320), widths)).toEqual({
       shown: ['undo'],
-      more: ['redo', 'add', 'size', 'opacity', 'behaviour', 'remove', 'reset', 'discard'],
+      more: ['redo', 'add', 'size', 'opacity', 'behaviour', 'remove'],
     })
-    expect(fitToolbar(inside(360), widths).shown).toEqual(['undo', 'redo'])
-    expect(fitToolbar(inside(430), widths).shown).toEqual(['undo', 'redo'])
-    expect(fitToolbar(inside(844), widths)).toEqual({
-      shown: ['undo', 'redo', 'add', 'size', 'opacity', 'behaviour'],
-      more: ['remove', 'reset', 'discard'],
+    // Frames r07-c06-…-p (393): undo, redo, «Altro», «Salva»; -l (852): every tool.
+    expect(fitToolbar(inside(393), widths).shown).toEqual(['undo', 'redo'])
+    expect(fitToolbar(inside(852), widths)).toEqual({ shown: [...TOOLS], more: [] })
+    expect(fitToolbar(inside(560), widths)).toEqual({
+      shown: ['undo', 'redo', 'add', 'size', 'opacity'],
+      more: ['behaviour', 'remove'],
     })
-    expect(fitToolbar(5000, widths)).toEqual({ shown: [...TOOLS], more: [] })
   })
 })
 
@@ -124,7 +110,7 @@ describe("the editor's tools with nothing picked (#140)", () => {
   }
   const control = { ...none, picked: true, canRemove: true }
   const screen = { ...none, picked: true, screenPicked: true }
-  const phoneMore: Tool[] = ['add', 'size', 'opacity', 'behaviour', 'remove', 'reset', 'discard']
+  const phoneMore: RowTool[] = ['add', 'size', 'opacity', 'behaviour', 'remove']
 
   it('acts on no element', () => {
     for (const tool of ['size', 'opacity', 'behaviour', 'remove'] as const)
@@ -133,22 +119,24 @@ describe("the editor's tools with nothing picked (#140)", () => {
     expect(toolDisabled('reset', none)).toBe(false)
   })
 
-  it("keeps «Altro»'s layout items in the same places whatever is picked", () => {
-    expect(menuTools(phoneMore, none)).toEqual(['add', 'reset', 'discard'])
-    expect(menuTools(phoneMore, screen)).toEqual(['add', 'reset', 'discard', 'size'])
-    expect(menuTools(phoneMore, control)).toEqual([
-      'add',
-      'reset',
-      'discard',
-      'size',
-      'opacity',
-      'behaviour',
-      'remove',
-    ])
+  // Frames «Altro», niente scelto / schermo scelto: «Aggiungi», then «Dimensione» for a screen;
+  // «Ripristina…» and «Esci senza salvare» follow after the separator (TouchToolbar.test.ts).
+  it("puts «Altro»'s layout items first, then what the picked element can use", () => {
+    expect(menuTools(phoneMore, none)).toEqual(['add'])
+    expect(menuTools(phoneMore, screen)).toEqual(['add', 'size'])
+    expect(menuTools(phoneMore, control)).toEqual(['add', 'size', 'opacity', 'behaviour', 'remove'])
+  })
+
+  it('ties the reason under the row only to the row tools a picked screen cannot use', () => {
+    const wide: RowTool[] = ['undo', 'redo', 'add', 'size', 'opacity', 'behaviour', 'remove']
+    expect(lockedForScreen(wide, true)).toEqual(['opacity', 'behaviour', 'remove'])
+    expect(lockedForScreen(wide, false)).toEqual([])
+    // The narrow phone's row: those tools are in «Altro», whose note says why.
+    expect(lockedForScreen(['undo', 'redo'], true)).toEqual([])
   })
 
   it('keeps a disabled layout item in its place', () => {
-    const more: Tool[] = ['redo', ...phoneMore]
-    expect(menuTools(more, none)).toEqual(['redo', 'add', 'reset', 'discard'])
+    const more: RowTool[] = ['redo', ...phoneMore]
+    expect(menuTools(more, none)).toEqual(['redo', 'add'])
   })
 })

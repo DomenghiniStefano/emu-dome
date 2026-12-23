@@ -1,35 +1,53 @@
 <script setup lang="ts">
-// The game folders (`folders`, `library.folders`): changed through the library, which rescans
-// and updates the setting.
-import { ref } from 'vue'
+// The game folders (`folders`, `library.folders`; Screens r11 «Libreria»): each with its games, or
+// why it cannot be read now (what to do about it is in the library's banner, E01), and «Togli»;
+// then «Aggiungi una cartella…». Changed through the library, which rescans and updates the
+// setting. A path is never cut: two folders may differ only at its end.
+import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { Folder, FolderPlus, X } from '@lucide/vue'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { emu } from '@/emu'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import { List, ListItem } from '@/design-system/components/list'
+import { emu, type LibraryFolder } from '@/emu'
+import { useFolderRemoval } from '@/composables/useFolderRemoval'
 import { useErrorSink } from '@/composables/useToasts'
-import { folderLabel, library } from '@/lib/library'
+import { folderLabel, gamesIn, library } from '@/lib/library'
 
-defineProps<{ folders: string[]; addText: string; disabled: boolean }>()
+const props = defineProps<{
+  folders: string[]
+  addText: string
+  disabled: boolean
+  /** The id of the row's name, which names the list. */
+  labelledby?: string
+}>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
 const failWith = useErrorSink()
-/** The folder picker is open: «Aggiungi cartella» turns. */
+/** The folder picker is open: «Aggiungi una cartella…» turns. */
 const adding = ref(false)
-/** The folder being removed: its button turns. */
-const removing = ref<string | null>(null)
+const list = ref<{ $el: HTMLElement } | null>(null)
+const addButton = ref<{ $el: HTMLElement } | null>(null)
+const { removing, remove } = useFolderRemoval(() => props.folders, list, addButton)
 
-async function remove(path: string) {
-  if (removing.value !== null) return
-  removing.value = path
-  try {
-    await emu.library.removeFolder(path)
-  } catch (e) {
-    failWith(e)
-  } finally {
-    removing.value = null
-  }
+/** Its games, or why it cannot be read; nothing until the library has listed it. A folder just
+ * added is listed before its games are found: «0 giochi» only once the scan ended. */
+function folderSub(folder: LibraryFolder | undefined): string | undefined {
+  if (!folder) return undefined
+  if (folder.access !== 'reachable') return t(`settings.library.folders.value.${folder.access}`)
+  const n = gamesIn(library.games, folder.path)
+  if (n === 0 && library.scanning) return t('library.scan.title')
+  return t('firstRun.games.count', { n }, n)
 }
+const rows = computed(() =>
+  props.folders.map(path => ({
+    path,
+    name: streamer.folder(folderLabel(library.folders, path, t('library.folderUnnamed'))),
+    sub: folderSub(library.folders.find(f => f.path === path)),
+  })),
+)
+
 async function add() {
   if (adding.value) return
   adding.value = true
@@ -44,35 +62,45 @@ async function add() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <div
-      v-for="path in folders"
-      :key="path"
-      class="flex min-h-control items-center gap-8 rounded-control bg-surface-raised pr-2 pl-8"
-    >
-      <Folder :size="16" :stroke-width="1.75" aria-hidden="true" />
-      <span class="min-w-0 flex-1 truncate">{{
-        streamer.folder(folderLabel(library.folders, path, t('library.folderUnnamed')))
-      }}</span>
-      <!-- Repeated on every folder: the icon alone (#104), the touch minimum on the phone. -->
-      <Button
-        :variant="ButtonVariant.GhostRegular"
-        :fade="ButtonFade.None"
-        :size="ButtonSize.IconRow"
-        :icon="X"
-        :label="t('settings.library.folders.value.remove')"
-        :disabled="disabled"
-        :loading="removing === path"
-        @click="remove(path)"
-      />
-    </div>
+  <div class="flex w-full flex-col items-start gap-2">
+    <List v-if="rows.length" ref="list" class="w-full" role="group" :aria-labelledby="labelledby">
+      <ListItem
+        v-for="f in rows"
+        :key="f.path"
+        as="div"
+        :icon="Folder"
+        :title="f.name"
+        :sub="f.sub"
+      >
+        <template #title>
+          <span class="wrap-anywhere whitespace-normal">{{ f.name }}</span>
+        </template>
+        <template #trail>
+          <Button
+            :emphasis="ButtonEmphasis.Low"
+            :size="ButtonSize.Small"
+            :icon="X"
+            :label="t('settings.library.folders.value.remove', { path: f.name })"
+            :disabled="disabled"
+            :busy="removing === f.path"
+            @click="remove(f.path)"
+          />
+        </template>
+      </ListItem>
+    </List>
+    <EmptyState
+      v-else
+      class="w-full"
+      :shape="EmptyStateShape.Compact"
+      :title="t('settings.library.folders.value.none')"
+      :text="t('settings.library.folders.value.noneText')"
+    />
     <Button
-      :variant="ButtonVariant.Soft"
-      :fade="ButtonFade.None"
-      class="self-start"
+      ref="addButton"
+      :size="ButtonSize.Small"
       :icon="FolderPlus"
       :disabled="disabled"
-      :loading="adding"
+      :busy="adding"
       @click="add"
     >
       {{ addText }}

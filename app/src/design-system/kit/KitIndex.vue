@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// The Kit page's index: every section by group, with how many issues are still open under it,
-// and the filter that shows only the sections with something to decide. A click scrolls to the
-// section (no anchor: the page's hash is `#kit`, which main.ts reads).
+// The Kit page's index: every section by the Kit's groups, with how many issues
+// are still open under it, the total, and the filter that shows only the sections with something
+// to decide. A press scrolls to the section (no anchor: the page's hash is `#kit`, which main.ts
+// reads).
 import { computed } from 'vue'
-import { Badge, BadgeVariant } from '@/design-system/components/badge'
-import { Button, ButtonVariant } from '@/design-system/components/button'
+import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
-import type { KitSectionEntry } from '@/design-system/kit/review'
-import { KIT_GROUP_TITLES, KitGroup } from '@/design-system/kit/review'
+import { KIT_GROUP_TITLES, KitGroup, type KitSectionEntry } from '@/design-system/kit/review'
 
 const props = defineProps<{ sections: KitSectionEntry[] }>()
 const onlyOpen = defineModel<boolean>('onlyOpen', { required: true })
@@ -30,30 +29,30 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 
 </script>
 
 <template>
-  <nav class="flex flex-col gap-8 rounded-card border border-line bg-surface p-card-pad">
-    <div class="flex flex-wrap items-center gap-12">
-      <h2 class="m-0 text-heading text-ink">Review</h2>
-      <Badge :variant="totalOpen > 0 ? BadgeVariant.Warning : BadgeVariant.Success">
-        {{ totalOpen }} da decidere
-      </Badge>
-      <Segmented v-model="filter" aria-label="Filtro review">
-        <SegmentedItem value="all">Tutti</SegmentedItem>
+  <nav aria-label="Indice" class="flex flex-col gap-3 px-8 pt-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 class="m-0 text-heading">Revisione</h2>
+      <Badge :tone="totalOpen > 0 ? BadgeTone.Warning : BadgeTone.Success"
+        >{{ totalOpen }} da decidere</Badge
+      >
+      <Segmented v-model="filter" label="Filtro della revisione">
+        <SegmentedItem value="all">Tutte le sezioni</SegmentedItem>
         <SegmentedItem value="open">Con problemi</SegmentedItem>
       </Segmented>
     </div>
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-field),1fr))] gap-16">
-      <div v-for="g in groups" :key="g.group" class="flex flex-col gap-4">
-        <h3 class="m-0 text-caption text-ink-faint">{{ g.title }}</h3>
-        <Button
-          v-for="s in g.sections"
-          :key="s.id"
-          :variant="ButtonVariant.Menu"
-          class="justify-between"
-          @click="go(s.id)"
-        >
-          {{ s.title }}
-          <Badge v-if="s.open > 0" :variant="BadgeVariant.Warning">{{ s.open }}</Badge>
-        </Button>
+    <div class="flex flex-wrap gap-x-8 gap-y-3">
+      <div v-for="g in groups" :key="g.group" class="flex flex-col gap-1">
+        <h3 class="m-0 text-caption text-ink-muted">{{ g.title }}</h3>
+        <div class="flex max-w-xs flex-wrap gap-x-3 gap-y-1">
+          <a
+            v-for="s in g.sections"
+            :key="s.id"
+            :href="`#kit/${s.id}`"
+            class="inline-flex items-center gap-1 text-label text-accent-text"
+            @click.prevent="go(s.id)"
+            >{{ s.title }}<Badge v-if="s.open > 0" :count="s.open"
+          /></a>
+        </div>
       </div>
     </div>
   </nav>

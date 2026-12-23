@@ -1,19 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import { AUTO_SLOT, type LibraryFolder, type LibraryGame } from '@/emu'
+import { GameMissing } from '@/design-system/components/game-cover'
 import catalog from '@/generated/settings-catalog.json'
 import {
   GAMES_VIEWS,
   consoleChips,
   coverKinds,
   isGamesView,
-  lastPlayedTile,
+  missingOf,
   ofConsole,
   recentlyPlayed,
   resumeSource,
   resumeTarget,
-  showReconnectHint,
   unreachableFolders,
-  type UnreachableFolder,
 } from './libraryView'
 
 // emu.ts reaches for the Tauri bridge when it loads; these functions need only its constant.
@@ -36,31 +35,35 @@ const game = (id: string, over: Partial<LibraryGame> = {}): LibraryGame =>
   }) as LibraryGame
 
 describe('consoleChips', () => {
-  it('puts «Tutti» first, then only the consoles present, in console order', () => {
+  it('lists only the consoles present, in console order, with no «Tutti»', () => {
     const games = [
       game('a', { console: 'nds' }),
       game('b', { console: 'gb' }),
       game('c', { console: 'nds' }),
     ]
     expect(consoleChips(games)).toEqual([
-      { id: 'all', count: 3 },
       { id: 'gb', count: 1 },
       { id: 'nds', count: 2 },
     ])
   })
 
-  it('has only «Tutti» with no games', () => {
-    expect(consoleChips([])).toEqual([{ id: 'all', count: 0 }])
+  it('has no chip with no games', () => {
+    expect(consoleChips([])).toEqual([])
   })
 })
 
 describe('ofConsole', () => {
-  const games = [game('a', { console: 'gb' }), game('b', { console: 'gba' })]
-  it('keeps every game for «Tutti»', () => {
-    expect(ofConsole(games, 'all')).toBe(games)
+  const games = [
+    game('a', { console: 'gb' }),
+    game('b', { console: 'gba' }),
+    game('c', { console: 'nds' }),
+  ]
+  it('keeps every game with no chip on', () => {
+    expect(ofConsole(games, [])).toBe(games)
   })
-  it('keeps one console', () => {
-    expect(ofConsole(games, 'gba').map(g => g.id)).toEqual(['b'])
+  it('keeps the consoles of the chips that are on', () => {
+    expect(ofConsole(games, ['gba']).map(g => g.id)).toEqual(['b'])
+    expect(ofConsole(games, ['gb', 'nds']).map(g => g.id)).toEqual(['a', 'c'])
   })
 })
 
@@ -98,17 +101,19 @@ describe('unreachableFolders', () => {
   })
 })
 
-describe('showReconnectHint', () => {
-  const folder = (access: UnreachableFolder['access']): UnreachableFolder => ({
-    path: 'p',
-    name: 'p',
-    count: 1,
-    access,
+describe('missingOf', () => {
+  const folders: LibraryFolder[] = [
+    { path: 'C:/Games', name: 'C:/Games', access: 'reachable' },
+    { path: 'D:/Old', name: 'D:/Old', access: 'unreachable' },
+  ]
+  it('marks nothing on a game that starts', () => {
+    expect(missingOf(game('a'), folders)).toBeUndefined()
   })
-  it('asks to reconnect a drive only when a folder may be on one (#138)', () => {
-    expect(showReconnectHint([])).toBe(false)
-    expect(showReconnectHint([folder('permissionLost')])).toBe(false)
-    expect(showReconnectHint([folder('permissionLost'), folder('unreachable')])).toBe(true)
+  it('marks the folder when it cannot be reached, the file when the folder is there', () => {
+    expect(missingOf(game('a', { available: false, folder: 'D:/Old' }), folders)).toBe(
+      GameMissing.Folder,
+    )
+    expect(missingOf(game('a', { available: false }), folders)).toBe(GameMissing.File)
   })
 })
 
@@ -169,17 +174,5 @@ describe('coverKinds', () => {
   it('offers the ROM icon only when the ROM has one', () => {
     expect(coverKinds({ hasIcon: false })).toEqual(['generated', 'user'])
     expect(coverKinds({ hasIcon: true })).toEqual(['generated', 'icon', 'user'])
-  })
-})
-
-describe('lastPlayedTile (#223)', () => {
-  const played = game('a', { lastPlayed: 5 })
-  it('is the first game of the order «ultima partita» once played', () => {
-    expect(lastPlayedTile([played, game('b', { lastPlayed: 1 })], 'last_played')).toBe(played)
-  })
-  it('is none under another order, with an unplayed first game, or with no games', () => {
-    expect(lastPlayedTile([played], 'name')).toBeNull()
-    expect(lastPlayedTile([game('n')], 'last_played')).toBeNull()
-    expect(lastPlayedTile([], 'last_played')).toBeNull()
   })
 })

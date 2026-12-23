@@ -1,20 +1,23 @@
 <script setup lang="ts">
-// S06 Ready: the game count, up to 3 covers, the optional imports (DeSmuME, the Google Drive
-// sign-in, another folder or emulator), and how to open the quick menu.
+// S06 Ready (Screens r01-s06): the game count, up to 3 covers, the optional imports (DeSmuME,
+// another folder or emulator, the Google Drive sign-in), and how to open the quick menu: under
+// the imports on a computer, above them on the phone.
 import { computed } from 'vue'
+import { Menu } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { FieldNote } from '@/design-system/components/field'
+import { CoverSize, GameCover } from '@/design-system/components/game-cover'
+import { Kbd, KbdShape } from '@/design-system/components/kbd'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List } from '@/design-system/components/list'
 import type { FolderImport } from '@/emu'
 import type { ImportState } from './imports'
 import type { ImportAction } from './useFirstRunImports'
 import { readyCovers } from './library'
 import { library } from '@/lib/library'
-import GameCover from '@/components/cover/GameCover.vue'
-import { CoverSize } from '@/components/cover/variants'
+import { coverOf } from '@/components/cover/coverOf'
 import ImportRow from './ImportRow.vue'
 import DriveRow from './DriveRow.vue'
-import StepLayout from './StepLayout.vue'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
 
 const props = defineProps<{
   phone: boolean
@@ -30,25 +33,47 @@ const runningIn = (what: FolderImport): ImportAction | null =>
 const emit = defineEmits<{ pick: [what: FolderImport]; import: [what: FolderImport] }>()
 const { t } = useI18n()
 
-const covers = computed(() => readyCovers(library.games))
+const covers = computed(() =>
+  readyCovers(library.games).map(g => ({
+    id: g.id,
+    ...coverOf(g),
+    console: t(`consoleShort.${g.console}`),
+  })),
+)
 const count = computed(() => library.games.length)
 </script>
 
 <template>
-  <StepLayout centred wide>
-    <Heading as="h1" :variant="HeadingVariant.Display">{{ t('firstRun.ready.title') }}</Heading>
-    <p class="m-0 text-lead text-ink-muted tabular-nums">
-      {{ t('firstRun.ready.count', { n: count }, count) }}
-    </p>
-    <div v-if="covers.length" class="flex gap-12" aria-hidden="true">
-      <GameCover v-for="g in covers" :key="g.id" :size="CoverSize.Small" :game="g" :badge="false" />
-    </div>
-    <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-8 self-stretch text-left">
-      {{ t('firstRun.ready.optional') }}
-    </Heading>
-    <Card :variant="CardVariant.List" class="divide-y divide-line self-stretch">
+  <p
+    data-slot="ed-page__lead"
+    class="m-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-pretty text-ink-muted tabular-nums tv:font-book"
+  >
+    {{ t('firstRun.ready.count', { n: count }, count) }}
+  </p>
+  <div v-if="covers.length" class="flex gap-(--d-scene-list-gap)" aria-hidden="true">
+    <GameCover
+      v-for="c in covers"
+      :key="c.id"
+      :title="c.title"
+      :color="c.color"
+      :src="c.src"
+      :icon="c.icon"
+      :console="c.console"
+      :size="CoverSize.Small"
+    />
+  </div>
+  <FieldNote v-if="phone">
+    <i18n-t keypath="firstRun.ready.hintPhone" scope="global">
+      <template #menu>
+        <Kbd :shape="KbdShape.Dpad" :icon="Menu" :label="t('toolbar.quickMenu')" />
+      </template>
+    </i18n-t>
+  </FieldNote>
+  <LabelledBlock :title="t('firstRun.ready.optional')">
+    <List>
       <ImportRow
         :name="t('firstRun.ready.desmume')"
+        :short="t('firstRun.ready.desmume')"
         :hint="t('firstRun.ready.desmumeHint')"
         :state="imports.desmume"
         :busy="busy"
@@ -56,9 +81,9 @@ const count = computed(() => library.games.length)
         @pick="emit('pick', 'desmume')"
         @import="emit('import', 'desmume')"
       />
-      <DriveRow />
       <ImportRow
         :name="t('firstRun.ready.other')"
+        :short="t('firstRun.ready.otherShort')"
         :hint="t('firstRun.ready.otherDesc')"
         :state="imports.any"
         :busy="busy"
@@ -66,9 +91,17 @@ const count = computed(() => library.games.length)
         @pick="emit('pick', 'any')"
         @import="emit('import', 'any')"
       />
-    </Card>
-    <p class="m-0 text-ink-muted">
-      {{ phone ? t('firstRun.ready.hintPhone') : t('firstRun.ready.hintDesktop') }}
-    </p>
-  </StepLayout>
+      <DriveRow />
+    </List>
+  </LabelledBlock>
+  <FieldNote v-if="!phone" class="text-center">
+    <i18n-t keypath="firstRun.ready.hintDesktop" scope="global">
+      <template #esc>
+        <Kbd>{{ t('flow.hintEsc') }}</Kbd>
+      </template>
+      <template #home>
+        <Kbd :shape="KbdShape.Shoulder">{{ t('flow.hintHome') }}</Kbd>
+      </template>
+    </i18n-t>
+  </FieldNote>
 </template>

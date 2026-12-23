@@ -6,7 +6,12 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ref } from 'vue'
+import { useNavHarness } from '@/design-system/components/navHarness'
 import Input from './Input.vue'
+import TextArea from './TextArea.vue'
+import { InputType } from './variants'
+
+useNavHarness()
 
 let wrapper: ReturnType<typeof mount> | null = null
 afterEach(() => {
@@ -23,7 +28,7 @@ function field(start: string) {
         text.value = v ?? ''
         void wrapper?.setProps({ modelValue: text.value })
       },
-      type: 'search',
+      type: InputType.Search,
     },
     attachTo: document.body,
   })
@@ -32,7 +37,7 @@ function field(start: string) {
 }
 
 /** The keyboard composing `value` (as Chromium fires it: `isComposing` set). */
-function compose(el: HTMLInputElement, value: string) {
+function compose(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
   el.value = value
   el.dispatchEvent(
     new InputEvent('input', {
@@ -70,5 +75,31 @@ describe('Input while a keyboard composes', () => {
     el.value = 'JIT'
     el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
     expect(text.value).toBe('JIT')
+  })
+})
+
+describe('TextArea while a keyboard composes', () => {
+  it('waits for the end of a composition, then follows a plain input', () => {
+    const text = ref('')
+    wrapper = mount(TextArea, {
+      props: {
+        modelValue: text.value,
+        'onUpdate:modelValue': (v: string | undefined) => {
+          text.value = v ?? ''
+          void wrapper?.setProps({ modelValue: text.value })
+        },
+      },
+      attachTo: document.body,
+    })
+    const el = wrapper.get('textarea').element
+    el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    compose(el, 'ABC')
+    expect(text.value).toBe('')
+    el.value = ''
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(text.value).toBe('')
+    el.value = 'ABCD'
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(text.value).toBe('ABCD')
   })
 })

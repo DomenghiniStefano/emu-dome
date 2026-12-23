@@ -141,8 +141,10 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
   /** Opens or closes the quick menu once the core is paused or running again; a failure leaves
    * the menu as it was and is thrown to the caller. */
   async function setMenu(open: boolean) {
-    // While the game closes (#86) the quick menu does not open.
-    if (!game.value || (open && flow.ending)) return
+    // While the game closes (#86) the quick menu does not open, nor over «Riprendere da dove
+    // eri?»: the question holds the game until its answer (the menu would sit under its modal
+    // Dialog, unreachable, and the answer would run the game under it).
+    if (!game.value || (open && (flow.ending || flow.resumeAsk))) return
     await emu.setPaused(open)
     menuOpen.value = open
     paused.value = false
@@ -184,7 +186,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
   const save = (slot: number) => emu.saveState(slot)
 
   /** The phone quick menu's «Rendi rapido»: `slot` becomes the game's quick slot (the one the
-   * shortcuts and «Salva / Carica rapido» use), recorded for this game by Rust (#110), like the
+   * shortcuts and «Salva nello / Carica dallo slot rapido» use), recorded for this game by Rust (#110), like the
    * slot steps (L3 + ← →, F2 / F3). */
   async function setQuickSlot(slot: number) {
     try {
@@ -206,9 +208,11 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     }
   }
 
-  /** G11 «Riavvia»: the game starts over and resumes. */
-  async function restart() {
-    if (flow.menuAction !== null) return
+  /** G11 «Riavvia»: the game starts over and resumes. Refused (false) while a load or another
+   * restart is running: the callers keep «Riavvia il gioco» waiting meanwhile, with the reason
+   * (RestartConfirm `waiting`, the toolbar's tool), so nothing ends in silence. */
+  async function restart(): Promise<boolean> {
+    if (flow.menuAction !== null) return false
     flow.menuAction = 'restart'
     try {
       await emu.reset()
@@ -218,6 +222,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     } finally {
       flow.menuAction = null
     }
+    return true
   }
 
   async function setMuted(on: boolean) {
@@ -253,7 +258,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     state.showFps.value = !state.showFps.value
   }
 
-  /** F12, L3 + B (in Rust) and quick menu › Strumenti: G13 «Schermata salvata» on `screenshotSaved`. */
+  /** F12, L3 + B (in Rust) and quick menu › Strumenti: G13 «Screenshot salvato» on `screenshotSaved`. */
   async function screenshot() {
     try {
       await emu.screenshot()

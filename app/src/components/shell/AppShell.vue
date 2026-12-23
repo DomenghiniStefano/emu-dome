@@ -1,54 +1,58 @@
 <script setup lang="ts">
-// The app shell outside the game (design L01, desktop mode): top bar with the wordmark,
-// rail with the five sections, the current section on the right. Hidden while a game is open:
-// App.vue keeps the route, so closing the game comes back to it.
-//
-// The phone (#29): held upright the sections are a tab bar at the bottom (PhoneTabBar); on its
-// side the rail is a column on the camera's edge, the top bar and the section beside it. The
-// whole shell keeps clear of the system's bars and the notch (the `safe` spacing tokens): the top
-// bar and the side column reach under the status bar, their glass behind it and their content
-// below it (#29: no strip of the page between the status bar and the bar). Under
-// the top bar, E13's warning when the phone is almost full (storage/StorageWarning).
+// The app shell outside the game (Kit «AppShell», «Navigation», r14 «Barra in alto e
+// navigazione»): the Navigation, the top bar and the place shown, in the three densities.
+// - Desktop: the side bar down the whole height; the top bar with the search everywhere in the
+//   middle (Ctrl K) and the bell at the end; the haze of the cover in front behind the page.
+// - Phone upright: the bar with the place's title, the lens and the bell; the tab bar at the
+//   bottom. On its side: the Navigation a column on the left (`rail`). No haze.
+// - TV: the tabs in the head with the controller's shoulder keys at their sides (L / R step
+//   through the four sections, never round the ends) and the controller's name at the end; the
+//   keys' bar (ButtonBar) at the bottom; no search field and no bell in the head.
+// Hidden while a game is open: App.vue keeps the route, so closing the game comes back to it.
 //
 // Where the shell is, is one typed `Route` (route.ts), held by App.vue: each move is one of its
-// pure functions, and each section gets what it is opened for as props, read when it mounts;
-// once it has mounted the shell drops that arrival (`arrived`).
+// pure functions, and each place gets what it is opened for as props, read when it mounts; once
+// it has mounted the shell drops that arrival (`arrived`). «Controller e tastiera» is a page of
+// Settings (sections.ts `Place`): the Navigation lights Settings there, and the phone's bar
+// carries the way back to it.
 //
-// Controller / keyboard: one nav scope over the whole shell. Moving onto a rail item does not
-// switch section, confirming it does; back from the content returns the focus to the rail (on
-// the phone, Android's back and B go to the section left last, then the Library, then leave to
-// the background: route.ts `backFrom`). A
-// section with steps of its own (the settings levels, the controls tabs and their way back up, a
-// game's details) registers them itself (nav.ts `useNavSection`); what it leaves comes here.
+// Controller / keyboard: one nav scope over the whole shell. Moving onto a Navigation item does
+// not switch section, confirming it does; back from the content returns the focus to the current
+// item (on the phone, Android's back and B go to the place left last, then the Library, then leave
+// to the background: route.ts `backFrom`). A section with steps of its own (the settings levels,
+// the controls tabs, a game's details) registers them itself (nav.ts `useNavSection`).
 //
 // Game details (L04–L10, #34) live in the Library section: shown instead of the grid while the
-// route names a game (a cover's click, right click or X; «Dettagli del gioco» in Saves).
-// Back (B, Esc, «‹ Libreria», the rail's Library) returns to the grid on that game's cover.
-// A rail item or tab always opens its section at its root (#127): the Library's grid even with
-// details left behind another section, and the section already shown mounted again (a Settings
-// page, a Saves panel on the phone close).
-// From there a game opens, and closing it comes back to the details; «Mostra i backup» /
-// «Importa…» (L05), «Apri tutte le impostazioni…» (L06) and «Rimappa…» (L07) jump to the
-// Saves, Settings and Controls sections for that one game.
+// route names a game. A Navigation item always opens its section at its root (#127).
 //
 // The search everywhere (X01, #32): the shell is the search's host while it shows
-// (search/useSearch.ts; the palette is App.vue's). The top bar's field, Ctrl + K, or Y on the
-// controller (the `search` step, which a dialog or a menu open above the shell stops) open it; a
-// setting chosen there opens its page with the row lit (`settingRowFor`), a game its details
-// (Ctrl + Enter starts it), and of the actions only fullscreen runs (the others need a game).
+// (search/useSearch.ts; the palette is App.vue's). The top bar's field (the phone's lens), Ctrl K,
+// or Y on the controller open it; a setting chosen there opens its page with the row lit, a game
+// its details (Ctrl + Enter starts it), and of the actions only fullscreen runs.
 import { computed, nextTick, ref, watch } from 'vue'
+import { Search } from '@lucide/vue'
+import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
-import { cn } from '@/design-system/lib/cn'
 import { ignore, report } from '@/lib/errors'
 import { useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
+import { AppShell as Frame } from '@/design-system/components/app-shell'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { InputTrigger } from '@/design-system/components/input'
+import { Kbd, KbdRow } from '@/design-system/components/kbd'
+import { Navigation, NavigationEdge } from '@/design-system/components/navigation'
+import { gamepadName } from '@/i18n/labels'
+import { padGlyph } from '@/lib/padGlyphs'
 import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
+import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import CloudView from '@/components/cloud/CloudView.vue'
-import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
-import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
+import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
+import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
+import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
+import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
 import { searchState, useSearchHost } from '@/components/search/useSearch'
@@ -59,12 +63,8 @@ import UpdateReadyDialog from '@/components/updates/UpdateReadyDialog.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { provideGameUnavailable } from '@/composables/useGameUnavailable'
 import { ShellNav } from '@/lib/phoneLayout'
-import AppRail from './AppRail.vue'
-import AppTopBar from './AppTopBar.vue'
-import PhoneTabBar from './PhoneTabBar.vue'
 import TvButtonBar from './TvButtonBar.vue'
-import TvTabs from './TvTabs.vue'
-import { tvHints } from './tvHints'
+import { tvAskHints, tvHints } from './tvHints'
 import {
   arrivalFor,
   arrived,
@@ -80,57 +80,66 @@ import {
   moved,
   settingsFor,
   showingDetails,
+  upTo,
   type Route,
 } from './route'
-import type { Section } from './sections'
-import { hasOwnInitialFocus, isFlush, isTvLaidOut, sectionStep } from './shellLayout'
+import { SECTION_ICONS, SECTIONS, sectionOf, type Section } from './sections'
+import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
+import { providePageAction } from './usePageAction'
 import { provideShellJump } from './useShellJump'
-import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 
 const emit = defineEmits<{
   /** `slot`: a quick save to load once the game runs (Saves, V03). */
   openGame: [game: LibraryGame, slot?: number]
 }>()
 const route = defineModel<Route>({ required: true })
+const { t } = useI18n()
 
 const section = computed(() => route.value.section)
 const details = computed(() => (showingDetails(route.value) ? route.value.details : null))
 const hazeStyle = useCoverHaze(section)
 
 const root = ref<HTMLElement | null>(null)
-// Where the sections sit (#29): the desktop's rail, the phone's tab bar (upright) or the rail as
-// a column on the camera's edge (on its side). TV mode's tabs come before all of them.
+// The phone (#29): upright the tab bar at the bottom, on its side the column on the left.
 const layout = useDeviceLayout()
-const nav = computed(() => (uiMode.tv ? null : layout.nav.value))
-const rail = ref<InstanceType<typeof AppRail> | null>(null)
-const tabBar = ref<InstanceType<typeof PhoneTabBar> | null>(null)
-// The phone's toasts sit in the sections' room, above the tab bar and beside the side column
-// (#142): the root draws them and reads that room from here.
+const touch = computed(() => layout.touchDensity.value && !uiMode.tv)
+const rail = computed(() => !uiMode.tv && layout.nav.value === ShellNav.Column)
+// The phone's toasts and the Drive pushes sit in the sections' room (#142): the shell reports it.
 const sectionsArea = ref<HTMLElement | null>(null)
-useShellAreaReport(sectionsArea, () => nav.value === ShellNav.Tabs || nav.value === ShellNav.Column)
-/** The phone's room for the system's bars and the notch, around the whole shell. */
-const shellClass = computed(() => {
-  switch (nav.value) {
-    case ShellNav.Tabs:
-      return 'flex-col'
-    case ShellNav.Column:
-      return layout.camera.value === 'left'
-        ? 'flex-row pr-safe-right'
-        : 'flex-row-reverse pl-safe-left'
-    default:
-      return 'flex-col'
-  }
-})
-// TV mode (#30): the tabs at the top instead of the rail, L1 / R1 switch section from anywhere
-// (a section's own L1 / R1, the settings levels or the controls tabs, come first).
-const tabs = ref<InstanceType<typeof TvTabs> | null>(null)
+useShellAreaReport(sectionsArea, () => touch.value)
+
+const items = computed(() =>
+  SECTIONS.map(id => ({ id, label: t(`shell.${id}`), icon: SECTION_ICONS[id] })),
+)
+/** TV: the connected controller's name at the head's end, and its shoulder keys' names. */
+const device = computed(() => (uiMode.tv && uiMode.pad ? gamepadName(uiMode.pad) : undefined))
+function shoulder(pos: 'l1' | 'r1') {
+  const glyph = padGlyph(uiMode.pad?.family ?? null, pos)
+  return 'key' in glyph ? t(glyph.key) : ''
+}
+const keys = computed(() => ({ prev: shoulder('l1'), next: shoulder('r1') }))
+
+const navigation = ref<InstanceType<typeof Navigation> | null>(null)
+const main = ref<HTMLElement | null>(null)
+const onNavigation = () =>
+  root.value?.querySelector('[data-slot="ed-nav"]')?.contains(document.activeElement) ?? false
+function focusCurrent() {
+  root.value?.querySelector<HTMLElement>('[data-slot="ed-nav"] [aria-current="page"]')?.focus()
+}
+// TV mode (#30): L / R step through the sections from anywhere (a section's own L / R, the
+// settings levels or the controls tabs, come first); the focus follows as `focusTabAfterStep` says.
 function stepSection(dir: -1 | 1) {
   if (!uiMode.tv) return false
-  const onTabs = tabs.value?.hasFocus() ?? false
-  go(pickSection(route.value, sectionStep(section.value, dir)))
-  if (onTabs) void nextTick(() => tabs.value?.focusCurrent())
+  const before = section.value
+  const fromTabs = onNavigation()
+  navigation.value?.step(dir)
+  void nextTick(() => {
+    const changed = section.value !== before
+    const focusInPage = !!main.value?.contains(document.activeElement)
+    if (focusTabAfterStep({ changed, fromTabs, focusInPage })) focusCurrent()
+  })
 }
 const { openSearch } = useSearchHost({
   root,
@@ -143,7 +152,7 @@ const { openSearch } = useSearchHost({
   game: (g, start) => (start ? emit('openGame', g) : go(openDetails(route.value, g.id))),
 })
 /**
- * The phone's back at the shell's root (Android's back button or gesture, B; #29): the section
+ * The phone's back at the shell's root (Android's back button or gesture, B; #29): the place
  * left last, then the Library, then the app to the background, as at any app's first screen.
  */
 function phoneBack() {
@@ -153,7 +162,7 @@ function phoneBack() {
 }
 /**
  * A section opened for another's button is done (Settings' C06 for C01's «Controlli touch»,
- * #144): back to the section left last, along the trail as the phone's back goes.
+ * #144): back to the place left last, along the trail as the phone's back goes.
  */
 function backToOpener() {
   const to = backFrom(route.value)
@@ -161,10 +170,7 @@ function backToOpener() {
 }
 useNavScope(root, {
   autofocus: true,
-  back: () => {
-    if (layout.touchDensity.value && !uiMode.tv) return phoneBack()
-    ;(uiMode.tv ? tabs.value : (rail.value ?? tabBar.value))?.focusCurrent()
-  },
+  back: () => (touch.value ? phoneBack() : focusCurrent()),
   tab: stepSection,
   search: openSearch,
 })
@@ -176,7 +182,7 @@ function openSetting(key: SettingKey) {
   go(settingRowFor(route.value, key))
 }
 
-// The section on screen has read its arrival in its setup: drop it, after the render.
+// The place on screen has read its arrival in its setup: drop it, after the render.
 watch(
   route,
   r => {
@@ -187,114 +193,132 @@ watch(
 )
 
 /**
- * The phone's notifications page (X03, #212), opened by the bell: shown in the sections' room in
- * place of the section, which stays where it was underneath. Any move closes it (a tab, a jump,
- * a game's details); its own back and B do too (NotificationsPage).
+ * The section the Navigation lights: none while the search is open over the sections (owner,
+ * 2026-12-04: the search is where the user is then). Ridisegno 27: the phone's notifications are
+ * the bell's sheet (frame r13-x03-p), no longer a page in the sections' room.
  */
-const notices = ref(false)
+const lit = computed<Section | null>(() => (searchState.open ? null : sectionOf(section.value)))
+/** The phone's bar: the section's title. «Controller e tastiera» is a page of Settings: the bar
+ * says «Impostazioni», the page draws its way back and its title (r09-c01-p, r09-c02-p). */
+const title = computed(() => t(`shell.${sectionOf(section.value)}`))
 
-/**
- * The section the rail and the tabs light: none while the notifications page or the search is
- * open over the sections (owner, 2026-12-04: the bell or the search is where the user is then,
- * lit in the top bar in its place).
- */
-const lit = computed<Section | null>(() =>
-  notices.value || searchState.open ? null : section.value,
-)
-
-/** A move: the section left goes onto the trail (route.ts `moved`). */
+/** A move: the place left goes onto the trail (route.ts `moved`). */
 function go(to: Route) {
-  notices.value = false
   route.value = moved(route.value, to)
 }
+/** The bar's «‹ Impostazioni»: a back to the section, not a move (route.ts `upTo`). */
+function up(section: Section) {
+  route.value = upTo(route.value, section)
+}
 
-/** Mounts of the section shown by picking it again: it starts again at its root. */
+/** Mounts of the place shown by picking it again: it starts again at its root. */
 const visits = ref(0)
-/** A rail item or tab: the section at its root (route.ts `pickSection`). */
-function pick(s: Section) {
-  if (s === section.value && details.value === null && !notices.value) visits.value++
+/** A Navigation item: the section at its root (route.ts `pickSection`). */
+function pick(id: string) {
+  const s = SECTIONS.find(x => x === id)
+  if (!s) return
+  if (s === section.value && details.value === null) visits.value++
   go(pickSection(route.value, s))
 }
 
-// A button of a section that leads to another (#112: Settings' rows of a feature that lives
-// elsewhere, C01's «Controlli touch»): the section mounts for its arrival.
 // A library game that cannot start: why, and the way back (the library and the details ask it).
 const unavailable = provideGameUnavailable()
 
+// The phone's page action in the bar, before the lens (Saves' «Importa un salvataggio…»).
+const pageAction = providePageAction()
+
+// A button of a section that leads to another (#112): the place mounts for its arrival.
 provideShellJump(j => {
-  const to = jumpTo(route.value, j)
+  const to = jumpTo(route.value, j, layout.device.value)
   if (to.section === section.value) visits.value++
   go(to)
 })
+
+/** TV's keys' bar: the place's, or the TV question's over its veil. */
+const hints = computed(() =>
+  uiMode.ask
+    ? tvAskHints(uiMode.ask)
+    : tvHints(section.value, details.value !== null, tvLibraryAt.value, tvSettingsKeys.value),
+)
 </script>
 
 <template>
-  <div ref="root" :class="cn('relative isolate flex h-full overflow-hidden bg-bg', shellClass)">
-    <!-- The cover-coloured haze is the desktop's and TV's: the phone keeps the plain graphite
-         (owner, #105: the wash behind the top bar does not belong to the app's look there). -->
-    <div
-      v-if="!layout.touchDensity.value"
-      class="ambient-haze"
-      aria-hidden="true"
+  <!-- The system's insets on top and on the right (a phone on its side with its notch right; 0
+       elsewhere); the Navigation keeps its own on the left and at the bottom. -->
+  <div
+    ref="root"
+    class="relative isolate flex h-full flex-col touch:pt-safe-top-touch touch:pr-safe-right-touch"
+  >
+    <Frame
+      class="min-h-0 flex-1"
       :style="hazeStyle"
-    ></div>
-    <AppRail
-      v-if="nav === ShellNav.Column"
-      ref="rail"
-      :edge="layout.camera.value"
-      :current="lit"
-      :content-has-initial="hasOwnInitialFocus(section)"
-      @pick="pick"
-    />
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-      <AppTopBar
-        v-if="!uiMode.tv"
-        :notices="notices"
-        :searching="searchState.open"
-        @search="openSearch"
-        @notices="notices = true"
-      />
-      <!-- E13 (#29): the phone almost full, under the top bar. -->
-      <StorageWarning v-if="layout.touchDensity.value && !uiMode.tv" />
-      <!-- TV mode only: not the `v-else` of the warning above, or the desktop shows them too. -->
-      <TvTabs
-        v-if="uiMode.tv"
-        ref="tabs"
-        :current="lit"
-        :content-has-initial="hasOwnInitialFocus(section)"
-        @pick="pick"
-      />
-      <div ref="sectionsArea" class="flex min-h-0 flex-1">
-        <AppRail
-          v-if="nav === ShellNav.Rail"
-          ref="rail"
+      :title="title"
+      :device="device"
+      :rail="rail"
+      :game="details !== null"
+    >
+      <template #nav>
+        <Navigation
+          ref="navigation"
+          :items="items"
           :current="lit"
-          :content-has-initial="hasOwnInitialFocus(section)"
+          :label="t('shell.sections')"
+          :edge="rail ? NavigationEdge.Left : NavigationEdge.Bottom"
+          :keys="keys"
           @pick="pick"
         />
-        <!-- A section (or a game's details) coming in fades in with 4 px of rise (motion.css
-             `enter-rise`): keyed by what it shows, so each change mounts it again and plays it;
-             `visits`: the section shown, picked again, mounts again at its root.
-             «Riduci le animazioni» cuts it to its last frame (styles.css). -->
-        <main
-          :key="`${notices ? 'notices' : (details ?? section)}:${visits}`"
-          :class="
-            cn(
-              'flex min-w-0 flex-1 flex-col animate-[enter-rise_var(--transition-duration-fast)_var(--ease-out)]',
-              !notices && isFlush(section, details !== null, uiMode.tv)
-                ? 'overflow-hidden p-0'
-                : 'overflow-auto p-16',
-              // TV mode: the sections not laid out for it yet (Saves, Controls, Cloud, a game's
-              // details) keep the desk's layout, scaled up as it is.
-              !isTvLaidOut(section, details !== null) && 'tv:zoom-tv',
-              // …and keep the TV's edge margin, as the tabs and the settings do (#233 n.40).
-              !isTvLaidOut(section, details !== null) && details === null && 'tv:px-tv-page-x',
-            )
-          "
+      </template>
+      <template v-if="!uiMode.tv" #bar>
+        <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
+        <component :is="pageAction.menu" v-if="touch && pageAction && 'menu' in pageAction" bar />
+        <Button
+          v-if="touch && pageAction && !('menu' in pageAction)"
+          :emphasis="ButtonEmphasis.Low"
+          :icon="pageAction.icon"
+          :label="pageAction.label"
+          @click="pageAction.run"
+        />
+        <Button
+          v-if="touch"
+          :emphasis="ButtonEmphasis.Low"
+          :icon="Search"
+          :label="t('shell.search')"
+          aria-haspopup="dialog"
+          :aria-expanded="searchState.open"
+          @click="openSearch"
+        />
+        <InputTrigger
+          v-else
+          :placeholder="t('search.field')"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+K"
+          @click="openSearch"
         >
-          <NotificationsPage v-if="notices" @close="notices = false" />
+          <KbdRow>
+            <Kbd>{{ t('search.key.ctrl') }}</Kbd>
+            <Kbd>{{ t('search.key.k') }}</Kbd>
+          </KbdRow>
+        </InputTrigger>
+      </template>
+      <template v-if="!uiMode.tv" #end>
+        <CloudSyncSign />
+        <NotificationBell />
+      </template>
+
+      <!-- E13 (#29): the phone almost full, at the top of the page. -->
+      <StorageWarning v-if="touch" />
+      <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col">
+        <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
+             picked again, mounts again at its root. Each page keeps its own margins and scrolls
+             by itself; it comes in fading with 4 px of rise (tokens/motion.css `rise-in`). The page
+             takes the whole room (`*:flex-1`), so its empty state sits in the middle (r02 L02). -->
+        <main
+          ref="main"
+          :key="`${details ?? section}:${visits}`"
+          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden motion-ok:animate-rise-in *:flex-1"
+        >
           <GameDetails
-            v-else-if="details"
+            v-if="details"
             :id="details"
             :key="details"
             @back="go(closeDetails(route))"
@@ -321,32 +345,28 @@ provideShellJump(j => {
             @open-details="g => go(openDetails(route, g.id))"
             @open-library="go(openSection(route, 'library'))"
           />
+          <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
           <SettingsView
-            v-else-if="section === 'settings'"
+            v-else-if="section === 'settings' || section === 'controls'"
             :key="settingsVisit"
             :game="arrivalFor(route, 'settings')?.game ?? null"
             :row="arrivalFor(route, 'settings')?.row ?? null"
             :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
+            :in-controls="section === 'controls'"
+            :controls-arrival="arrivalFor(route, 'controls')"
             @open-controls="go(openSection(route, 'controls'))"
+            @leave-controls="up('settings')"
             @open-cloud="go(openSection(route, 'cloud'))"
             @leave="backToOpener"
-          />
-          <ControlsView
-            v-else-if="section === 'controls'"
-            :arrival="arrivalFor(route, 'controls')"
           />
           <CloudView v-else />
         </main>
       </div>
-      <PhoneTabBar
-        v-if="nav === ShellNav.Tabs"
-        ref="tabBar"
-        :current="lit"
-        :content-has-initial="hasOwnInitialFocus(section)"
-        @pick="pick"
-      />
-      <TvButtonBar v-if="uiMode.tv" :hints="tvHints(section, details !== null)" />
-    </div>
+
+      <template v-if="uiMode.tv" #hints>
+        <TvButtonBar :hints="hints" :on-scrim="!!uiMode.ask" />
+      </template>
+    </Frame>
     <!-- X06: a new version ready to install (inside the nav scope: reachable by the steps). -->
     <UpdateReadyCard />
     <UpdateReadyDialog />

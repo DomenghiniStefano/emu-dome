@@ -10,6 +10,7 @@ import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
 import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
 import { library } from '@/lib/library'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useUpdateOffer } from '@/composables/useUpdateOffer'
 import type { Jump } from '@/components/shell/route'
 import { useShellJump } from '@/components/shell/useShellJump'
@@ -33,6 +34,8 @@ export function useNoticeRows() {
   const jump = useShellJump()
   const offer = useUpdateOffer()
   const sync = useCloudSync()
+  // The no-audio notice's words and button follow the device (a phone has no output to choose).
+  const { device } = useDeviceLayout()
 
   const now = ref(Date.now())
   const refresh = () => (now.value = Date.now())
@@ -42,7 +45,7 @@ export function useNoticeRows() {
   const acting = ref<ReadonlySet<number>>(new Set())
 
   const row = (n: Notification) => {
-    const view = noticeView(n, i18n)
+    const view = noticeView(n, i18n, device.value)
     return {
       n,
       view,
@@ -98,6 +101,8 @@ export function useNoticeRows() {
       case 'readNews':
         return go('news')
       case 'audioSettings':
+      case 'audioLatency':
+        // The shell picks the row by the device (route.ts `jumpTo`: the output, or the latency).
         return go('audioSettings')
       case 'videoSettings':
         return go('videoSettings')

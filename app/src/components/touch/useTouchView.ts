@@ -58,7 +58,8 @@ export function useArea(): Ref<Area> {
   onMounted(() => {
     orientation?.addEventListener('change', turned)
     probe = document.createElement('div')
-    probe.className = 'pointer-events-none invisible fixed pt-safe-top pr-safe-right pl-safe-left'
+    probe.className =
+      'pointer-events-none invisible fixed pt-safe-top-touch pr-safe-right-touch pl-safe-left-touch'
     probe.setAttribute('aria-hidden', 'true')
     document.body.appendChild(probe)
     window.addEventListener('resize', resize)

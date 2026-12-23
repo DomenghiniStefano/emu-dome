@@ -1,118 +1,129 @@
 <script setup lang="ts">
-// S02 Games: the library folders (`library.folders`) and the scan in the same step, with the
-// games found per console. Files can be chosen too (each joins the library on its own): where
-// Android refuses a folder (Download), its files can still be chosen.
-import { computed, ref } from 'vue'
+// S02 Games (Screens r01-s02): the library folders (`library.folders`), each with its games and
+// «Togli», and the scan in the same step, with the games found per console. Files can be chosen
+// too (each joins the library on its own): where Android refuses a folder (Download), its files
+// can still be chosen.
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FilePlus, Folder, FolderPlus, X } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
-import { Progress } from '@/design-system/components/progress'
-import { StatTile } from '@/design-system/components/stat-tile'
-import { emu } from '@/emu'
-import { useErrorSink } from '@/composables/useToasts'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { FieldNote } from '@/design-system/components/field'
+import { List, ListItem } from '@/design-system/components/list'
+import { Progress, ProgressOutcome } from '@/design-system/components/progress'
+import { StatTile, StatTiles } from '@/design-system/components/stat-tile'
 import { useAddGames } from '@/composables/useAddGames'
-import { consoleCounts, countByConsole } from '@/lib/consoleCounts'
-import { library } from '@/lib/library'
-import { showsSearch } from './library'
-import StepLayout from './StepLayout.vue'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { useFolderRemoval } from '@/composables/useFolderRemoval'
+import { gamesIn, library } from '@/lib/library'
+import { showsSearch, stepTiles } from './library'
 
+const props = defineProps<{ phone: boolean }>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
-const failWith = useErrorSink()
 
 /** The picker open (a folder or files) and the folder being removed: their buttons turn. */
 const { busy, addFolder, addFiles } = useAddGames()
-const removing = ref<string | null>(null)
+const list = ref<{ $el: HTMLElement } | null>(null)
+const addButton = ref<{ $el: HTMLElement } | null>(null)
+const { removing, remove } = useFolderRemoval(
+  () => library.folders.map(f => f.path),
+  list,
+  addButton,
+)
 
-async function removeFolder(path: string) {
-  if (removing.value !== null) return
-  removing.value = path
-  try {
-    await emu.library.removeFolder(path)
-  } catch (e) {
-    failWith(e)
-  } finally {
-    removing.value = null
-  }
-}
-
-const tiles = computed(() => consoleCounts(countByConsole(library.games)))
-const found = computed(() => library.progress?.found ?? 0)
+const folders = computed(() =>
+  library.folders.map(f => ({
+    path: f.path,
+    name: streamer.folder(f.name ?? t('library.folderUnnamed')),
+    games: gamesIn(library.games, f.path),
+  })),
+)
+const tiles = computed(() => stepTiles(library.games))
+/** While the scan runs, what it found so far; once done, the library's games. */
+const found = computed(() =>
+  library.scanning ? (library.progress?.found ?? 0) : library.games.length,
+)
+const searchLabel = computed(() =>
+  library.scanning ? t('library.scan.title') : t('firstRun.games.done'),
+)
+/** The scan started or ended since the step opened: nothing is said at mount (brief item 32). */
+const scanned = ref(false)
+watch(
+  () => library.scanning,
+  () => (scanned.value = true),
+)
+/** The live region's words: the scan running, then its end with the count (not every count). */
+const announced = computed(() => {
+  if (!scanned.value) return ''
+  if (library.scanning) return searchLabel.value
+  return `${searchLabel.value}: ${t('library.scan.found', { found: found.value }, found.value)}`
+})
+// The picker's buttons: Small on a computer, the touch Medium on the phone (the frames').
+const pick = computed(() => (props.phone ? ButtonSize.Medium : ButtonSize.Small))
 </script>
 
 <template>
-  <StepLayout wide>
-    <Heading as="h1" :variant="HeadingVariant.Display">{{ t('firstRun.games.title') }}</Heading>
-    <p class="m-0 text-lead text-ink-muted">{{ t('firstRun.games.lead') }}</p>
-    <Card
-      v-if="library.folders.length"
-      as="ul"
-      :variant="CardVariant.List"
-      class="divide-y divide-line"
-      :aria-label="t('firstRun.games.folders')"
+  <p
+    data-slot="ed-page__lead"
+    class="m-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-pretty text-ink-muted tv:font-book"
+  >
+    {{ t('firstRun.games.lead') }}
+  </p>
+  <List v-if="folders.length" ref="list" role="group" :aria-label="t('firstRun.games.folders')">
+    <ListItem
+      v-for="f in folders"
+      :key="f.path"
+      as="div"
+      :icon="Folder"
+      :title="f.name"
+      :sub="t('firstRun.games.count', { n: f.games }, f.games)"
     >
-      <li
-        v-for="f in library.folders"
-        :key="f.path"
-        class="flex items-center gap-8 px-12 py-8 text-ink-muted"
-      >
-        <Folder :size="16" :stroke-width="1.75" aria-hidden="true" />
-        <span class="min-w-0 flex-1 truncate text-ink">{{
-          streamer.folder(f.name ?? t('library.folderUnnamed'))
-        }}</span>
-        <!-- Repeated on every folder: the icon alone (#104), «Rimuovi» its tooltip. -->
+      <template #trail>
         <Button
-          :variant="ButtonVariant.GhostRegular"
-          :size="ButtonSize.IconRow"
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
           :icon="X"
-          :label="
-            t('firstRun.games.removeFolder', {
-              path: streamer.folder(f.name ?? t('library.folderUnnamed')),
-            })
-          "
-          :title="t('firstRun.games.remove')"
-          :loading="removing === f.path"
-          @click="removeFolder(f.path)"
+          :label="t('firstRun.games.removeFolder', { path: f.name })"
+          :busy="removing === f.path"
+          @click="remove(f.path)"
         />
-      </li>
-    </Card>
-    <div class="flex flex-wrap gap-8">
-      <Button
-        :size="ButtonSize.Tall"
-        :icon="FolderPlus"
-        :loading="busy?.kind === 'folder'"
-        :data-nav-initial="library.folders.length ? undefined : ''"
-        @click="addFolder"
-      >
-        {{ t('firstRun.games.add') }}
-      </Button>
-      <Button
-        :size="ButtonSize.Tall"
-        :icon="FilePlus"
-        :loading="busy?.kind === 'files'"
-        @click="addFiles"
-      >
-        {{ t('firstRun.games.addFiles') }}
-      </Button>
-    </div>
-    <template v-if="showsSearch(library)">
-      <!-- What runs, in words, from the moment the picker closed: the bar alone says little. -->
-      <p v-if="library.scanning" class="m-0 font-medium" role="status">
-        {{ t('library.scan.title') }}
-      </p>
-      <Progress :value="library.scanning ? null : 100" :label="t('firstRun.games.progress')" />
-      <p v-if="library.scanning" class="m-0 text-ink-muted tabular-nums">
-        {{ t('library.scan.found', { found }, found) }}
-      </p>
-      <div class="grid grid-cols-4 gap-8 touch:grid-cols-2">
-        <StatTile v-for="tile in tiles" :key="tile.id" :value="tile.count" :label="t(tile.label)" />
-      </div>
-      <p v-if="library.scanning" class="m-0 text-ink-muted">
-        {{ t('firstRun.games.background') }}
-      </p>
-    </template>
-  </StepLayout>
+      </template>
+    </ListItem>
+  </List>
+  <div class="flex flex-wrap gap-(--d-page-actions-gap)">
+    <Button
+      ref="addButton"
+      :size="pick"
+      :icon="FolderPlus"
+      :busy="busy?.kind === 'folder'"
+      :data-nav-initial="library.folders.length ? undefined : ''"
+      @click="addFolder"
+    >
+      {{ t('firstRun.games.add') }}
+    </Button>
+    <Button :size="pick" :icon="FilePlus" :busy="busy?.kind === 'files'" @click="addFiles">
+      {{ t('firstRun.games.addFiles') }}
+    </Button>
+  </div>
+  <!-- The scan said aloud (Progress has no live region): always in the page, empty until there is
+       something to say, so its first message is announced (brief item 45). -->
+  <p role="status" class="sr-only">{{ announced }}</p>
+  <template v-if="showsSearch(library)">
+    <!-- What runs, in words, from the moment the picker closed: the bar alone says little. -->
+    <Progress
+      :label="searchLabel"
+      :value="library.scanning ? null : 100"
+      :detail="t('library.scan.found', { found }, found)"
+      :outcome="library.scanning ? ProgressOutcome.Running : ProgressOutcome.Done"
+    />
+    <StatTiles class="grid-cols-4 tv:grid-cols-4">
+      <StatTile
+        v-for="tile in tiles"
+        :key="tile.id"
+        :value="String(tile.count)"
+        :label="t(tile.label)"
+      />
+    </StatTiles>
+    <FieldNote v-if="library.scanning">{{ t('firstRun.games.background') }}</FieldNote>
+  </template>
 </template>

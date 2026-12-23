@@ -1,7 +1,7 @@
 // What the search everywhere (X01) searches, from what the app already knows, never listed here:
 // - actions: the controller's shortcuts (`emu.controls.bindings`, in `Hotkey::ALL` order, the
-//   reserved ones left out) with their `controls.hotkey.*` names and their combo, plus fullscreen
-//   (F11, the keyboard's own); whether each can run here is searchContext.ts' (outside a game
+//   reserved ones left out) with their `controls.hotkey.*` names and their keys (the keyboard's
+//   where there is one, else the combo), plus fullscreen (F11, the keyboard's own); whether each can run here is searchContext.ts' (outside a game
 //   only fullscreen, X05), the reason shown on the disabled ones;
 // - settings: the schema (`settings_schema`), the rows a page shows (phase, `showIf` with the
 //   values of «Tutti i giochi»), their names and pages in the current language and the
@@ -19,6 +19,7 @@ import {
   type PadFamily,
   type Pos,
   type SettingEntry,
+  type SettingKey,
   type SettingsSchema,
 } from '@/emu'
 import { settingValueText } from '@/components/details/gameOverrides'
@@ -26,9 +27,10 @@ import { rowVisible, shownOn } from '@/components/settings/settingsPage'
 import { useSettingsValues } from '@/components/settings/useSettingsValues'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { useErrorSink } from '@/composables/useToasts'
+import { uiMode } from '@/composables/useUiMode'
 import { playTimeLabel } from '@/i18n/labels'
 import { useSay, type Message } from '@/i18n/message'
-import { comboText, hotkeyName, keyName } from '@/lib/controls'
+import { hotkeyName, keyName, posName } from '@/lib/controls'
 import type { KeyAction } from '@/lib/keyboard'
 import { KEYBOARD_SHORTCUTS } from '@/lib/keyboard'
 import { library } from '@/lib/library'
@@ -36,17 +38,20 @@ import { GLOBAL, keyWords, loadSchema, msg } from '@/lib/settingsModel'
 import { search, type Candidate, type Results } from './search'
 import { actionReason, gameReason, settingReason, type SearchContext } from './searchContext'
 
-/** An action: its name, its shortcut, and why it cannot run here (null: it can). */
+/** An action: its name, its shortcut as keys (frames r06-x01: the keyboard's key where a
+ * keyboard is there and has one, «F1», else (and always in TV, r06-x01-t) the controller's combo,
+ * «L3» «R»; none when it has neither), and why it cannot run here (null: it can). */
 export interface ActionItem {
   kind: 'action'
   id: KeyAction
   name: string
-  shortcut: string | null
+  keys: string[]
   reason: string | null
 }
 
-/** A setting: its name, its page («Impostazioni · Video»), its value at «Tutti i giochi», and
- * why it cannot be opened here (null: it can). */
+/** A setting: its name, its page and block («Impostazioni › Avanzate › mGBA»: the block tells
+ * apart the rows of one page with the same name), its value at «Tutti i giochi», and why it
+ * cannot be opened here (null: it can). */
 export interface SettingItem {
   kind: 'setting'
   entry: SettingEntry
@@ -105,23 +110,31 @@ export function useSearchSources(context: () => SearchContext) {
 
   const actions = computed<ActionItem[]>(() => {
     const here = context()
+    const key = (action: KeyAction) => {
+      const k = KEYBOARD_SHORTCUTS.find(s => s.action === action && s.status !== 'later')
+      // TV: the controller's combo (frame r06-x01-t), the keyboard being out of reach on the sofa.
+      return k && keyboardKeys.value && !uiMode.tv ? [keyName(k.code)] : null
+    }
     const fromPad: ActionItem[] = combos.value
       .filter(c => c.status !== 'later')
       .map(c => ({
         kind: 'action',
         id: c.hotkey,
         name: hotkeyName(c.hotkey),
-        shortcut: c.pos ? comboText(family.value, modifier.value, c.pos) : null,
+        keys:
+          key(c.hotkey) ??
+          (c.pos
+            ? [posName(family.value, modifier.value, false), posName(family.value, c.pos, false)]
+            : []),
         reason: said(actionReason(c.hotkey, here)),
       }))
-    const f11 = KEYBOARD_SHORTCUTS.find(k => k.action === FULLSCREEN)
     return [
       ...fromPad,
       {
         kind: 'action',
         id: FULLSCREEN,
         name: hotkeyName(FULLSCREEN),
-        shortcut: f11 && keyboardKeys.value ? keyName(f11.code) : null,
+        keys: key(FULLSCREEN) ?? [],
         reason: said(actionReason(FULLSCREEN, here)),
       },
     ]
@@ -133,6 +146,13 @@ export function useSearchSources(context: () => SearchContext) {
     const here = context()
     return s.pages.flatMap(page => {
       const rows = store.values[page]
+      const pageName = t(msg.page(page))
+      // The page and the block, as the page draws it: a title that repeats the page's is not drawn.
+      const place = (key: SettingKey) => {
+        const sec = s.sections.find(x => x.page === page && x.keys.includes(key))
+        const block = sec ? t(msg.section(page, sec.id)) : pageName
+        return block === pageName ? pageName : t('search.settingBlock', { page: pageName, block })
+      }
       return shownOn(s, page)
         .filter(e => rowVisible(e, rows, byKey.value))
         .map(e => {
@@ -141,9 +161,9 @@ export function useSearchSources(context: () => SearchContext) {
             kind: 'setting' as const,
             entry: e,
             name: t(msg.name(e.key)),
-            where: t('search.settingWhere', { page: t(msg.page(page)) }),
+            where: t('search.settingWhere', { page: place(e.key) }),
             value: value === null ? '' : settingValueText(e, value, { t, te }),
-            reason: said(settingReason(e.key, here)),
+            reason: said(settingReason(e.key, here, place(e.key))),
           }
         })
     })
@@ -190,7 +210,7 @@ export function useSearchSources(context: () => SearchContext) {
   const resultsFor = (query: string): SearchResults =>
     search(query, {
       actions: actions.value,
-      action: a => ({ name: a.name, words: a.shortcut ?? '' }),
+      action: a => ({ name: a.name, words: a.keys.join(' ') }),
       settings: settings.value,
       setting: settingCandidate,
       games: games.value,

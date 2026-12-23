@@ -1,40 +1,55 @@
-/* Stacking order, named. Tailwind has no theme namespace for z-index, so the names are utilities
-   and the numbers live here once.
-   - sticky: a bar that sticks to the top of its scrolling page, over the rows that scroll under
-     it (the settings scope bar: 5);
-   - raised: a panel over its own screen (LibraryFilters: 10);
-   - menu: a menu open under its trigger (SettingSelectMenu, every DropdownMenu: 20), also over
-     the quick menu's layer, which is the same 20 earlier in the page;
-   - overlay: what covers the screen without blocking it (the quick menu hint G06, the drop
-     target): 30;
-   - scene: a game starting or closing (GameScene, G01 / G14): over the overlays, under the
-     dialogs a start can raise (35);
-   - dialog: a blocking dialog over everything (FlowDialog: 40);
-   - toast: the short messages, above the dialogs too (a dialog's own result, «Dettagli copiati»,
-     shows over it): 50;
-   - tooltip: the name of an icon alone (ui/tooltip, #104), over whatever holds its button,
-     a toast included: 60. */
+/* Stacking order: the Kit's `z-*` (FOUNDATIONS «Elevazione e materiali»), from a bar that sticks
+   over its page up to the tooltip, above everything. Tailwind has no theme namespace for z-index:
+   each is a variable and a named utility. */
+:root {
+  --z-sticky: 5;
+  --z-raised: 10;
+  --z-menu: 20;
+  --z-overlay: 30;
+  --z-scene: 35;
+  --z-dialog: 40;
+  --z-toast: 50;
+  --z-tooltip: 60;
+}
 @utility z-sticky {
-  z-index: 5;
+  z-index: var(--z-sticky);
 }
 @utility z-raised {
-  z-index: 10;
+  z-index: var(--z-raised);
 }
 @utility z-menu {
-  z-index: 20;
+  z-index: var(--z-menu);
 }
 @utility z-overlay {
-  z-index: 30;
+  z-index: var(--z-overlay);
 }
 @utility z-scene {
-  z-index: 35;
+  z-index: var(--z-scene);
 }
 @utility z-dialog {
-  z-index: 40;
+  z-index: var(--z-dialog);
 }
 @utility z-toast {
-  z-index: 50;
+  z-index: var(--z-toast);
 }
 @utility z-tooltip {
-  z-index: 60;
+  z-index: var(--z-tooltip);
+}
+
+/* Ridisegno 06: pending (bundle.css `calc(var(--z-dialog) + 1)`, no name): the ButtonBar over the
+   veil of a Dialog or of the search, above the veil. */
+:root {
+  --z-hints-scrim: calc(var(--z-dialog) + 1);
+}
+@utility z-hints-scrim {
+  z-index: var(--z-hints-scrim);
+}
+
+/* Ridisegno 11: pending (bundle.css `.ed-haze{z-index:-1}`, no name): the cover haze, behind
+   everything of the shell it lies in (the shell is its stacking context). */
+:root {
+  --z-haze: -1;
+}
+@utility z-haze {
+  z-index: var(--z-haze);
 }

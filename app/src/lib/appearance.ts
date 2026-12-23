@@ -1,6 +1,7 @@
 // The look-and-feel settings that apply to the whole interface (T02 Generale, T16 Accessibilità),
 // all at the Global level, followed live through `settings://changed`:
-// - `general.accent`: the accent tokens of accent.ts, written as a <style> after styles.css;
+// - `general.accent`: `data-accent` on <html> (the Kit's five accents, design-system/lib/accent.ts and
+//   tokens/colors.css);
 // - `a11y.textsize`: the whole interface scaled (CSS `zoom` on <html>, so the layout reflows);
 //   the desktop's own scale (`general.uiscale`, `layoutScale`, interfaceScale.ts) multiplies into
 //   the same zoom; the game is not scaled: layers sized in px from window sizes divide by `uiZoom`;
@@ -8,7 +9,7 @@
 // - `a11y.transp`: `data-transp="reduce"` on <html> (glass becomes solid surface, haze off).
 // «Come il sistema» follows `prefers-reduced-motion` / `prefers-reduced-transparency`.
 import { ref, watch } from 'vue'
-import { accentTokens } from '@/design-system/lib/accent'
+import { accentId } from '@/design-system/lib/accent'
 import { onSettingsChanged } from '@/composables/useSettingsChanged'
 import { emu, type SettingKey, type SettingRow, type SettingValue } from '@/emu'
 import { GLOBAL } from './settingsModel'
@@ -39,34 +40,9 @@ function choice(v: SettingValue | null | undefined, system: MediaQueryList): boo
   return system.matches
 }
 
-function applyAccent(swatch: SettingValue | null | undefined) {
-  const id = 'emudome-accent'
-  let el = document.getElementById(id) as HTMLStyleElement | null
-  const tokens = typeof swatch === 'string' ? accentTokens(swatch) : null
-  if (!tokens) {
-    el?.remove()
-    return
-  }
-  if (!el) {
-    el = document.createElement('style')
-    el.id = id
-    document.head.appendChild(el)
-  }
-  const block = (sel: string, t: Record<string, string>) =>
-    `${sel}{${Object.entries(t)
-      .map(([k, v]) => `${k}:${v}`)
-      .join(';')}}`
-  el.textContent = [
-    block(':root', tokens.dark),
-    block(":root[data-theme='dark']", tokens.dark),
-    block(":root[data-theme='black']", tokens.black),
-    block(":root[data-theme='light']", tokens.light),
-  ].join('\n')
-}
-
 function apply() {
   const root = document.documentElement
-  applyAccent(values['general.accent'])
+  root.dataset.accent = accentId(values['general.accent'])
   const size = Number(values['a11y.textsize'] ?? 100)
   const text = Number.isFinite(size) && size > 0 ? size / 100 : 1
   // Rounded to the thousandth: 1.1 × 1.25 is not exactly 1.375 as a float.

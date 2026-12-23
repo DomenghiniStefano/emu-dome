@@ -3,17 +3,10 @@ import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { ComboRow, LibraryGame, PadInfo, PadState, RemapRow } from '@/emu'
 import { i18n } from '@/i18n'
-import {
-  captureDeviceOf,
-  connectionText,
-  deviceInUse,
-  familyOf,
-  isSameDevice,
-  menuBackPos,
-} from './devices'
+import { captureDeviceOf, connectionText, deviceInUse, familyOf, menuBackPos } from './devices'
 import { RemapLevel, lastPlayedConsole, levelScope, remapLevels } from './levels'
-import { RemapRowStatus, remapRowStatus, sourceUses } from './remapTable'
-import { keyboardRememberLines, padRememberLines, shortcutTableRows } from './shortcutLines'
+import { isUsedTwice, sourceUses } from './remapTable'
+import { keyboardRememberLines, padRememberLines } from './shortcutLines'
 import { axisUnit, deadZoneDiameter, stickDot } from './stick'
 import { ControlsTab, tabOrRemap, tabsFor } from './tabs'
 import { buttonsUsing, newlyHeld } from './tester'
@@ -61,13 +54,6 @@ describe('devices', () => {
     expect(familyOf(pad(1))).toBe('xbox')
     expect(familyOf('keyboard')).toBe('keyboard')
     expect(familyOf(null)).toBe('keyboard')
-  })
-
-  it('tells the device in use by id, the keyboard by itself', () => {
-    expect(isSameDevice(pad(1), pad(1, 50))).toBe(true)
-    expect(isSameDevice(pad(1), pad(2))).toBe(false)
-    expect(isSameDevice('keyboard', 'keyboard')).toBe(true)
-    expect(isSameDevice(pad(1), 'keyboard')).toBe(false)
   })
 
   it('says the battery only when known', () => {
@@ -141,14 +127,13 @@ describe('remap levels', () => {
 })
 
 describe('remap table', () => {
-  it('flags a source used twice, unless the row listens', () => {
+  it('flags a source used twice', () => {
     const rows = [row('a', 'east', true), row('b', 'south'), row('x', 'south'), row('y', null)]
     const uses = sourceUses(rows)
     expect(uses.get('south')).toBe(2)
-    expect(remapRowStatus(rows[1]!, false, uses)).toBe(RemapRowStatus.UsedTwice)
-    expect(remapRowStatus(rows[1]!, true, uses)).toBe(RemapRowStatus.None)
-    expect(remapRowStatus(rows[0]!, false, uses)).toBe(RemapRowStatus.Changed)
-    expect(remapRowStatus(rows[3]!, false, uses)).toBe(RemapRowStatus.None)
+    expect(isUsedTwice(rows[1]!, uses)).toBe(true)
+    expect(isUsedTwice(rows[0]!, uses)).toBe(false)
+    expect(isUsedTwice(rows[3]!, uses)).toBe(false)
   })
 })
 
@@ -169,32 +154,22 @@ describe('shortcuts to remember', () => {
       combo('load', null),
     ])
     expect(lines.map(l => l.key)).toEqual(['menu', 'save', 'slot'])
-    expect(lines[1]!.chip).toBe('L3 + RB')
+    // As Kbds: the modifier and the button together, the slots' arrows on one row.
+    const labels = (k: (typeof lines)[number]['keys']) => k.map(alt => alt.map(x => x.label))
+    expect(labels(lines[1]!.keys)).toEqual([['L3', 'RB']])
+    expect(labels(lines[2]!.keys)).toEqual([['L3', 'D-pad left', 'D-pad right']])
+    expect(lines[0]!.keys).toHaveLength(1)
   })
 
   it('lists every key of the keyboard table', () => {
     const lines = keyboardRememberLines()
-    expect(lines.find(l => l.key === 'save')?.chip).toBe('F1')
-    expect(lines.find(l => l.key === 'slot')?.chip).toBe('F2 / F3')
-  })
-})
-
-describe('shortcut table', () => {
-  it('joins the keyboard and the controller by action and keeps what only one has', () => {
-    const rows = shortcutTableRows(
-      [
-        { key: 'save', chip: 'F1', name: 'Save' },
-        { key: 'fullscreen', chip: 'F11', name: 'Full screen' },
-      ],
-      [
-        { key: 'save', chip: 'L3 + RB', name: 'Save' },
-        { key: 'fps', chip: 'L3 + A', name: 'FPS' },
-      ],
-    )
-    expect(rows.map(r => [r.key, r.keyboard, r.pad])).toEqual([
-      ['save', 'F1', 'L3 + RB'],
-      ['fullscreen', 'F11', null],
-      ['fps', null, 'L3 + A'],
+    expect(lines.find(l => l.key === 'save')?.keys.map(alt => alt.map(k => k.label))).toEqual([
+      ['F1'],
+    ])
+    // Alternatives, not keys pressed together: one Kbd row each.
+    expect(lines.find(l => l.key === 'slot')?.keys.map(alt => alt.map(k => k.label))).toEqual([
+      ['F2'],
+      ['F3'],
     ])
   })
 })
@@ -215,7 +190,11 @@ describe('useButtonTester', () => {
     const wrapper = mount(
       defineComponent({
         setup() {
-          api = useButtonTester({ padId: () => padId, describe: s => `pressed ${s}`, paused })
+          api = useButtonTester({
+            padId: () => padId,
+            describe: s => ({ button: `pressed ${s}` }),
+            paused,
+          })
           return () => h('div')
         },
       }),
@@ -230,10 +209,10 @@ describe('useButtonTester', () => {
     api.onPads(state(['south']))
     api.onPads(state(['south', 'r1']))
     expect([...api.held.value]).toEqual(['south', 'r1'])
-    expect(api.last.value).toBe('pressed r1')
+    expect(api.last.value).toEqual({ button: 'pressed r1' })
     api.reset()
     expect(api.held.value.size).toBe(0)
-    expect(api.last.value).toBe('')
+    expect(api.last.value).toBeUndefined()
     wrapper.unmount()
   })
 
@@ -241,7 +220,7 @@ describe('useButtonTester', () => {
     let paused = true
     const pads = harness(1, () => paused)
     pads.api.onPads(state(['east']))
-    expect(pads.api.last.value).toBe('')
+    expect(pads.api.last.value).toBeUndefined()
     paused = false
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }))
     expect(pads.api.held.value.has('KeyX')).toBe(false)
@@ -250,7 +229,7 @@ describe('useButtonTester', () => {
     const keys = harness(null)
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' }))
     expect(keys.api.held.value.has('KeyX')).toBe(true)
-    expect(keys.api.last.value).toBe('pressed KeyX')
+    expect(keys.api.last.value).toEqual({ button: 'pressed KeyX' })
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyX' }))
     expect(keys.api.held.value.size).toBe(0)
     keys.wrapper.unmount()

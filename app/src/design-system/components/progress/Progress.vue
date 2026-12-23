@@ -1,38 +1,79 @@
 <script setup lang="ts">
-// A progress bar on Reka's Progress (role="progressbar", aria-valuenow / max). `value` null or
-// left out: the total is not known and a band sweeps the track; a number: that share is done.
-// Not focusable. `label` names it for assistive technology (already translated by the caller).
+// A progress bar (Kit «Progress») on Reka's ProgressRoot: `role="progressbar"`, `aria-valuenow`,
+// `-min`, `-max` (none with no known length), named by its head's words.
+//
+// - `label`: what is happening («Cerco i giochi in D:/Giochi»). Ridisegno 26: none when the bar is
+//   a meter under words of its own (Spazio's «38,4 GB liberi»): no head, the caller names it with
+//   `aria-labelledby` on the component.
+// - `value` of `max`; null or absent: no known length.
+// - `detail`: on the right, how much is left in figures («128 di 412», never the percentage alone),
+//   or why it stopped.
+// - `outcome`: Done or Stopped put their icon before the words.
 import type { HTMLAttributes } from 'vue'
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
+import { CircleCheck, CircleX } from '@lucide/vue'
 import { ProgressIndicator, ProgressRoot } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
-import { fillWidth } from './fillWidth'
-import { progressIndicatorVariants, progressVariants } from './variants'
+import {
+  PROGRESS,
+  PROGRESS_HEAD,
+  PROGRESS_LABEL,
+  PROGRESS_TRACK,
+  PROGRESS_VALUE,
+  ProgressOutcome,
+  progressFillVariants,
+  progressIconVariants,
+} from './variants'
+import { fillWidth } from './progress'
 
 const props = withDefaults(
   defineProps<{
+    label?: string
     value?: number | null
     max?: number
-    label: string
+    detail?: string
+    outcome?: ProgressOutcome
     class?: HTMLAttributes['class']
   }>(),
-  { value: null, max: 100, class: undefined },
+  { value: null, max: 100, outcome: ProgressOutcome.Running },
 )
 
-const width = computed(() => fillWidth(props.value, props.max))
+const id = useId()
+const known = computed(() => props.value !== null)
+const icon = computed(() =>
+  props.outcome === ProgressOutcome.Done
+    ? CircleCheck
+    : props.outcome === ProgressOutcome.Stopped
+      ? CircleX
+      : undefined,
+)
 </script>
 
 <template>
   <ProgressRoot
-    data-slot="progress"
+    data-slot="ed-progress"
     :model-value="value"
     :max="max"
-    :get-value-label="() => label"
-    :class="cn(progressVariants(), props.class)"
+    :aria-labelledby="label ? id : undefined"
+    :class="cn(PROGRESS, props.class)"
   >
-    <ProgressIndicator
-      :class="progressIndicatorVariants({ indeterminate: width === null })"
-      :style="width === null ? undefined : { width }"
-    />
+    <div v-if="label" data-slot="ed-progress__head" :class="PROGRESS_HEAD">
+      <b :id="id" :class="PROGRESS_LABEL"
+        ><component
+          :is="icon"
+          v-if="icon"
+          :class="progressIconVariants({ outcome })"
+          aria-hidden="true"
+        />{{ label }}</b
+      >
+      <span v-if="detail" data-slot="ed-progress__value" :class="PROGRESS_VALUE">{{ detail }}</span>
+    </div>
+    <div data-slot="ed-progress__track" :class="PROGRESS_TRACK">
+      <ProgressIndicator
+        data-slot="ed-progress__fill"
+        :class="progressFillVariants({ known })"
+        :style="known ? { width: fillWidth(value ?? 0, max) } : undefined"
+      />
+    </div>
   </ProgressRoot>
 </template>

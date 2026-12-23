@@ -1,3 +1,4 @@
 export { default as Kbd } from './Kbd.vue'
-export { KbdSize, KbdVariant, kbdVariants } from './variants'
+export { default as KbdRow } from './KbdRow.vue'
+export { KbdShape, KbdTone } from './variants'
 export type { KbdVariants } from './variants'

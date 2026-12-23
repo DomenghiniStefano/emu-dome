@@ -305,7 +305,9 @@ fn start_load(resume_setting: &str, picked: Option<u8>, newest: Option<u8>) -> (
     match picked {
         Some(slot) => (Resume::Slot(slot), false),
         None if resume_setting == "always" => (Resume::Newest, false),
-        None => (Resume::Off, resume_setting == "ask" && newest.is_some()),
+        // Asked: the session is held, no automatic save until the answer ([`Resume::Ask`]).
+        None if resume_setting == "ask" && newest.is_some() => (Resume::Ask, true),
+        None => (Resume::Off, false),
     }
 }
 
@@ -799,7 +801,7 @@ mod tests {
             );
         }
         assert_eq!(start_load("always", None, Some(1)), (Resume::Newest, false));
-        assert_eq!(start_load("ask", None, Some(1)), (Resume::Off, true));
+        assert_eq!(start_load("ask", None, Some(1)), (Resume::Ask, true));
         assert_eq!(start_load("ask", None, None), (Resume::Off, false));
         assert_eq!(start_load("ingame", None, Some(1)), (Resume::Off, false));
     }

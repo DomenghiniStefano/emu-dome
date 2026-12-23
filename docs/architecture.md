@@ -263,9 +263,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          with no mapping, and the `Notice`s sent as `pads://mapping-*` events; unit-tested with a
                          fake pad source)
                          cover.rs (#85: a cover from the user's image or a screenshot: PNG / JPEG / WebP at
-                         most 16 MiB and 8192 px a side, EXIF orientation applied, the 2:3 `CoverView` the
-                         interface chose, the spare space the image blurred and dimmed, 600 × 900, JPEG 90,
-                         no metadata; pure, unit-tested)
+                         most 16 MiB and 8192 px a side, EXIF orientation applied, the 4:5 `CoverView` the
+                         interface chose, the spare space the image blurred and dimmed, 720 × 900, JPEG 90,
+                         no metadata; covers written before at 600 × 900 stay as they are on disk, shown
+                         centre-cropped to 4:5; pure, unit-tested)
                          data_move.rs (the one-time copy of the old identifier's data folders to the new
                          ones, #90: copy + fsync + size/MD5 check per file, the old folders only read, a stamp
                          per new folder until `migration-90/done`, a new folder with data of its own never
@@ -655,9 +656,14 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
 app/src                  Vue interface, placed as «Interface structure» says: main.ts, App.vue (the root),
                          emu.ts (typed bridge, its types from generated/), generated/ (written by the Rust
                          contract tests, never by hand), nav.ts (controller/keyboard focus navigation),
-                         components/<feature>/ one folder per feature: shell (AppShell: rail + sections,
-                         outside the game; on the phone PhoneTabBar upright, the rail as a column on the
-                         camera's edge on its side, lib/phoneLayout.ts decides, #29), storage (E13's
+                         components/<feature>/ one folder per feature: shell (AppShell: the design system's
+                         AppShell and Navigation over four sections (Libreria, Salvataggi, Cloud,
+                         Impostazioni; «Controller e tastiera» a page of Settings, `sections.ts` `Place`),
+                         the top bar with the search field and the bell, outside the game; the Navigation
+                         at the bottom on the phone upright, a rail on the left on its side, lib/phoneLayout.ts
+                         decides, #29; in TV in the head, L / R step it; TvButtonBar, TvGlyph), toasts
+                         (ToastStack: the design system's SnackbarHost, one at a time, `toasts.ts`
+                         `snackbarOf`), tv-mode (TvModeDialog on the design system's Dialog), storage (E13's
                          StorageWarning, phone only; StoragePage «Gestisci lo spazio», its
                          SpaceCard, StorageGameRow, QuickSavesChooser, ScreenshotsGallery,
                          StorageConfirm; storage.ts the pure decisions, tested), library,
@@ -682,8 +688,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          table shown; the rows G10 sets at once, not «in prova», each at a scope of its own
                          through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`, `touch.tvib`)
                          and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, first on
-                         the Audio tab on a computer and on «Gioco» on the phone, the search opening it there; a DS game's
-                         `touch.tbpad` «Schermo sotto come touchpad», #244)),
+                         the Audio tab on a computer and on «Gioco» on the phone, the search opening it there)),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
                          game; the title bar moves it, any corner resizes it (its list shrunk to fit, never a scrollbar: useFitZoom), the arrow collapses it to the bar, all
@@ -702,9 +707,11 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          useInputDisplay the state: it asks Rust for the input (`input_display_watch`) only while it is
                          on screen and reads `emu://input-display`; pure parts and the component tested),
                          toolbar (#245: ToolbarLayer, per game on a computer: GameToolbar, a slim glass bar over the
-                         game with one toggle per overlay panel (key table, input display) and the game's tools, each
-                         icon + words + its key as a Kbd read from `KEYBOARD_SHORTCUTS` (the icon alone with a tooltip
-                         when the words do not fit or the bar is vertical), «Altro» holding what is not pinned; the list
+                         game (`glass-bar`) with one toggle per overlay panel (key table, input display) and the game's
+                         tools, each a Low icon Button whose Tooltip says its name and its key read from
+                         `KEYBOARD_SHORTCUTS`, «Altro» holding what is not pinned (the design system's Menu; the
+                         right-click options and the panels its Popover; on the left or the right edge «Altro» and
+                         the panels open beside the bar, toward the window's centre); the list
                          is `toolbarTools.ts` (its ids are `pad.tbtools`' options, held by a test); a tool calls what
                          its shortcut or the quick menu's entry calls (useToolbarTools: the session's methods, the
                          screens' commands, F2 / F3 / Backspace sent with `emu.key`), «Salvataggi» and «Velocità» hang
@@ -732,37 +739,34 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (touchVisibility.ts); TouchEditor C06 over the game (from G10, the phone's
                          «Altro › Modifica la disposizione» and the `touch.tedit` row; the game
                          screens are its elements too, #134: C09's ScreenFrame, placeholders on the
-                         theme's flat ground with no game, the game itself placed live over one
+                         `surface` ground with no game, the game itself placed live over one
                          (`placement` + `inset`), each frame the console's screen it names, swapped
-                         or not (`asShown`); nothing picked at first, «Altro» the layout's tools in
-                         fixed places and then the picked element's; editorScreens.ts their geometry, useStartScreens
+                         or not (`asShown`); teleported to the body, over the shell's section bar;
+                         the tools a Card at the top (TouchToolbar), the open tool a second Card
+                         (TouchToolPanel), folded into a row (TouchEditorFolded); a dragged control
+                         snaps to the others' edges and centres with a line along each
+                         (snapAlign.ts, TouchSnapGuides; every key fills its box, so `rectOf` is
+                         what is drawn); nothing picked at first, «Altro» the layout's tools in
+                         fixed places, then the picked element's, then «Ripristina» and «Esci senza
+                         salvare» after a separator; editorScreens.ts their geometry, useStartScreens
                          where they start (`screens_phone_start`); useTouchEditor the state (a finger on a screen useScreenGesture),
                          editorHistory.ts undo / redo (a pinch or a handle drag is one step), orientationDrafts.ts one draft per orientation
                          (kept across a turn, both saved by one «Salva», the hint to turn the phone),
                          editorToolbar.ts what fits and what goes into «Altro» and which tools a screen
-                         has); the touchpad (#244: TouchpadLayer draws it under the controls, a part of the
-                         screen that takes one finger as a relative stick, StickRing under the finger (the
-                         Circle Pad's ring, shared with TouchStick); touchpad.ts the pure part: the landing
-                         point is the centre, a dead zone of 10 px, a full lean at 52 px, 8 d-pad directions
-                         (GB / GBC / GBA / NDS) or the analog stick (`padMode`: 3DS), `padRegions` where it
-                         is, from the game's own placements (`emu.screens.placements`, read by usePadRegions
-                         in the room the controls keep): upright, the room above (and below) a GB / GBC / GBA
-                         game when `touch.tfree` is on (default), a DS or 3DS game's bottom screen when the
-                         game's `touch.tbpad` is on (default off; then `TouchLayer` emits `stylusOff` and
-                         App.vue takes the stylus off for the game; on the 3DS the pad is the Circle Pad);
-                         on and off with the drawn controls; its
-                         directions go through `useTouchPlay.setPadDirs`, merged with the d-pad's); E14
+                         has); E14
                          ControllerLostDialog / useControllerLoss (controllerLoss.ts the rule); all the
                          pure modules tested),
                          screen-editor (C09, Trello #28: ScreenEditor over the game at its real size, from
                          G09 and from the `screens.custom` row; a row with no console it has layouts
                          for asks for one first, settings/LayoutConsoleChooser + layoutEditors.ts, #111,
-                         for C06 too; from Settings the theme's flat ground as C06, the snapping grid
-                         not drawn; the panel keeps the side it opened on unless the selected screen
+                         for C06 too; from Settings the `surface` ground, on a computer with the
+                         snapping grid drawn while snapping is on (`bg-editor-grid`); the panel
+                         EditorPanel a PopoverPanel, folded into EditorFolded, the keys in EditorHints
+                         (a Card with a ButtonBar, C06's too, at most five hints: Select folds the panel unsaid); the panel keeps the side it opened on unless the selected screen
                          would be wholly under it, never moved by «Parti da»; useScreenEditor the state,
                          the live preview at the Session level and the steps; screenEditor.ts the
-                         geometry, pure, tested; the resize handle of both editors, a squared glass grip with the
-                         accent edge and the resize mark outside the picked element's bottom-right corner
+                         geometry, pure, tested; the resize handle of both editors, a touch target outside the
+                         picked element's bottom-right corner with the Kit's 12 px `focus-ring` square on the corner
                          (ResizeHandle, one finger or the mouse; resizeHandle.ts the pure placement `handleAt`,
                          moved to the nearest inner corner at the window's edge, and the size `dragSize`, aspect
                          kept, limits clamped, top-left anchored; shared by C09 and C06, which clamp to their own
@@ -827,17 +831,21 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          NoticeBanners: one arriving while the app runs shows as a banner (computer top
                          right, phone at the top, 6 s with a bar, the pointer stops it, at most 2 + «+N»;
                          in game one line, no actions, 3 s; none over a game in streamer mode; banners.ts
-                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, a functional
-                         placeholder; NewsPage `about.news`, «Novità», #209: every version's notes, the
+                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, its
+                         texts cut in steps the d-pad can read, licences.ts pure, tested; NewsPage `about.news`, «Novità», #209: every version's notes, the
                          installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV,
                          UpdateReadyDialog the popup on the phone; the bell keeps one update notice,
                          the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in
                          composables/useUpdates.ts, the offer and its press in useUpdateOffer.ts);
-                         design-system/ (the whole design system, its map in design-system/README.md:
-                         index.css the entry, tokens/ one file per family, styles/utilities.css the named
-                         looks, components/ the primitives, lib/ cn / themeKeys / colour / accent /
-                         useDensity, brand/ EmuDome's mark, kit/ the Kit page, development only; it
-                         imports nothing of the app but nav.ts and generated/, kit/ excepted),
+                         design-system/ (the Kit's design system v2.1, its map in design-system/README.md:
+                         index.css the interface's one Tailwind entry (its @source the whole of app/src),
+                         tokens/ the Kit's tokens.json per family (themes on [data-theme], accents
+                         on [data-accent]) and density.css (the Kit's --d-* per density), styles/ the named
+                         looks (glass, the game's colour with oklch(from …), the haze), the focus ring and
+                         the motion, lib/ cn / themeKeys / accent (general.accent → data-accent) / colour /
+                         zoomed / surface / texts, kit/ the Kit page #kit (sections found by file name),
+                         components/ the components, one folder per Kit card, brand/ EmuDome's mark; imports
+                         nothing of the app but nav.ts and generated/; the only design system),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
                          lib/settingsModel.ts),
                          i18n/ (index.ts vue-i18n setup and locale choice, en.json, it.json, labels.ts codes → text);
@@ -873,7 +881,11 @@ before changing it, and keep it current in the same commit.
   and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the state the stop's
   `ExitSave` asks for (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the default of
   every way out, writes one automatic save into the rotation only with `saves.autoexit` on, off by default;
-  `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `closing::close_game` takes
+  `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `nothing`, the resume
+  question's way out «Torna alla libreria» (B, the ×; `useGameLaunch.answerResume`): EmuDome writes no file, not
+  the `.sav` either, whatever `saves.autoexit` says (nothing was played; the core still unloads); and a session
+  started for that question (`Resume::Ask`) is held until its first unpause: no exit, flush or timer writes an
+  automatic save meanwhile, the `.sav` as always; `closing::close_game` takes
   it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
   2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn
   over `saves.autokeep` files (`AUTO_SLOTS`: `auto.state`, `auto-2.state`… ; `saves::next_auto_slot`, picked by the
@@ -1071,7 +1083,9 @@ before changing it, and keep it current in the same commit.
     become `emu://nav` steps with key repeat (400 ms, then every 120 ms; a repeat is `Action::NavRepeat`,
     which nav.ts drops where the focus is in a `data-nav-once` part: the sections' bar, a TV row whose
     ◀ ▶ change a value in place; a stick direction goes off only `STICK_RELEASE_MARGIN` under
-    `pad.stickdpad`, so a stick near it does not flicker presses); L1 / R1 `prev` / `next`, X `more`,
+    `pad.stickdpad`, so a stick near it does not flicker presses); L1 / R1 `prev` / `next` (a scope's
+    `tab`: tabs, TV's sections), L2 / R2 `prevLevel` / `nextLevel` (a scope's `level`: the Settings
+    scope bar; in game they stay the game's, L3 + L2 / R2 Rewind and the held fast forward), X `more`,
     Select `select`, Y `search` (the shell opens the search everywhere, X01: a scope's `search` handler,
     bubbling like `back`), and the right stick past `pad.stickdpad` (`PadInput::stick`) `stickUp` /
     `stickDown` / `stickLeft` / `stickRight`, repeating like the d-pad (the C09 screens editor's own steps).
@@ -1088,8 +1102,8 @@ before changing it, and keep it current in the same commit.
   grid (`CompactTile`, every tile's play button in its corner) follows too; the phone's play buttons are the
   accent glyph alone on every game (`ButtonVariant.Glyph`, owner 2026-12-02), «Riprendi» on the game played
   last looking the same; `library-scale.mjs --phone [--grid]` measures
-  and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the two-column list at
-  780 × 360 (at least 6 games in view).
+  and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the list at 780 × 360,
+  one column beside «Continua a giocare» (Ridisegno 15, r02-l01-libreria-l).
 - Navigation in the interface: `app/src/nav.ts`. A screen calls `useNavScope(root, { back, autofocus })`
   and marks its first element with `data-nav-initial`; steps from `emu://nav` and from the arrows / Enter
   move the focus spatially (nearest element in that direction, looked for in the focused element's scroll
@@ -1100,7 +1114,7 @@ before changing it, and keep it current in the same commit.
   and `back` / `tab` bubble up to the screen when the section returns `false` (or has none), never past a
   scope. A screen that works by steps of its own (the C09 screens editor: the d-pad moves a screen) passes
   `own` to `useNavScope`: it sees every step first while the focus moves in its scope, and returns `false` to
-  leave one to nav.ts. The focus ring (`data-nav` on `<html>`, styles.css) shows only while moving without the
+  leave one to nav.ts. The focus ring (`data-nav` on `<html>`, design-system/styles/focus.css) shows only while moving without the
   mouse.
 - The shell's place is one typed `Route` (`components/shell/route.ts`: section, the game whose details show,
   the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
@@ -1109,8 +1123,8 @@ before changing it, and keep it current in the same commit.
 - Streamer mode (`general.streamer`, a per-device switch on the Generale page, off by default): `App.vue` calls
   `startStreamerMode` (`composables/useStreamerMode.ts`), which reads the setting into `lib/streamerMode.ts`; a screen
   that shows a path, a folder or the Drive account takes its text from `useStreamerMode()` (`path`: the file name only;
-  `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
-  `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
+  `folder`: «Cartella scelta»; the account hidden while `on`), never from its own check, and `errorText` hides the
+  `path` / `folder` parameters of an error. Over a game `ToastStack` shows no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
 - **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
@@ -1134,7 +1148,7 @@ before changing it, and keep it current in the same commit.
   default while its console has another value) is stored. Files: `<app data>/settings/{global,console/<id>,game/<console>-<hex>}.json` (synced later),
   per-device values in `<app local data>/local-settings/device.json` (never synced: the DS / 3DS screens'
   `screens.cycle` / `custom` / `ratio` / `gap` / `rot`, `video.scale`, `video.aspect`, the touch layouts and the
-  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, the touchpad's `touch.tfree` / `tbpad`, #244, and the key table's place `pad.ktplace` and the input
+  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, and the key table's place `pad.ktplace` and the input
   display's `pad.inputdisp` / `pad.idplace`, the places row-less `Kind::KeyTable` holding `key_table::Placement` as text; the
   controller's other `pad.*` sync); atomic writes, unknown keys
   kept, invalid values ignored with a `settingInvalidValue` log; a file that is there but cannot be read is never
@@ -1142,14 +1156,15 @@ before changing it, and keep it current in the same commit.
   with `libraryReadFailed`, the notifications and the sync index and state with theirs). A write reads the settings
   file again in full first, and the library, notifications and sync stores check theirs with `check_readable`: a
   file made unreadable after it was read (a permission taken away, a lock held elsewhere) keeps its mtime and size,
-  and is refused the same way. Every file says its layout (`"$schema": 4`, written on save; none = 0; older ones go
+  and is refused the same way. Every file says its layout (`"$schema": 6`, written on save; none = 0; older ones go
   through `store.rs`'s `MIGRATIONS` in memory: 1 → 2 reads the old touch styles as the new ones, 2 → 3 the old
   `cloud.sauto` as the sync's moments; 3 → 4 is the device file's: once per device, before it is first written as
   layout 4, it takes the values of `DEVICE_KEYS_AT_4` (the keys made per device in #196) from this device's synced
   files at the same level, with their change times, the synced files left as they are for older versions and a
   per-device key never read from them; a synced file that cannot be read moves nothing and keeps device.json below
   4 to try again; a device first started on layout 4 moves nothing, so another device's synced values never become
-  its own) and is read again before use when its mtime or size changed. The
+  its own; 4 → 5 moves `general.accent`'s earlier swatches to the Kit's five accents, and every read does it again, since an older version may sync one back; 5 → 6 drops the touchpad's
+  `touch.tfree` / `touch.tbpad` and their change times, from a synced file and from each of device.json's layers) and is read again before use when its mtime or size changed. The
   sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
   in memory, bound to the open game, committed to Game or Console (all or nothing), dropped on close.
   A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path

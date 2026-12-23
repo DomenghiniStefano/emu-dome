@@ -1,7 +1,14 @@
 // The game details' «Impostazioni» tab (#120): the settings a game has a value of its own for,
 // each with what the game gets without it (resolved by Rust, `without` / `withoutLevel`). Pure:
 // the translations come in as a `Translator`.
-import type { GameOverride, SettingEntry, SettingKey, SettingsSchema, SettingValue } from '@/emu'
+import type {
+  ConsoleId,
+  GameOverride,
+  SettingEntry,
+  SettingKey,
+  SettingsSchema,
+  SettingValue,
+} from '@/emu'
 import { isShown, msg } from '@/lib/settingsModel'
 import { backendKey } from '@/i18n/typed'
 import type { Translator } from '@/i18n/message'
@@ -13,8 +20,10 @@ export interface OverrideRow {
   name: string
   /** The game's own value. */
   value: string
-  /** «Senza: {value} ({source})»: what the game gets without it, and from where. */
-  without: string
+  /** The level the game gets its value from without its own («Game Boy Advance»). */
+  level: string
+  /** That level and its value: «Per tutti i giochi Game Boy Advance: Leggera». */
+  origin: string
 }
 
 /** A value as the settings pages name it. */
@@ -50,17 +59,32 @@ export function settingValueText(e: SettingEntry, v: SettingValue, { t, te }: Tr
   }
 }
 
-/** Where the value without the game's own comes from, in words. */
-function sourceText(level: GameOverride['withoutLevel'], consoleName: string, { t }: Translator) {
+/** The level the value without the game's own comes from, by its name («Game Boy Advance»,
+ * «Tutti i giochi», «Predefinito»), and the row's line saying it with that value. */
+function levelOf(
+  level: GameOverride['withoutLevel'],
+  consoleName: string,
+  value: string,
+  { t }: Translator,
+): { level: string; origin: string } {
   switch (level) {
     case 'console':
-      return t('details.settings.source.console', { console: consoleName })
+      return {
+        level: consoleName,
+        origin: t('details.settings.origin.console', { console: consoleName, value }),
+      }
     case 'global':
-      return t('details.settings.source.global')
+      return {
+        level: t('settingsUi.scope.global'),
+        origin: t('details.settings.origin.global', { value }),
+      }
     case 'default':
     case 'game':
     case 'session':
-      return t('details.settings.source.default')
+      return {
+        level: t('details.settings.origin.defaultLevel'),
+        origin: t('details.settings.origin.default', { value }),
+      }
   }
 }
 
@@ -72,6 +96,25 @@ function withoutValue(e: SettingEntry, o: GameOverride, i18n: Translator): strin
   const standard = backendKey(`settings.${e.key}.value.default`)
   if (o.withoutLevel === 'default' && i18n.te(standard)) return i18n.t(standard)
   return settingValueText(e, o.without, i18n)
+}
+
+/** The pointer setting: its row is in a DS or 3DS game's «Controlli» (UX item 48). */
+export const POINTER_KEY: SettingKey = 'pad.pointer'
+
+/** The consoles `pad.pointer` acts on: the DS and the 3DS, whose bottom screen takes touches. */
+export const pointerConsole = (c: ConsoleId): boolean => c === 'nds' || c === '3ds'
+
+/** That row, named, with the game's value (`value`, null before the page answered: the schema's
+ * default); null where the schema does not show the setting. */
+export function pointerRow(
+  value: SettingValue | null,
+  schema: SettingsSchema | null,
+  i18n: Translator,
+): { name: string; value: string } | null {
+  const e = schema?.entries.find(x => x.key === POINTER_KEY)
+  const v = value ?? e?.default ?? null
+  if (!schema || !e || !isShown(e, schema) || v === null) return null
+  return { name: i18n.t(msg.name(POINTER_KEY)), value: settingValueText(e, v, i18n) }
 }
 
 /** The overrides the schema knows and shows now, in their order. */
@@ -91,10 +134,7 @@ export function overrideRows(
         key: o.key,
         name: i18n.t(msg.name(o.key)),
         value: settingValueText(e, o.value, i18n),
-        without: i18n.t('details.settings.without', {
-          value: withoutValue(e, o, i18n),
-          source: sourceText(o.withoutLevel, consoleName, i18n),
-        }),
+        ...levelOf(o.withoutLevel, consoleName, withoutValue(e, o, i18n), i18n),
       },
     ]
   })

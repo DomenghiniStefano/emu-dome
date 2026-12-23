@@ -1,42 +1,49 @@
-/* Opacity tokens. Tailwind's numeric opacities cannot be switched off in the theme (`opacity-40`
-   compiles from the number alone), so scripts/scan-conventions.mjs refuses them, except
-   `opacity-0` and `opacity-100` (hidden and shown): every other opacity is one of these names. */
-@theme {
-  /* A control that cannot be used now (Button, Input). */
+/* Opacities: the Kit's (FOUNDATIONS «Bordi, opacità»). `opacity-disabled` for every control that
+   cannot be used now (its reason stays at full opacity); `opacity-muted` for what is there but not
+   in use (its texts go to `ink-muted` instead). Tailwind's numbers stay (`opacity-0`,
+   `opacity-100`: hidden and shown); scripts/scan-conventions.mjs refuses the others. */
+@theme static {
   --opacity-disabled: 0.4;
-  /* A setting that cannot be changed at this level, a choice that is not available yet
-     (SettingRow `.locked`, `.not-yet`). */
-  --opacity-locked: 0.55;
-  /* Pending design (spec Decision 5 proposes 0.5 -> `locked` 0.55): half faded, the disabled look
-     of the quick menu's actions, of a list row that cannot be opened yet (Controls) and of the
-     first run's row actions. */
-  --opacity-dim: 0.5;
-  /* Pending design: a value under its name, a little quieter (the quick menu's speed factors, a
-     console chip's count), and a game whose file is missing (the library's covers, 45%; the
-     title and details under them, 60%). */
-  --opacity-soft: 0.8;
-  --opacity-missing: 0.45;
-  --opacity-missing-label: 0.6;
-  /* The low point of a pulsing sign (the save icon while a game closes, `animate-save-pulse`). */
-  --opacity-pulse: 0.35;
-  /* Pending (owner, 2026-11-22): the touch controls over the game, both styles (`touch.tskin`):
-     the game shows through each whole control. `touch.topac` and a control's own opacity
-     multiply it. */
-  --opacity-pad: 0.6;
+  --opacity-muted: 0.6;
 }
 
-/* The ambient haze's strength behind the shell (`ambient-strength`), per theme; Nero and
-   «Riduci la trasparenza» switch it off. A run-time value, read by the `ambient-haze` utility
-   (utilities.css): it stays a plain variable. */
-:root {
+/* The cover haze (styles/utilities.css `haze`): 0.5 in Scuro, fainter in Chiaro, none in Nero, and
+   none with «Riduci la trasparenza». */
+:root,
+[data-theme] {
   --haze-opacity: 0.5;
 }
-:root[data-theme='black'] {
+[data-theme='black'] {
   --haze-opacity: 0;
 }
-:root[data-theme='light'] {
-  --haze-opacity: 0.35;
+[data-theme='light'] {
+  --haze-opacity: 0.12;
 }
-:root[data-transp='reduce'] {
+:root[data-transp='reduce'],
+:root[data-transp='reduce'] [data-theme] {
   --haze-opacity: 0;
+}
+
+/* Ridisegno 03 (pending: a literal in bundle.css with no name yet): a chosen Chip's count, its
+   text's colour a little fainter (`.ed-chip[aria-pressed="true"] .ed-chip__count`). */
+@theme static {
+  --opacity-count: 0.7;
+}
+/* Ridisegno 10 (pending, literals in bundle.css): a speed's multiplier in the quick menu's
+   Segmented, fainter on the chosen option (`.ed-qm .ed-seg__opt[aria-checked="true"] small`, .7),
+   and a quick-menu tile's «Slot N» under its name (`.ed-qm__actions--tiles .ed-qm__note`, .72). */
+@theme static {
+  --opacity-hint: 0.7;
+  --opacity-tile-note: 0.72;
+}
+/* Ridisegno 09 (pending: a literal in bundle.css with no name yet): in Chiaro a game that cannot be
+   reached goes grey and opaque at this, not at `opacity-muted`, which would wash it out over the
+   light ground (`[data-theme="light"] .ed-cover.is-missing`). */
+@theme static {
+  --opacity-muted-light: 0.55;
+}
+/* Ridisegno 23 (pending: not in the Kit, the old design system's value): the low point of a sign
+   pulsing while something runs in the background (`animate-pulse-sign`, the top bar's sync cloud). */
+@theme static {
+  --opacity-pulse: 0.35;
 }

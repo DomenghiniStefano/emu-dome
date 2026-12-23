@@ -1,41 +1,44 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
-export const PopoverVariant = {
-  // A panel of choices under its button (L03 «Ordina e filtra»): thick glass, the menu's width,
-  // never taller than the room Reka leaves under the button: its body scrolls, its footer (the
-  // `footer` slot of PopoverContent) stays in view under it (#106).
-  Panel: 'panel',
-  // The notifications under the top bar's bell (X03): `notifications` wide (the window's width
-  // less its margins on the phone), its list scrolling when the window is short.
-  Notifications: 'notifications',
-  // As wide as what it holds (a date field's segments, #102): thick glass, a small padding.
-  Fit: 'fit',
-} as const
-export type PopoverVariant = (typeof PopoverVariant)[keyof typeof PopoverVariant]
-
-// `tv:zoom-tv`: in TV mode the panel is shown larger, as the dialogs are (#233).
-export const popoverVariants = cva('glass-thick z-raised flex flex-col tv:zoom-tv', {
-  variants: {
-    variant: {
-      [PopoverVariant.Panel]: 'max-h-(--reka-popover-content-available-height) w-menu gap-8 p-10',
-      [PopoverVariant.Notifications]:
-        'max-h-[calc(100dvh-var(--spacing-titlebar)-var(--spacing-32))] w-notifications max-w-[calc(100vw-var(--spacing-32))] gap-2 p-6',
-      [PopoverVariant.Fit]: 'w-fit gap-6 p-8',
+// Kit «Popover» (DS v2, v2.1): a small panel beside its button that leaves the page in view (sort
+// and filter the library, the notifications). Opaque `surface-sheet`, radius 16 (TV 20), no edge,
+// the floating shadow, `container-xs` wide, as tall as its content: the body scrolls past
+// `container-xs`, the head and the foot stay. On the desktop only: on the phone and in TV the same
+// content goes into a Dialog (Popover does it).
+export const popoverVariants = cva(
+  'z-menu flex w-xs max-w-full flex-col rounded-lg bg-surface-sheet font-sans text-ink shadow-float tv:rounded-xl',
+  {
+    variants: {
+      // The whole useful width on the phone (`ed-popover--full`): the container the screen places
+      // inside the margins 16 (the screens editor), instead of the fixed width.
+      full: { true: 'touch:w-full touch:max-w-none touch:shadow-lg', false: '' },
+      // Ridisegno 29: `container-lg` 512 wide, for a body the 320 cannot hold (the game toolbar's
+      // panels: the quick menu's row of five slots, its three speeds with their factors). The
+      // base's `w-xs` goes through `cn()`.
+      wide: { true: 'w-lg', false: '' },
     },
+    defaultVariants: { full: false, wide: false },
   },
-  defaultVariants: { variant: PopoverVariant.Panel },
-})
+)
 export type PopoverVariants = VariantProps<typeof popoverVariants>
 
-/**
- * A Panel's parts (#106). The body scrolls when the window is short: it reaches the panel's sides
- * (the rows' `-mx-6` and the focus ring stay inside it, not cut by its scrolling) and gives the
- * ring its room above and below. The footer never scrolls away.
- */
-export const POPOVER_PANEL_BODY =
-  '-mx-10 -my-4 flex min-h-0 flex-col gap-8 overflow-y-auto overscroll-contain px-10 py-4'
-export const POPOVER_PANEL_FOOTER = 'flex flex-none flex-col gap-8'
+export const POPOVER_HEAD = 'flex items-center justify-between gap-3 px-4 pt-3 pb-2'
+export const POPOVER_TITLE = 'm-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
+/** The body: one side padding for everything in it, a List's rows included (the List goes edge to
+ * edge, list/variants.ts reads `data-slot="ed-popover__body"`). */
+export const POPOVER_BODY = 'flex max-h-popover-body flex-col gap-1 overflow-auto px-4 pt-1 pb-3'
+/** `stretch` (the screens editor): no height of its own, the rest of the panel's, scrolling. */
+export const POPOVER_BODY_STRETCH = 'max-h-none min-h-0 flex-1'
+/** The foot, after a line: one Low action, in line with the text. */
+export const POPOVER_FOOT = 'flex items-center gap-2 border-t border-outline-variant px-4 py-2'
+export const POPOVER_FOOT_ACTION = '-ml-(--d-pad-x-sm)'
 
-/** How far a popover sits from its button: the `--spacing-8` token, in CSS px. */
-export const POPOVER_GAP = '--spacing-8'
+/** A group's label in a Popover's or a Dialog's body (`ed-group-label`, `overline` = `subhead`). */
+export const GROUP_LABEL =
+  'm-0 mt-2 text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted first:mt-0'
+
+/** The panel under its button, 4 away, kept 8 from a window edge. */
+export const POPOVER_GAP = '--spacing-1'
+export const POPOVER_EDGE = '--spacing-2'
+export const POPOVER_ANCHOR = 'contents'

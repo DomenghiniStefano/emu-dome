@@ -3,8 +3,10 @@
 // composing again as Android's keyboards do when the caret reaches it (`Input.imeSetComposition`
 // over the word), then the search field's own «×» tapped (a touch at its right end). The field
 // and the search's results must both be empty; then «JIT» typed shows its results. It checks what
-// happy-dom cannot run (the browser's own «×» and composition events); the primitive's rule is
-// in `app/src/design-system/components/input/composition.test.ts`. Not part of scripts/check: it
+// happy-dom cannot run (the field's «×» and composition events). The field is the DS Input
+// (`app/src/design-system/components/input/Input.vue`, its «×» an InputAction that empties the
+// field and focuses it again); it is typed letter by letter, since the first letter turns the
+// phone's list into the results and the field must keep the focus. Not part of scripts/check: it
 // needs a browser. Exit 0 = every check passed, 1 = a check failed (each is printed).
 //
 // Usage, headless and on ports nobody else uses (never take a busy port):
@@ -83,6 +85,7 @@ const STATE = `(() => {
   const title = [...document.querySelectorAll('h1, h2')].map(h => h.textContent.trim()).find(t => /^Risultati per/.test(t));
   return { field: field?.value, results: title ?? null };
 })()`;
+const FIELD_THERE = `!!document.querySelector('input[type=search]')`;
 const FIELD = `(() => { const r = document.querySelector('input[type=search]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`;
 
 const p = await page();
@@ -102,11 +105,11 @@ await p.send("Emulation.setFocusEmulationEnabled", { enabled: true });
 await p.send("Page.addScriptToEvaluateOnNewDocument", { source: mock });
 await p.send("Page.navigate", { url: baseUrl });
 await sleep(3500);
-// Settings: the phone's tab bar's fifth section.
+// Settings: the phone's tab bar's section, by its name.
 await p.value(
-  `document.querySelectorAll('nav[aria-label] button')[4]?.click()`,
+  `[...document.querySelectorAll('nav[aria-label] button')].find(b => /^(Impostazioni|Settings)$/.test(b.textContent.trim()))?.click()`,
 );
-await sleep(1200);
+for (let i = 0; i < 20 && !(await p.value(FIELD_THERE)); i++) await sleep(200);
 
 const failures = [];
 const expect = (what, got, want) => {
@@ -121,7 +124,12 @@ if (!f) {
   process.exit(1);
 }
 await tap(p, f.x + 20, f.y + f.h / 2);
-await p.send("Input.insertText", { text: "elimina" });
+// Letter by letter: the first one turns the list into the results, and the field must keep the
+// focus (and the phone its keyboard) across that swap.
+for (const ch of "elimina") {
+  await p.send("Input.insertText", { text: ch });
+  await sleep(80);
+}
 await p.send("Input.imeSetComposition", {
   text: "elimina",
   selectionStart: 7,
@@ -137,6 +145,11 @@ expect("typed, the word composing again", await p.value(STATE), {
 // The field's own «×», at its right end.
 await tap(p, f.x + f.w - 8, f.y + f.h / 2);
 expect("after the «×»", await p.value(STATE), { field: "", results: null });
+expect(
+  "the field keeps the focus",
+  await p.value(`document.activeElement?.matches('input[type=search]') ?? false`),
+  true,
+);
 for (const n of [1, 2, 3])
   await p.send("Input.imeSetComposition", {
     text: "JIT".slice(0, n),

@@ -1,44 +1,49 @@
 <script setup lang="ts">
-// Game details (#34, #120), inside the Library section. L04 on top (DetailsHero); under it the
-// tabs (tabs.ts): «Salvataggi» (the game's Cloud row, the in-game save, the quick saves),
-// «Impostazioni · n» only while the game has settings of its own (useGameOverrides: when the last
-// one is reset the tab goes and the details show «Salvataggi»), «Informazioni» (the file, play
-// time, the regional versions, the game file on Google Drive, the cover). «…» offers L12
-// «Scegli la copertina…», «Rinomina…» (GameRenameDialog), «Impostazioni solo per questo gioco»
-// (Settings at «Solo questo gioco»), «Rimappa i pulsanti per questo gioco» (C02 at that level),
-// and the favourite / hidden / grouping actions. «Versioni» › «Mostra questa in libreria» switches
-// the details to that version (`version`).
+// Game details (#34, #120; Screens r03 L04 / L05), inside the Library section. On top the Kit's
+// DetailsHero: «‹ Libreria», the cover, console, name, play time, «Riprendi» (or «Gioca») High,
+// the favourite and the Menu «…» (DetailsMenu); with the touch density the Game form, its band in
+// the game's light (the shell's bar takes it too). Under it, on the page's margins: «Versioni»
+// when the game is one of several (DetailsVersions), then the tabs (tabs.ts): «Salvataggi»
+// (DetailsSaves), «Impostazioni» (DetailsSettings: the game's own settings and its controls),
+// «Cheat» (CheatsPanel, no frame: composed like its siblings) and «File» (DetailsFiles). L12
+// «Scegli la copertina» (CoverPicker) opens from the Menu and from «File».
 //
-// The tab row stays at the top while the page scrolls (sticky), underlined on every device. A
-// change of tab never moves the page (#191): the panel is at least as tall as the page's window,
-// so the page is never shortened under its scroll while the new tab is empty or loading, and the
-// scroll is put back where the tab row was (`keptScroll`).
+// The tab row stays at the top while the page scrolls (sticky). A change of tab never moves the
+// page (#191): the page is at least as tall as its window, so it is never shortened under its
+// scroll while the new tab is empty or loading, and the scroll is put back where the tab row was
+// (`keptScroll`).
 //
 // Controller / keyboard: the shell's nav scope covers it; this view's own steps (nav.ts
 // `useNavSection`): L1 / R1 change tab, back (B, Esc) returns to the library on this game's
-// cover (the shell's route does it).
+// cover (the shell's route does it). The first focus is «Riprendi» (the hero marks it).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { useSeparateGame } from '@/composables/useSeparateGame'
-import { library } from '@/lib/library'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
-import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system/components/tabs'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { DetailsHero, HeroForm } from '@/design-system/components/details-hero'
+import { sectionPageVariants } from '@/design-system/components/section-page/variants'
+import { Tabs, TabsList, TabsOverflow, TabsTrigger } from '@/design-system/components/tabs'
+import { cn } from '@/design-system/lib/cn'
+import { errorText, playTimeLabel, whenLabel } from '@/i18n/labels'
+import { ambientGame } from '@/lib/ambient'
+import { cycle } from '@/lib/cycle'
+import { startsFresh } from '@/lib/gameDetails'
+import { library, unavailableError } from '@/lib/library'
+import { focusInitial, useEscapeBack, useNavSection } from '@/nav'
+import { coverOf } from '@/components/cover/coverOf'
 import CoverPicker from '@/components/cover/CoverPicker.vue'
-import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
-import DetailsInfo from './DetailsInfo.vue'
 import CheatsPanel from './CheatsPanel.vue'
+import DetailsFiles from './DetailsFiles.vue'
+import DetailsMenu from './DetailsMenu.vue'
 import DetailsSaves from './DetailsSaves.vue'
 import DetailsSettings from './DetailsSettings.vue'
-import DetailsHero from './DetailsHero.vue'
-import { cycle } from '@/lib/cycle'
-import { isDetailsTab, keptScroll, shownTabs, tabShown, type DetailsTab } from './tabs'
-import { useDeviceLayout } from '@/composables/useDeviceLayout'
-import { focusInitial, useEscapeBack, useNavSection } from '@/nav'
+import DetailsVersions from './DetailsVersions.vue'
+import { DETAILS_TABS, isDetailsTab, keptScroll, type DetailsTab } from './tabs'
 import { useGameOverrides } from './useGameOverrides'
 import { useResumePoint } from './useResumePoint'
-import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
 
 const props = defineProps<{ id: GameId }>()
 const emit = defineEmits<{
@@ -62,7 +67,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const failWith = useErrorSink()
 const separate = useSeparateGame()
-/** A game that cannot start says why and offers the way back (AppShell's dialog). */
+/** A version that cannot start says why and offers the way back (AppShell's dialog). */
 const unavailable = useGameUnavailable()
 
 const game = computed(() => library.games.find(g => g.id === props.id) ?? null)
@@ -70,15 +75,43 @@ const game = computed(() => library.games.find(g => g.id === props.id) ?? null)
 watch(game, g => {
   if (!g && library.loaded) emit('back')
 })
+// The shell's haze and the phone's bar take this game's colours.
+watch(
+  game,
+  g => {
+    if (g) ambientGame.value = g
+  },
+  { immediate: true },
+)
 
-const { device, phone } = useDeviceLayout()
+const { device, touchDensity } = useDeviceLayout()
 const { resume, reload: reloadResume } = useResumePoint(game)
 const overrides = useGameOverrides(game)
 
 // ---- L04: «Riprendi» / «Gioca», the favourite, «…» ----
+const meta = computed(() => {
+  const g = game.value
+  if (!g || g.lastPlayed === null) return t('library.neverPlayed')
+  return t('details.meta', {
+    time: playTimeLabel(g.playTimeSecs, true),
+    when: whenLabel(g.lastPlayed),
+  })
+})
+/** Nothing to resume and never played: «Gioca». */
+const fresh = computed(() => (game.value ? startsFresh(game.value, resume.value) : true))
+/** Why the game cannot start (a folder blocked or out of reach, Android's permission taken back,
+ * the file gone), under «Riprendi». */
+const reason = computed(() => {
+  const g = game.value
+  if (!g || g.available) return undefined
+  return errorText(unavailableError(g, library.folders, t('library.folderUnnamed')))
+})
+
 function play() {
   const g = game.value
   if (!g) return
+  // A game that cannot start keeps «Riprendi» pressable (its warning says why): the press asks the
+  // shell's question, which offers the way back (the folder's permission granted again…).
   if (!g.available) {
     unavailable.ask(g)
     return
@@ -112,31 +145,42 @@ async function setSeparated(separated: boolean) {
   await separate(g, separated)
 }
 
-// L12, from «…» or from «Informazioni», and «Rinomina…»; closing them puts the focus on «…».
-const hero = ref<InstanceType<typeof DetailsHero> | null>(null)
+// L12, from «…» or from «File»; closing it puts the focus back where it was opened from (the «…»
+// once the Menu has closed, or «Scegli la copertina…»).
+const menu = ref(false)
 const pickingCover = ref(false)
-const renaming = ref(false)
+let coverReturn: HTMLElement | null = null
+function openCover() {
+  coverReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  pickingCover.value = true
+}
 function closeCoverPicker() {
   pickingCover.value = false
-  void nextTick(() => hero.value?.focusMore())
-}
-function closeRename() {
-  renaming.value = false
-  void nextTick(() => hero.value?.focusMore())
+  void nextTick(() => coverReturn?.focus())
 }
 
 // ---- Tabs ----
 const root = ref<HTMLElement | null>(null)
-/** Where the tab row sits in the page when not stuck (an empty marker just above it). */
-const tabsAt = ref<HTMLElement | null>(null)
-const shown = computed(() => shownTabs(overrides.rows.value.length))
+const panel = ref<HTMLElement | null>(null)
 const current = ref<DetailsTab>('saves')
+const tabList = () => root.value?.querySelector<HTMLElement>('[role="tablist"]') ?? null
+
+/** Where the tab row sits in the page when not stuck: right above the panel (the row is sticky,
+ * so its own offset is where it is stuck). */
+function rowTop(): number | null {
+  const row = tabList()
+  const box = panel.value
+  if (!row || !box?.parentElement) return null
+  const gap = parseFloat(getComputedStyle(box.parentElement).rowGap) || 0
+  return box.offsetTop - row.offsetHeight - gap
+}
 
 /** Shows `tab` with the page kept where it is (#191). */
 function show(tab: DetailsTab) {
   if (tab === current.value) return
   const page = root.value
-  const keep = page && tabsAt.value ? keptScroll(page.scrollTop, tabsAt.value.offsetTop) : null
+  const top = rowTop()
+  const keep = page && top !== null ? keptScroll(page.scrollTop, top) : null
   current.value = tab
   void nextTick(() => {
     if (page && keep !== null) page.scrollTop = keep
@@ -145,34 +189,37 @@ function show(tab: DetailsTab) {
 function selectTab(value: unknown) {
   if (isDetailsTab(value)) show(value)
 }
-/** The shown tab's trigger takes the focus when `when` holds for the focus now. The row is always
- * in view (sticky): the focus moves without scrolling the page. */
-function focusTab(when: (list: HTMLElement) => boolean) {
-  void nextTick(() => {
-    const list = root.value?.querySelector<HTMLElement>('[role="tablist"]')
-    if (!list || !when(list)) return
-    list.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true })
-  })
-}
 
-// The last setting of the game reset: «Impostazioni» goes, the details show «Salvataggi»; a focus
-// left in the tab that went (or nowhere) lands on «Salvataggi».
-watch(shown, tabs => {
-  const next = tabShown(current.value, tabs)
-  if (next === current.value) return
-  show(next)
-  focusTab(() => !root.value?.contains(document.activeElement))
-})
+/** The shown tab takes the focus. The row is always in view (sticky): the page does not move. */
+function focusTab() {
+  void nextTick(() =>
+    tabList()?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true }),
+  )
+}
 
 /** L1 / R1: the previous / next tab; the focus follows when it was on the tabs. */
 function step(dir: -1 | 1) {
-  show(cycle(shown.value, current.value, dir))
-  focusTab(list => list.contains(document.activeElement))
+  const onTabs = !!tabList()?.contains(document.activeElement)
+  show(cycle(DETAILS_TABS, current.value, dir))
+  if (onTabs) focusTab()
 }
-const tabLabel = (tab: DetailsTab) =>
-  tab === 'settings'
-    ? t('details.tabs.settingsCount', { n: overrides.rows.value.length })
-    : t(`details.tabs.${tab}`)
+
+/** «Ripristina tutte», confirmed: with no setting of its own left, the details show «Salvataggi»
+ * and the focus goes there, as before (the rows and the button it was on are gone). */
+async function resetAll() {
+  const id = props.id
+  await overrides.resetAll()
+  if (props.id !== id || current.value !== 'settings' || overrides.rows.value.length) return
+  show('saves')
+  focusTab()
+}
+
+// The page's own margins, its top on the hero's foot (r03: the inner `ed-page`, padding-top 0);
+// it grows with its content, the root scrolls. «Versioni» has the same margins, its foot the
+// blocks' gap; the tab row and the panel stay together in PAGE, at least as tall as the view, so a
+// short or empty tab never shortens the page under the row's place (#191).
+const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-0')
+const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
 
 // ---- Mount: the focus on «Riprendi» (or the way back); B, Esc and L1 / R1 are this view's ----
 useNavSection(root, { tab: step, back: () => emit('back') })
@@ -188,77 +235,81 @@ onMounted(async () => {
   <div
     v-if="game"
     ref="root"
-    class="relative flex min-h-0 flex-1 flex-col overflow-y-auto touch:text-lead"
+    class="relative flex min-h-0 flex-1 flex-col overflow-y-auto touch:touch-pan-y touch:overscroll-contain"
   >
     <DetailsHero
-      ref="hero"
-      :game="game"
-      :phone="phone"
-      :resume="resume"
+      v-model:menu="menu"
+      v-bind="coverOf(game)"
+      class="flex-none"
+      :console-name="t(`console.${game.console}`)"
+      :console="t(`consoleShort.${game.console}`)"
+      :meta="meta"
+      :resume="!fresh"
+      :favourite="game.favourite"
+      :missing="!game.available"
+      :reason
+      :form="touchDensity ? HeroForm.Game : HeroForm.Plain"
       @back="emit('back')"
       @play="play"
-      @cover="pickingCover = true"
-      @flags="setFlags"
-      @rename="renaming = true"
-      @separated="setSeparated"
-      @settings="emit('settings', game!)"
-      @remap="emit('remap', game!)"
+      @favourite="setFlags({ favourite: !game.favourite })"
+    >
+      <template #menu>
+        <DetailsMenu :game="game" @cover="openCover" @flags="setFlags" @separated="setSeparated" />
+      </template>
+    </DetailsHero>
+
+    <DetailsVersions
+      :class="VERSIONS"
+      :game="game"
+      @play="playVersion"
+      @show="g => emit('version', g)"
     />
+    <div :class="PAGE">
+      <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
+      <Tabs
+        class="sticky top-0 z-sticky bg-bg"
+        :model-value="current"
+        @update:model-value="selectTab"
+      >
+        <!-- Four tabs do not fit the phone's 360: the row scrolls with its fades (Kit `--scroll`). -->
+        <TabsList :aria-label="t('details.tabsLabel')" :overflow="TabsOverflow.Scroll">
+          <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
+            {{ t(`details.tabs.${tab}`) }}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
-    <div ref="tabsAt" aria-hidden="true" />
-    <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
-    <Tabs
-      class="sticky top-0 z-sticky shrink-0 bg-bg"
-      :model-value="current"
-      :size="TabsSize.Large"
-      @update:model-value="selectTab"
-    >
-      <TabsList class="px-section-x touch:px-section-touch" :aria-label="t('details.tabsLabel')">
-        <TabsTrigger v-for="tab in shown" :key="tab" :value="tab">
-          {{ tabLabel(tab) }}
-        </TabsTrigger>
-      </TabsList>
-    </Tabs>
-
-    <SectionPage
-      :width="SectionWidth.Full"
-      :scroll="false"
-      class="min-h-full shrink-0"
-      role="tabpanel"
-      :aria-label="tabLabel(current)"
-    >
-      <DetailsSaves
-        v-if="current === 'saves'"
-        :game="game"
-        :phone="phone"
-        @play="slot => emit('play', game!, slot)"
-        @backups="emit('backups', game!)"
-        @import="emit('import', game!)"
-        @changed="reloadResume"
-        @cloud="emit('cloud')"
-      />
-      <DetailsSettings
-        v-else-if="current === 'settings'"
-        :game="game"
-        :rows="overrides.rows.value"
-        :phone="phone"
-        @reset="overrides.reset"
-        @reset-all="overrides.resetAll"
-        @open="emit('settings', game!)"
-      />
-      <CheatsPanel v-else-if="current === 'cheats'" :game-id="game.id" />
-      <DetailsInfo
-        v-else
-        :game="game"
-        :device="device"
-        @cover="pickingCover = true"
-        @play="playVersion"
-        @version="g => emit('version', g)"
-        @cloud="emit('cloud')"
-      />
-    </SectionPage>
+      <div ref="panel" role="tabpanel" :aria-label="t(`details.tabs.${current}`)">
+        <DetailsSaves
+          v-if="current === 'saves'"
+          :game="game"
+          @play="slot => emit('play', game!, slot)"
+          @backups="emit('backups', game!)"
+          @import="emit('import', game!)"
+          @changed="reloadResume"
+          @cloud="emit('cloud')"
+        />
+        <DetailsSettings
+          v-else-if="current === 'settings'"
+          :game="game"
+          :rows="overrides.rows.value"
+          :pointer="overrides.pointer.value"
+          @reset="overrides.reset"
+          @reset-all="resetAll"
+          @open="emit('settings', game!)"
+          @remap="emit('remap', game!)"
+        />
+        <CheatsPanel v-else-if="current === 'cheats'" :game-id="game.id" titled />
+        <DetailsFiles
+          v-else
+          :game="game"
+          :device="device"
+          @cover="openCover"
+          @cloud="emit('cloud')"
+        />
+      </div>
+    </div>
 
     <CoverPicker v-if="pickingCover" :game="game" @close="closeCoverPicker" />
-    <GameRenameDialog v-if="renaming" :game="game" @close="closeRename" />
   </div>
 </template>

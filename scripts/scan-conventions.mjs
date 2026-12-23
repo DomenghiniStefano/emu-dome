@@ -7,10 +7,7 @@
 // scripts/scan-conventions/ and fails if a rule does not fire there: each rule is seen failing on
 // every run, not once. Exit 0 = nothing found, 1 = findings, 2 = usage error.
 //
-// Every rule blocks, in every .vue and .ts file of app/src. Cycle 1 brought the rules with a LEGACY
-// list of screens that were only counted; cycle 2 (Trello #62) migrated them all and cycle 3
-// (Trello #63) removed the list, and with it the rule that guarded the legacy screens' scoped CSS
-// from utilities of the same name (utility-collision): no screen has scoped CSS any more.
+// Every rule blocks, in every .vue and .ts file of app/src (legacy-free in its .css files too).
 //
 // The rules (heuristics on the source text, as the other gates; what each cannot see is beside it).
 // The class rules read the whole file, not only class attributes: a comment in app/src that quotes
@@ -24,9 +21,9 @@
 //                     tokens; Tailwind's built-in `dark:` follows the OS instead.
 //   literal-variant   a static `variant="…"` / `size="…"` on a component (a capitalised tag):
 //                     variants are the `as const` constants of the primitive's variants.ts
-//                     (`:variant="ButtonVariant.Primary"`). Cannot see a string passed through a
+//                     (`:emphasis="ButtonEmphasis.High"`). Cannot see a string passed through a
 //                     variable, or other props (`orientation`, `side`) that take closed sets.
-//   raw-control       a raw <button> or <input> outside src/design-system/components: use the primitive.
+//   raw-control       a raw <button> or <input> outside src/design-system/components: use the component.
 //                     Cannot see one rendered by a render function or `<component :is="'button'">`.
 //   style-block       a <style> block in any .vue file, the primitives' and the Kit page's too:
 //                     styling is utilities over the tokens, compound looks are named utilities
@@ -72,31 +69,35 @@
 //   hand-role         a widget role written by hand outside src/design-system/components: `role="dialog"`,
 //                     `alertdialog`, `radio`, `radiogroup`, `checkbox`, `menu`, `menuitem`,
 //                     `listbox`, `option`, `switch`, `tab`, `tablist`, static or in a `:role`
-//                     binding. Those widgets are Reka primitives (Dialog, RadioGroup, Checkbox,
-//                     DropdownMenu, Popover, Select, Switch, Tabs), which bring the focus trap,
-//                     `aria-modal`, the arrow roving and the keys. Files still written by hand
-//                     are in HAND_ROLES_PENDING with the reason, until they move (Trello #82).
-//                     Cannot see a role set from a script (`setAttribute`), one in a render
-//                     function, or a `:role` built from a variable.
-//   button-name       a <Button> outside src/design-system/components named twice, with an `aria-label` and a
-//                     `title` (static or bound): an icon alone takes Button's `label` (Trello #104),
+//                     binding. Those widgets are the design system's components on Reka (Dialog,
+//                     RadioGroup, Checkbox, Menu, Popover, Select, Switch, Tabs), which bring the focus
+//                     trap, `aria-modal`, the arrow roving and the keys. Cannot see a role set from a
+//                     script (`setAttribute`), one in a render function, or a `:role` built from a
+//                     variable.
+//   button-name       a <Button> outside src/design-system/components named twice, with an `aria-label`
+//                     and a `title` (static or bound): an icon alone takes Button's `label` (Trello #104),
 //                     which is its accessible name and the app's tooltip (shown on the controller's
 //                     and the keyboard's focus too, which `title` never is). A `title` beside
-//                     `label` stays allowed (the tooltip then shows it: a short word for a long
-//                     accessible name). Cannot see a Button rendered by a render function or
-//                     `<component :is>`, nor attributes passed in a `v-bind="{…}"` object.
-//   dead-button       a control with no action (Trello #112): a <Button>, <LinkRow>,
-//                     <DropdownMenuItem> or a <Card> rendered as a button (`as="button"`) outside
-//                     src/design-system with none of `@click` / `@select` / `@pointerdown` / `v-on`,
-//                     `to`, `type="submit"`, `as-child`, `v-bind="…"` or a static `disabled` (a bound
+//                     `label` stays allowed (the Button's tooltip shows `label`). Cannot see a
+//                     Button rendered by a render function or `<component :is>`, nor attributes
+//                     passed in a `v-bind="{…}"` object.
+//   dead-button       a control with no action (Trello #112): a <Button>, a <Link>, <ListItem>,
+//                     <MenuItem> or a <Card> rendered as a button (`as="button"`) outside
+//                     src/design-system/components and the Kit page with
+//                     none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`,
+//                     `type="submit"`, `as-child`, `v-bind="…"` or a static `disabled` (a bound
 //                     `:disabled` is live whenever it is false). Allowed without one: the only child
-//                     of a tag that gives it its action (RadioGroupItem, Checkbox, DropdownMenuItem,
+//                     of a tag that gives it its action (RadioGroupItem, Checkbox,
 //                     a `…Trigger` / `…Close`, anything `as-child`), the component's root element
 //                     (its caller's listeners fall through), `as` another element (`as="div"`: not
 //                     a control), and a control after `<!-- no-action: why -->`. Cannot see a
 //                     handler that does nothing, an event emitted that no parent listens to, a
 //                     root element whose callers pass no listener, a `v-bind` object without one,
 //                     controls in a render function or `<component :is>`, nor the Kit page.
+//   legacy-free       anywhere in app/src, its .css files included: the old design system, gone
+//                     (Trello «Ridisegno 29»), coming back: `design-system-legacy` (an import, a path)
+//                     or a `legacy-` name (`p-legacy-12`, `text-legacy-ink`, `var(--legacy-ink)`,
+//                     `legacy-glass`). Cannot see a name put together at run time.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
@@ -109,62 +110,8 @@ const FIXTURES = join(ROOT, "scripts", "scan-conventions");
 // utility (typography.css).
 const ALLOWED_LENGTHS = new Map([]);
 
-// hand-role: the files (under app/src) that still write a widget role by hand, each with why it
-// has not moved to a primitive yet. A temporary list: it only shrinks.
-const HAND_ROLES_PENDING = new Map([
-  [
-    "components/quick-menu/QuickMenu.vue",
-    "the menu's two panels are the screen itself (G07 panel, G09 bar, phone sheet), not an overlay over a trigger: on Reka Dialog they would portal and trap differently; needs its own design pass",
-  ],
-  [
-    "components/closing/ClosingAsk.vue",
-    "the closing question sits in the closing overlay's layout (ClosingOverlay), not as a centred dialog",
-  ],
-  [
-    "components/controls/ControlsOverview.vue",
-    "device cards (DeviceCard) as a radio group: next to move onto RadioGroup",
-  ],
-  [
-    "components/controls/DeviceCard.vue",
-    "one device card as a radio: moves with ControlsOverview",
-  ],
-  [
-    "components/first-run/ControllerStep.vue",
-    "the A/B layout choice: next to move onto RadioGroup",
-  ],
-  [
-    "components/quick-menu/QuickSaves.vue",
-    "the quick-save slots as a radio group (G07): moves with QuickMenu",
-  ],
-  [
-    "components/quick-menu/QuickSlotTile.vue",
-    "one quick-save slot as a radio: moves with QuickSaves",
-  ],
-  [
-    "components/settings/SettingCards.vue",
-    "a setting's choice cards, a plain group in `apply` mode: next to move onto RadioGroup",
-  ],
-  [
-    "components/settings/SettingChips.vue",
-    "a setting's multi-choice chips as checkboxes: next to move onto Checkbox",
-  ],
-  [
-    "components/settings/SettingSwatches.vue",
-    "a setting's colour swatches as a radio group: next to move onto RadioGroup",
-  ],
-  [
-    "design-system/kit/sections/ButtonSection.vue",
-    "the Kit page shows the accent swatches as written today",
-  ],
-  [
-    "design-system/kit/sections/CardSection.vue",
-    "the Kit page shows the choice cards as the screens above write them today",
-  ],
-  [
-    "design-system/kit/sections/ChipSection.vue",
-    "the Kit page shows the chips as SettingChips writes them today",
-  ],
-]);
+// legacy-free: the old design system's folder and its `legacy-` names, anywhere in app/src.
+const LEGACY = /design-system-legacy|(?<![\w])legacy-[a-z0-9][\w.-]*/g;
 
 const WIDGET_ROLE =
   /(?<![\w:-])(?::role|v-bind:role|role)="[^"]*\b(?:alertdialog|dialog|radiogroup|radio|checkbox|menuitem|menu|listbox|option|switch|tablist|tab)\b[^"]*"/g;
@@ -184,6 +131,7 @@ export const RULES = [
   "hand-role",
   "button-name",
   "dead-button",
+  "legacy-free",
 ];
 
 /** The open tags `<Name …>` of a template, quotes respected (a `>` inside `@click="() => x"`
@@ -214,12 +162,12 @@ const ACTION_BINDING =
   /(?<![\w-])(?:@|v-on:)(?:click|select|pointerdown)\b|(?<![\w-])v-on=|(?<![\w-])v-bind=|(?<![\w:-])(?::|v-bind:)?to=|(?<![\w:-])type="submit"|(?<![\w:-])as-child(?![\w-])|(?<![\w:-])disabled(?=[\s/>])/;
 // The tags that give their only child its action (Reka's `as-child` wrappers of ours).
 const ACTION_WRAPPER =
-  /^<(?:RadioGroupItem|Checkbox|DropdownMenuItem|[A-Z]\w*Trigger|[A-Z]\w*Close)(?![\w-])|(?<![\w:-])as-child(?![\w-])/;
+  /^<(?:RadioGroupItem|Checkbox|[A-Z]\w*Trigger|[A-Z]\w*Close)(?![\w-])|(?<![\w:-])as-child(?![\w-])/;
 // `<!-- no-action: <why> -->` right before a control: it takes no action by design.
 const NO_ACTION = /<!--\s*no-action:[^>]*-->\s*$/;
 
-/** dead-button: the controls of a template with no action: a <Button>, <LinkRow>,
- * <DropdownMenuItem> or a <Card> rendered as a button, with no handler, link, submit, `as-child`
+/** dead-button: the controls of a template with no action: a <Button>, <Link>, <ListItem>,
+ * <MenuItem> or a <Card> rendered as a button, with no handler, link, submit, `as-child`
  * or static `disabled`, not wrapped by a tag that gives it one, not the component's root (whose
  * caller's listeners fall through), and with no `no-action` comment before it. */
 function deadControls(tpl) {
@@ -228,11 +176,11 @@ function deadControls(tpl) {
   const open = tpl.search(/<template[\s>]/);
   const inside = tpl.indexOf(">", open) + 1;
   const firstTag = open < 0 ? -1 : inside + tpl.slice(inside).search(/<[A-Za-z]/);
-  for (const name of ["Button", "LinkRow", "DropdownMenuItem", "Card"]) {
+  for (const name of ["Button", "Link", "ListItem", "Card", "MenuItem"]) {
     for (const tag of openTags(tpl, name)) {
       const t = tag.text;
       if (name === "Card" && !/(?<![\w:-])as="button"|(?<![\w-]):as="[^"]*'button'/.test(t)) continue;
-      if ((name === "Button" || name === "LinkRow") && /(?<![\w:-])as="(?!button")[^"]*"/.test(t)) continue;
+      if ((name === "Button" || name === "ListItem") && /(?<![\w:-])as="(?!button")[^"]*"/.test(t)) continue;
       if (ACTION_BINDING.test(t)) continue;
       if (tag.index === firstTag) continue;
       const before = tpl.slice(0, tag.index);
@@ -343,11 +291,12 @@ function lookOnlyProps(source, tpl) {
   return found;
 }
 
-/** Findings of the text rules in one file: { rule, line, text }. `kind`: 'vue' or 'ts'. */
+/** Findings of the text rules in one file: { rule, line, text }. `kind`: 'vue', 'ts' or 'css' (a CSS
+ * file is read by legacy-free only). */
 export function scanSource(
   source,
   kind,
-  { insideUi = false, handRolesAllowed = false, insideKit = false } = {},
+  { insideUi = false, insideKit = false } = {},
 ) {
   const found = [];
   const lineOf = (offset) => source.slice(0, offset).split("\n").length;
@@ -357,6 +306,8 @@ export function scanSource(
     for (const m of text.matchAll(re)) add(rule, m.index, m[0]);
   };
 
+  each("legacy-free", LEGACY);
+  if (kind === "css") return found;
   each(
     "literal-colour",
     /-\[(?:#|rgba?\(|hsla?\(|oklch\(|oklab\(|lab\(|lch\(|color-mix\()[^\]]*\]/g,
@@ -403,7 +354,7 @@ export function scanSource(
       tpl,
     );
     if (!insideUi) each("raw-control", /<(?:button|input)\b/g, tpl);
-    if (!insideUi && !handRolesAllowed) each("hand-role", WIDGET_ROLE, tpl);
+    if (!insideUi) each("hand-role", WIDGET_ROLE, tpl);
     if (!insideUi) {
       for (const tag of openTags(tpl, "Button")) {
         if (ATTR("aria-label").test(tag.text) && ATTR("title").test(tag.text))
@@ -427,12 +378,12 @@ export function scanSource(
   return found;
 }
 
-/** Every .vue and .ts file under app/src, as paths relative to it with forward slashes. */
+/** Every .vue, .ts and .css file under app/src, as paths relative to it with forward slashes. */
 function sources(dir = SRC) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
     if (e.isDirectory()) return sources(p);
-    return /\.(vue|ts)$/.test(e.name)
+    return /\.(vue|ts|css)$/.test(e.name)
       ? [relative(SRC, p).split(sep).join("/")]
       : [];
   });
@@ -442,10 +393,9 @@ function scanRepo() {
   const findings = [];
   for (const file of sources()) {
     const source = readFileSync(join(SRC, file), "utf8");
-    const kind = file.endsWith(".vue") ? "vue" : "ts";
+    const kind = file.endsWith(".vue") ? "vue" : file.endsWith(".css") ? "css" : "ts";
     const found = scanSource(source, kind, {
       insideUi: file.startsWith("design-system/components/"),
-      handRolesAllowed: HAND_ROLES_PENDING.has(file),
       insideKit: file.startsWith("design-system/kit/"),
     });
     findings.push(
@@ -469,16 +419,13 @@ function scanRepo() {
 function selfTest() {
   const failures = [];
   const fixtures = readdirSync(FIXTURES).filter((f) => f.endsWith(".fixture"));
-  const kindOf = (f) => (f.includes(".vue.") ? "vue" : "ts");
+  const kindOf = (f) => (f.includes(".vue.") ? "vue" : f.includes(".css.") ? "css" : "ts");
   for (const rule of RULES) {
     const mine = fixtures.filter((f) => f.startsWith(`${rule}.`));
     if (mine.length === 0)
       failures.push(`${rule}: no fixture in scripts/scan-conventions/`);
     for (const f of mine) {
-      const found = scanSource(
-        readFileSync(join(FIXTURES, f), "utf8"),
-        kindOf(f),
-      );
+      const found = scanSource(readFileSync(join(FIXTURES, f), "utf8"), kindOf(f));
       if (!found.some((x) => x.rule === rule))
         failures.push(`${rule}: did not fire on ${f}`);
     }

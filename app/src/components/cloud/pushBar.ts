@@ -19,7 +19,7 @@ export interface PushBar {
 
 /** A push shorter than this never shows: the bar appears only for one that lasts. */
 export const PUSH_BAR_DELAY_MS = 2000
-/** How long «Salvataggi su Drive» stays. */
+/** How long «Salvataggi su Google Drive» stays. */
 export const PUSH_DONE_VISIBLE_MS = 3000
 
 /** `bars` after `e` (at `now`): a game's bar replaced by its newer state, the newest last. */
@@ -102,3 +102,8 @@ export function failReasonKey(error: ErrorCode | null): MessageKey | null {
       return null
   }
 }
+
+/** The bars' column in the Snackbar place: fixed, one under the other, 8 apart. */
+export const PUSH_BARS = 'fixed flex-col items-center gap-2'
+/** The gap between the column and the toasts above it (toastLift.ts), as `gap-2`, in CSS px. */
+export const PUSH_BARS_GAP = 8

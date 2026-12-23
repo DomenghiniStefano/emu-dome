@@ -1,35 +1,21 @@
-import type { VariantProps } from 'class-variance-authority'
-import { cva } from 'class-variance-authority'
+// DateTimeField's parts (bundle.css `.ed-datetime`): the field as wide as its contents, 2 apart,
+// tabular figures, a text cursor; while it is being edited the `ink-muted` edge (its part has the
+// ring, the field none); unavailable at `opacity-disabled`.
+export const DATE_FIELD =
+  'w-max cursor-text gap-0.5 tabular-nums data-editing:border-ink-muted aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled'
 
-export const DateTimeFieldVariant = {
-  // The field of a setting row (SettingRow, `saves.rtcdate`): the Select field's box (200px at
-  // least, a control high, an edge on surface-raised), the date and time in it, a calendar icon at the
-  // end; the segments open in a popover under it.
-  Field: 'field',
-} as const
-export type DateTimeFieldVariant = (typeof DateTimeFieldVariant)[keyof typeof DateTimeFieldVariant]
+// A part (day, month, hour…): 4 each side, the small radius; the part the caret is in is the focus,
+// drawn inside it (`part-cursor`), so the field has no second ring.
+export const DATE_PART = 'rounded-xs px-1 outline-none focus:part-cursor'
 
-export const dateTimeFieldVariants = cva(
-  'flex max-w-full cursor-pointer items-center gap-6 rounded-control border px-field-pad text-left font-sans text-label enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-disabled',
-  {
-    variants: {
-      variant: {
-        [DateTimeFieldVariant.Field]:
-          'h-control min-w-field border-line bg-surface-raised text-inherit tabular-nums',
-      },
-    },
-    defaultVariants: { variant: DateTimeFieldVariant.Field },
-  },
-)
-export type DateTimeFieldVariants = VariantProps<typeof dateTimeFieldVariants>
+// The `/` and `:` between parts.
+export const DATE_SEP = 'text-ink-muted'
 
-/** One segment of the open field (day, month, year, hour, minute; a literal between them). */
-export const dateSegmentVariants = cva('font-sans text-lead tabular-nums', {
-  variants: {
-    literal: {
-      true: 'text-ink-muted',
-      false: 'rounded-control px-4 py-2 text-ink outline-none focus:bg-accent-soft',
-    },
-  },
-  defaultVariants: { literal: false },
-})
+// Between the date and the time: the density's gap.
+export const DATE_GAP = 'w-(--d-gap)'
+
+// The calendar-clock icon, 4 more before the first part.
+export const DATE_ICON = 'mr-1'
+
+// Reka's field root draws no box of its own: its parts sit in the field's row.
+export const DATE_ROOT = 'contents'

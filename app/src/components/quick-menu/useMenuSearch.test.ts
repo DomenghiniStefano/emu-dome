@@ -8,7 +8,7 @@ import { searchKeyLabels } from './hints'
 import { steppedSlot } from './slots'
 import { toggledSpeed } from './speedChoices'
 import { useMenuSearch, type MenuSearchOptions } from './useMenuSearch'
-import { QuickMenuView, sessionViewOf, volumeView } from './view'
+import { QuickMenuView, sessionViewOf } from './view'
 
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
@@ -43,11 +43,6 @@ describe('the search’s pure parts in the quick menu', () => {
     expect(sessionViewOf('video.scale')).toBe(QuickMenuView.Screens)
     expect(sessionViewOf('touch.topac')).toBe(QuickMenuView.Controls)
     expect(sessionViewOf('audio.vol')).toBeNull()
-  })
-
-  it('puts the game’s volume on the main screen, and in «Altro» on the phone', () => {
-    expect(volumeView(false)).toBe(QuickMenuView.Audio)
-    expect(volumeView(true)).toBe(QuickMenuView.Home)
   })
 
   it('names the keys that open the search for the input in use only', () => {

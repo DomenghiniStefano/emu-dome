@@ -1,149 +1,180 @@
 <script setup lang="ts">
-// The Kit page (development only, `#kit`, main.ts): every primitive of src/design-system/components and the
-// main feature components (kit/features/) in every state side by side, each with its review issues
-// (KitIssue: problem, now / proposal, solution), in each of the three themes. Fully usable with the arrows / Enter (and the
-// controller inside the app): it is a nav scope like any screen, which is how each primitive's
-// navigation is checked by hand. Its labels are plain text, not i18n: the page never ships
-// (scripts/check exempts src/design-system/kit/ from the visible-text gate, and from that only).
-import { ref, watch } from 'vue'
-import { ACCENT_SWATCHES, accentTokens, DEFAULT_ACCENT } from '@/design-system/lib/accent'
-import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
-import { dispatchNav, keyToNav, useNavScope } from '@/nav'
-import BadgeSection from '@/design-system/kit/sections/BadgeSection.vue'
-import ButtonSection from '@/design-system/kit/sections/ButtonSection.vue'
-import ButtonIconSection from '@/design-system/kit/sections/ButtonIconSection.vue'
-import CaptureFieldSection from '@/design-system/kit/sections/CaptureFieldSection.vue'
-import CardSection from '@/design-system/kit/sections/CardSection.vue'
-import ChipSection from '@/design-system/kit/sections/ChipSection.vue'
-import DateTimeFieldSection from '@/design-system/kit/sections/DateTimeFieldSection.vue'
-import ClosingStripSection from '@/design-system/kit/sections/ClosingStripSection.vue'
-import DialogSection from '@/design-system/kit/sections/DialogSection.vue'
-import EmptyStateSection from '@/design-system/kit/sections/EmptyStateSection.vue'
-import HeadingSection from '@/design-system/kit/sections/HeadingSection.vue'
-import PopoverSection from '@/design-system/kit/sections/PopoverSection.vue'
-import ProgressSection from '@/design-system/kit/sections/ProgressSection.vue'
-import RadioGroupSection from '@/design-system/kit/sections/RadioGroupSection.vue'
-import SearchFieldSection from '@/design-system/kit/sections/SearchFieldSection.vue'
-import InputSection from '@/design-system/kit/sections/InputSection.vue'
-import SectionPageSection from '@/design-system/kit/sections/SectionPageSection.vue'
-import SegmentedSection from '@/design-system/kit/sections/SegmentedSection.vue'
-import SelectSection from '@/design-system/kit/sections/SelectSection.vue'
-import SliderSection from '@/design-system/kit/sections/SliderSection.vue'
-import SwitchSection from '@/design-system/kit/sections/SwitchSection.vue'
-import TabsSection from '@/design-system/kit/sections/TabsSection.vue'
-import CheckboxSection from '@/design-system/kit/sections/CheckboxSection.vue'
-import DropdownMenuSection from '@/design-system/kit/sections/DropdownMenuSection.vue'
-import KbdSection from '@/design-system/kit/sections/KbdSection.vue'
-import LabelledBlockSection from '@/design-system/kit/sections/LabelledBlockSection.vue'
-import LinkRowSection from '@/design-system/kit/sections/LinkRowSection.vue'
-import StatTileSection from '@/design-system/kit/sections/StatTileSection.vue'
-import TooltipSection from '@/design-system/kit/sections/TooltipSection.vue'
-import GameGroup from '@/design-system/kit/features/game/GameGroup.vue'
-import LibraryGroup from '@/design-system/kit/features/library/LibraryGroup.vue'
-import SettingsGroup from '@/design-system/kit/features/settings/SettingsGroup.vue'
+// The Kit page of the design system (development only, `#kit`, main.ts): the Kit's foundations,
+// every component card and the feature samples (kit/features/), in the theme, accent, density and
+// accessibility switches chosen at the top, with the review board's index (review.ts).
+// Its labels are plain text, not i18n: the page never ships (scripts/check exempts the Kit pages
+// from the visible-text gate, and from that only).
+import { computed, reactive, ref, watchEffect, type Component } from 'vue'
+import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
+import { dispatchNav, keyToNav, showFocusRing, useNavScope } from '@/nav'
+import { ACCENT_IDS } from '@/design-system/lib/accent'
+import {
+  KitDensity,
+  KitOrientation,
+  KitTheme,
+  provideKit,
+  type KitState,
+} from '@/design-system/kit/kitState'
+import { KitGroup, provideKitBoard, SECTION_GROUPS } from '@/design-system/kit/review'
 import KitIndex from '@/design-system/kit/KitIndex.vue'
-import { KIT_GROUP_TITLES, KitGroup, provideKitBoard } from '@/design-system/kit/review'
+import KitSection from '@/design-system/kit/KitSection.vue'
 
-const theme = ref(document.documentElement.dataset.theme ?? 'dark')
+// Every section, found by its file name (`sections/<Name>Section.vue`, the section's id and title;
+// `features/<Name>Feature.vue` for the feature samples): a card that adds a component adds its file
+// and its name in review.ts's groups, and touches no list here. In the Kit's group order.
+const files = import.meta.glob<Component>(['./sections/*Section.vue', './features/*Feature.vue'], {
+  eager: true,
+  import: 'default',
+})
+const groupOrder = Object.values(KitGroup)
+const sections = Object.entries(files)
+  .map(([file, component]) => {
+    const name = file.replace(/^.*\/(\w+)(Section|Feature)\.vue$/, '$1')
+    const feature = file.includes('/features/')
+    const id = feature ? `feature-${name.toLowerCase()}` : name.toLowerCase()
+    const group = feature ? KitGroup.Features : (SECTION_GROUPS[name] ?? KitGroup.Base)
+    return { id, name, group, component }
+  })
+  .sort(
+    (a, b) =>
+      groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group) || a.name.localeCompare(b.name),
+  )
 
-watch(theme, t => (document.documentElement.dataset.theme = t), { immediate: true })
+// The densities of the switch: the phone on its side is the touch density in landscape.
+const DensityChoice = { ...KitDensity, TouchLandscape: 'touch-land' } as const
+type DensityChoice = (typeof DensityChoice)[keyof typeof DensityChoice]
 
-// The swatches of `general.accent` (settings catalog), written the way appearance.ts writes the
-// user's accent, so every primitive is seen with the run-time accent tokens (none for the
-// default, which colors.css holds).
-const SWATCHES = ACCENT_SWATCHES
-const accent = ref(DEFAULT_ACCENT)
-watch(accent, swatch => {
-  document.getElementById('kit-accent')?.remove()
-  const tokens = accentTokens(swatch)
-  if (!tokens) return
-  const style = document.createElement('style')
-  style.id = 'kit-accent'
-  const block = (sel: string, t: Record<string, string>) =>
-    `${sel}{${Object.entries(t)
-      .map(([k, v]) => `${k}:${v}`)
-      .join(';')}}`
-  style.textContent = [
-    block(':root', tokens.dark),
-    block(":root[data-theme='dark']", tokens.dark),
-    block(":root[data-theme='black']", tokens.black),
-    block(":root[data-theme='light']", tokens.light),
-  ].join(' ')
-  document.head.appendChild(style)
+// The page's URL can choose them (`?theme=light&accent=iris&density=touch-land&transp&motion`),
+// and `?nav` shows the focus ring at once (the states drawn with `data-nav-focus`): a headless
+// comparison has no key to press.
+const query = new URLSearchParams(window.location.search)
+const pick = <T extends string>(values: readonly T[], name: string, fallback: T): T =>
+  values.find(v => v === query.get(name)) ?? fallback
+const densityAtLoad = pick(Object.values(DensityChoice), 'density', DensityChoice.Desktop)
+const landAtLoad = densityAtLoad === DensityChoice.TouchLandscape
+const state = reactive<KitState>({
+  theme: pick(Object.values(KitTheme), 'theme', KitTheme.Dark),
+  accent: pick(ACCENT_IDS, 'accent', 'dome'),
+  density: landAtLoad ? KitDensity.Touch : (densityAtLoad as KitDensity),
+  orientation: landAtLoad ? KitOrientation.Landscape : KitOrientation.Portrait,
+  reduceTransparency: query.has('transp'),
+  reduceMotion: query.has('motion'),
+})
+provideKit(state)
+const board = provideKitBoard()
+if (query.has('nav')) showFocusRing()
+
+const density = computed<DensityChoice>({
+  get: () =>
+    state.density === KitDensity.Touch && state.orientation === KitOrientation.Landscape
+      ? DensityChoice.TouchLandscape
+      : state.density,
+  set: v => {
+    state.density = v === DensityChoice.TouchLandscape ? KitDensity.Touch : v
+    state.orientation =
+      v === DensityChoice.TouchLandscape ? KitOrientation.Landscape : KitOrientation.Portrait
+  },
+})
+const DENSITY_LABELS: Record<DensityChoice, string> = {
+  [DensityChoice.Desktop]: 'Scrivania',
+  [DensityChoice.Touch]: 'Telefono',
+  [DensityChoice.TouchLandscape]: 'Telefono orizzontale',
+  [DensityChoice.Tv]: 'TV',
+}
+const THEME_LABELS: Record<KitTheme, string> = {
+  [KitTheme.Dark]: 'Scuro',
+  [KitTheme.Black]: 'Nero',
+  [KitTheme.Light]: 'Chiaro',
+}
+
+// «Riduci la trasparenza» and «Riduci le animazioni» are the app's own switches: their rules key on
+// <html> (styles.css, `motion-ok:`), so the page sets them there, as appearance.ts does.
+const Reduce = { Transparency: 'transp', Motion: 'motion' } as const
+const reduce = computed<string[]>({
+  get: () => [
+    ...(state.reduceTransparency ? [Reduce.Transparency] : []),
+    ...(state.reduceMotion ? [Reduce.Motion] : []),
+  ],
+  set: v => {
+    state.reduceTransparency = v.includes(Reduce.Transparency)
+    state.reduceMotion = v.includes(Reduce.Motion)
+  },
+})
+watchEffect(() => {
+  const root = document.documentElement
+  if (state.reduceTransparency) root.dataset.transp = 'reduce'
+  else delete root.dataset.transp
+  if (state.reduceMotion) root.dataset.motion = 'reduce'
+  else delete root.dataset.motion
 })
 
-// The page stands in for App.vue: arrows and Enter become nav steps, exactly as App.vue's own
-// window listener does in the shell.
+const attrs = computed(() => ({
+  'data-theme': state.theme,
+  'data-accent': state.accent,
+  'data-density': state.density === KitDensity.Touch ? 'touch' : undefined,
+  'data-layout': state.density === KitDensity.Tv ? 'tv' : undefined,
+}))
+
+// The page stands in for App.vue: arrows and Enter become nav steps.
 window.addEventListener('keydown', e => {
   const nav = keyToNav(e)
   if (!nav) return
   e.preventDefault()
   dispatchNav(nav)
 })
-
-// The review board: sections and issues register into it (review.ts, KitIndex.vue).
-const board = provideKitBoard()
-const FEATURES = [
-  { group: KitGroup.Library, component: LibraryGroup },
-  { group: KitGroup.Settings, component: SettingsGroup },
-  { group: KitGroup.Game, component: GameGroup },
-]
-
 const root = ref<HTMLElement | null>(null)
 useNavScope(root, { autofocus: true })
+
+const toggle =
+  'h-control-sm rounded-full px-3 text-label text-ink-muted bg-tonal hover:bg-tonal-hover data-[state=on]:bg-selected data-[state=on]:text-on-selected'
 </script>
 
 <template>
-  <main ref="root" class="h-full overflow-y-auto bg-bg font-sans text-body text-ink">
-    <div class="flex flex-col gap-16 p-16">
-      <header class="flex flex-wrap items-center justify-between gap-16">
-        <h1 class="m-0 text-title text-ink">EmuDome · Kit</h1>
-        <div class="flex flex-wrap items-center gap-12">
-          <Segmented v-model="accent" aria-label="Accent">
-            <SegmentedItem v-for="s in SWATCHES" :key="s" :value="s">{{ s }}</SegmentedItem>
-          </Segmented>
-          <Segmented v-model="theme" aria-label="Theme">
-            <SegmentedItem value="dark">Scuro</SegmentedItem>
-            <SegmentedItem value="black">Nero</SegmentedItem>
-            <SegmentedItem value="light">Chiaro</SegmentedItem>
-          </Segmented>
-        </div>
-      </header>
-      <KitIndex v-model:only-open="board.onlyOpen.value" :sections="board.sections" />
-      <h2 class="m-0 text-title text-ink">{{ KIT_GROUP_TITLES[KitGroup.Primitives] }}</h2>
-      <HeadingSection />
-      <ButtonSection />
-      <ButtonIconSection />
-      <TooltipSection />
-      <BadgeSection />
-      <CardSection />
-      <ChipSection />
-      <TabsSection />
-      <SwitchSection />
-      <SegmentedSection />
-      <SliderSection />
-      <ProgressSection />
-      <SelectSection />
-      <DateTimeFieldSection />
-      <InputSection />
-      <DialogSection />
-      <ClosingStripSection />
-      <EmptyStateSection />
-      <SearchFieldSection />
-      <CaptureFieldSection />
-      <SectionPageSection />
-      <RadioGroupSection />
-      <PopoverSection />
-      <CheckboxSection />
-      <DropdownMenuSection />
-      <KbdSection />
-      <LabelledBlockSection />
-      <LinkRowSection />
-      <StatTileSection />
-      <template v-for="f in FEATURES" :key="f.group">
-        <h2 class="m-0 text-title text-ink">{{ KIT_GROUP_TITLES[f.group] }}</h2>
-        <component :is="f.component" />
-      </template>
-    </div>
+  <main ref="root" v-bind="attrs" class="h-full overflow-y-auto bg-bg font-sans text-body text-ink">
+    <header class="sticky top-0 z-sticky flex flex-wrap items-center gap-4 px-8 py-3 glass-thin">
+      <h1 class="m-0 text-heading">EmuDome · Kit</h1>
+      <ToggleGroupRoot v-model="state.theme" type="single" aria-label="Tema" class="flex gap-1">
+        <ToggleGroupItem
+          v-for="t in Object.values(KitTheme)"
+          :key="t"
+          :value="t"
+          :class="toggle"
+          data-nav-initial
+          >{{ THEME_LABELS[t] }}</ToggleGroupItem
+        >
+      </ToggleGroupRoot>
+      <ToggleGroupRoot v-model="state.accent" type="single" aria-label="Accento" class="flex gap-1">
+        <ToggleGroupItem v-for="a in ACCENT_IDS" :key="a" :value="a" :class="toggle">{{
+          a
+        }}</ToggleGroupItem>
+      </ToggleGroupRoot>
+      <ToggleGroupRoot v-model="density" type="single" aria-label="Densità" class="flex gap-1">
+        <ToggleGroupItem v-for="(label, d) in DENSITY_LABELS" :key="d" :value="d" :class="toggle">{{
+          label
+        }}</ToggleGroupItem>
+      </ToggleGroupRoot>
+      <ToggleGroupRoot
+        v-model="reduce"
+        type="multiple"
+        aria-label="Accessibilità"
+        class="flex gap-1"
+      >
+        <ToggleGroupItem :value="Reduce.Transparency" :class="toggle"
+          >Riduci la trasparenza</ToggleGroupItem
+        >
+        <ToggleGroupItem :value="Reduce.Motion" :class="toggle"
+          >Riduci le animazioni</ToggleGroupItem
+        >
+      </ToggleGroupRoot>
+    </header>
+    <KitIndex v-model:only-open="board.onlyOpen.value" :sections="board.sections" />
+    <KitSection
+      v-for="s in sections"
+      :id="s.id"
+      :key="s.id"
+      :name="s.name"
+      :group="s.group"
+      :component="s.component"
+    />
   </main>
 </template>

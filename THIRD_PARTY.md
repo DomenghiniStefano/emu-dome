@@ -136,11 +136,19 @@ never shipped.
 
 ### Fonts
 
-No font file is shipped. `app/src/styles.css` and the font token (`app/src/design-system/tokens/typography.css`)
-name `'Geist'` first in `font-family`, but nothing
-loads it (no `@font-face`, no font file, no remote stylesheet): it is used only when the user has it
-installed, otherwise the system font is used. If Geist is ever bundled, it is under the SIL Open Font
-License 1.1: list it here and ship its `OFL.txt` next to the font files.
+| Font | Package | Files shipped | Licence | Copyright |
+| --- | --- | --- | --- | --- |
+| Geist (variable, 100–900) | `@fontsource-variable/geist` 5.3.1 | its `.woff2` and `.woff` files, unchanged | SIL Open Font License 1.1 | The Geist Project Authors |
+| Geist Pixel | `@fontsource/geist-pixel` 5.3.1 | its `.woff2` and `.woff` files, unchanged | SIL Open Font License 1.1 | The Geist Project Authors |
+
+The interface's fonts (the Kit's, DS v2.1: Geist for the whole interface, Geist Pixel only as a signature),
+loaded by `app/src/main.ts` from the two packages and named first in `--font-sans` / `--font-pixel`
+(`app/src/design-system/tokens/typography.css`). They are separate font files distributed with the program,
+never merged into its code nor modified: an aggregate under GPL-3.0 section 5, allowed by the owner on
+2026-12-14 (CLAUDE.md licence rule 2). The build puts them in `assets/fonts/` with their licence beside them,
+`assets/fonts/OFL.txt` (`app/public/assets/fonts/OFL.txt`: the two packages' copyright lines and their identical licence text; `app/vite.config.ts`).
+`scripts/npm-licenses.mjs` accepts OFL-1.1 for font packages only. The document's font (`app/src/styles.css`) is
+`--font-sans`: one family everywhere.
 
 ### Icons and images
 
@@ -945,7 +953,7 @@ and `scripts/npm-licenses.mjs` lists it.
 | zvariant_derive | 4.2.0 | MIT |
 | zvariant_utils | 2.1.0 | MIT |
 
-### npm packages (249, 53 shipped)
+### npm packages (251, 55 shipped)
 
 | Package | Version | Licence | Ships in the app |
 | --- | --- | --- | --- |
@@ -967,6 +975,8 @@ and `scripts/npm-licenses.mjs` lists it.
 | @floating-ui/dom | 1.8.0 | MIT | yes |
 | @floating-ui/utils | 0.2.12 | MIT | yes |
 | @floating-ui/vue | 2.0.1 | MIT | yes |
+| @fontsource-variable/geist | 5.3.1 | OFL-1.1 | yes |
+| @fontsource/geist-pixel | 5.3.1 | OFL-1.1 | yes |
 | @humanfs/core | 0.19.2 | Apache-2.0 | no (dev tool) |
 | @humanfs/node | 0.16.8 | Apache-2.0 | no (dev tool) |
 | @humanfs/types | 0.15.0 | Apache-2.0 | no (dev tool) |

@@ -7,6 +7,7 @@ import {
   gamesWithSaves,
   hasSaves,
   matchImportTarget,
+  panelShown,
   sortByTitle,
 } from './savesModel'
 
@@ -120,5 +121,17 @@ describe('emptyTextKey', () => {
     expect(emptyTextKey('never')).toBe('saves.empty.textNever')
     expect(emptyTextKey('5min')).toBe('saves.empty.text5min')
     expect(emptyTextKey('anything else')).toBe('saves.empty.text5min')
+  })
+})
+
+describe('panelShown', () => {
+  it('one column: only once the list is left', () => {
+    expect(panelShown(true, true, false, 3)).toBe(false)
+    expect(panelShown(true, false, false, 0)).toBe(true)
+  })
+  it('two columns: hidden when a search finds no game, unless importing', () => {
+    expect(panelShown(false, true, false, 2)).toBe(true)
+    expect(panelShown(false, true, false, 0)).toBe(false)
+    expect(panelShown(false, true, true, 0)).toBe(true)
   })
 })

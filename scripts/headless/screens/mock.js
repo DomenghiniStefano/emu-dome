@@ -17,7 +17,13 @@
       get: () => [scenario.lang],
     });
   }
-  Date.now = () => FIXED;
+  // The clock starts at FIXED and ticks 1 ms per reading: Vue drops a bubbling click whose event
+  // stamp (`Date.now()`, set by a capture listener first, like Button's guard) is not newer than the
+  // listener, so with a frozen clock no Button or ListItem of the new design system answers a click.
+  // Counted, not real time: two runs read the same times, so relative labels («N minuti fa») do not
+  // change between two shots of one screen.
+  let ticks = 0;
+  Date.now = () => FIXED + ++ticks;
   const day = 86400000;
   // A stand-in screenshot (#85): a `w` × `h` picture, a gradient with a grid and a sun, as an SVG
   // data URL.
@@ -216,6 +222,8 @@
     needsNativeVideo: false,
     // `SettingEntry.unsupportedConsoles` (#78): always present in the generated type.
     unsupportedConsoles: [],
+    // `SettingEntry.consoles`: every console unless restricted (Settings' console level reads it).
+    consoles: ["gb", "gbc", "gba", "nds", "3ds"],
     // `wiredSettings` (the TV settings' scenarios, #30): every row has a reader, so the rows show
     // their controls usable; without it the field is absent and the rows show «Arriva…».
     ...(scenario.wiredSettings ? { wired: true } : {}),
@@ -442,7 +450,7 @@
       },
       {
         page: "a11y",
-        id: "look",
+        id: "a11y",
         keys: ["a11y.textsize", "a11y.motion", "a11y.cblind"],
       },
     ],
@@ -662,6 +670,8 @@
       ]
     : [];
   const values = { "general.bgpause": true, "general.confirmdel": false };
+  // `confirmDelete`: «Chiedi prima di eliminare» on, so deleting a save asks first (X04).
+  if (scenario.confirmDelete) values["general.confirmdel"] = true;
   // `streamer: true` (#243): streamer mode on (`general.streamer`).
   if (scenario.streamer) values["general.streamer"] = true;
   // TV mode (#30): `ui` fixes `general.ui` ("tv" / "desktop"; Automatica otherwise).
@@ -699,22 +709,6 @@
   // `touch.tlost`, `touch.tland`…), each a row of the page.
   for (const [key, value] of Object.entries(scenario.touchRows ?? {}))
     entries.push(entry(key, "touch", { type: "text" }, value, { phase: 4 }));
-  // `bottomPadRow: "on" | "off"` (#244): the DS game's «Schermo sotto come touchpad» row of the
-  // quick menu's Controlli, a Game level row on a phone, with the open game's scope answered.
-  if (scenario.bottomPadRow) {
-    entries.push(
-      entry("touch.tbpad", "touch", { type: "toggle" }, false, {
-        levels: ["default", "game"],
-        perDevice: true,
-        platform: "phone",
-        phase: 1,
-        wired: true,
-        mostUsed: false,
-        consoles: ["nds"],
-      }),
-    );
-    values["touch.tbpad"] = scenario.bottomPadRow === "on";
-  }
   // `volumeRow: <percent>` (#379): the game's «Volume» row of the quick menu (the main screen on a
   // computer, «Altro» on the phone), a Game level row, with the open game's scope answered.
   if (scenario.volumeRow !== undefined) {
@@ -871,6 +865,8 @@
     const kindOf = (e) => {
       switch (e.kind) {
         case "choice":
+          // Ridisegno 25f: the catalogue's cards as cards (`c.cards`, read from catalog.rs).
+          if (c.cards?.includes(e.key)) return choice("cards", e.options);
           return choice(e.options.length <= 4 ? "segments" : "list", e.options);
         case "multi":
           return { type: "multi", options: e.options };
@@ -899,7 +895,8 @@
         case "multi":
           return [];
         case "slider":
-          return 50;
+          // The text size is the interface's zoom: 50 would draw every screen at half size.
+          return e.key === "a11y.textsize" ? 100 : 50;
         case "colour":
           return c.swatches[0];
         case "text":
@@ -941,14 +938,18 @@
       sections: c.sections,
       entries: all,
     };
+    // A value the scenario asked for (`ui`, `uiscale`, `libraryView`…) holds here too; the two every
+    // scenario sets (`general.bgpause`, `general.confirmdel`) stay at the catalogue's default.
+    const asked = (k) =>
+      k in values && k !== "general.bgpause" && k !== "general.confirmdel";
     const rowsAt = (page) =>
       all
         .filter((e) => e.page === page)
         .map((e) => ({
           key: e.key,
-          value: e.default,
-          source: "default",
-          changed: false,
+          value: asked(e.key) ? values[e.key] : e.default,
+          source: asked(e.key) ? "global" : "default",
+          changed: asked(e.key),
         }));
     return { schema: schema_, recent: [], rowsAt };
   }
@@ -1334,6 +1335,26 @@
     ],
     modifier: "l3",
   };
+  const KEYS = {
+    a: "KeyX",
+    b: "KeyZ",
+    x: "KeyS",
+    y: "KeyA",
+    l: "KeyQ",
+    r: "KeyW",
+    start: "Enter",
+    select: "Backspace",
+    up: "ArrowUp",
+    down: "ArrowDown",
+    left: "ArrowLeft",
+    right: "ArrowRight",
+  };
+  const keyboardRemap = remapButtons.map((b) => ({
+    button: b,
+    source: KEYS[b],
+    default: KEYS[b],
+    changed: false,
+  }));
   // Saves (scenario.saves): three games with saves, one with quick saves, backups and a broken
   // in-game save (V01–V05). The thumbnails are inline SVG, so no request leaves the page.
   const thumb = (a, b) =>
@@ -1498,6 +1519,8 @@
         : null,
     open_game: scenario.inGame
       ? {
+          // The game's identity, as `GameInfo.id` (the library's game of the same title).
+          id: "gba:01",
           title: "Pocket Quest Advance",
           console: "Game Boy Advance",
           consoleId: "gba",
@@ -1521,6 +1544,7 @@
       ? {
           startup_game: "C:/Games/Pocket Quest Advance.gba",
           open_game: {
+            id: "gba:01",
             title: "Pocket Quest Advance",
             console: "Game Boy Advance",
             consoleId: "gba",
@@ -1545,7 +1569,30 @@
           },
         }
       : {}),
+    // The game's cheats (#287): none, or with `cheats: true` two, the second one off and with a
+    // code of two lines (the quick menu's «Cheat» page). The 3DS's core takes none.
+    cheats_get: {
+      supported: scenario.game !== "3ds",
+      cheats: scenario.cheats
+        ? [
+            { name: "Vite infinite", code: "02000000 00000063", enabled: true },
+            {
+              name: "Tutti gli oggetti",
+              code: "82000010 000003E7\n82000014 000003E7",
+              enabled: false,
+            },
+          ]
+        : [],
+    },
     library_get: library,
+    // «Licenze» and the engines rows of «Informazioni» (Ridisegno 25f): Rust always answers a list
+    // (`about_licences`), EmuDome, the cores this build ships and the other components.
+    about_licences: [
+      { id: "emudome", kind: "app", name: "EmuDome", consoles: "", spdx: "GPL-3.0-or-later", version: "0.0.34", source: "https://github.com/", files: ["LICENSE"] },
+      { id: "mgba", kind: "core", name: "mGBA", consoles: "GB, GBC, GBA", spdx: "MPL-2.0", version: "0.11-212-7a12d6d", source: "https://github.com/libretro/mgba", files: ["LICENSE"] },
+      { id: "melondsds", kind: "core", name: "melonDS DS", consoles: "NDS", spdx: "GPL-3.0-or-later", version: "1.2.0", source: "https://github.com/JesseTG/melonds-ds", files: ["LICENSE"] },
+      { id: "components", kind: "components", name: "", consoles: "", spdx: "", version: "", source: "", files: ["THIRD_PARTY.md"] },
+    ],
     notifications_list: notifications,
     notifications_remove: null,
     notifications_clear_read: null,
@@ -1585,9 +1632,8 @@
     settings_schema: rich ? rich.schema : schema,
     settings_recent: rich ? rich.recent : [],
     settings_game_overrides: [],
-    settings_game_scope: scenario.bottomPadRow
-      ? { level: "game", console: "nds", game: "nds:0" }
-      : scenario.volumeRow !== undefined
+    settings_game_scope:
+      scenario.volumeRow !== undefined
         ? {
             level: "game",
             console: scenario.game ?? "gba",
@@ -1648,21 +1694,27 @@
     const GB = 1024 ** 3;
     const HOUR = 3600000;
     const mode = scenario.cloud ?? "out";
-    const signedIn = ["in", "conflict", "offline", "folder"].includes(mode);
+    // Ridisegno 23: "expired" (E08) and "full" (E09, Drive with no room left) too.
+    const signedIn = ["in", "conflict", "offline", "folder", "expired", "full"].includes(mode);
     const offline = { code: "cloudOffline" };
+    const failure = {
+      offline,
+      expired: { code: "cloudAccessExpired" },
+      full: { code: "cloudQuotaFull", params: { needed: 524288, available: 0 } },
+    };
     const status = {
       configured: mode !== "notConfigured",
       supported: true,
       signedIn,
       account: signedIn ? { name: "Stefano D.", email: null } : null,
-      quota: signedIn ? { limit: 15 * GB, usage: 5.6 * GB } : null,
+      quota: signedIn ? { limit: 15 * GB, usage: mode === "full" ? 15 * GB : 5.6 * GB } : null,
       emudomeBytes: signedIn ? 2.1 * GB : null,
       syncing: false,
       lastSync: signedIn ? FIXED - HOUR : null,
       syncedGames: signedIn ? 12 : 0,
       conflicts: mode === "conflict" ? ["nds:02"] : [],
       pending: [],
-      error: mode === "offline" ? offline : null,
+      error: failure[mode] ?? null,
       folder:
         signedIn && mode !== "folder"
           ? {
@@ -2066,6 +2118,14 @@
         return next++;
       }
       if (cmd === "list_slots") return listSlots(args.count);
+      // A cheat switched, added or removed: saved as sent, so the page opened again reads it.
+      if (cmd === "cheats_set") {
+        answers.cheats_get.cheats = JSON.parse(JSON.stringify(args.list));
+        return args.list;
+      }
+      // A settings preset (E12's «Prestazioni massime»): it would turn the smoothing off.
+      if (cmd === "settings_preset_plan" || cmd === "settings_preset_apply")
+        return [{ key: "video.filter", from: "light", to: "none" }];
       if (cmd === "save_state")
         setTimeout(
           () =>
@@ -2303,6 +2363,9 @@
         return (
           window.__mockAllGames.find((g) => g.path === args.path)?.title ?? null
         );
+      // The keyboard's remap (E05, «Tastiera»): key codes, as Rust sends them, not a pad's positions.
+      if (cmd === "controls_bindings" && args.family === "keyboard")
+        return { ...JSON.parse(JSON.stringify(bindings)), remap: keyboardRemap };
       if (cmd in answers) return JSON.parse(JSON.stringify(answers[cmd]));
       return null;
     },

@@ -1,78 +1,90 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Chip, ChipVariant } from '@/design-system/components/chip'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
+// Kit «Chip» (project/components/Chip/preview.html): the library's filters with their counts,
+// several on together with focus, unavailable with its reason, per density. The preview still draws
+// a «Tutti» chip first: here a plain chip with that word, as drawn (the component has no such kind:
+// none on means everything).
+// Each sample only at its own density, the one chosen at the top of the page.
+import { reactive } from 'vue'
+import { Unavailable } from '@/design-system/components/field'
+import { Chip, ChipRow } from '@/design-system/components/chip'
+import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
-const filter = ref('all')
-const options = ref(['png'])
-const toggle = (id: string) =>
-  (options.value = options.value.includes(id)
-    ? options.value.filter(o => o !== id)
-    : [...options.value, id])
+const kit = useKit()
+const is = (density: KitDensity) => kit.density === density
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 font-mono text-caption text-ink-faint'
+const w = (px: number) => ({ width: `${px}px` })
+
+const on = reactive({
+  all: true,
+  gba: false,
+  nds: false,
+  n3ds: false,
+  png: true,
+  bmp: false,
+  jpg: false,
+})
 </script>
 
 <template>
-  <KitSection title="Chip">
-    <KitState label="Filter · selected / not (aria-pressed)">
-      <div class="flex gap-8">
-        <Chip
-          v-for="id in ['all', 'gba', 'nds']"
-          :key="id"
-          :selected="filter === id"
-          :aria-pressed="filter === id"
-          @click="filter = id"
-        >
-          {{ id }}
-        </Chip>
+  <section v-if="is(KitDensity.Desktop)" :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <ChipRow>
+          <Chip v-model="on.all">Tutti</Chip>
+          <Chip v-model="on.gba" :count="42">Game Boy Advance</Chip>
+          <Chip v-model="on.nds" :count="7">Nintendo DS</Chip>
+          <Chip v-model="on.n3ds" :count="3">Nintendo 3DS</Chip>
+        </ChipRow>
+        <span :class="cap">Filtri della libreria, con il conteggio</span>
       </div>
-    </KitState>
-    <KitState label="Option · selected / not (checkbox)">
-      <div class="flex gap-8">
-        <Chip
-          v-for="id in ['png', 'bmp']"
-          :key="id"
-          :variant="ChipVariant.Option"
-          :selected="options.includes(id)"
-          role="checkbox"
-          :aria-checked="options.includes(id)"
-          @click="toggle(id)"
-        >
-          {{ id }}
-        </Chip>
+      <div :class="ex">
+        <ChipRow>
+          <Chip v-model="on.png">png</Chip>
+          <Chip v-model="on.bmp">bmp</Chip>
+          <Chip v-model="on.jpg" data-nav-focus>jpg</Chip>
+        </ChipRow>
+        <span :class="cap">Più valori accesi insieme; focus</span>
       </div>
-    </KitState>
-    <KitState label="Option · shown only (as span)">
-      <Chip as="span" :variant="ChipVariant.Option">1 png</Chip>
-    </KitState>
-    <KitState label="Filter · disabled (looks the same: the row that holds it fades)">
-      <Chip disabled>3ds</Chip>
-    </KitState>
-    <template #review>
-      <KitIssue title="«Scelto» con due bordi diversi" :status="IssueStatus.Proposed">
-        Filter scelto ha il bordo accent-edge (l'accento al 40%), Option scelto il bordo
-        accent-text. In Chiaro il bordo di Filter contro il bianco è 1,33:1: il filtro scelto si
-        riconosce solo dal fondo tenue. In più Filter si schiarisce sotto il mouse e Option no.
-        <template #current>
-          <Chip selected :aria-pressed="true">gba</Chip>
-          <Chip :variant="ChipVariant.Option" selected role="checkbox" :aria-checked="true">
-            png
-          </Chip>
-        </template>
-        <template #proposed>
-          <Chip selected :aria-pressed="true" class="data-selected:border-accent-text">gba</Chip>
-          <Chip :variant="ChipVariant.Option" selected role="checkbox" :aria-checked="true">
-            png
-          </Chip>
-        </template>
-        <template #solution>
-          In chip/variants.ts un solo bordo per «scelto» (accent-text, nella base) e lo stesso hover
-          sulle due varianti (le pillole delle Tabs sul telefono usano lo stesso accent-edge: da
-          allineare insieme).
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+      <div :class="ex">
+        <Unavailable v-slot="u" reason="Nessun gioco Nintendo 3DS nella libreria.">
+          <ChipRow>
+            <Chip disabled :aria-describedby="u.reasonId">Nintendo 3DS</Chip>
+          </ChipRow>
+        </Unavailable>
+        <span :class="cap">Non disponibile: aria-disabled, il perché sotto</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Touch)" :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="row">
+      <div :class="ex" :style="w(326)">
+        <ChipRow>
+          <Chip v-model="on.all">Tutti</Chip>
+          <Chip v-model="on.gba" :count="42">GBA</Chip>
+          <Chip v-model="on.nds" :count="7">DS</Chip>
+          <Chip v-model="on.n3ds" :count="3">3DS</Chip>
+        </ChipRow>
+        <span :class="cap">Altezza 36, area di tocco 48; la fila scorre di lato</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Tv)" :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="row">
+      <div :class="ex">
+        <ChipRow>
+          <Chip v-model="on.all">Tutti</Chip>
+          <Chip v-model="on.gba" :count="42" data-nav-focus>Game Boy Advance</Chip>
+        </ChipRow>
+        <span :class="cap">Altezza 56</span>
+      </div>
+    </div>
+  </section>
 </template>

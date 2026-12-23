@@ -3,14 +3,17 @@
 import { describe, expect, it } from 'vitest'
 import type { CloudGame, CloudProgress, CloudStatus, GameId } from '@/emu'
 import {
+  accountLine,
+  bannerError,
   cancelTarget,
   coverOf,
+  focusOnTabs,
   errorKey,
+  lastRowOf,
   minutesSince,
+  panelUnderTab,
   progressOf,
   spaceBar,
-  accountInitial,
-  shareWidth,
   statusLine,
   syncSign,
   transferKey,
@@ -253,22 +256,90 @@ describe('errorKey', () => {
   })
 })
 
-describe('accountInitial', () => {
-  it('takes the name first, then the email, in capitals', () => {
-    expect(accountInitial({ name: 'stefano', email: 'x@example.com' })).toBe('S')
-    expect(accountInitial({ name: null, email: 'mario@example.com' })).toBe('M')
-    expect(accountInitial({ name: '  ', email: 'élan@example.com' })).toBe('É')
+describe('bannerError', () => {
+  it('names the three failures the status card writes out', () => {
+    expect(bannerError({ code: 'cloudOffline' })).toBe('offline')
+    expect(bannerError({ code: 'cloudAccessExpired' })).toBe('expired')
+    expect(bannerError({ code: 'cloudQuotaFull', params: { needed: 2, available: 1 } })).toBe(
+      'full',
+    )
   })
-  it('is null when Drive said neither', () => {
-    expect(accountInitial(null)).toBeNull()
-    expect(accountInitial({ name: null, email: null })).toBeNull()
+  it('is null for any other, which keeps its own text', () => {
+    expect(bannerError({ code: 'cloudRequestFailed' })).toBeNull()
   })
 })
 
-describe('shareWidth', () => {
-  it('is a percentage clamped to the bar', () => {
-    expect(shareWidth(0.25)).toBe('25%')
-    expect(shareWidth(-1)).toBe('0%')
-    expect(shareWidth(2)).toBe('100%')
+describe('focusOnTabs', () => {
+  const page = () => {
+    const root = document.createElement('div')
+    root.innerHTML =
+      '<button id="sync"></button><div role="tablist"><button role="tab" id="t"></button></div>' +
+      '<div role="tabpanel"><button id="row"></button></div>'
+    document.body.append(root)
+    return root
+  }
+  it('follows from a tab or from inside the panel', () => {
+    const root = page()
+    expect(focusOnTabs(root, root.querySelector('#t'))).toBe(true)
+    expect(focusOnTabs(root, root.querySelector('#row'))).toBe(true)
+    root.remove()
+  })
+  it('stays on the status card, on <body> and outside the section', () => {
+    const root = page()
+    expect(focusOnTabs(root, root.querySelector('#sync'))).toBe(false)
+    expect(focusOnTabs(root, document.body)).toBe(false)
+    expect(focusOnTabs(null, root.querySelector('#t'))).toBe(false)
+    root.remove()
+  })
+})
+
+describe('lastRowOf', () => {
+  it('is true only on a control with no usable control of the block under it', () => {
+    const block = document.createElement('div')
+    block.innerHTML =
+      '<button id="a"></button><button id="b"></button><button id="c" aria-disabled="true"></button>'
+    document.body.append(block)
+    const at = (id: string, top: number) => {
+      const el = block.querySelector<HTMLElement>(`#${id}`)
+      if (!el) throw new Error(id)
+      el.getBoundingClientRect = () => new DOMRect(0, top, 10, 10)
+      return el
+    }
+    const [a, b] = [at('a', 0), at('b', 20)]
+    at('c', 40)
+    expect(lastRowOf(block, a)).toBe(false)
+    // «c» is below «b» but unavailable: the controller skips it, so «b» is the last row.
+    expect(lastRowOf(block, b)).toBe(true)
+    expect(lastRowOf(null, a)).toBe(false)
+    expect(lastRowOf(block, document.body)).toBe(false)
+    block.remove()
+  })
+})
+
+describe('panelUnderTab', () => {
+  it('gives the shown panel only while the focus is on a tab of the section', () => {
+    const root = document.createElement('div')
+    root.innerHTML =
+      '<div role="tablist"><button id="t" role="tab"></button></div>' +
+      '<div role="tabpanel" hidden id="p1"></div><div role="tabpanel" id="p2"><button id="b"></button></div>'
+    document.body.append(root)
+    expect(panelUnderTab(root, root.querySelector('#t'))?.id).toBe('p2')
+    expect(panelUnderTab(root, root.querySelector('#b'))).toBeNull()
+    expect(panelUnderTab(root, document.body)).toBeNull()
+    expect(panelUnderTab(null, root.querySelector('#t'))).toBeNull()
+    root.remove()
+  })
+})
+
+describe('accountLine', () => {
+  it('names the account by name and email, the one known, or nothing', () => {
+    expect(accountLine({ name: 'Ada', email: 'ada@x.org' }, false)).toBe('Ada · ada@x.org')
+    expect(accountLine({ name: null, email: 'ada@x.org' }, false)).toBe('ada@x.org')
+    expect(accountLine({ name: 'ada@x.org', email: 'ada@x.org' }, false)).toBe('ada@x.org')
+    expect(accountLine({ name: null, email: null }, false)).toBeNull()
+    expect(accountLine(null, false)).toBeNull()
+  })
+  it('shows nothing in streamer mode', () => {
+    expect(accountLine({ name: 'Ada', email: 'ada@x.org' }, true)).toBeNull()
   })
 })

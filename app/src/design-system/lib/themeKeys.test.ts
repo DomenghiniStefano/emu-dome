@@ -51,79 +51,57 @@ describe('themeKeys', () => {
     expect(themeKeys(css, ThemeNamespace.Ease)).toEqual([])
   })
 
-  it('reads the real theme files as source, not as compiled CSS', () => {
+  it('names a half step as its class does', () => {
+    expect(themeKeys('--spacing-0\\.5: 2px;\n--spacing-1: 4px;', ThemeNamespace.Spacing)).toEqual([
+      '0.5',
+      '1',
+    ])
+  })
+
+  it('reads the real token files as source, not as compiled CSS', () => {
     expect(typography).toContain('@theme')
+    const roles = ['caption', 'body', 'label', 'subhead', 'heading', 'title', 'display', 'stat']
     expect(themeKeys(typography, ThemeNamespace.Text)).toEqual([
-      'stat',
-      'display',
-      'lead',
-      'title',
-      'heading',
-      'body',
-      'label',
-      'caption',
-      'overline',
-      'cta',
-      'dialog',
+      ...roles,
+      ...roles.map(r => `${r}-touch`),
+      ...roles.map(r => `${r}-tv`),
+      // Ridisegno 08: the touch controls' letters, the same in every density.
       'pad-face',
       'pad-shoulder',
       'pad-system',
-      'caption-tall',
-      'caption-tight',
-      'label-tight',
-      'fine',
-      'badge',
-      'overline-lg',
-      'label-lead',
-      'hero',
-      'display-md',
-      'display-sm',
-      'page-title',
-      'stat-md',
-      'rail',
-      'wordmark',
-      'console-badge',
-      'count',
-      'overline-inline',
-      'caption-inline',
-      'label-inline',
-      'cta-inline',
-      'tv-display',
-      'tv-lead',
-      'tv-heading',
-      'tv-action',
-      'tv-label',
-      'tv-cover',
-      'tv-hint',
-      'tv-overline',
-      'tv-badge',
     ])
     expect(themeKeys(radius, ThemeNamespace.Radius)).toEqual([
-      '2',
-      '3',
-      '4',
-      '6',
-      '10',
-      '16',
-      '8',
-      '12',
-      '20',
-      'badge',
-      'control',
-      'button',
-      'card',
-      'panel',
+      'xs',
+      'sm',
+      'md',
+      'lg',
+      'xl',
+      '2xl',
+      'full',
     ])
     expect(themeKeys(motion, ThemeNamespace.TransitionDuration)).toEqual([
       'fast',
       'panel',
       'scene',
       'ambient',
-      'hint',
-      'highlight',
+      // Ridisegno 05: the Snackbar coming in.
+      'snackbar-in',
     ])
-    expect(themeKeys(spacing, ThemeNamespace.Spacing)).toContain('control')
-    expect(themeKeys(colors, ThemeNamespace.Color)).toContain('accent-soft')
+    expect(themeKeys(spacing, ThemeNamespace.Spacing)).toEqual(
+      expect.arrayContaining([
+        '0',
+        '0.5',
+        '1.5',
+        '2.5',
+        '24',
+        'control',
+        'control-lg',
+        'icon',
+        'layout-margin',
+      ]),
+    )
+    expect(themeKeys(colors, ThemeNamespace.Color)).toContain('selected-mark')
+    expect(themeKeys(colors, ThemeNamespace.Color)).not.toContain('surface-raised')
   })
 })
 

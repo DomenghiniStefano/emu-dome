@@ -1,54 +1,53 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
-// A short status beside a name. The variant is its colour (what it says), the size its shape.
-export const BadgeVariant = {
-  // A fact («Più recente», «Solo su questo computer»): raised fill, muted ink. Never the accent:
-  // a badge does not choose for the user.
+// A short label that says what something is or what state it is in (Kit «Badge»). It is read,
+// never pressed, and never a filter (that is a Chip). One or two words; a sentence is a Banner.
+// The Kit's «Prossimamente» is a Neutral one.
+export const BadgeTone = {
+  // A fact: «Nuovo», «Solo su questo dispositivo», «Prossimamente».
   Neutral: 'neutral',
-  // A problem («Salvataggio illeggibile»).
-  Warning: 'warning',
-  // Something not here yet or reserved («In arrivo», «Con Nintendo DS»): a dashed edge, no fill.
-  // The edge is an inset outline: a border made it 2px taller than the other tags beside it.
-  Reserved: 'reserved',
-  // A good state («In uso» on the controller in use).
+  // «Salvato», «Collegato»: with `circle-check`.
   Success: 'success',
-  // A value shown quietly beside a control (a setting's chosen file, «Nessun file scelto»).
-  Quiet: 'quiet',
-  // How many things wait for the user (the bell's unread notifications, X03): the accent fill,
-  // the owner's choice on the mockup of 2026-11-21, with the accent's own text on it.
+  // «In ritardo», «Da controllare»: with `triangle-alert`.
+  Warning: 'warning',
+  // «Illeggibile», «Errore»: with `circle-x`.
+  Danger: 'danger',
+  // Over a cover or the game (the console: GB, GBA, 3DS): on the glass.
+  Cover: 'cover',
+  // A number of new things (notifications, games found): tabular figures, «99+» past 99. Never the
+  // accent, never the light fill (that means «chosen»).
   Count: 'count',
 } as const
-export type BadgeVariant = (typeof BadgeVariant)[keyof typeof BadgeVariant]
+export type BadgeTone = (typeof BadgeTone)[keyof typeof BadgeTone]
 
-export const BadgeSize = {
-  // A tag: square corners (`radius-badge`), 11px on a 16px line (`badge`, pending design).
-  Tag: 'tag',
-  // Once a round pill; since the compact look (owner, 2026-11-22) the same square tag as Tag, so
-  // a state has one shape whatever its colour. Kept so callers need no change.
-  Pill: 'pill',
-  // A count over an icon (BadgeVariant.Count): a 16px round, 10px numbers (`count`, pending).
-  Count: 'count',
-} as const
-export type BadgeSize = (typeof BadgeSize)[keyof typeof BadgeSize]
-
-export const badgeVariants = cva('flex-none whitespace-nowrap', {
-  variants: {
-    variant: {
-      [BadgeVariant.Neutral]: 'bg-surface-raised font-medium text-ink-muted',
-      [BadgeVariant.Warning]: 'bg-warning-soft text-warning',
-      [BadgeVariant.Reserved]:
-        'outline outline-offset-inset outline-line-strong outline-dashed font-medium text-ink-muted',
-      [BadgeVariant.Success]: 'bg-success-soft font-semibold text-success',
-      [BadgeVariant.Quiet]: 'bg-surface-hover text-ink-muted',
-      [BadgeVariant.Count]: 'bg-accent text-on-accent',
+// One size per density, the Kbd's: 20 · 24 · 36 tall, radius 4 (TV 8), the caption at 500; the
+// states' text in ink with the colour on their icon only.
+export const badgeVariants = cva(
+  'inline-flex h-(--d-tag-h) flex-none items-center gap-1 rounded-(--d-r-tag) px-(--d-tag-pad) font-sans text-(length:--d-caption-fs) leading-none font-medium whitespace-nowrap',
+  {
+    variants: {
+      tone: {
+        [BadgeTone.Neutral]: 'bg-tonal text-ink-muted',
+        [BadgeTone.Success]: 'bg-tonal text-ink',
+        [BadgeTone.Warning]: 'bg-tonal text-ink',
+        [BadgeTone.Danger]: 'bg-tonal text-ink',
+        // The glass alone: no tonal under it, so the picture shows through its blur.
+        [BadgeTone.Cover]: 'text-ink glass',
+        [BadgeTone.Count]: 'min-w-(--d-tag-h) justify-center bg-tonal px-1 text-ink tabular-nums',
+      },
     },
-    size: {
-      [BadgeSize.Tag]: 'rounded-badge px-6 text-badge',
-      [BadgeSize.Pill]: 'rounded-badge px-6 text-badge',
-      [BadgeSize.Count]: 'grid h-16 min-w-16 place-items-center rounded-full px-4 text-count',
-    },
+    defaultVariants: { tone: BadgeTone.Neutral },
   },
-  defaultVariants: { variant: BadgeVariant.Neutral, size: BadgeSize.Tag },
-})
+)
 export type BadgeVariants = VariantProps<typeof badgeVariants>
+
+/** The state icons' colour per tone (their size: components/tag.ts). */
+export const BADGE_ICON_TONE = {
+  [BadgeTone.Success]: 'text-success',
+  [BadgeTone.Warning]: 'text-warning',
+  [BadgeTone.Danger]: 'text-danger',
+} as const
+
+/** A Count badge's text: the number, «99+» past 99. */
+export const badgeCount = (n: number): string => (n > 99 ? '99+' : String(n))

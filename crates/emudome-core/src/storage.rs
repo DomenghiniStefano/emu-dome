@@ -1,4 +1,4 @@
-//! «Gestisci lo spazio» (Trello #29): what EmuDome's files weigh on this device, and the few
+//! «Spazio» (Trello #29): what EmuDome's files weigh on this device, and the few
 //! things the screen may delete. Pure file work, no core, no Tauri: the shell calls it off the
 //! event loop with the folders it owns, and never while the game concerned is open.
 //!
@@ -86,7 +86,7 @@ pub const SIZE_CACHE_TTL: Duration = Duration::from_secs(30);
 /// What one cached walk was: the root and the subtrees left out of it.
 type SizeKey = (PathBuf, Vec<PathBuf>);
 
-/// Sizes of folders already walked, so opening «Gestisci lo spazio» again does not walk every
+/// Sizes of folders already walked, so opening «Spazio» again does not walk every
 /// file again. An entry lives [`SIZE_CACHE_TTL`]; [`SizeCache::forget`] drops the entries a
 /// deletion touches, and is called before the deletion's answer goes back, so a size read after
 /// a delete is never an old one. The clock is passed in (`now`), never read here.

@@ -1,3 +1,5 @@
 export { default as Input } from './Input.vue'
-export { InputVariant, inputVariants } from './variants'
-export type { InputVariants } from './variants'
+export { default as InputAction } from './InputAction.vue'
+export { InputType } from './variants'
+export { default as InputTrigger } from './InputTrigger.vue'
+export { default as TextArea } from './TextArea.vue'

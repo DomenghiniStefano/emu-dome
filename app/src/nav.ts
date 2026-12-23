@@ -17,8 +17,8 @@
 //   sections); the focus still moves across the whole screen around it.
 // A long grid can move the focus by row and column itself (`useNavGrid`): a step inside it asks
 // the grid first, and moves spatially only when the grid lets it leave.
-// `back` and `tab` bubble: from the deepest scope up, the first handler that does not return
-// `false` takes the step; they stop at the first scope (a section's parent screen gets what its
+// `back`, `tab` and `level` bubble: from the deepest scope up, the first handler that does not
+// return `false` takes the step; they stop at the first scope (a section's parent screen gets what its
 // section leaves, a screen behind a dialog gets nothing).
 //
 // The focus ring shows only while moving without the mouse: `data-nav` on <html>
@@ -34,8 +34,10 @@ type Handler<A extends unknown[]> = (...args: A) => boolean | void
 interface Scope {
   root: Ref<HTMLElement | null>
   back?: Handler<[]>
-  /** L1 / R1 (`prev` / `next`): the screen's own tabs or levels. */
+  /** L1 / R1 (`prev` / `next`): the screen's own tabs (TV: the shell's sections). */
   tab?: Handler<[dir: -1 | 1]>
+  /** L2 / R2 (`prevLevel` / `nextLevel`): the previous / next level of a scope bar (Settings). */
+  level?: Handler<[dir: -1 | 1]>
   /**
    * Every step, before nav.ts acts on it, for a screen that works by steps of its own (the C09
    * screens editor: the d-pad moves a screen, Select folds its panel, the right stick resizes).
@@ -65,13 +67,22 @@ function lastOf(list: Scope[], test: (s: Scope) => unknown): Scope | undefined {
   return undefined
 }
 
-/** The scopes that receive the steps, top down: the newest shown child at each level. */
+/** The scopes that receive the steps, top down: the newest shown child at each level, or, when that
+ * one is a section, the sibling holding the focus (a row of quick settings, a date field beside
+ * them). A sibling holds it when its root or a descendant scope's root does: a dialog, popover or
+ * Select is portaled out of the section that opened it but registered as its child. */
 function activePath(): Scope[] {
   const path: Scope[] = []
+  const active = document.activeElement
+  const holds = (s: Scope): boolean =>
+    !!active && (!!s.root.value?.contains(active) || s.children.some(holds))
   let level = topScopes
   for (;;) {
-    const next = lastOf(level, s => s.root.value)
-    if (!next) return path
+    const newest = lastOf(level, s => s.root.value)
+    if (!newest) return path
+    // The newest `contain` scope (a dialog just opened) wins even before the focus is in it.
+    const focused = newest.contain ? undefined : lastOf(level, s => !!s.root.value && holds(s))
+    const next = focused ?? newest
     path.push(next)
     level = next.children
   }
@@ -163,6 +174,96 @@ function focus(el: HTMLElement | null | undefined) {
   if (!el) return
   el.focus({ preventScroll: true })
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  fitTall(el)
+  uncover(el)
+  uncoverFoot(el)
+}
+
+/**
+ * Ridisegno 25f: an element taller than the room its box's scroll padding leaves (a choice card
+ * on the phone on its side) but no taller than the box: `scrollIntoView` puts its top under the
+ * padding and cuts its end. Brought up to the box's end, its top still in the box.
+ */
+function fitTall(el: HTMLElement) {
+  const box = scrollBox(el, document.body)
+  if (!box) return
+  const b = box.getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  if (r.height > b.height) return
+  const by = Math.min(r.bottom - b.bottom, r.top - b.top)
+  if (by < 1) return
+  // The box's own pixels (the interface's zoom).
+  box.scrollTop += by * (box.clientHeight / b.height)
+}
+
+/**
+ * The bar the line of `el` can scroll under (`data-nav-sticky`: the scope bar), or null: in the
+ * same column, before `el`, and sticky in the layout drawn now (TV; elsewhere it scrolls away).
+ */
+function stickyBar(el: HTMLElement): HTMLElement | null {
+  const bars = [...document.querySelectorAll<HTMLElement>('[data-nav-sticky]')]
+  return (
+    bars.find(
+      bar =>
+        !!bar.parentElement?.contains(el) &&
+        follows(bar, el) &&
+        getComputedStyle(bar).position === 'sticky',
+    ) ?? null
+  )
+}
+
+/** Whether `el` comes after `bar` in the page, outside it. */
+const follows = (bar: HTMLElement, el: HTMLElement) =>
+  !bar.contains(el) && !!(bar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+/**
+ * Ridisegno 25f: the foot the line of `el` can scroll under (`data-nav-sticky-foot`: the quick
+ * menu's foot, sticky at the bottom), or null: in the same column, after `el`, sticky now.
+ */
+function stickyFoot(el: HTMLElement): HTMLElement | null {
+  const feet = [...document.querySelectorAll<HTMLElement>('[data-nav-sticky-foot]')]
+  return (
+    feet.find(
+      foot =>
+        !!foot.parentElement?.contains(el) &&
+        follows(el, foot) &&
+        getComputedStyle(foot).position === 'sticky',
+    ) ?? null
+  )
+}
+
+/** Scrolls the line of `el` up from under its sticky foot (the mirror of `uncover`). */
+function uncoverFoot(el: HTMLElement) {
+  const foot = stickyFoot(el)
+  const box = foot && scrollBox(foot, document.body)
+  if (!foot || !box) return
+  const over = foot.getBoundingClientRect()
+  const row = el.closest<HTMLElement>(NAV_ROW)
+  const room = over.top - box.getBoundingClientRect().top
+  const line = row && row.getBoundingClientRect().height <= room ? row : el
+  const under = line.getBoundingClientRect().bottom - over.top
+  if (under < 1) return
+  box.scrollTop += under * (foot.offsetHeight / over.height)
+}
+
+/** Scrolls the line of `el` out from under its sticky bar: `scrollIntoView` counts it as shown. */
+function uncover(el: HTMLElement) {
+  const bar = stickyBar(el)
+  const box = bar && scrollBox(bar, document.body)
+  if (!bar || !box) return
+  const over = bar.getBoundingClientRect()
+  // The whole line when it fits under the bar; a taller one (choice cards on several lines) only
+  // up to `el`, or bringing out its top would push `el` out at the bottom.
+  const row = el.closest<HTMLElement>(NAV_ROW)
+  const room = box.getBoundingClientRect().bottom - over.bottom
+  const line = row && row.getBoundingClientRect().height <= room ? row : el
+  const under = over.bottom - line.getBoundingClientRect().top
+  if (under < 1) return
+  const was = box.scrollTop
+  // The rectangles are on screen, `scrollTop` in the box's own pixels: apart by the page's zoom.
+  box.scrollTop -= under * (bar.offsetHeight / over.height)
+  // Again while it moves: a bar pushed out at the page's end comes back down on the row.
+  if (box.scrollTop < was) uncover(el)
 }
 
 /**
@@ -183,7 +284,10 @@ function focusUnmoved(): boolean {
  */
 export function focusInitial(root: HTMLElement, { unlessMoved = false } = {}) {
   if (unlessMoved && !focusUnmoved()) return
-  const marked = root.querySelector<HTMLElement>(INITIAL)
+  // The first marked element laid out: a component may draw one control in two places, CSS
+  // showing one per density (DetailsHero's actions).
+  const all = [...root.querySelectorAll<HTMLElement>(INITIAL)]
+  const marked = all.find(el => el.getClientRects().length > 0) ?? all[0]
   focus(marked && !marked.matches(':disabled') ? marked : focusables(root)[0])
 }
 
@@ -224,28 +328,89 @@ function score(from: DOMRect, to: DOMRect, dir: Direction): number | null {
   return Math.max(0, along) + side * 2 + offset * 0.01
 }
 
-/** The nearest element of `within` in `dir` from `from`, or null. */
-function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLElement) {
-  const scored: { el: HTMLElement; s: number }[] = []
+type Scored = { el: HTMLElement; to: DOMRect; s: number }
+
+/** A line ◀ ▶ stay in while it has something that way, and that ↑ ↓ reach before the next one in
+ * line (marked by attribute, never by component): a setting's row, the scope bar's lines. */
+const NAV_ROW = '[data-nav-row]'
+
+/** The nearest element of `within` in `dir` from `from` (only those after `bar`, given one), or null. */
+function nearest(
+  from: HTMLElement,
+  rect: DOMRect,
+  dir: Direction,
+  within: HTMLElement,
+  bar: HTMLElement | null = null,
+  foot: HTMLElement | null = null,
+  skip: Element | null = null,
+) {
+  const scored: Scored[] = []
   for (const el of candidates(within)) {
-    if (el === from) continue
-    const s = score(rect, el.getBoundingClientRect(), dir)
-    if (s !== null) scored.push({ el, s })
+    if (el === from || (bar && !follows(bar, el)) || (foot && !follows(el, foot))) continue
+    if (skip?.contains(el)) continue
+    const to = el.getBoundingClientRect()
+    const s = score(rect, to, dir)
+    if (s !== null) scored.push({ el, to, s })
   }
   scored.sort((a, b) => a.s - b.s)
-  return scored.find(c => shown(c.el))?.el ?? null
+  const live = scored.filter(c => shown(c.el))
+  if (dir === 'up' || dir === 'down') {
+    const line = nearerLine(from, rect, live, dir)
+    if (line) return line
+  }
+  return live[0]?.el ?? null
+}
+
+/**
+ * ↑ / ↓: the best element in line (no sideways gap) loses to one lying entirely before it along
+ * the direction, the nearest of those (Android FocusFinder's `beamBeats`). A settings row keeps
+ * its control on the right and its text on the left: ↓ from the left column reaches the next
+ * line's control before the next left-aligned element further down. From a row, the same with
+ * nothing in line: the best on score may be two rows away and less to the side.
+ */
+function nearerLine(
+  el: HTMLElement,
+  from: DOMRect,
+  live: Scored[],
+  dir: 'up' | 'down',
+): HTMLElement | null {
+  const inLine =
+    live.find(c => gap(from.left, from.right, c.to.left, c.to.right) === 0) ??
+    (el.closest(NAV_ROW) ? live[0] : undefined)
+  if (!inLine) return null
+  const along = (c: Scored) => (dir === 'down' ? c.to.top - from.bottom : from.top - c.to.bottom)
+  const side = (c: Scored) => gap(from.left, from.right, c.to.left, c.to.right)
+  // Past `from` (not beside it, which the score's slack lets in), before the one in line, and in a
+  // line marked `data-nav-row`: elsewhere (two columns of cards side by side) ↓ would zigzag
+  // between the columns (kit-nav «ds radio», the Kit's choice cards beside another section's).
+  const before = live.filter(
+    c =>
+      along(c) >= 0 &&
+      (dir === 'down' ? c.to.bottom <= inLine.to.top : c.to.top >= inLine.to.bottom) &&
+      c.el.closest(NAV_ROW) !== null,
+  )
+  before.sort((a, b) => along(a) - along(b) || side(a) - side(b))
+  return before[0]?.el ?? null
 }
 
 /**
  * Entering a radio group from outside lands on its chosen radio, as Tab does: Reka chooses the
- * radio a keyboard arrow focuses, so landing on the nearest one would change the choice.
+ * radio a keyboard arrow focuses, so landing on the nearest one would change the choice. A row of
+ * tabs the same way, on its selected tab (#461).
  */
+const CHOSEN: Record<string, [group: string, chosen: string]> = {
+  radio: ['[role="radiogroup"]', '[role="radio"][aria-checked="true"]'],
+  tab: ['[role="tablist"]', '[role="tab"][aria-selected="true"]'],
+}
 function entering(to: HTMLElement | null, from: HTMLElement): HTMLElement | null {
-  if (to?.getAttribute('role') !== 'radio') return to
-  const group = to.closest('[role="radiogroup"]')
+  const rule = CHOSEN[to?.getAttribute('role') ?? '']
+  if (!to || !rule) return to
+  const group = to.closest(rule[0])
   if (!group || group.contains(from)) return to
-  const chosen = group.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-  return chosen && !chosen.matches(':disabled, [data-disabled]') ? chosen : to
+  const chosen = group.querySelector<HTMLElement>(rule[1])
+  return chosen && !chosen.matches(':disabled, [data-disabled], [aria-disabled="true"]')
+    ? chosen
+    : to
 }
 
 function move(root: HTMLElement, dir: Direction) {
@@ -253,8 +418,25 @@ function move(root: HTMLElement, dir: Direction) {
   if (!from) return focusInitial(root)
   if (gridStep(from, dir)) return
   const rect = from.getBoundingClientRect()
+  // ◀ ▶ look in the element's own line first (`data-nav-row`: a setting's row, whose «Ripristina»
+  // sits under its name and its control at the top right), then in its scroll box, then anywhere.
+  const line = dir === 'left' || dir === 'right' ? from.closest<HTMLElement>(NAV_ROW) : null
   const box = scrollBox(from, root)
-  const to = (box && nearest(from, rect, dir, box)) ?? nearest(from, rect, dir, root)
+  // ↑ under a sticky bar: the rows scrolled beneath it come before the bar itself.
+  const bar = dir === 'up' && box ? stickyBar(from) : null
+  // ↓ over a sticky foot: the rows scrolled beneath it come before the foot itself (Ridisegno 25f).
+  // Its box may be the scope's root itself (the quick menu's panel), which `box` never is.
+  const foot = dir === 'down' ? stickyFoot(from) : null
+  const to =
+    (line && root.contains(line) && nearest(from, rect, dir, line)) ||
+    (bar?.parentElement && nearest(from, rect, dir, bar.parentElement, bar)) ||
+    (foot?.parentElement && nearest(from, rect, dir, foot.parentElement, null, foot)) ||
+    (box && nearest(from, rect, dir, box)) ||
+    nearest(from, rect, dir, root)
+  // Into the foot from the rows: what is left beneath it (rows with nothing to focus, a disabled
+  // one's reason) is scrolled out, the box's end.
+  const footBox = foot && to && foot.contains(to) ? scrollBox(foot, document.body) : null
+  if (footBox) footBox.scrollTop = footBox.scrollHeight
   focus(entering(to, from))
 }
 
@@ -306,6 +488,34 @@ export function useNavGrid(root: Ref<HTMLElement | null>, step: GridStep) {
   })
 }
 
+/**
+ * Focuses the element a controller step down from `from` reaches in `within`, else a step up: for
+ * a control that goes away leaving nothing to focus in its place (BannerStack's «N altri
+ * avvisi»). `within` is the scope root read while that control still had the focus
+ * (`activeScopeRoot()`): once it is gone the focus is on the body and the newest scope would answer.
+ */
+export function focusBelow(from: HTMLElement, within: HTMLElement) {
+  const rect = from.getBoundingClientRect()
+  focus(entering(nearest(from, rect, 'down', within) ?? nearest(from, rect, 'up', within), from))
+}
+
+/**
+ * Focuses the nearest element of `within` a step towards `dir` from `from`, as a step would if
+ * `within` were all there is; false when `within` has none that way (the step is left to nav.ts).
+ * `skip`: a part of `within` left out (Settings' page: ↓ never lands in the SideNav beside it).
+ */
+export function focusToward(
+  from: HTMLElement,
+  dir: Direction,
+  within: HTMLElement,
+  skip: Element | null = null,
+): boolean {
+  const to = nearest(from, from.getBoundingClientRect(), dir, within, null, null, skip)
+  if (!to) return false
+  focus(entering(to, from))
+  return true
+}
+
 /** Root the focus moves in now: the deepest scope receiving the steps (not a section). */
 export function activeScopeRoot(): HTMLElement | null {
   return movementScope(activePath())?.root.value ?? null
@@ -328,7 +538,7 @@ function sectionOwns(path: Scope[], scope: Scope, action: NavAction): boolean {
 // A direction held repeats (`pad.repeat` on the controller, the system's key repeat on the
 // keyboard): good along a list or a grid, wrong where one step is a whole menu. Where the focus is
 // inside an element marked `data-nav-once` the repeats are dropped, so one press is one step: the
-// sections' bar (TvTabs, AppRail, PhoneTabBar), a TV row whose ◀ ▶ change a value in place (a
+// sections' bar (the Navigation), a TV row whose ◀ ▶ change a value in place (a
 // switch, a short choice, the editing level). The mark's value says along which axis: `x` left /
 // right, `y` up / down, empty both. A repeat of anything but a direction (confirm, back...) is
 // always dropped: the controller never sends one, a held Enter would click again and again.
@@ -378,6 +588,12 @@ export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: 
     case 'next': {
       const dir = action === 'prev' ? -1 : 1
       bubble(path, s => (s.tab ? s.tab(dir) : false))
+      return
+    }
+    case 'prevLevel':
+    case 'nextLevel': {
+      const dir = action === 'prevLevel' ? -1 : 1
+      bubble(path, s => (s.level ? s.level(dir) : false))
       return
     }
     case 'search':
@@ -551,6 +767,7 @@ export function useNavScope(
   options: {
     back?: Handler<[]>
     tab?: Handler<[dir: -1 | 1]>
+    level?: Handler<[dir: -1 | 1]>
     own?: Handler<[action: NavAction]>
     search?: Handler<[]>
     autofocus?: boolean
@@ -561,6 +778,7 @@ export function useNavScope(
     root,
     back: options.back,
     tab: options.tab,
+    level: options.level,
     own: options.own,
     search: options.search,
     contain: true,
@@ -580,12 +798,18 @@ export function useNavScope(
  */
 export function useNavSection(
   root: Ref<HTMLElement | null>,
-  options: { back?: Handler<[]>; tab?: Handler<[dir: -1 | 1]>; own?: Handler<[action: NavAction]> },
+  options: {
+    back?: Handler<[]>
+    tab?: Handler<[dir: -1 | 1]>
+    level?: Handler<[dir: -1 | 1]>
+    own?: Handler<[action: NavAction]>
+  },
 ) {
   register({
     root,
     back: options.back,
     tab: options.tab,
+    level: options.level,
     own: options.own,
     contain: false,
     children: [],

@@ -1,6 +1,7 @@
-// «Gestisci lo spazio» (Trello #29, S1–S3), the pure decisions: the space bar's parts, what each
+// «Spazio» (Trello #29, S1–S3), the pure decisions: the space bar's parts, what each
 // game row offers, the quick saves picked. Rust measures and deletes (`storage.rs`); here only
 // what the screen shows from its answer.
+import type { InjectionKey } from 'vue'
 import type {
   CloudGame,
   GameId,
@@ -9,6 +10,10 @@ import type {
   StorageQuickGame,
   StorageQuickPick,
 } from '@/emu'
+
+/** The id of the host's foot under its scrolling page (SettingsView): on the phone the «Elimina»
+ * bar goes there, full width and on the Navigation, outside the page's padding. */
+export const STORAGE_FOOT: InjectionKey<string> = Symbol('storage-foot')
 
 /** The space bar's parts, in its order (S1): EmuDome's three, then the other apps. */
 export const BAR_PARTS = ['games', 'quick', 'other', 'apps'] as const
@@ -38,6 +43,31 @@ export function barSlices(b: StorageBreakdown): BarSlice[] {
     bytes: bytes[part],
     percent: whole > 0 ? Math.min(100, (bytes[part] / whole) * 100) : 0,
   }))
+}
+
+/** The disk in use, 0–100, for «Spazio»'s meter (r12-t01: one fill, the parts said in words);
+ * null without the disk's size or its free room. */
+export function usedPercent(b: StorageBreakdown): number | null {
+  if (b.total === null || b.free === null || b.total <= 0) return null
+  return Math.min(100, Math.max(0, ((b.total - b.free) / b.total) * 100))
+}
+
+/**
+ * After a game row went (its place `at` in the list as it was), the focus goes to the action of
+ * the row now in its place or the next one with an action, else the nearest one before, else
+ * `fallback` («Altri dati»'s first button). `actions`: each row's action, null where it has none.
+ */
+export function focusAfterRemoval(
+  actions: readonly (HTMLElement | null)[],
+  at: number,
+  fallback: HTMLElement | null,
+): void {
+  const next = actions.slice(at).find(a => a !== null)
+  const before = actions
+    .slice(0, at)
+    .reverse()
+    .find(a => a !== null)
+  ;(next ?? before ?? fallback)?.focus()
 }
 
 /** What a game row offers (S2, the owner's answer A): EmuDome removes only what it downloaded. */
@@ -96,6 +126,10 @@ export function toggleGame(game: StorageQuickGame, picked: ReadonlySet<string>):
   }
   return next
 }
+
+/** A game's row (ListItem `checked`) from `gamePicked`: some of its slots picked is `mixed`. */
+export const rowChecked = (p: boolean | 'indeterminate'): boolean | 'mixed' =>
+  p === 'indeterminate' ? 'mixed' : p
 
 /** Whether all, some or none of a game's slots are picked (its box's state). */
 export function gamePicked(

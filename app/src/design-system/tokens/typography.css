@@ -1,230 +1,161 @@
-/* Type tokens: the design system's two scales (README «Tipografia», tokens.json `type`), in px.
-   Each step carries its line height, weight and letter spacing, so `text-label` alone is a
-   complete style. Sizes are px, not rem: the root's font size is 13px (styles.css), so a rem is
-   13px here and every rem step would come out wrong. The interface's scale is `a11y.textsize`,
-   applied as `zoom` on <html> (appearance.ts), which scales px too.
+/* Type tokens: the Kit's (FOUNDATIONS «Tipografia»). Geist for the whole interface, with tabular
+   figures where numbers are read (`tabular-nums`); Geist Pixel only as a signature, at a whole cell
+   (generated covers' mark, the wordmark, an empty state's big number), never in labels, rows,
+   titles or body text. The two fonts are the @fontsource packages (SIL OFL 1.1, THIRD_PARTY.md
+   «Fonts»), loaded by main.ts; their family names come first.
 
-   The document's own font (family, 13px / 18px) stays in styles.css (`:root`), which the screens
-   inherit; no preflight is loaded (main.css). */
-@theme {
+   Each role is a whole style (size, line, weight, tracking), one per density: `text-body` on the
+   desktop, `text-body-touch` on the phone, `text-body-tv` in TV mode, the TV ones drawn for
+   1920 × 1080 and scaled by `--tv-scale` (lib/uiMode.ts). A text that follows the density reads
+   the Kit's `--d-body-fs` / `--d-body-lh` (density.css) with the role's weight by hand
+   (`text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book`), never a triplet.
+   No uppercase; weights 400 to read, 500 to act, 600 only for a page's and a block's title (TV
+   body 450, caption 500); no text under 12 px. Values in px: the root's 13 px (styles.css) does
+   not move them, and the interface's zoom (`a11y.textsize`, `general.uiscale`) scales them all
+   alike. The Kit's `overline` (an alias of `subhead` for its v1 classes) has no class here. */
+@theme static {
   --font-*: initial;
-  --font-sans: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
-  /* An identity in the system's monospace (a SHA-1, a title ID). */
+  --font-sans: 'Geist Variable', 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
-
+  --font-pixel: 'Geist Pixel', 'Geist Variable', 'Geist', system-ui, sans-serif;
   --font-weight-*: initial;
-  --font-weight-regular: 400;
+  /* The one weight a role is set to by hand: 500 on a caption that labels (Badge, Kbd, Tooltip). */
   --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-
   --tracking-*: initial;
   --leading-*: initial;
-  /* Pending design: lines off the scale, each one place's: a cover's title (19), the quick menu's
-     speed segments (17). */
-  --leading-cover: 19px;
-  --leading-stacked: 17px;
-
   --text-*: initial;
-  /* Scena: the focus moments (first run, game card, quick search). */
-  --text-stat: 48px;
-  --text-stat--line-height: 52px;
-  --text-stat--font-weight: 600;
-  --text-stat--letter-spacing: -0.03em;
-  --text-display: 32px;
-  --text-display--line-height: 38px;
-  --text-display--font-weight: 600;
-  --text-display--letter-spacing: -0.02em;
-  --text-lead: 15px;
-  --text-lead--line-height: 22px;
-  --text-lead--font-weight: 400;
-
-  /* Banco: library, settings, saves. */
-  --text-title: 20px;
-  --text-title--line-height: 26px;
-  --text-title--font-weight: 600;
-  --text-title--letter-spacing: -0.01em;
-  --text-heading: 15px;
-  --text-heading--line-height: 20px;
-  --text-heading--font-weight: 600;
-  --text-body: 13px;
-  --text-body--line-height: 18px;
-  --text-body--font-weight: 400;
-  /* Buttons, chips, menu items, game names in lists. */
-  --text-label: 13px;
-  --text-label--line-height: 18px;
-  --text-label--font-weight: 500;
+  /* Scrivania */
   --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-caption--font-weight: 400;
-  /* Uppercase section labels, two words at most. */
-  --text-overline: 11px;
-  --text-overline--line-height: 14px;
-  --text-overline--font-weight: 600;
-  --text-overline--letter-spacing: 0.08em;
-
-  /* Off the design system's scale, in use today and needed by a primitive. Named by role
-     until a design decision places them (spec, «Handed back to design»):
-     - cta: the main action's label (`.btn-primary`, 14px on the inherited 18px line);
-     - dialog: a dialog's title (FlowDialog, 18 / 24). */
-  --text-cta: 14px;
-  --text-cta--line-height: 18px;
-  --text-cta--font-weight: 600;
-  --text-dialog: 18px;
-  --text-dialog--line-height: 24px;
-  --text-dialog--font-weight: 600;
-
-  /* Pending (owner, 2026-11-22): the touch controls' letters (components/touch), large on the
-     face buttons, smaller on L / R and smallest in Select / Start's pills. */
-  --text-pad-face: 20px;
-  --text-pad-face--line-height: 24px;
-  --text-pad-face--font-weight: 700;
-  --text-pad-shoulder: 13px;
-  --text-pad-shoulder--line-height: 16px;
-  --text-pad-shoulder--font-weight: 700;
-  --text-pad-system: 9px;
-  --text-pad-system--line-height: 12px;
-  --text-pad-system--font-weight: 600;
-  --text-pad-system--letter-spacing: 0.06em;
-
-  /* Pending design (spec Decision 5, «Handed back to design»): steps in use today, off the
-     scale, named once here until a design decision places them. No weight where the screens inherit it.
-     - caption-tall: caption on the body's 18px line (key caps, a tester's key, hints beside a
-       control, a tile's actions);
-     - caption-tight: caption on a 14px line (a quick save's date on the phone);
-     - label-tight: label on a 16px line (a quick save's name on the phone);
-     - fine: 11px on a 14px line, no tracking (a quick save's date, a small cover's title, the
-       game a save continues from);
-     - badge: 11px on a 16px line (a save's state, a setting's level, a key hint);
-     - overline-lg: the overline one step up, 12px (a section's label on the phone);
-     - label-lead: a control's label on the phone, lead's size in label's weight (the touch
-       density's buttons, boards «Tel-*»);
-     - hero: the phone's main action, 16 / 22 (Riprendi, the first run's Continua);
-     - display-md, display-sm: the display type on the phone (the first run's step titles 26 /
-       32, a game's name in its details 22 / 28). */
-  --text-caption-tall: 12px;
-  --text-caption-tall--line-height: 18px;
-  --text-caption-tall--font-weight: 400;
-  --text-caption-tight: 12px;
-  --text-caption-tight--line-height: 14px;
-  --text-label-tight: 13px;
-  --text-label-tight--line-height: 16px;
-  --text-fine: 11px;
-  --text-fine--line-height: 14px;
-  --text-badge: 11px;
-  --text-badge--line-height: 16px;
-  --text-overline-lg: 12px;
-  --text-overline-lg--line-height: 16px;
-  --text-overline-lg--font-weight: 600;
-  --text-overline-lg--letter-spacing: 0.08em;
-  --text-label-lead: 15px;
-  --text-label-lead--line-height: 22px;
-  --text-label-lead--font-weight: 500;
-  --text-hero: 16px;
-  --text-hero--line-height: 22px;
-  --text-hero--font-weight: 600;
-  --text-display-md: 26px;
-  --text-display-md--line-height: 32px;
-  --text-display-md--font-weight: 600;
-  --text-display-md--letter-spacing: -0.02em;
-  --text-display-sm: 22px;
-  --text-display-sm--line-height: 28px;
-  --text-display-sm--font-weight: 600;
-  --text-display-sm--letter-spacing: -0.02em;
-  /* More pending steps, each one place's:
-     - page-title: a quick menu page's title, 17 / 22 semibold;
-     - stat-md: a console's count (ui/stat-tile: the first run, after a scan), 32 / 38, display
-       without its tracking;
-     - rail: a rail section's name, 10 / 12;
-     - wordmark: the top bar's «EmuDome», 14 semibold at -0.025em;
-     - console-badge: a cover's console badge, 11 / 16 semibold at 0.04em;
-     - count: a count over an icon (the top bar's unread notifications, #32), 10 / 16 semibold. */
-  --text-page-title: 17px;
-  --text-page-title--line-height: 22px;
-  --text-page-title--font-weight: 600;
-  --text-stat-md: 32px;
-  --text-stat-md--line-height: 38px;
-  --text-stat-md--font-weight: 600;
-  --text-rail: 10px;
-  --text-rail--line-height: 12px;
-  --text-wordmark: 14px;
-  --text-wordmark--font-weight: 600;
-  --text-wordmark--letter-spacing: -0.025em;
-  --text-console-badge: 11px;
-  --text-console-badge--line-height: 16px;
-  --text-console-badge--font-weight: 600;
-  --text-console-badge--letter-spacing: 0.04em;
-  --text-count: 10px;
-  --text-count--line-height: 16px;
-  --text-count--font-weight: 600;
-
-  /* A step's size alone, on the line of the text around it: for the boxes whose line their
-     container sets (the quick menu's cards sit on the panel's line, which the phone's sheet
-     raises to lead's 22px). The size is the step's own, read from it. */
-  --text-overline-inline: var(--text-overline);
-  --text-caption-inline: var(--text-caption);
-  --text-label-inline: var(--text-label);
-  --text-cta-inline: var(--text-cta);
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body--font-weight: 400;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-subhead: 15px;
+  --text-subhead--line-height: 20px;
+  --text-subhead--font-weight: 500;
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-heading--font-weight: 500;
+  --text-title: 24px;
+  --text-title--line-height: 32px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.015em;
+  --text-display: 36px;
+  --text-display--line-height: 44px;
+  --text-display--font-weight: 500;
+  --text-display--letter-spacing: -0.02em;
+  --text-stat: 40px;
+  --text-stat--line-height: 44px;
+  --text-stat--font-weight: 500;
+  --text-stat--letter-spacing: -0.02em;
+  /* Telefono */
+  --text-caption-touch: 13px;
+  --text-caption-touch--line-height: 18px;
+  --text-caption-touch--font-weight: 400;
+  --text-body-touch: 16px;
+  --text-body-touch--line-height: 24px;
+  --text-body-touch--font-weight: 400;
+  --text-label-touch: 16px;
+  --text-label-touch--line-height: 20px;
+  --text-label-touch--font-weight: 500;
+  --text-subhead-touch: 17px;
+  --text-subhead-touch--line-height: 22px;
+  --text-subhead-touch--font-weight: 500;
+  --text-heading-touch: 20px;
+  --text-heading-touch--line-height: 26px;
+  --text-heading-touch--font-weight: 500;
+  --text-title-touch: 28px;
+  --text-title-touch--line-height: 34px;
+  --text-title-touch--font-weight: 600;
+  --text-title-touch--letter-spacing: -0.015em;
+  --text-display-touch: 32px;
+  --text-display-touch--line-height: 38px;
+  --text-display-touch--font-weight: 500;
+  --text-display-touch--letter-spacing: -0.02em;
+  --text-stat-touch: 34px;
+  --text-stat-touch--line-height: 40px;
+  --text-stat-touch--font-weight: 500;
+  --text-stat-touch--letter-spacing: -0.02em;
+  /* TV */
+  --text-caption-tv: calc(24px * var(--tv-scale));
+  --text-caption-tv--line-height: calc(30px * var(--tv-scale));
+  --text-caption-tv--font-weight: 500;
+  --text-body-tv: calc(28px * var(--tv-scale));
+  --text-body-tv--line-height: calc(36px * var(--tv-scale));
+  --text-body-tv--font-weight: 450;
+  --text-label-tv: calc(28px * var(--tv-scale));
+  --text-label-tv--line-height: calc(34px * var(--tv-scale));
+  --text-label-tv--font-weight: 500;
+  --text-subhead-tv: calc(28px * var(--tv-scale));
+  --text-subhead-tv--line-height: calc(34px * var(--tv-scale));
+  --text-subhead-tv--font-weight: 500;
+  --text-heading-tv: calc(32px * var(--tv-scale));
+  --text-heading-tv--line-height: calc(40px * var(--tv-scale));
+  --text-heading-tv--font-weight: 500;
+  --text-title-tv: calc(48px * var(--tv-scale));
+  --text-title-tv--line-height: calc(56px * var(--tv-scale));
+  --text-title-tv--font-weight: 500;
+  --text-title-tv--letter-spacing: -0.015em;
+  --text-display-tv: calc(76px * var(--tv-scale));
+  --text-display-tv--line-height: calc(88px * var(--tv-scale));
+  --text-display-tv--font-weight: 500;
+  --text-display-tv--letter-spacing: -0.025em;
+  --text-stat-tv: calc(72px * var(--tv-scale));
+  --text-stat-tv--line-height: calc(80px * var(--tv-scale));
+  --text-stat-tv--font-weight: 500;
+  --text-stat-tv--letter-spacing: -0.02em;
 }
 
-/* TV (Trello #30, the owner's mockup of 2026-11-21, drawn at 1920 × 1080): the type seen from the
-   sofa, never under 18px at 1920 × 1080, times `--tv-scale` (below). Used by the TV layout's own parts (components/shell/Tv*,
-   components/library/tv/) and after `tv:` on the shared ones.
-   - tv-display: the focused game's title (64);
-   - tv-lead: the line under it, when and how long it was played (24 / 32);
-   - tv-heading: a shelf's title (24, semibold);
-   - tv-action: the main action's label (24, semibold);
-   - tv-label: a section's tab, the second action (22, medium);
-   - tv-cover: a shelf cover's title (20 / 24, semibold);
-   - tv-hint: the button bar, the controller's name, a glyph's letter (18 / 24);
-   - tv-overline: the label over the title, «CONTINUA A GIOCARE» (18, the overline's tracking);
-   - tv-badge: a cover's console badge (18 / 22, the badge's tracking). */
-@theme {
-  --text-tv-display: calc(64px * var(--tv-scale));
-  --text-tv-display--line-height: calc(70px * var(--tv-scale));
-  --text-tv-display--font-weight: 600;
-  --text-tv-display--letter-spacing: -0.03em;
-  --text-tv-lead: calc(24px * var(--tv-scale));
-  --text-tv-lead--line-height: calc(32px * var(--tv-scale));
-  --text-tv-lead--font-weight: 400;
-  --text-tv-heading: calc(24px * var(--tv-scale));
-  --text-tv-heading--line-height: calc(30px * var(--tv-scale));
-  --text-tv-heading--font-weight: 600;
-  --text-tv-action: calc(24px * var(--tv-scale));
-  --text-tv-action--line-height: calc(30px * var(--tv-scale));
-  --text-tv-action--font-weight: 600;
-  --text-tv-label: calc(22px * var(--tv-scale));
-  --text-tv-label--line-height: calc(28px * var(--tv-scale));
-  --text-tv-label--font-weight: 500;
-  --text-tv-cover: calc(20px * var(--tv-scale));
-  --text-tv-cover--line-height: calc(24px * var(--tv-scale));
-  --text-tv-cover--font-weight: 600;
-  --text-tv-hint: calc(18px * var(--tv-scale));
-  --text-tv-hint--line-height: calc(24px * var(--tv-scale));
-  --text-tv-overline: calc(18px * var(--tv-scale));
-  --text-tv-overline--line-height: calc(24px * var(--tv-scale));
-  --text-tv-overline--font-weight: 600;
-  --text-tv-overline--letter-spacing: 0.08em;
-  --text-tv-badge: calc(18px * var(--tv-scale));
-  --text-tv-badge--line-height: calc(22px * var(--tv-scale));
-  --text-tv-badge--font-weight: 600;
-  --text-tv-badge--letter-spacing: 0.04em;
-}
-
-/* TV: how much a screen drawn for the desk grows when it is shown as it is (the quick menu, #58
-   scaled up: its 640px panel becomes 960, its 13px text 19.5). Read by the `zoom-tv` utility
-   (utilities.css).
-   `--tv-scale`: the TV sizes are drawn for a 1920 × 1080 screen; another one scales them all by
-   its ratio to it, a 4K TV at 100% larger and a small monitor smaller, so the layout fills it the
-   same way (never under half, `TV_SCALE_MIN`). Set by composables/useUiMode.ts on <html> while in
-   TV mode. */
+/* The TV sizes' scale: 1 at 1920 × 1080, set on <html> by composables/useUiMode.ts in TV mode. */
 :root {
-  --zoom-tv: 1.5;
   --tv-scale: 1;
 }
 
-/* Pending design: an inline icon on a line of text, nudged down onto the letters' middle (the
-   library's «unreachable folders» hint). vertical-align has no theme namespace in Tailwind, so
-   the value is a named utility, as the stacking layers are (layers.css). */
-@utility align-icon {
-  vertical-align: -2px;
+/* Ridisegno 03, 04 and 06: the regular weight and the book weight, for the Kit's texts that set them over
+   a role's (a list row's name, a SideNav item's title, a choice card's title: 400, TV 450). */
+@theme static {
+  --font-weight-normal: 400;
+  --font-weight-book: 450;
+}
+
+/* Ridisegno 08: the touch controls' letters (`.ed-pad__face`, `__shoulder`, `__system`; DS v2: 500,
+   Select / Start 12, no uppercase), the component's own, the same in every density. */
+@theme static {
+  --text-pad-face: 20px;
+  --text-pad-face--line-height: 24px;
+  --text-pad-face--font-weight: 500;
+  --text-pad-shoulder: 13px;
+  --text-pad-shoulder--line-height: 16px;
+  --text-pad-shoulder--font-weight: 500;
+  --text-pad-system: 12px;
+  --text-pad-system--line-height: 12px;
+  --text-pad-system--font-weight: 500;
+  --text-pad-system--letter-spacing: 0.04em;
+}
+/* Kit names (#457): the `stat` role's tracking, -0.02em in every density (`--ty-stat-ls`), for a
+   value sized by `--d-stat-fs` (density.css), which carries no tracking. */
+@theme static {
+  --tracking-stat: -0.02em;
+}
+/* Ridisegno 11: a page's title and a block's title sized by their `--d-*` (density.css): the
+   `title` role's 600 and tracking (`--ty-title-fw`, `--ty-title-ls`), and the block title's 600
+   (bundle.css 1634). */
+@theme static {
+  --font-weight-semibold: 600;
+  --tracking-title: -0.015em;
+}
+
+/* Ridisegno 10: the phone quick menu's speed options, name over multiplier, at line-height 1.25
+   (bundle.css 1010). Name not in the Kit. */
+@theme static {
+  --leading-stacked: 1.25;
+}
+/* Ridisegno 09 (pending: a literal in bundle.css with no name yet): the game's name in its details
+   head on the phone, `title` with a looser tracking (`[data-density="touch"] .ed-hero__title`). */
+@theme static {
+  --tracking-hero-touch: -0.01em;
 }

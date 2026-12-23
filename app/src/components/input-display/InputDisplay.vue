@@ -12,7 +12,7 @@ import { X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, InputDisplayState } from '@/emu'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import ResizeCorners from '@/components/key-table/ResizeCorners.vue'
 import { useKeyTableBox } from '@/components/key-table/useKeyTableBox'
 import {
@@ -80,7 +80,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
   <section
     data-input-display
     :aria-label="t('inputDisplay.label')"
-    class="group glass-thick fixed z-overlay flex cursor-grab touch-none flex-col overflow-hidden p-card-pad select-none active:cursor-grabbing"
+    class="group fixed z-overlay flex cursor-grab touch-none flex-col overflow-hidden rounded-lg border border-outline-variant p-2.5 glass-thick select-none active:cursor-grabbing"
     :style="box.style.value"
     @pointerdown.stop="e => box.press('move', e)"
     @pointermove.stop="box.move"
@@ -108,7 +108,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             text-anchor="middle"
             dominant-baseline="central"
             :font-size="LETTER_SIZE.face"
-            class="font-semibold select-none"
+            class="font-medium select-none"
             :class="LETTER[look(isHeld(part.button))]"
           >
             {{ t(part.label) }}
@@ -133,7 +133,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             text-anchor="middle"
             dominant-baseline="central"
             :font-size="LETTER_SIZE.shoulder"
-            class="font-semibold select-none"
+            class="font-medium select-none"
             :class="LETTER[look(isHeld(part.button))]"
           >
             {{ t(part.label) }}
@@ -160,7 +160,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             text-anchor="middle"
             dominant-baseline="central"
             :font-size="LETTER_SIZE.pill"
-            class="font-semibold select-none"
+            class="font-medium select-none"
             :class="LETTER[look(isHeld(part.button))]"
           >
             {{ t(part.label) }}
@@ -224,9 +224,9 @@ const stickState = (which: 'left' | 'right') => props.state[which]
 
     <!-- The ×: only while the pointer is over the box, over the drawing's top-right corner. -->
     <Button
-      class="invisible absolute top-2 right-2 group-hover:visible"
-      :variant="ButtonVariant.Ghost"
-      :size="ButtonSize.IconSmall"
+      class="invisible absolute top-0.5 right-0.5 group-hover:visible"
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
       :icon="X"
       :label="t('inputDisplay.hide')"
       tabindex="-1"

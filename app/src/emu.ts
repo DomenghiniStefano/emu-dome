@@ -103,7 +103,7 @@ import { DevRoute } from '@/lib/devRoutes'
 // Tauri, and runs before anything below reads the bridge.
 if (
   import.meta.env.DEV &&
-  window.location.hash === DevRoute.Kit &&
+  (Object.values(DevRoute) as string[]).includes(window.location.hash) &&
   !('__TAURI_INTERNALS__' in window)
 ) {
   Object.assign(window, {
@@ -524,7 +524,7 @@ export const emu = {
     /** L12 «Immagine tua»: the native image picker; the image is kept for «Adatta la copertina».
      * null = cancelled. */
     pickCoverImage: () => invoke<PickedImage | null>('library_pick_cover_image'),
-    /** «Usa questa copertina»: the cover made from `source` showing `view` (600 × 900, in Rust). */
+    /** «Usa questa copertina»: the cover made from `source` showing `view` (720 × 900, in Rust). */
     setCoverImage: (id: GameId, source: CoverSource, view: CoverView) =>
       invoke<void>('library_set_cover_image', { id, source, view }),
     /** The game's screenshots, newest first (L12 «Da uno screenshot»). */
@@ -650,7 +650,7 @@ export const emu = {
   /** E13 (#29): the room left where the saves are written; null when the system does not say. */
   storage: {
     status: () => invoke<StorageStatus | null>('storage_status'),
-    /** «Gestisci lo spazio»: the disk's room and what EmuDome's files weigh (no Drive check). */
+    /** «Spazio»: the disk's room and what EmuDome's files weigh (no Drive check). */
     breakdown: () => invoke<StorageBreakdown>('storage_breakdown'),
     /** «Salvataggi rapidi › Scegli»: every game's quick saves. */
     quickSaves: () => invoke<StorageQuickGame[]>('storage_quick_saves'),

@@ -1,0 +1,168 @@
+// The words the design system's components say on their own («Cancella» in a search, a
+// CaptureField's «Premi un tasto»). The design system imports no i18n (its boundary, README «The
+// boundary»), so the app hands them in once, at its mount (main.ts, from i18n's `ds.*` texts):
+// `app.provide(DS_TEXTS, () => texts)`, a getter so a change of language reaches every component.
+// A component reads them with `useDsTexts()`; one mounted without them is a wiring mistake, and
+// says so.
+import type { ComputedRef, InjectionKey } from 'vue'
+import { computed, inject } from 'vue'
+
+export interface DsTexts {
+  /** A search's «Cancella» (Input, InputType.Search). */
+  inputClear: string
+  /** A step field's ‹ and › (InputAction): the previous and the next value. */
+  inputPrevious: string
+  inputNext: string
+  /** A CaptureField with no key: «Nessun tasto». */
+  captureEmpty: string
+  /** A CaptureField listening: «Premi un tasto». */
+  captureListening: string
+  /** The Button beside a CaptureField that holds a key: «Cambia». */
+  captureChange: string
+  /** The help under a CaptureField listening: Esc held on the keyboard, the back button held on
+   * the controller (its name in `{key}`, BindingRow's `cancelKey`). */
+  captureCancelKeyboard: string
+  captureCancelController: string
+  /* Ridisegno 05: the overlays. */
+  /** The × of a Dialog on the desktop, of a Snackbar that stays, of a Banner: «Chiudi». */
+  close: string
+  /** A BannerStack's «N altri avvisi» for `n` notices not shown. */
+  bannersMore: (n: number) => string
+  // Ridisegno 08: the controls' words.
+  /** A setting row changed from its default: «Modificato», and its «Ripristina» (BindingRow). */
+  settingModified: string
+  settingReset: string
+  /** «Ripristina»'s accessible name, the row's name in `{name}`: «Ripristina: B». */
+  settingResetName: string
+  /** A BindingHead's pairs: «Nel gioco · Sul controller» (or «Sulla tastiera»), «Azione · Tasto». */
+  bindHeadGame: string
+  bindHeadController: string
+  bindHeadKeyboard: string
+  bindHeadAction: string
+  bindHeadKey: string
+  /** The one announcement while a BindingRow listens: «In ascolto: premi un tasto». */
+  bindListening: string
+  /** The choices for a key another row uses: «Sposta qui», «Scambia i tasti», «Annulla». */
+  bindMove: string
+  bindSwap: string
+  bindCancel: string
+  /** A row not there yet («Prossimamente»), one for DS and 3DS only («Solo DS e 3DS»). */
+  bindSoon: string
+  bindDsOnly: string
+  /** A key the keyboard alone has, read and never changed: «solo da tastiera». */
+  bindKeyboardOnly: string
+  /** TesterCard: its title «Prova i pulsanti», «Nessun pulsante premuto», the last press
+   * («Ultimo pulsante premuto: {button} · nel gioco: {action}», `{action}` «niente» when it does
+   * nothing) and the way out with a controller («Premi {key} per uscire dalla prova»). The
+   * `{…}` stay in the text: the card puts the names there. */
+  testerTitle: string
+  testerIdle: string
+  testerLast: string
+  testerNothing: string
+  testerExit: string
+  /** TouchControls: the quick menu's button, the one touch control a screen reader reaches. */
+  padMenu: string
+  // Ridisegno 07: SettingRow and ScopeBar. A row not there yet says `bindSoon` («Prossimamente»).
+  /** Where an inherited value comes from: «Come in «{level}»». */
+  settingInherited: string
+  /** Back to the first level above with a value: «Usa il valore di «{level}»», and its accessible
+   * name with the row's («Usa il valore di «{level}»: {name}»). */
+  settingUseLevel: string
+  settingUseLevelName: string
+  /** An ordered choice: «Modifica l'elenco», the Dialog's line, each item's «…» («Altre azioni:
+   * {name}») and its two moves («Sposta su», «Sposta giù»). */
+  orderEdit: string
+  orderHint: string
+  orderMore: string
+  orderUp: string
+  orderDown: string
+  /** ScopeBar: «Stai cambiando le impostazioni di», «Solo le modificate», the row with no levels
+   * («Valgono per tutta l'app.»), the console's Select («Console: {name}»). */
+  scopeLabel: string
+  scopeChangedOnly: string
+  scopeAppWide: string
+  scopeConsole: string
+  // Ridisegno 11: the patterns (AppShell, GameHud, CommandPalette).
+  /** The phone's back in the top bar on its side: «Indietro: {name}», the page it goes back to. */
+  shellBack: string
+  /** GameHud: «In pausa»; the quick menu's hint «{keys} per il menu rapido», its keys joined by
+   * «o» (`hudOr`). */
+  hudPaused: string
+  hudHint: string
+  hudOr: string
+  /** CommandPalette: the dialog's name «Cerca», the field's «Cerca giochi, azioni e impostazioni»,
+   * the list's «Risultati», its groups, «Chiudi la ricerca» (the phone's back), the keys' bar
+   * «Tasti» with «Invio» (the key's name), «Apri» and the shared `close`; no results «Nessun
+   * risultato per {query}. Cerca…» (`{query}` stays: the palette puts it in bold); the count
+   * announced after typing. */
+  paletteLabel: string
+  palettePlaceholder: string
+  paletteResults: string
+  paletteGames: string
+  paletteActions: string
+  paletteSettings: string
+  paletteCloseSearch: string
+  paletteKeys: string
+  paletteEnter: string
+  paletteOpen: string
+  paletteEmpty: string
+  paletteCount: (n: number) => string
+  // Ridisegno 10: the quick menu's and the saves' words.
+  /** A slot that holds nothing, in place of when it was saved: «Vuoto». */
+  slotEmpty: string
+  /** A quick setting's ‹ and ›, the setting's name in `{name}`: «Valore precedente: {name}». */
+  qsetPrevious: string
+  qsetNext: string
+  /** A quick setting changed and not saved yet: «In prova». */
+  qsetTrial: string
+  /** A save conflict: «Più recente» on the newer side, «Tieni questa» and its accessible name with
+   * the side's («Tieni questa: {name}»). */
+  conflictNewest: string
+  conflictKeep: string
+  conflictKeepName: string
+  /** A quick-menu level's «Riprendi» and its accessible name «Riprendi il gioco». */
+  qmResume: string
+  qmResumeName: string
+  // Ridisegno 09: the games' components. A game's «…» says `orderMore` («Altre azioni: {name}»).
+  /** «Gioca», «Riprendi», and with the game's name («Gioca: {name}», «Riprendi: {name}»). */
+  gamePlay: string
+  gameResume: string
+  gamePlayName: string
+  gameResumeName: string
+  /** A cover tile's link: «Apri i dettagli di {name}»; its Menu's name: «Azioni sul gioco». */
+  gameOpen: string
+  gameActions: string
+  /** «3 versioni» for `n` regional versions of one game. */
+  gameVersions: (n: number) => string
+  /** A game only on Google Drive: «Su Google Drive · {size}». */
+  gameRemote: string
+  /** Why a game cannot be reached: its folder («Cartella non raggiungibile»), its file (what to do). */
+  gameFolderMissing: string
+  gameFileMissing: string
+  /** A continue card's link («{name}: apri la scheda del gioco») and where it resumes («Riparte da:
+   * {from}»). */
+  continueOpen: string
+  continueFrom: string
+  /** The details head: the way back («Libreria»), the favourites, «Altre azioni». */
+  heroBack: string
+  heroFavAdd: string
+  heroFavRemove: string
+  heroMore: string
+  /** A game whose save could not be read and was moved aside: «Messo da parte». */
+  savesSetAside: string
+  // Ridisegno 27: the search's near misses' group «Forse cercavi» (frame r13-x02).
+  paletteSuggestions: string
+  /** Under «Nessun risultato per «…»» (now its own bold line, frame r13-x02): what can be searched. */
+  paletteEmptyHint: string
+  // UX stream 4: a two-screen shortcut that acts on the Nintendo DS alone (the microphone): «Solo DS».
+  bindNdsOnly: string
+}
+
+export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')
+
+/** The texts the app provided, kept current with its language. */
+export function useDsTexts(): ComputedRef<DsTexts> {
+  const texts = inject(DS_TEXTS, null)
+  if (!texts) throw new Error('The design system texts are not provided (DS_TEXTS, main.ts).')
+  return computed(texts)
+}

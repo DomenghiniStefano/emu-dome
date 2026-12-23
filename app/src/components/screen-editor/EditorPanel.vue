@@ -1,34 +1,33 @@
 <script setup lang="ts">
-// The C09 editor's side panel (thick glass, the owner's mockup, option A): where to start from,
-// the selected screen's place and size in per cent, keeping the proportions, the grid, which
-// screen is in front, where the layout is saved, Annulla / Salva («Annulla», the quiet way out,
-// stays words, #104). «Riduci» (Select) folds it into
-// the pill at the top. The state is the editor's (useScreenEditor); this panel only shows it.
-// Its height is the window's room under its corner (#175): the header and the Annulla / Salva
-// footer stay in view, only the sections between them scroll (the popover's #106 parts).
+// The C09 editor's panel (Ridisegno 20, frames r07-c09-editor-degli-schermi-d / -l / -p): a
+// PopoverPanel titled «Disposizione degli schermi» with «Riduci» (Low Small) in its head; the body
+// says how to use the editor, then «Parti da» (four Medium buttons), the chosen screen's place and
+// size in per cent (four Fields), «Mantieni le proporzioni» and «Aggancia alla griglia» (Switches),
+// «Sopra» (which screen is in front, a Segmented), «Si applica a» (a Segmented over a game, else
+// where it is saved, as words); the foot «Annulla» (Low) and «Salva» (High). On a computer the
+// buttons are Small (frame -d), on the phone the density's own (-l, -p). Its height is the room
+// the screen gives it (#175): the head and the foot stay in view, only the body scrolls
+// (`stretch`). The state is the editor's (useScreenEditor); this panel only shows it.
+import { computed, useId } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronDown, Save } from '@lucide/vue'
 import type { CustomScreen, ScreenLayoutId } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { POPOVER_PANEL_BODY, POPOVER_PANEL_FOOTER } from '@/design-system/components/popover'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
-import { Input, InputVariant } from '@/design-system/components/input'
-import { Kbd, KbdSize } from '@/design-system/components/kbd'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { Field } from '@/design-system/components/field'
+import { Input } from '@/design-system/components/input'
+import { GroupLabel, PopoverPanel } from '@/design-system/components/popover'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Switch } from '@/design-system/components/switch'
-import { cn } from '@/design-system/lib/cn'
-import { posName } from '@/lib/controls'
-import { inputMode } from '@/lib/inputMode'
-import { fromPercent, percent, type EditorScreen, type Field } from './screenEditor'
+import { fromPercent, percent, type EditorScreen, type Field as ScreenField } from './screenEditor'
 import { PANEL_ATTR, type SaveTarget } from './useScreenEditor'
+import { PANEL_LABEL, PANEL_LEAD } from './variants'
 
-defineProps<{
+const props = defineProps<{
   /** The selected screen; none before the layout is read. */
   screen: CustomScreen | undefined
   /** Its full name («Schermo superiore»). */
   screenName: string
-  /** The short name of each screen, for «In primo piano». */
+  /** The short name of each screen, for «Sopra». */
   names: Record<EditorScreen, string>
   /** The screen in front; null with one screen only (no choice then). */
   front: EditorScreen | null
@@ -39,10 +38,14 @@ defineProps<{
   scopeName: string
   busy: boolean
   canSave: boolean
+  /** The phone upright: the whole useful width (PopoverPanel `full`). */
+  full?: boolean
+  /** A computer: Small buttons and the panel `container-sm` wide (frame -d). */
+  desk?: boolean
 }>()
 const emit = defineEmits<{
   start: [ScreenLayoutId]
-  field: [Field, number]
+  field: [ScreenField, number]
   front: [EditorScreen]
   collapse: []
   cancel: []
@@ -53,6 +56,7 @@ const snap = defineModel<boolean>('snap', { required: true })
 const target = defineModel<SaveTarget>('target', { required: true })
 
 const { t, locale } = useI18n()
+const startId = useId()
 
 /** «Parti da»: the layouts Rust composes the screens from. */
 const STARTS = [
@@ -61,14 +65,15 @@ const STARTS = [
   'big_small',
   'top_only',
 ] as const satisfies readonly ScreenLayoutId[]
-const FIELDS: Field[] = ['x', 'y', 'w', 'h']
+const FIELDS: ScreenField[] = ['x', 'y', 'w', 'h']
 const panelMark = { [PANEL_ATTR]: '' }
+const size = computed(() => (props.desk ? ButtonSize.Small : ButtonSize.Medium))
 
 const shown = (v: number) =>
   new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(percent(v))
 
 /** A field left: its number, or back to what it was when it is none. */
-function onField(field: Field, e: Event, s: CustomScreen) {
+function onField(field: ScreenField, e: Event, s: CustomScreen) {
   const input = e.target as HTMLInputElement
   const v = fromPercent(input.value)
   if (v === null) input.value = shown(s[field])
@@ -83,94 +88,91 @@ function onTarget(to: string) {
 </script>
 
 <template>
-  <div
+  <PopoverPanel
     v-bind="panelMark"
-    class="flex max-h-[calc(100vh-var(--spacing-12)-var(--spacing-window-margin))] w-editor-panel flex-col gap-12 p-card-pad glass-thick"
+    :title="t('screenEditor.title')"
+    :full
+    stretch
+    class="pointer-events-auto max-h-full"
+    :class="desk ? 'w-sm tv:w-editor-panel-tv' : ''"
   >
-    <div class="flex flex-none items-start gap-8">
-      <div class="flex min-w-0 flex-1 flex-col gap-4">
-        <Heading as="h2" :variant="HeadingVariant.PageTitle">{{ t('screenEditor.title') }}</Heading>
-        <span class="text-caption text-ink-muted">{{ t('screenEditor.lead') }}</span>
-      </div>
+    <template #action>
       <Button
-        :variant="ButtonVariant.Ghost"
+        :emphasis="ButtonEmphasis.Low"
         :size="ButtonSize.Small"
         :icon="ChevronDown"
         @click="emit('collapse')"
       >
         {{ t('screenEditor.collapse') }}
-        <Kbd v-if="inputMode === 'controller'" :size="KbdSize.Small">
-          {{ posName('generic', 'back', false) }}
-        </Kbd>
+      </Button>
+    </template>
+
+    <p :class="PANEL_LEAD">
+      {{ t('screenEditor.lead') }}
+    </p>
+    <GroupLabel :id="startId">{{ t('screenEditor.startFrom') }}</GroupLabel>
+    <div role="group" :aria-labelledby="startId" class="grid grid-cols-2 gap-2">
+      <Button v-for="id in STARTS" :key="id" :size @click="emit('start', id)">
+        {{ t(`screenEditor.start.${id}`) }}
       </Button>
     </div>
 
-    <div data-slot="editor-body" :class="cn(POPOVER_PANEL_BODY, 'gap-12')">
-      <LabelledBlock :title="t('screenEditor.startFrom')" title-as="h3">
-        <div class="grid grid-cols-2 gap-8">
-          <Button
-            v-for="id in STARTS"
-            :key="id"
-            :variant="ButtonVariant.Soft"
-            class="min-w-0"
-            @click="emit('start', id)"
-          >
-            <span class="truncate">{{ t(`screenEditor.start.${id}`) }}</span>
-          </Button>
-        </div>
-      </LabelledBlock>
-
-      <LabelledBlock v-if="screen" :title="screenName" title-as="h3">
-        <div class="grid grid-cols-2 gap-8">
-          <label v-for="f in FIELDS" :key="f" class="flex min-w-0 flex-col gap-4">
-            <span class="text-caption text-ink-muted">{{ t(`screenEditor.field.${f}`) }}</span>
-            <Input
-              :variant="InputVariant.Block"
-              class="min-w-0"
-              inputmode="decimal"
-              :model-value="shown(screen[f])"
-              @change="(e: Event) => onField(f, e, screen!)"
-            />
-          </label>
-        </div>
-        <label class="flex items-center justify-between gap-12">
-          <span>{{ t('screenEditor.keep') }}</span>
-          <Switch v-model="keep" />
-        </label>
-        <label class="flex items-center justify-between gap-12">
-          <span>{{ t('screenEditor.snap') }}</span>
-          <Switch v-model="snap" />
-        </label>
-        <div v-if="twoScreens && front" class="flex items-center justify-between gap-12">
-          <span>{{ t('screenEditor.front') }}</span>
-          <Segmented :model-value="front" @update:model-value="onFront">
-            <SegmentedItem value="top">{{ names.top }}</SegmentedItem>
-            <SegmentedItem value="bottom">{{ names.bottom }}</SegmentedItem>
-          </Segmented>
-        </div>
-      </LabelledBlock>
-
-      <LabelledBlock :title="t('screenEditor.appliesTo')" title-as="h3">
-        <Segmented v-if="live" :model-value="target" @update:model-value="onTarget">
-          <SegmentedItem value="console">{{ consoleScope }}</SegmentedItem>
-          <SegmentedItem value="game">{{ t('screenEditor.thisGame') }}</SegmentedItem>
+    <template v-if="screen">
+      <GroupLabel>{{ screenName }}</GroupLabel>
+      <div class="grid grid-cols-2 gap-2">
+        <Field v-for="f in FIELDS" :key="f" v-slot="{ id }" :label="t(`screenEditor.field.${f}`)">
+          <Input
+            :id
+            inputmode="decimal"
+            :model-value="shown(screen[f])"
+            @change="(e: Event) => onField(f, e, screen!)"
+          />
+        </Field>
+      </div>
+      <Switch v-model="keep">{{ t('screenEditor.keep') }}</Switch>
+      <Switch v-model="snap">{{ t('screenEditor.snap') }}</Switch>
+      <div v-if="twoScreens && front" class="flex items-center justify-between gap-4">
+        <span aria-hidden="true" :class="PANEL_LABEL">{{ t('screenEditor.front') }}</span>
+        <Segmented
+          :label="t('screenEditor.front')"
+          :model-value="front"
+          @update:model-value="onFront"
+        >
+          <SegmentedItem value="top">{{ names.top }}</SegmentedItem>
+          <SegmentedItem value="bottom">{{ names.bottom }}</SegmentedItem>
         </Segmented>
-        <span v-else>{{ scopeName }}</span>
-      </LabelledBlock>
-    </div>
+      </div>
+    </template>
 
-    <div data-slot="editor-footer" :class="cn(POPOVER_PANEL_FOOTER, 'flex-row justify-end gap-8')">
-      <Button :variant="ButtonVariant.Ghost" :disabled="busy" @click="emit('cancel')">
+    <GroupLabel>{{ t('screenEditor.appliesTo') }}</GroupLabel>
+    <Segmented
+      v-if="live"
+      :label="t('screenEditor.appliesTo')"
+      :model-value="target"
+      @update:model-value="onTarget"
+    >
+      <SegmentedItem value="console">{{ consoleScope }}</SegmentedItem>
+      <SegmentedItem value="game">{{ t('screenEditor.thisGame') }}</SegmentedItem>
+    </Segmented>
+    <p v-else :class="PANEL_LABEL">
+      {{ scopeName }}
+    </p>
+
+    <template #foot>
+      <span class="flex-1"></span>
+      <Button :emphasis="ButtonEmphasis.Low" :size :disabled="busy" @click="emit('cancel')">
         {{ t('screenEditor.cancel') }}
       </Button>
       <Button
-        :variant="ButtonVariant.Primary"
+        :emphasis="ButtonEmphasis.High"
+        :size
         :icon="Save"
-        :disabled="busy || !canSave"
+        :busy="busy"
+        :disabled="!canSave"
         @click="emit('save')"
       >
         {{ t('screenEditor.save') }}
       </Button>
-    </div>
-  </div>
+    </template>
+  </PopoverPanel>
 </template>

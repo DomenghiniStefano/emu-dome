@@ -17,17 +17,23 @@ import { BUILTIN_BACKGROUNDS, SURROUND_CARDS } from '@/lib/surround'
 export interface RowState {
   /** i18n key of why the row cannot be changed at this level, or null. */
   reason: MessageKey | null
-  /** The control has no backend yet («Arriva con un prossimo aggiornamento»). */
+  /** The control has no backend yet («Prossimamente»). */
   notYet: boolean
   /** Shown faded, its controls disabled: locked here, or not wired yet. */
   disabled: boolean
   /** Changed at this level (not merely different from the default): dot, «Modificato», reset. */
   changedHere: boolean
+  /** The row offers no way back: `neverReset`. */
+  noReset: boolean
   /** The level the value comes from when it is inherited and the page has a scope bar. */
   inheritedFrom: SettingLevel | null
   /** The level a reset falls back to, when it is not the default: «Usa il valore di …». */
   fallback: SettingLevel | null
 }
+
+/** A list of folders is never reset («Ripristina», X in TV): its default is empty, so one press
+ * would take every folder away. They go one at a time, with their X. */
+export const neverReset = (entry: SettingEntry): boolean => entry.kind.type === 'folders'
 
 export function rowState(
   entry: SettingEntry,
@@ -40,13 +46,18 @@ export function rowState(
   const reason = lockReason(entry, schema, level, console)
   const notYet = notYetWired(entry)
   const source = row?.source
+  const fallback = level !== 'global' && entry.levels.includes('global') ? 'global' : null
   return {
     reason,
     notYet,
     disabled: reason !== null || notYet,
     changedHere: reason === null && source === level,
-    inheritedFrom: scoped && source && source !== 'default' && source !== level ? source : null,
-    fallback: level !== 'global' && entry.levels.includes('global') ? 'global' : null,
+    noReset: neverReset(entry),
+    // A default value at a console or game level reads as the level above («Come in «Tutti i
+    // giochi»», r11 «Livelli delle impostazioni»), whether or not that level has its own.
+    inheritedFrom:
+      scoped && source && source !== level ? (source === 'default' ? fallback : source) : null,
+    fallback,
   }
 }
 
@@ -55,34 +66,6 @@ export function rowState(
  * would contradict the row's own «Solo su questo computer». Null for every other row. */
 export function onlyHere(entry: SettingEntry, schema: SettingsSchema): SettingDevice | null {
   return entry.perDevice && platformIncludes(entry.platform, schema.device) ? schema.device : null
-}
-
-/** The short tag a row locked by its levels carries when the page says the reason once
- * (`lockNote`): one tag per `levelsReason`, so that function stays the one source of reasons. */
-const LEVEL_TAGS: Partial<Record<MessageKey, MessageKey>> = {
-  'settingsUi.lockedGlobal': 'settingsUi.lockTag.global',
-  'settingsUi.lockedScoped': 'settingsUi.lockTag.scoped',
-  'settingsUi.lockedForConsole': 'settingsUi.lockTag.forConsole',
-  'settingsUi.lockedForGame': 'settingsUi.lockTag.forGame',
-}
-
-/** The tag of a reason that comes from the levels a row accepts; null for any other reason. */
-export function levelTag(reason: MessageKey | null): MessageKey | null {
-  return (reason && LEVEL_TAGS[reason]) || null
-}
-
-/** What the row's description says around its own words: why it is locked (i18n key; null when
- * there is no reason, or the page already says it once with `lockNote` and the row wears a
- * `levelTag`), and «Arriva…» when the control is not wired and nothing locks it. */
-export function descNotes(
-  state: Pick<RowState, 'reason' | 'notYet'>,
-  lockNote: boolean,
-): { reason: MessageKey | null; notYet: boolean } {
-  const { reason, notYet } = state
-  return {
-    reason: reason && !(lockNote && levelTag(reason)) ? reason : null,
-    notYet: notYet && !reason,
-  }
 }
 
 /** The options of a choice this device offers (a choice may have some for another device only);
@@ -124,16 +107,6 @@ export function chosenList(value: SettingValue | null): string[] {
   return Array.isArray(value) ? value : []
 }
 
-/**
- * A chip of a multiple choice turned on or off. Turning one on puts it where it is among the
- * options, so the list keeps the options' order.
- */
-export function toggleChosen(chosen: string[], options: string[], id: string): string[] {
-  return chosen.includes(id)
-    ? chosen.filter(x => x !== id)
-    : options.filter(x => x === id || chosen.includes(x))
-}
-
 // The previews of choice cards: the background ones come from surround.ts, the others take a
 // colour from this round of hues (the board's), by position.
 const CARD_PREVIEWS: Record<string, string> = {
@@ -143,6 +116,15 @@ const CARD_PREVIEWS: Record<string, string> = {
   ...Object.fromEntries(
     Object.entries(BUILTIN_BACKGROUNDS).map(([id, bg]) => [`video.surroundSet.${id}`, bg]),
   ),
+  // The presets: two of the cover's colours each (r11 «Preimpostazioni»).
+  'presets.preset.faithful': 'linear-gradient(135deg, var(--cover-1), var(--cover-2))',
+  'presets.preset.performance': 'linear-gradient(135deg, var(--cover-2), var(--cover-3))',
+  'presets.preset.quality': 'linear-gradient(135deg, var(--cover-3), var(--cover-1))',
+  'presets.preset.battery': 'linear-gradient(135deg, var(--cover-1), var(--cover-3))',
+  // «Interfaccia» (r11 «Generale» -d).
+  'general.ui.auto': 'linear-gradient(135deg, var(--cover-1), var(--cover-2))',
+  'general.ui.desktop': 'linear-gradient(135deg, var(--cover-2), var(--cover-3))',
+  'general.ui.tv': 'linear-gradient(135deg, var(--cover-3), var(--cover-1))',
 }
 const PREVIEW_HUES = ['#2f5d8a', '#4f6b2e', '#3d6b3a', '#8a3b2f', '#5b3f8c', '#245f7a']
 
@@ -157,7 +139,7 @@ export function cardPreview(key: string, id: string, index: number, image?: stri
   return CARD_PREVIEWS[`${key}.${id}`] ?? PREVIEW_HUES[index % PREVIEW_HUES.length] ?? ''
 }
 
-/** i18n key of a swatch's name (`settings.general.accent.swatch.7152f7`). */
+/** i18n key of a swatch's name (`settings.general.accent.swatch.705de3`). */
 export function swatchKey(key: string, hex: string): MessageKey {
   return backendKey(`settings.${key}.swatch.${hex.replace('#', '')}`)
 }

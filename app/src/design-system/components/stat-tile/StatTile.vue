@@ -1,20 +1,25 @@
 <script setup lang="ts">
-// A count and what it counts, on a snug card (the first run's S02 games per console, the
-// library's L11 games a scan added). The number in the stat type (`stat-md`, pending design),
-// with tabular figures so a count that grows does not shift.
+// A stat tile (Kit «StatTile»): `value` already written for the language by the caller (tabular
+// figures, the thousands separator: «1.234»); null when not known, drawn «—». Whether zeros are
+// shown is the caller's choice.
 import type { HTMLAttributes } from 'vue'
-import { Card, CardPad } from '@/design-system/components/card'
+import { cn } from '@/design-system/lib/cn'
+import { STAT_LABEL, STAT_TILE, STAT_VALUE, STAT_VALUE_UNKNOWN } from './variants'
 
 const props = defineProps<{
-  value: number | string
+  value: string | null
   label: string
   class?: HTMLAttributes['class']
 }>()
 </script>
 
 <template>
-  <Card data-slot="stat-tile" :pad="CardPad.Snug" :class="props.class">
-    <span class="text-stat-md tabular-nums">{{ value }}</span>
-    <span class="text-caption text-ink-muted">{{ label }}</span>
-  </Card>
+  <div data-slot="ed-stat" :class="cn(STAT_TILE, props.class)">
+    <span
+      data-slot="ed-stat__value"
+      :class="cn(STAT_VALUE, value === null && STAT_VALUE_UNKNOWN)"
+      >{{ value ?? '—' }}</span
+    >
+    <span data-slot="ed-stat__label" :class="STAT_LABEL">{{ label }}</span>
+  </div>
 </template>

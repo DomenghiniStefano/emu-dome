@@ -4,7 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import type { GameInfo, LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
 import { causeText, errorText } from '@/i18n/labels'
-import { flow } from './gameFlow'
+import { flow, ResumeAnswer } from './gameFlow'
 import { launchFailure, startProblem } from './launch'
 import { useGameLaunch } from './useGameLaunch'
 import type { GameSession } from './useGameSession'
@@ -434,23 +434,35 @@ describe('useGameLaunch', () => {
     const { launch, session } = setup()
     session.game.value = { newestSave: 103 } as GameInfo
     flow.resumeAsk = true
-    await launch.answerResume(true)
+    await launch.answerResume(ResumeAnswer.Resume)
     expect(flow.resumeAsk).toBe(false)
     expect(bridge.loadState).toHaveBeenCalledWith(103)
     expect(bridge.setPaused).toHaveBeenCalledWith(false)
 
     vi.clearAllMocks()
     flow.resumeAsk = true
-    await launch.answerResume(false)
+    await launch.answerResume(ResumeAnswer.GameSave)
     expect(bridge.loadState).not.toHaveBeenCalled()
     expect(bridge.setPaused).toHaveBeenCalledWith(false)
+    expect(session.close).not.toHaveBeenCalled()
+  })
+
+  it('«Torna alla libreria» closes the game writing nothing, loading nothing, never playing', async () => {
+    const { launch, session } = setup()
+    session.game.value = { newestSave: 103 } as GameInfo
+    flow.resumeAsk = true
+    await launch.answerResume(ResumeAnswer.Library)
+    expect(flow.resumeAsk).toBe(false)
+    expect(session.close).toHaveBeenCalledExactlyOnceWith('nothing')
+    expect(bridge.loadState).not.toHaveBeenCalled()
+    expect(bridge.setPaused).not.toHaveBeenCalled()
   })
 
   it('a resume whose save cannot load says so and plays on', async () => {
     const { launch, session, toasts } = setup()
     session.game.value = { newestSave: 0 } as GameInfo
     bridge.loadState.mockRejectedValueOnce({ code: 'stateInvalid', params: { slot: 0 } })
-    await launch.answerResume(true)
+    await launch.answerResume(ResumeAnswer.Resume)
     expect(toasts.failWith).toHaveBeenCalledWith({ code: 'stateInvalid', params: { slot: 0 } })
     expect(bridge.setPaused).toHaveBeenCalledWith(false)
   })

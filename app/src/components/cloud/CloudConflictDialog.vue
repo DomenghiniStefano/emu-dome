@@ -1,56 +1,63 @@
 <script setup lang="ts">
-// G04 «Due versioni dello stesso salvataggio» (Trello #31, mockup section 3): the game's save
-// changed here and on another device since the last sync. The two versions side by side
-// (device, date, play time; the newer chosen first), «Continua con …» keeps the chosen one,
-// «Tieni entrambe» keeps this device's and Drive's copy among the backups. B / Esc put the
-// question off: it stays in the status card. Shown outside the game only (CloudFlowOverlays).
+// G04 «Due versioni del salvataggio» (Trello #31; frames r10-v06-g04): the game's save changed here
+// and on another device since the last sync. A wide Dialog with the two versions side by side (on
+// the phone one under the other, Kit «SaveConflict»): where each comes from («Questo computer» /
+// «Questo telefono» / «Questa TV», the other device's name), «Più recente» on the newer one, when
+// it was saved, the play time («—» when not known) and the size; «Tieni questa» on each keeps
+// that one and turns while Drive answers, the other side waiting. The other is never lost
+// (sync.rs `resolve_conflict`): this device's kept, Drive's stays as a copy on Drive; Drive's kept,
+// this device's stays as a copy on this device. «Tieni entrambe» (Low, not in the frame: the
+// choice the old G04 had) keeps this device's and copies Drive's here too. «Decidi dopo» (Low,
+// the first focus), B, Esc and the × put the question off: it stays in the status card. One
+// choice at a time: the one sent turns, the others wait. Shown outside the game only
+// (CloudFlowOverlays).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Check, Copy, Save } from '@lucide/vue'
+import { Copy } from '@lucide/vue'
 import { emu, type CloudChoice, type CloudGameConflict, type CloudVersion } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
-import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
-import FlowDialog from '@/components/game/FlowDialog.vue'
-import { playTimeLabel, saveWhenLabel } from '@/i18n/labels'
+import { ButtonEmphasis } from '@/design-system/components/button'
+import type { CardFact } from '@/design-system/components/card'
+import { Dialog, DialogSize, type DialogAction } from '@/design-system/components/dialog'
+import { SaveConflict, SaveConflictSide } from '@/design-system/components/save-conflict'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { uiMode } from '@/composables/useUiMode'
+import { playTimeLabel, sizeLabel, whenLabel } from '@/i18n/labels'
 import { applyStatus, dropConflict, failCloud } from './cloudState'
 
 const props = defineProps<{ conflict: CloudGameConflict }>()
 const { t } = useI18n()
+const { touchDensity } = useDeviceLayout()
 
 type Side = Exclude<CloudChoice, 'both'>
 const SIDES: Side[] = ['local', 'remote']
-const chosen = ref<Side>(
+const newest = computed<Side>(() =>
   props.conflict.remote.modified > props.conflict.local.modified ? 'remote' : 'local',
 )
-/** The choice being sent (its button turns); the other button waits until it is answered. */
+/** The choice being sent (its button turns); the others wait until Drive answered. */
 const running = ref<CloudChoice | null>(null)
-const busy = computed(() => running.value !== null)
+const open = ref(true)
 
-const deviceName = (side: Side) =>
-  side === 'local'
-    ? t('cloud.conflict.thisDevice')
-    : (props.conflict.remote.device ?? t('cloud.conflict.otherName'))
-const version = (side: Side): CloudVersion => props.conflict[side]
-const meta = (v: CloudVersion) =>
-  v.playTime === null
-    ? saveWhenLabel(v.modified)
-    : t('cloud.conflict.meta', {
-        when: saveWhenLabel(v.modified),
-        time: playTimeLabel(v.playTime, true),
-      })
-const continueText = computed(() =>
-  chosen.value === 'local'
-    ? t('cloud.conflict.continueHere')
-    : t('cloud.conflict.continueWith', { device: deviceName('remote') }),
+const here = computed(() =>
+  t(
+    uiMode.tv
+      ? 'cloud.devices.tv'
+      : touchDensity.value
+        ? 'cloud.devices.phone'
+        : 'cloud.devices.desk',
+  ),
 )
+const name = (side: Side) =>
+  side === 'local' ? here.value : (props.conflict.remote.device ?? t('cloud.conflict.otherName'))
+const facts = (v: CloudVersion): CardFact[] => [
+  { label: t('saves.conflict.saved'), value: whenLabel(v.modified) },
+  {
+    label: t('saves.conflict.playTime'),
+    value: v.playTime === null ? t('cloud.conflict.unknown') : playTimeLabel(v.playTime, true),
+  },
+  { label: t('saves.conflict.size'), value: sizeLabel(v.size) },
+]
 
-function choose(value: unknown) {
-  const side = SIDES.find(s => s === value)
-  if (side) chosen.value = side
-}
-
-async function resolve(choice: CloudChoice) {
+async function keep(choice: CloudChoice) {
   if (running.value !== null) return
   running.value = choice
   try {
@@ -62,66 +69,52 @@ async function resolve(choice: CloudChoice) {
     running.value = null
   }
 }
+
+const actions = computed<DialogAction[]>(() => [
+  {
+    label: t('cloud.conflict.keepBoth'),
+    icon: Copy,
+    emphasis: ButtonEmphasis.Low,
+    busy: running.value === 'both',
+    disabled: running.value !== null && running.value !== 'both',
+    run: () => void keep('both'),
+  },
+  {
+    label: t('cloud.conflict.later'),
+    emphasis: ButtonEmphasis.Low,
+    first: true,
+    disabled: running.value !== null,
+    run: () => {
+      open.value = false
+      dropConflict(props.conflict.id)
+    },
+  },
+])
 </script>
 
 <template>
-  <FlowDialog
+  <!-- Not `locked` while a choice is sent: that would take the × and the sheet's handle away
+       mid-press. The way out is held here instead, until Drive answered. -->
+  <Dialog
+    :open="open"
+    :size="DialogSize.Wide"
     :title="t('cloud.conflict.title', { title: conflict.title })"
-    escape-closes
-    @back="dropConflict(conflict.id)"
+    :text="t('cloud.conflict.text')"
+    :actions="actions"
+    @update:open="v => (open = v || running !== null)"
+    @exit="running === null && dropConflict(conflict.id)"
   >
-    <p class="m-0">
-      {{
-        t('cloud.conflict.text', {
-          device: conflict.remote.device ?? t('cloud.conflict.otherDevice'),
-        })
-      }}
-    </p>
-    <RadioGroup
-      :model-value="chosen"
-      class="grid grid-cols-2 gap-12"
-      :aria-label="t('cloud.conflict.versions')"
-      @update:model-value="choose"
-    >
-      <RadioGroupItem v-for="side in SIDES" :key="side" :value="side">
-        <Card
-          as="button"
-          :variant="CardVariant.PictureChoice"
-          :selected="chosen === side"
-          class="gap-8"
-          :data-nav-initial="chosen === side ? '' : undefined"
-        >
-          <span
-            class="grid aspect-3/2 w-full place-items-center rounded-control bg-surface-raised text-ink-muted"
-            aria-hidden="true"
-          >
-            <Save :size="24" :stroke-width="1.75" />
-          </span>
-          <span class="font-semibold text-ink wrap-anywhere">{{ deviceName(side) }}</span>
-          <span class="text-caption text-ink-muted tabular-nums">{{ meta(version(side)) }}</span>
-        </Card>
-      </RadioGroupItem>
-    </RadioGroup>
-    <template #actions>
-      <Button
-        :size="ButtonSize.Medium"
-        :icon="Copy"
-        :loading="running === 'both'"
-        :disabled="busy && running !== 'both'"
-        @click="resolve('both')"
-      >
-        {{ t('cloud.conflict.keepBoth') }}
-      </Button>
-      <Button
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="Check"
-        :loading="running !== null && running !== 'both'"
-        :disabled="busy && running === 'both'"
-        @click="resolve(chosen)"
-      >
-        {{ continueText }}
-      </Button>
-    </template>
-  </FlowDialog>
+    <SaveConflict>
+      <SaveConflictSide
+        v-for="side in SIDES"
+        :key="side"
+        :name="name(side)"
+        :newest="newest === side"
+        :facts="facts(conflict[side])"
+        :busy="running === side"
+        :disabled="running !== null && running !== side"
+        @keep="keep(side)"
+      />
+    </SaveConflict>
+  </Dialog>
 </template>

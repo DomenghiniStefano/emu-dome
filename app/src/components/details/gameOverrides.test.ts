@@ -7,7 +7,7 @@ import type {
   SettingsSchema,
   SettingValue,
 } from '@/emu'
-import { overrideRows, settingValueText } from './gameOverrides'
+import { overrideRows, pointerRow, settingValueText } from './gameOverrides'
 import type { Translator } from '@/i18n/message'
 
 // The bridge talks to Tauri as it loads; these functions never call it.
@@ -118,13 +118,14 @@ describe('overrideRows', () => {
         key: 'video.filter',
         name: 'settings.video.filter.name',
         value: 'sharp',
-        without:
-          'details.settings.without{"value":"settings.video.filter.option.smooth","source":"details.settings.source.console{\\"console\\":\\"Game Boy Advance\\"}"}',
+        level: 'Game Boy Advance',
+        origin:
+          'details.settings.origin.console{"console":"Game Boy Advance","value":"settings.video.filter.option.smooth"}',
       },
     ])
   })
 
-  it('says where the value without it comes from: every game, or the default', () => {
+  it('names the level the value without it comes from: every game, or the default', () => {
     const [global, fallback] = overrideRows(
       [
         override('video.filter', 'sharp', 'smooth', 'global'),
@@ -134,8 +135,10 @@ describe('overrideRows', () => {
       i18n,
       'GBA',
     )
-    expect(global?.without).toContain('details.settings.source.global')
-    expect(fallback?.without).toContain('details.settings.source.default')
+    expect(global?.level).toBe('settingsUi.scope.global')
+    expect(global?.origin).toContain('details.settings.origin.global')
+    expect(fallback?.level).toBe('details.settings.origin.defaultLevel')
+    expect(fallback?.origin).toContain('details.settings.origin.default{')
   })
 
   it('never leaves the value without it empty: a default binding list is named as such', () => {
@@ -143,10 +146,10 @@ describe('overrideRows', () => {
     const words: Translator = { ...i18n, te: key => known.has(key) }
     const [row] = overrideRows([override('pad.remap', 'x', 'y', 'default')], schema, words, 'GBA')
     expect(row?.value).toBe('settings.pad.remap.value.custom')
-    expect(row?.without).toContain('settings.pad.remap.value.default')
+    expect(row?.origin).toContain('settings.pad.remap.value.default')
     // Set for every game: their own list, as custom as the game's.
     const [set] = overrideRows([override('pad.remap', 'x', 'y', 'global')], schema, words, 'GBA')
-    expect(set?.without).toContain('settings.pad.remap.value.custom')
+    expect(set?.origin).toContain('settings.pad.remap.value.custom')
   })
 
   it('leaves out keys the schema does not know or does not show yet', () => {
@@ -167,5 +170,41 @@ describe('overrideRows', () => {
     expect(
       overrideRows([override('video.filter', 'x', 'smooth', 'default')], null, i18n, 'GBA'),
     ).toEqual([])
+  })
+})
+
+describe('pointerRow', () => {
+  const pointer = {
+    ...entry('pad.pointer', {
+      type: 'choice',
+      style: 'list',
+      options: ['mouse', 'right_stick'],
+      moreAtRuntime: false,
+    }),
+    default: 'mouse',
+  }
+  const words: Translator = { ...i18n, te: () => true }
+  const schemaWith = (entries: SettingEntry[], currentPhase = 1): SettingsSchema => ({
+    device: 'desktop',
+    currentPhase,
+    pages: [],
+    groups: [],
+    sections: [],
+    entries,
+  })
+
+  it('names the game’s value, else the default before the page answers', () => {
+    const schema = schemaWith([pointer])
+    expect(pointerRow('right_stick', schema, words)).toEqual({
+      name: 'settings.pad.pointer.name',
+      value: 'settings.pad.pointer.option.right_stick',
+    })
+    expect(pointerRow(null, schema, words)?.value).toBe('settings.pad.pointer.option.mouse')
+  })
+
+  it('is not there where the schema does not show the setting', () => {
+    expect(pointerRow('mouse', null, words)).toBeNull()
+    expect(pointerRow('mouse', schemaWith([filter]), words)).toBeNull()
+    expect(pointerRow('mouse', schemaWith([{ ...pointer, phase: 2 }]), words)).toBeNull()
   })
 })

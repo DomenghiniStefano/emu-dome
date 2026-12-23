@@ -1,116 +1,100 @@
 <script setup lang="ts">
-// Kbd: a key or a controller button named in the interface, in every size and variant the app
-// uses (G06's hint, the top bar's Ctrl K, the search palette's foot, the quick menu's Back and
-// Resume, TV mode's glyphs).
-import { ChevronLeft, Play } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
+// Kit «Kbd» (project/components/Kbd/preview.html), with the shapes TvGlyph drew (face, shoulder,
+// d-pad, PlayStation's shapes as icons); which glyph a controller prints stays lib/padGlyphs.ts's.
+import { ArrowDown, ArrowUp, ChevronLeft, CornerDownLeft, MoveHorizontal, Play } from '@lucide/vue'
+import { Circle, Square, Triangle, X } from '@lucide/vue'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Kbd, KbdRow, KbdShape, KbdTone } from '@/design-system/components/kbd'
 
-const SINGLE = ['K', 'A', 'I', 'W', '↑', '↓', '↵']
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const line = 'flex flex-wrap items-center gap-3'
+const cap = 'mt-1 font-mono text-caption text-ink-faint'
+const { Face, Shoulder, Dpad } = KbdShape
+const hint = 'flex items-center gap-2.5 text-caption-tv font-medium'
 </script>
 
 <template>
-  <KitSection title="Kbd">
-    <KitState label="Default: words (Esc, Home, Ctrl K)">
-      <div class="flex items-center gap-6">
-        <Kbd>Esc</Kbd>
-        <Kbd>Home</Kbd>
-        <Kbd>Ctrl</Kbd>
-        <Kbd>K</Kbd>
+  <section :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <div :class="line">
+          <Kbd>Esc</Kbd>
+          <KbdRow><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdRow>
+          <Kbd :icon="ArrowUp" label="Su" />
+          <Kbd :icon="ArrowDown" label="Giù" />
+          <Kbd :icon="CornerDownLeft" label="Invio" />
+        </div>
+        <span :class="cap">Tasti della tastiera</span>
       </div>
-    </KitState>
-    <KitState label="Default: one character each (search foot, C01)">
-      <div class="flex items-center gap-6">
-        <Kbd v-for="k in SINGLE" :key="k">{{ k }}</Kbd>
+      <div :class="ex">
+        <div :class="line">
+          <Kbd :shape="Face">A</Kbd><Kbd :shape="Face">B</Kbd><Kbd :shape="Face">X</Kbd
+          ><Kbd :shape="Face">Y</Kbd><Kbd :shape="Shoulder">L</Kbd><Kbd :shape="Shoulder">R</Kbd>
+        </div>
+        <span :class="cap">Tasti del controller: frontali tondi, dorsali a pillola</span>
       </div>
-    </KitState>
-    <KitState label="In a line of text, on glass (G06 hint)">
-      <div class="glass-thick flex items-center gap-6 rounded-card px-10 py-6 text-ink-muted">
-        <Kbd>Esc</Kbd>
-        <span>or</span>
-        <Kbd>Home</Kbd>
-        <span>for the quick menu</span>
+      <div :class="ex">
+        <div :class="line">
+          <Kbd :shape="Dpad" :icon="MoveHorizontal" label="Croce sinistra e destra" />
+          <Kbd :shape="Dpad" :icon="ChevronLeft" label="Croce sinistra" />
+          <Kbd :shape="Face" :icon="X" label="Croce" />
+          <Kbd :shape="Face" :icon="Circle" label="Cerchio" />
+          <Kbd :shape="Face" :icon="Square" label="Quadrato" />
+          <Kbd :shape="Face" :icon="Triangle" label="Triangolo" />
+        </div>
+        <span :class="cap">Croce e forme PlayStation (prima TvGlyph)</span>
       </div>
-    </KitState>
-    <KitState label="Small: beside a Ghost · Back label (quick menu)">
-      <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Back">
-        <ChevronLeft :size="18" :stroke-width="1.75" aria-hidden="true" />
-        Quick menu
-        <Kbd :size="KbdSize.Small" class="ml-4">B</Kbd>
-      </Button>
-    </KitState>
-    <KitState label="OnAccent · Small: inside Primary · MenuMain">
-      <Button :variant="ButtonVariant.Primary" :size="ButtonSize.MenuMain">
-        <Play :size="18" fill="currentColor" :stroke-width="0" aria-hidden="true" />
-        Resume game
-        <Kbd :variant="KbdVariant.OnAccent" :size="KbdSize.Small" class="ml-4">Esc</Kbd>
-      </Button>
-    </KitState>
-    <KitState label="Hint · Small: a key at the right of a quick menu entry">
-      <div class="flex items-center gap-6">
-        <Kbd :variant="KbdVariant.Hint" :size="KbdSize.Small">F1</Kbd>
-        <Kbd :variant="KbdVariant.Hint" :size="KbdSize.Small">Backspace</Kbd>
+      <div :class="ex">
+        <p class="m-0 text-body text-ink-muted">
+          Premi <Kbd>Esc</Kbd> o <Kbd>Home</Kbd> per il menu rapido
+        </p>
+        <span :class="cap">In una riga di testo</span>
       </div>
-    </KitState>
-    <KitState label="Small: one character and a word">
-      <div class="flex items-center gap-6">
-        <Kbd :size="KbdSize.Small">B</Kbd>
-        <Kbd :size="KbdSize.Small">Esc</Kbd>
+      <div :class="ex">
+        <Button :emphasis="ButtonEmphasis.High" :icon="Play"
+          >Riprendi <Kbd :tone="KbdTone.OnAccent">Esc</Kbd></Button
+        >
+        <span :class="cap">Dentro la High</span>
       </div>
-    </KitState>
-    <KitState label="TvFace · TvShoulder (TV glyphs), Default and OnAccent">
-      <div class="flex items-center gap-8">
-        <Kbd :size="KbdSize.TvFace">A</Kbd>
-        <Kbd :size="KbdSize.TvFace">Y</Kbd>
-        <Kbd :size="KbdSize.TvShoulder">LB</Kbd>
-        <Kbd :size="KbdSize.TvShoulder">R1</Kbd>
-        <span class="inline-flex items-center rounded-control bg-accent px-8 py-6">
-          <Kbd :variant="KbdVariant.OnAccent" :size="KbdSize.TvFace">A</Kbd>
-        </span>
+    </div>
+  </section>
+  <section :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="row" data-density="touch">
+      <div :class="ex">
+        <div :class="line">
+          <Kbd :shape="Face">A</Kbd><Kbd :shape="Face">B</Kbd><Kbd :shape="Shoulder">L</Kbd
+          ><Kbd :shape="Shoulder">Start</Kbd>
+        </div>
+        <span :class="cap">Altezza 24</span>
       </div>
-    </KitState>
-
-    <template #review>
-      <KitIssue title="Il suggerimento è più forte dell'azione" :status="IssueStatus.Proposed">
-        Nel pulsante «‹ Menu rapido» il testo è grigio (Ghost, `ink-muted`) ma il tasto «B» accanto
-        è in inchiostro pieno con il bordo forte: l'occhio va prima al suggerimento che all'azione.
-        Lo stesso nel piede del menu rapido («Ctrl K Cerca»: tasti bianchi, testo grigio). Sul
-        pulsante principale invece (OnAccent) il tasto è giustamente più tenue del testo.
-        <template #current>
-          <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Back">
-            <ChevronLeft :size="18" :stroke-width="1.75" aria-hidden="true" />
-            Quick menu
-            <Kbd :size="KbdSize.Small" class="ml-4">B</Kbd>
-          </Button>
-          <span class="inline-flex items-center gap-6 text-caption text-ink-muted">
-            <Kbd>Ctrl</Kbd>
-            <Kbd>K</Kbd>
-            Search
-          </span>
-        </template>
-        <template #proposed>
-          <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Back">
-            <ChevronLeft :size="18" :stroke-width="1.75" aria-hidden="true" />
-            Quick menu
-            <Kbd :size="KbdSize.Small" class="ml-4 border-line text-ink-muted">B</Kbd>
-          </Button>
-          <span class="inline-flex items-center gap-6 text-caption text-ink-muted">
-            <Kbd class="border-line text-ink-muted">Ctrl</Kbd>
-            <Kbd class="border-line text-ink-muted">K</Kbd>
-            Search
-          </span>
-        </template>
-        <template #solution>
-          una variante `KbdVariant.Hint` (`border-line text-ink-muted`) in
-          design-system/components/kbd/variants.ts, usata dove il tasto accompagna un testo grigio
-          (BackButton, MenuFooter, AppTopBar, QuickMenuHint); Default resta per i tasti che sono il
-          contenuto (C01, la ricerca).
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+    </div>
+  </section>
+  <section :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="row" data-layout="tv">
+      <div :class="ex">
+        <div :class="[line, 'gap-6']">
+          <span :class="hint"><Kbd :shape="Face">A</Kbd> Gioca</span>
+          <span :class="hint"><Kbd :shape="Face">B</Kbd> Indietro</span>
+          <span :class="hint"
+            ><KbdRow><Kbd :shape="Shoulder">L</Kbd><Kbd :shape="Shoulder">R</Kbd></KbdRow> Cambia
+            sezione</span
+          >
+        </div>
+        <span :class="cap">La barra dei tasti in basso</span>
+      </div>
+      <div :class="ex">
+        <div :class="line">
+          <Kbd :shape="Dpad" :icon="MoveHorizontal" label="Croce sinistra e destra" />
+          <Kbd>Esc</Kbd>
+        </div>
+        <span :class="cap">La croce resta a raggio 4, il tasto passa a 8</span>
+      </div>
+    </div>
+  </section>
 </template>

@@ -20,7 +20,7 @@ BIOS and firmware replacements; you can point EmuDome at your own dumps if you h
 
 - A library of your games, identified by their content (not the file name), with covers and play time; the cover
   grid draws only the rows near the screen, so it stays quick with thousands of games. A cover can be generated,
-  the ROM's icon, or made from one of your screenshots or your own image, framed in the 2:3 cover (never
+  the ROM's icon, or made from one of your screenshots or your own image, framed in the 4:5 cover (never
   downloaded). Regional versions of one game are grouped on one tile. On Android, game folders and files are
   picked through the system's document picker.
 - Two video paths: **native** (wgpu draws on the window, the transparent webview sits on top; the default on
@@ -119,7 +119,7 @@ Default keyboard keys (remappable in Controls):
 | Q / W | L / R |
 | 1 / 2 | L2 / R2 |
 | Enter / Right Shift | Start / Select |
-| Tab (held) | Fast forward (on / off at each press with Settings › Game speed › Fast forward on the keyboard: Toggle) |
+| Tab (held) | Fast forward (on / off at each press with Settings › Game speed › Fast on the keyboard: Toggle) |
 | Backspace (held) | Rewind |
 | F1 / F4 | Quick save / load in the current slot |
 | F2 / F3 | Previous / next slot |

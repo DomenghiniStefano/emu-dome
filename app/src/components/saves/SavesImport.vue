@@ -1,17 +1,22 @@
 <script setup lang="ts">
-// V05, importing a save: 1. the file (recognised format), 2. the game it goes to (found from the
-// file name, or chosen), the warning when it replaces an in-game save, «Annulla» and «Importa».
+// V05, importing a save (r08-v05): the panel's head «Importa un salvataggio» with what happens
+// first (a backup), then one card: the file (its recognised format) with «Scegli un file…» /
+// «Cambia file…», the game it goes to (found from the file name, or chosen) with «Scegli il
+// gioco…» / «Scegli un altro gioco…», the Banner when it replaces an in-game save, and High
+// «Importa» / «Importa e sostituisci» with Low «Annulla». What cannot be pressed yet says why
+// under the buttons («Prima scegli il file.»: `aria-disabled` + `aria-describedby`, PATTERNS
+// «Non disponibile»). Under the card, the formats it reads.
 // The state lives in useSaveImport; this panel shows it and asks for the steps.
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { File as FileIcon, Gamepad2, Import } from '@lucide/vue'
+import { Download, FileText, Gamepad2 } from '@lucide/vue'
 import type { GameSaves, ImportCandidate, LibraryGame } from '@/emu'
-import { saveWhenLabel } from '@/i18n/labels'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card } from '@/design-system/components/card'
-import ImportStep from './ImportStep.vue'
-import SaveWarning from './SaveWarning.vue'
-import { Heading } from '@/design-system/components/heading'
+import { whenLabel } from '@/i18n/labels'
+import { Banner, BannerTone } from '@/design-system/components/banner'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { Card, CardText, CardTextKind } from '@/design-system/components/card'
+import { FieldNote } from '@/design-system/components/field'
+import SavesPanel, { type PanelForm } from './SavesPanel.vue'
 
 const props = defineProps<{
   candidate: ImportCandidate | null
@@ -22,10 +27,12 @@ const props = defineProps<{
   importing: boolean
   /** The file picker is open: its button turns. */
   picking?: boolean
+  form: PanelForm
 }>()
-const emit = defineEmits<{ pickFile: []; chooseGame: []; cancel: []; import: [] }>()
+const emit = defineEmits<{ back: []; pickFile: []; chooseGame: []; cancel: []; import: [] }>()
 
 const { t } = useI18n()
+const whyId = useId()
 
 const fileLine = computed(() =>
   props.candidate
@@ -42,44 +49,102 @@ const gameLine = computed(() =>
 )
 /** The in-game save the import would replace, when the target has one. */
 const replaced = computed(() => (props.target ? (props.targetSaves?.inGame ?? null) : null))
+const replaceWarn = computed(() =>
+  replaced.value
+    ? t('saves.importer.replaceWarn', { when: whenLabel(replaced.value.modified ?? Date.now()) })
+    : '',
+)
+/** Why «Importa» cannot be pressed yet; null when it can. */
+const why = computed(() =>
+  !props.candidate
+    ? t('saves.importer.whyFile')
+    : !props.target
+      ? t('saves.importer.whyGame')
+      : null,
+)
+// The phone upright stacks; on its side (r08-v05-l) the rows keep their button on the right and the
+// actions sit at the right end, «Annulla» before «Importa».
+const stacked = computed(() => props.form === 'page')
+const actions = computed(() =>
+  stacked.value
+    ? 'flex flex-col items-stretch gap-2'
+    : props.form === 'split'
+      ? 'flex flex-row-reverse flex-wrap items-center gap-2'
+      : 'flex flex-wrap items-center gap-2',
+)
+const row = computed(() =>
+  stacked.value ? 'flex flex-col items-start gap-2' : 'flex items-center justify-between gap-4',
+)
 </script>
 
 <template>
-  <section class="flex flex-col gap-12">
-    <div class="flex flex-col gap-4">
-      <Heading>{{ t('saves.importer.title') }}</Heading>
-      <p class="m-0 text-ink-muted">{{ t('saves.importer.intro') }}</p>
-    </div>
-    <Card class="gap-10">
-      <ImportStep :n="1" :title="t('saves.importer.file')" :detail="fileLine" :done="!!candidate">
-        <Button :icon="FileIcon" data-nav-initial :loading="picking" @click="emit('pickFile')">
+  <SavesPanel
+    :title="t('saves.importer.title')"
+    :lead="t('saves.importer.intro')"
+    :form="form"
+    @back="emit('back')"
+  >
+    <Card as="section" :class="stacked ? 'gap-3' : 'gap-4'">
+      <div :class="row">
+        <div class="min-w-0">
+          <CardText :kind="CardTextKind.Value">{{ t('saves.importer.file') }}</CardText>
+          <CardText :kind="CardTextKind.Path">{{ fileLine }}</CardText>
+        </div>
+        <Button
+          :size="ButtonSize.Small"
+          :icon="FileText"
+          :busy="picking"
+          :data-nav-initial="form === 'side' ? '' : undefined"
+          @click="emit('pickFile')"
+        >
           {{ candidate ? t('saves.importer.change') : t('saves.importer.pick') }}
         </Button>
-      </ImportStep>
-      <ImportStep :n="2" :title="t('saves.importer.game')" :detail="gameLine" :done="!!target">
-        <Button :icon="Gamepad2" :disabled="!candidate" @click="emit('chooseGame')">
+      </div>
+      <div :class="row">
+        <div class="min-w-0">
+          <CardText :kind="CardTextKind.Value">{{ t('saves.importer.game') }}</CardText>
+          <CardText :kind="CardTextKind.Path">{{ gameLine }}</CardText>
+        </div>
+        <Button
+          :size="ButtonSize.Small"
+          :icon="Gamepad2"
+          :disabled="!candidate"
+          :aria-describedby="!candidate ? whyId : undefined"
+          @click="emit('chooseGame')"
+        >
           {{ target ? t('saves.importer.otherGame') : t('saves.importer.chooseGame') }}
         </Button>
-      </ImportStep>
-      <SaveWarning v-if="replaced">
-        {{
-          t('saves.importer.replaceWarn', { when: saveWhenLabel(replaced.modified ?? Date.now()) })
-        }}
-      </SaveWarning>
-      <div class="flex justify-end gap-8">
-        <Button @click="emit('cancel')">{{ t('saves.importer.cancel') }}</Button>
+      </div>
+      <!-- The warning is read from the live region, always there (out of the card's flow, so it
+           adds no gap while empty); the Banner only shows it. -->
+      <Banner v-if="replaceWarn" :tone="BannerTone.Warning" aria-hidden="true">
+        {{ replaceWarn }}
+      </Banner>
+      <div role="status" class="sr-only">{{ replaceWarn }}</div>
+      <div :class="actions">
         <Button
-          :variant="ButtonVariant.Primary"
-          :size="ButtonSize.Large"
-          :icon="Import"
-          :disabled="!candidate || !target"
-          :loading="importing"
+          :emphasis="ButtonEmphasis.High"
+          :icon="Download"
+          :disabled="why !== null"
+          :aria-describedby="why !== null ? whyId : undefined"
+          :busy="importing"
           @click="emit('import')"
         >
           {{ targetSaves?.inGame ? t('saves.importer.replace') : t('saves.importer.go') }}
         </Button>
+        <!-- The reason under «Importa» in a column (the phone), under both buttons in a row. -->
+        <FieldNote v-if="why && stacked" :id="whyId">{{ why }}</FieldNote>
+        <Button :emphasis="ButtonEmphasis.Low" @click="emit('cancel')">
+          {{ t('saves.importer.cancel') }}
+        </Button>
+        <FieldNote
+          v-if="why && !stacked"
+          :id="whyId"
+          :class="form === 'split' ? 'basis-full text-right' : 'basis-full'"
+          >{{ why }}</FieldNote
+        >
       </div>
     </Card>
-    <p class="m-0 text-caption text-ink-muted">{{ t('saves.importer.formats') }}</p>
-  </section>
+    <FieldNote>{{ t('saves.importer.formats') }}</FieldNote>
+  </SavesPanel>
 </template>

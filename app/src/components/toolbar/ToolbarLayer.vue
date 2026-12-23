@@ -1,17 +1,16 @@
 <script setup lang="ts">
 // The in-game toolbar's layer (#245; App.vue mounts one per game, on a computer): the toolbar's
 // state (useToolbar), its tools carried out (useToolbarTools), the bar, the two panels it hangs
-// (saves, speed) and the restart question. Hidden while the quick menu is open.
+// (saves, speed) and the restart question (the quick menu's RestartConfirm). Hidden while the
+// quick menu is open.
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { useI18n } from '@/i18n/typed'
-import { RefreshCw } from '@lucide/vue'
 import { report } from '@/lib/errors'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import FlowDialog from '@/components/game/FlowDialog.vue'
+import { flow } from '@/components/game/gameFlow'
 import type { GameSession } from '@/components/game/useGameSession'
 import type { ScreenStatusState } from '@/components/game/useScreenStatus'
 import type { InputDisplay } from '@/components/input-display/useInputDisplay'
 import type { KeyTable } from '@/components/key-table/useKeyTable'
+import RestartConfirm from '@/components/quick-menu/RestartConfirm.vue'
 import { splitTools, ToolId } from './toolbarTools'
 import GameToolbar from './GameToolbar.vue'
 import ToolbarSavesPanel from './ToolbarSavesPanel.vue'
@@ -25,21 +24,30 @@ const props = defineProps<{
   keyTable: KeyTable
   inputDisplay: InputDisplay
 }>()
-const { t } = useI18n()
 const { session } = props
 
 const toolbar = useToolbar(() => !session.menuOpen.value)
 
-// «Riavvia il gioco» asks first, as the quick menu does; the game waits for the answer.
+// «Riavvia il gioco» asks first, as the quick menu does; the game waits for the answer. While the
+// core starts over the question stays, both its buttons waiting (RestartConfirm), then it goes;
+// while a load runs «Riavvia il gioco» waits with the reason, and a refused restart keeps it up.
 const restartAsk = ref(false)
 function askRestart() {
   restartAsk.value = true
   report(session.setOverlay(true))
 }
-function answerRestart(yes: boolean) {
+function cancelRestart() {
   restartAsk.value = false
-  if (yes) report(session.restart().then(() => session.setOverlay(false)))
-  else report(session.setOverlay(false))
+  report(session.setOverlay(false))
+}
+function confirmRestart() {
+  report(
+    session.restart().then(done => {
+      if (!done) return
+      restartAsk.value = false
+      return session.setOverlay(false)
+    }),
+  )
 }
 
 const tools = useToolbarTools(
@@ -61,9 +69,8 @@ function overlay(open: boolean) {
   if (restartAsk.value) return
   report(session.setOverlay(open))
 }
-/** «Altri slot» and «Imposta le velocità»: the quick menu has them. */
-function openQuickMenu(close: () => void) {
-  close()
+/** A panel's foot («Altri slot e salvataggi», «Imposta le velocità»): the quick menu has them. */
+function openQuickMenu() {
   report(session.setMenu(true))
 }
 function loadSlot(slot: number, close: () => void) {
@@ -88,6 +95,7 @@ function loadSlot(slot: number, close: () => void) {
     @over="toolbar.setOver"
     @hold="toolbar.hold"
     @overlay="overlay"
+    @quick-menu="openQuickMenu"
   >
     <template #panel="{ id, close }">
       <ToolbarSavesPanel
@@ -96,37 +104,20 @@ function loadSlot(slot: number, close: () => void) {
         :current-slot="session.comboSlot.value"
         @save="slot => report(session.save(slot))"
         @load="slot => loadSlot(slot, close)"
-        @more="openQuickMenu(close)"
       />
       <ToolbarSpeedPanel
         v-else-if="id === ToolId.Speed"
         :speed="session.speed.value"
         @speed="s => report(session.setSpeed(s))"
-        @more="openQuickMenu(close)"
       />
     </template>
   </GameToolbar>
 
-  <FlowDialog
+  <RestartConfirm
     v-if="restartAsk"
-    :title="t('qm.restartTitle')"
-    :icon="RefreshCw"
-    @back="answerRestart(false)"
-  >
-    <p class="m-0">{{ t('qm.restartText') }}</p>
-    <template #actions>
-      <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Medium" @click="answerRestart(false)">
-        {{ t('qm.cancel') }}
-      </Button>
-      <Button
-        :variant="ButtonVariant.DangerOutline"
-        :size="ButtonSize.Medium"
-        :icon="RefreshCw"
-        data-nav-initial
-        @click="answerRestart(true)"
-      >
-        {{ t('qm.restartConfirm') }}
-      </Button>
-    </template>
-  </FlowDialog>
+    :restarting="flow.menuAction === 'restart'"
+    :waiting="flow.menuAction !== null && flow.menuAction !== 'restart'"
+    @cancel="cancelRestart"
+    @confirm="confirmRestart"
+  />
 </template>

@@ -1,31 +1,43 @@
-import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
+import { FieldBoxKind, FieldEdge, fieldBoxVariants } from '@/design-system/components/fieldBox'
 
-export const CaptureFieldVariant = {
-  // A remap row's button on the device (ControlsRemap): a raised field naming it; listening, a
-  // dashed accent edge on no fill. A control high, as Select and Input beside it.
-  Field: 'field',
-  // A shortcut row's «Cambia» (ControlsShortcuts): quiet text, ringed with a dashed accent line
-  // while it listens.
-  Quiet: 'quiet',
+// What a CaptureField is doing.
+export const CaptureState = {
+  // At rest: the Control field's edge (none, `ink-muted` under the pointer and on the focus).
+  Idle: 'idle',
+  // Listening: the `ink` edge and the focus ring, one outline, however the focus got there.
+  Listening: 'listening',
+  // In conflict: the `warning` edge (the warning itself under the field, Field's `warning`).
+  Conflict: 'conflict',
 } as const
-export type CaptureFieldVariant = (typeof CaptureFieldVariant)[keyof typeof CaptureFieldVariant]
+export type CaptureState = (typeof CaptureState)[keyof typeof CaptureState]
 
-// `data-listening` is set by CaptureField from its `listening` prop. The Quiet ring is an
-// outline, so the global focus rules (styles.css) replace it while the field has the focus, as
-// they did over ControlsShortcuts' own `.ghost.listening`.
-export const captureFieldVariants = cva(
-  'cursor-pointer rounded-control py-0 font-sans whitespace-nowrap select-none',
-  {
-    variants: {
-      variant: {
-        [CaptureFieldVariant.Field]:
-          'h-control border border-line bg-surface-raised px-8 text-label text-ink hover:not-data-listening:bg-surface-hover data-listening:border-dashed data-listening:border-accent-text data-listening:bg-transparent data-listening:text-accent-text',
-        [CaptureFieldVariant.Quiet]:
-          'h-control-sm border-0 bg-transparent px-6 text-body text-ink-muted hover:bg-surface-hover data-listening:text-accent-text data-listening:outline data-listening:outline-accent-text data-listening:outline-dashed',
-      },
+// A CaptureField (bundle.css `.ed-capture`): the field's box, as wide as what it holds and at least
+// four controls wide, so «Premi un tasto» does not move the row. Listening and in conflict its edge
+// is the state's own and holds over the hover and the focus (`FieldEdge.Held`). The least width
+// comes after the field box, whose `min-w-0` would otherwise win the merge.
+const CAPTURE_MIN = 'min-w-(--d-capture-min)'
+export const captureVariants = cva('w-max cursor-pointer', {
+  variants: {
+    state: {
+      [CaptureState.Idle]: [fieldBoxVariants({ kind: FieldBoxKind.Control }), CAPTURE_MIN],
+      [CaptureState.Listening]: [
+        fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
+        CAPTURE_MIN,
+        'border-ink outline-(length:--d-ring) outline-offset-(--d-ring-off) outline-focus-ring outline-solid',
+      ],
+      [CaptureState.Conflict]: [
+        fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
+        CAPTURE_MIN,
+        'border-warning',
+      ],
     },
-    defaultVariants: { variant: CaptureFieldVariant.Field },
   },
-)
-export type CaptureFieldVariants = VariantProps<typeof captureFieldVariants>
+  defaultVariants: { state: CaptureState.Idle },
+})
+
+// No key yet: «Nessun tasto», caption in `ink-muted`, 400 in TV too (bundle.css 332).
+export const CAPTURE_HINT =
+  'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
+// The seconds left while listening, at the end in `ink-muted`.
+export const CAPTURE_COUNT = 'ml-auto text-ink-muted tabular-nums'

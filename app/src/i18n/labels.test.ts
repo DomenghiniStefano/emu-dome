@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { i18n } from './index'
+import { i18n, t } from './index'
 import {
   causeText,
   changedWhenLabel,
-  daysApart,
   lastPlayedLabel,
+  saveOfWhenLabel,
+  saveOnWhenLabel,
   saveWhenLabel,
   errorText,
   settingDateTimeLabel,
-  slotDateLabel,
   stateLoadBlockText,
   timeAgoLabel,
+  whenLabel,
 } from './labels'
 import type { StateLoadBlock } from '@/emu'
 
@@ -29,36 +30,83 @@ afterEach(() => {
   i18n.global.locale.value = 'en'
 })
 
-describe('daysApart', () => {
-  it('counts calendar days, not 24-hour spans', () => {
-    expect(daysApart(at(2026, 11, 19, 0, 1), NOW)).toBe(0)
-    expect(daysApart(at(2026, 11, 18, 23, 59), NOW)).toBe(1)
-    expect(daysApart(at(2026, 11, 12, 10), NOW)).toBe(7)
-  })
-  it('crosses a month and a year', () => {
-    expect(daysApart(at(2026, 10, 31), at(2026, 11, 1))).toBe(1)
-    expect(daysApart(at(2025, 12, 31), at(2026, 1, 1))).toBe(1)
-  })
-})
-
+// The formats themselves are tested in lib/formats.test.ts; these check the app's wiring (its
+// language and the user's zone).
 describe('lastPlayedLabel', () => {
-  it('says the day, then the week, then the month', () => {
+  it('says the day alone, never how many days ago', () => {
     expect(lastPlayedLabel(at(2026, 11, 19, 8), NOW)).toBe('today')
     expect(lastPlayedLabel(at(2026, 11, 18, 23), NOW)).toBe('yesterday')
-    expect(lastPlayedLabel(at(2026, 11, 16), NOW)).toBe('3 days ago')
-    expect(lastPlayedLabel(at(2026, 11, 10), NOW)).toBe('last week')
-    expect(lastPlayedLabel(at(2026, 10, 2), NOW)).toBe('October')
-    expect(lastPlayedLabel(at(2025, 10, 2), NOW)).toBe('October 2025')
+    expect(lastPlayedLabel(at(2026, 11, 16), NOW)).toBe('Nov 16')
+    expect(lastPlayedLabel(at(2025, 10, 2), NOW)).toBe('Oct 2, 2025')
   })
 })
 
 describe('saveWhenLabel', () => {
+  it('says when inside a sentence', () => {
+    i18n.global.locale.value = 'it'
+    expect(saveWhenLabel(at(2026, 11, 19, 8, 12), NOW)).toBe('oggi alle 08:12')
+    expect(saveWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toBe('12 nov alle 19:02')
+  })
+})
+
+describe('saveOfWhenLabel', () => {
+  it('names a save by its time: «di oggi», «di ieri», «del 12 nov»', () => {
+    i18n.global.locale.value = 'it'
+    expect(saveOfWhenLabel(at(2026, 11, 19, 8, 12), NOW)).toBe('di oggi alle 08:12')
+    expect(saveOfWhenLabel(at(2026, 11, 18, 22, 5), NOW)).toBe('di ieri alle 22:05')
+    expect(saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toBe('del 12 nov alle 19:02')
+    expect(t('flow.crashSaved', { when: saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW) })).toBe(
+      'Il salvataggio automatico del 12 nov alle 19:02 è al sicuro.',
+    )
+  })
+
+  it('in English too', () => {
+    expect(saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toMatch(/^from Nov 12 at /)
+    expect(
+      t('flow.resumeWhenAuto', { when: saveOfWhenLabel(at(2026, 11, 19, 8, 12), NOW) }),
+    ).toMatch(/^The automatic save is from today at /)
+  })
+})
+
+describe('saveOnWhenLabel', () => {
+  it('says when after a verb: «oggi», «ieri», «il 12 nov»', () => {
+    i18n.global.locale.value = 'it'
+    expect(saveOnWhenLabel(at(2026, 11, 19, 8, 12), NOW)).toBe('oggi alle 08:12')
+    expect(saveOnWhenLabel(at(2026, 11, 18, 22, 5), NOW)).toBe('ieri alle 22:05')
+    expect(saveOnWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toBe('il 12 nov alle 19:02')
+    i18n.global.locale.value = 'en'
+    expect(saveOnWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toMatch(/^on Nov 12 at /)
+  })
+})
+
+describe('the article before a date, in Italian', () => {
+  it('elides on the 1st, 8th and 11th, and only there', () => {
+    i18n.global.locale.value = 'it'
+    const on = (day: number) => at(2026, 11, day, 19, 2)
+    expect(saveOfWhenLabel(on(1), NOW)).toBe('dell’1 nov alle 19:02')
+    expect(saveOfWhenLabel(on(8), NOW)).toBe('dell’8 nov alle 19:02')
+    expect(saveOfWhenLabel(on(11), NOW)).toBe('dell’11 nov alle 19:02')
+    expect(saveOfWhenLabel(on(10), NOW)).toBe('del 10 nov alle 19:02')
+    expect(saveOfWhenLabel(on(16), NOW)).toBe('del 16 nov alle 19:02')
+    expect(saveOnWhenLabel(on(1), NOW)).toBe('l’1 nov alle 19:02')
+    expect(saveOnWhenLabel(on(8), NOW)).toBe('l’8 nov alle 19:02')
+    expect(saveOnWhenLabel(on(11), NOW)).toBe('l’11 nov alle 19:02')
+    expect(saveOnWhenLabel(on(16), NOW)).toBe('il 16 nov alle 19:02')
+  })
+
+  it('leaves English as it is', () => {
+    expect(saveOfWhenLabel(at(2026, 11, 8, 19, 2), NOW)).toMatch(/^from Nov 8 at /)
+    expect(saveOnWhenLabel(at(2026, 11, 11, 19, 2), NOW)).toMatch(/^on Nov 11 at /)
+  })
+})
+
+describe('whenLabel', () => {
   it('says today and yesterday with the time, then the day', () => {
-    expect(saveWhenLabel(at(2026, 11, 19, 8, 12), NOW)).toContain('08:12')
-    expect(saveWhenLabel(at(2026, 11, 19, 8, 12), NOW)).toMatch(/today/i)
-    expect(saveWhenLabel(at(2026, 11, 18, 22, 41), NOW)).toMatch(/yesterday/i)
-    expect(saveWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toContain('Nov 12')
-    expect(saveWhenLabel(at(2025, 11, 12, 19, 2), NOW)).toContain('2025')
+    i18n.global.locale.value = 'it'
+    expect(whenLabel(at(2026, 11, 19, 8, 12), NOW)).toBe('Oggi, 08:12')
+    expect(whenLabel(at(2026, 11, 18, 22, 41), NOW)).toBe('Ieri, 22:41')
+    expect(whenLabel(at(2026, 11, 12, 19, 2), NOW)).toBe('12 nov, 19:02')
+    expect(whenLabel(at(2025, 11, 12, 19, 2), NOW)).toContain('2025')
   })
 })
 
@@ -80,12 +128,6 @@ describe('settingDateTimeLabel', () => {
   })
   it('shows a text that is not one as it is', () => {
     expect(settingDateTimeLabel('soon')).toBe('soon')
-  })
-})
-
-describe('slotDateLabel', () => {
-  it('writes the short date and time of the quick menu’s tiles', () => {
-    expect(slotDateLabel(at(2026, 11, 18, 9, 30))).toMatch(/11\/18\/26/)
   })
 })
 

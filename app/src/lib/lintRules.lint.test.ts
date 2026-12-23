@@ -61,10 +61,10 @@ describe('design system boundary (DESIGN_SYSTEM_BOUNDARY)', HANG, () => {
     expect(await refused("import { x } from '@/design-system/lib/cn'", INSIDE)).toBe(0)
     expect(await refused("import { x } from '@/nav'", INSIDE)).toBe(0)
     expect(await refused("import { x } from '@/generated/app/Theme'", INSIDE)).toBe(0)
-    expect(await refused("import { x } from './colour'", INSIDE)).toBe(0)
+    expect(await refused("import { x } from './accent'", INSIDE)).toBe(0)
   })
 
-  it('lets the Kit and the features import anything', async () => {
+  it('lets the Kit and the features import the app', async () => {
     expect(await refused("import { x } from '@/components/cover/GameCover.vue'", KIT)).toBe(0)
     expect(await refused("import { x } from '@/emu'", FEATURE)).toBe(0)
   })
@@ -118,7 +118,10 @@ describe('typed message keys (TYPED_I18N)', HANG, () => {
     expect(await refused("import { useI18n } from 'vue-i18n'", FEATURE)).toBe(1)
     expect(await refused("import { useI18n } from 'vue-i18n'", 'src/lib/lint-fixture.ts')).toBe(1)
     expect(
-      await refused("import { useI18n } from 'vue-i18n'", 'src/design-system/lib/lint-fixture.ts'),
+      await refused(
+        "import { useI18n } from 'vue-i18n'",
+        'src/a-folder-yet-to-come/lint-fixture.ts',
+      ),
     ).toBe(1)
   })
 

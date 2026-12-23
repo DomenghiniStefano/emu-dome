@@ -1,21 +1,21 @@
 <script setup lang="ts">
-// G05 «Aperto su un altro dispositivo» (Trello #31, mockup section 3; #195): the game is open on
-// another device since N minutes. «Aspetta» (the main action, the safe one) waits in the starting
-// scene until that device closed it and its saves arrived, then opens it; «Gioca comunque» opens
-// it here now (or plays on, when it already runs: opened without the check, and then there is no
-// «Aspetta»); «Annulla» (or B) does not (or closes it). Three actions: on the phone one column,
-// «Aspetta» on top (DialogFooterLayout.Stack). Outside the game Esc is «Annulla» too; in game Esc
-// keeps its meaning (the quick menu).
+// G05 «Aperto su un altro dispositivo» (frames r04-g05-gioco-in-uso-altrove-d / -p; Trello #31,
+// #195): the game is open on another device since N minutes. A Dialog: «Gioca comunque» (the High,
+// the first focus) opens it here now (or plays on, when it already runs: opened without the check);
+// «Annulla» (Low; B and the × too) does not (or closes it). Before the open a third action, «Aspetta»
+// (Medium, not in the frames: kept, #195), waits in the starting scene until that device closed it
+// and its saves arrived, then opens it. Outside the game Esc is «Annulla» too; in game Esc keeps
+// its meaning (the quick menu).
 //
-// The other device closed it without its saves on Drive (#195, `notUploaded`): «Su Drive ci sono
-// salvataggi più vecchi», when it closed it and what brings them, «Annulla» or «Gioca comunque».
+// The other device closed it without its saves on Drive (#195, `notUploaded`, no frame): a Warning
+// «Su Drive ci sono salvataggi più vecchi», when it closed it and what brings them, «Annulla» or
+// «Gioca comunque».
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { CloudOff, Hourglass, Play } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { DialogFooterLayout, DialogTone } from '@/design-system/components/dialog'
-import FlowDialog from '@/components/game/FlowDialog.vue'
-import { saveWhenLabel } from '@/i18n/labels'
+import { Hourglass, Play } from '@lucide/vue'
+import { ButtonEmphasis } from '@/design-system/components/button'
+import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
+import { saveOnWhenLabel } from '@/i18n/labels'
 import { minutesSince } from './cloud'
 import type { InUseAnswer, InUseAsk } from './cloudState'
 
@@ -32,49 +32,49 @@ const title = computed(() =>
     ? t('cloud.inUse.olderTitle')
     : t('cloud.inUse.title', { title: props.ask.title, device: props.ask.device }),
 )
+const text = computed(() =>
+  notUploaded.value
+    ? t('cloud.inUse.olderText', { device: props.ask.device, when: saveOnWhenLabel(props.ask.at) })
+    : t('cloud.inUse.text', { n: minutes.value }, minutes.value),
+)
+
+// One answer only: B and the × both cancel.
+let answered = false
+function answer(a: InUseAnswer) {
+  if (answered) return
+  answered = true
+  emit('answer', a)
+}
+
+const actions = computed<DialogAction[]>(() => [
+  { label: t('cloud.inUse.cancel'), emphasis: ButtonEmphasis.Low, run: () => answer('cancel') },
+  ...(canWait.value
+    ? [
+        {
+          label: t('cloud.inUse.wait'),
+          icon: Hourglass,
+          emphasis: ButtonEmphasis.Medium,
+          run: () => answer('wait'),
+        },
+      ]
+    : []),
+  {
+    label: t('cloud.inUse.play'),
+    icon: Play,
+    emphasis: ButtonEmphasis.High,
+    run: () => answer('play'),
+  },
+])
 </script>
 
 <template>
-  <FlowDialog
-    :title="title"
-    :tone="notUploaded ? DialogTone.Warning : DialogTone.Default"
-    :icon="notUploaded ? CloudOff : null"
-    :footer="canWait ? DialogFooterLayout.Stack : DialogFooterLayout.Row"
-    :escape-closes="!ask.opened"
-    @back="emit('answer', 'cancel')"
-  >
-    <p v-if="notUploaded" class="m-0">
-      {{ t('cloud.inUse.olderText', { device: ask.device, when: saveWhenLabel(ask.at) }) }}
-    </p>
-    <p v-else class="m-0">{{ t('cloud.inUse.text', { n: minutes }, minutes) }}</p>
-    <template #actions>
-      <Button
-        :variant="canWait ? ButtonVariant.Ghost : ButtonVariant.Soft"
-        :size="ButtonSize.Medium"
-        @click="emit('answer', 'cancel')"
-      >
-        {{ t('cloud.inUse.cancel') }}
-      </Button>
-      <Button
-        :variant="canWait ? ButtonVariant.Soft : ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="Play"
-        icon-filled
-        :data-nav-initial="canWait ? undefined : ''"
-        @click="emit('answer', 'play')"
-      >
-        {{ t('cloud.inUse.play') }}
-      </Button>
-      <Button
-        v-if="canWait"
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="Hourglass"
-        data-nav-initial
-        @click="emit('answer', 'wait')"
-      >
-        {{ t('cloud.inUse.wait') }}
-      </Button>
-    </template>
-  </FlowDialog>
+  <Dialog
+    :open="true"
+    :title
+    :text
+    :tone="notUploaded ? DialogTone.Warning : DialogTone.Neutral"
+    :actions
+    :over-game="ask.opened"
+    @update:open="open => !open && answer('cancel')"
+  />
 </template>

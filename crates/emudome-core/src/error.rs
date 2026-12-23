@@ -443,7 +443,7 @@ pub enum ErrorCode {
     /// «Togli dal telefono» on a game EmuDome may not remove: its file is not in EmuDome's own
     /// games folder (a file of the user's), or not on Google Drive (it could not come back).
     StorageGameNotRemovable,
-    /// A deletion of «Gestisci lo spazio» stopped (`cause`; the file, in the log); what went
+    /// A deletion of «Spazio» stopped (`cause`; the file, in the log); what went
     /// before it is gone, the rest is as it was.
     StorageDeleteFailed { cause: IoCause },
     /// «Apri la cartella»: the game's folder could not be shown (why, in the log).

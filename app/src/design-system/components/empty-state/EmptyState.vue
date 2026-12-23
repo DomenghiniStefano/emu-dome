@@ -1,49 +1,60 @@
 <script setup lang="ts">
-// A place with nothing to show yet (EmptyStateVariant): what is missing and what to do about it.
-// No strings of its own: the title and text come translated from the caller. The actions go in
-// the default slot (the caller marks the first one `data-nav-initial`), a closing line (formats,
-// an error) in `footer`.
+// An empty state (Kit «EmptyState»). The title says what is going on («Ancora nessun
+// salvataggio»), the text what to do, in two lines at most. `actions` slot: at most two Buttons;
+// the one that solves it may be the High if the view has no other. `foot` slot: what can be
+// imported. Framed: `dropping` while a drag is over it (the drag itself is the caller's).
+// Ridisegno 21: the `text` slot in place of the `text` prop, for a text holding Kbds (E03's «L3 R»).
 import type { Component, HTMLAttributes } from 'vue'
-import type { PrimitiveProps } from 'reka-ui'
-import { Primitive } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
-import { Heading } from '@/design-system/components/heading'
-import type { EmptyStateVariant } from './variants'
-import { emptyStateVariants } from './variants'
+import {
+  EMPTY_ACTIONS,
+  EMPTY_FOOT,
+  EMPTY_ICON,
+  EMPTY_ICON_TILE,
+  EMPTY_TEXT,
+  EMPTY_TITLE,
+  EmptyStateShape,
+  emptyStateVariants,
+} from './variants'
 
-interface Props extends PrimitiveProps {
-  variant?: EmptyStateVariant
-  /** A Lucide icon, shown in a tile above the title. */
-  icon?: Component
-  title?: string
-  /** The title's tag (the outline of the page around it). */
-  titleAs?: string
-  text?: string
-  class?: HTMLAttributes['class']
-}
-
-const props = withDefaults(defineProps<Props>(), { as: 'section', titleAs: 'h2' })
+const props = withDefaults(
+  defineProps<{
+    title: string
+    text?: string
+    /** A Lucide icon (not in the compact shape). */
+    icon?: Component
+    shape?: EmptyStateShape
+    dropping?: boolean
+    class?: HTMLAttributes['class']
+  }>(),
+  { shape: EmptyStateShape.Page },
+)
 </script>
 
 <template>
-  <Primitive
-    data-slot="empty-state"
-    :as="as"
-    :as-child="asChild"
-    :class="cn(emptyStateVariants({ variant }), props.class)"
+  <div
+    data-slot="ed-empty"
+    :data-dropping="dropping ? '' : undefined"
+    :class="cn(emptyStateVariants({ shape }), props.class)"
   >
     <span
-      v-if="icon"
-      class="grid size-48 flex-none place-items-center rounded-card border border-line bg-surface-raised text-ink-muted"
-      aria-hidden="true"
+      v-if="icon && shape !== EmptyStateShape.Compact"
+      data-slot="ed-empty__icon"
+      :class="EMPTY_ICON_TILE"
     >
-      <component :is="icon" :size="24" :stroke-width="1.75" />
+      <component :is="icon" :class="EMPTY_ICON" aria-hidden="true" />
     </span>
-    <Heading v-if="title" :as="titleAs">{{ title }}</Heading>
-    <p v-if="text" class="m-0 max-w-empty text-ink-muted">{{ text }}</p>
-    <div v-if="$slots.default" class="mt-4 flex flex-wrap justify-center gap-6">
-      <slot />
+    <p data-slot="ed-empty__title" :class="EMPTY_TITLE">{{ title }}</p>
+    <p v-if="text || $slots.text" data-slot="ed-empty__text" :class="EMPTY_TEXT">
+      <slot name="text">{{ text }}</slot>
+    </p>
+    <div
+      v-if="$slots.actions && shape !== EmptyStateShape.Compact"
+      data-slot="ed-empty__actions"
+      :class="EMPTY_ACTIONS"
+    >
+      <slot name="actions" />
     </div>
-    <slot name="footer" />
-  </Primitive>
+    <p v-if="$slots.foot" data-slot="ed-empty__foot" :class="EMPTY_FOOT"><slot name="foot" /></p>
+  </div>
 </template>

@@ -1,0 +1,191 @@
+// The design system's components with the app's navigation (nav.ts), for their tests: the
+// controller's steps (`dispatchNav`, what `emu://nav` calls) and the keyboard (a window listener
+// doing what App.vue's does). Layout is stubbed: happy-dom computes none and nav.ts moves by
+// bounding rects, so each test places the elements it moves between. A test file calls
+// `useNavHarness()` once at its top.
+import { config, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeAll, beforeEach } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { dispatchNav, keyToNav, useNavScope } from '@/nav'
+import { DS_TEXTS, type DsTexts } from '@/design-system/lib/texts'
+
+const rects = new WeakMap<Element, DOMRect>()
+
+/** Puts `el` at (x, y), 10 × 10, for nav.ts's spatial steps. */
+export const place = (el: Element, x: number, y: number) => rects.set(el, new DOMRect(x, y, 10, 10))
+
+const appKeys = (e: KeyboardEvent) => {
+  const nav = keyToNav(e)
+  if (!nav) return
+  e.preventDefault()
+  dispatchNav(nav)
+}
+
+const mounted: VueWrapper[] = []
+
+/** Registers `w` to be unmounted after the test. */
+export function track<W extends VueWrapper>(w: W): W {
+  mounted.push(w)
+  return w
+}
+
+/** The design system's own texts in the tests (main.ts provides the app's, from i18n). */
+export const TEST_TEXTS: DsTexts = {
+  inputClear: 'Clear',
+  inputPrevious: 'Previous value',
+  inputNext: 'Next value',
+  captureEmpty: 'No key',
+  captureListening: 'Press a key',
+  captureChange: 'Change',
+  captureCancelKeyboard: 'Esc to cancel',
+  captureCancelController: 'Hold {key} to cancel',
+  // Ridisegno 05: the overlays.
+  close: 'Close',
+  bannersMore: (n: number) => `${n} more notices`,
+  // Ridisegno 08
+  settingModified: 'Changed',
+  settingReset: 'Reset',
+  settingResetName: 'Reset: {name}',
+  bindHeadGame: 'In the game',
+  bindHeadController: 'On the controller',
+  bindHeadKeyboard: 'On the keyboard',
+  bindHeadAction: 'Action',
+  bindHeadKey: 'Key',
+  bindListening: 'Listening: press a key',
+  bindMove: 'Move here',
+  bindSwap: 'Swap keys',
+  bindCancel: 'Cancel',
+  bindSoon: 'Coming soon',
+  bindDsOnly: 'DS and 3DS only',
+  bindKeyboardOnly: 'keyboard only',
+  testerTitle: 'Try the buttons',
+  testerIdle: 'No button pressed',
+  testerLast: 'Last button pressed: {button} · in the game: {action}',
+  testerNothing: 'nothing',
+  testerExit: 'Press {key} to stop trying',
+  padMenu: 'Quick menu',
+  // Ridisegno 07
+  settingInherited: 'As in «{level}»',
+  settingUseLevel: 'Use the value of «{level}»',
+  settingUseLevelName: 'Use the value of «{level}»: {name}',
+  orderEdit: 'Edit the list',
+  orderHint: 'They take turns in this order. To move one, use «…».',
+  orderMore: 'More actions: {name}',
+  orderUp: 'Move up',
+  orderDown: 'Move down',
+  scopeLabel: 'You are changing the settings of',
+  scopeChangedOnly: 'Changed only',
+  scopeAppWide: 'They apply to the whole app.',
+  scopeConsole: 'Console: {name}',
+  // Ridisegno 11
+  shellBack: 'Back: {name}',
+  hudPaused: 'Paused',
+  hudHint: '{keys} for the quick menu',
+  hudOr: 'or',
+  paletteLabel: 'Search',
+  palettePlaceholder: 'Search games, actions and settings',
+  paletteResults: 'Results',
+  paletteGames: 'Games',
+  paletteActions: 'Actions',
+  paletteSettings: 'Settings',
+  paletteCloseSearch: 'Close the search',
+  paletteKeys: 'Keys',
+  paletteEnter: 'Enter',
+  paletteOpen: 'Open',
+  paletteEmpty: 'No results for «{query}»',
+  paletteCount: (n: number) => (n === 0 ? 'No results' : `${n} results`),
+  // Ridisegno 10
+  slotEmpty: 'Empty',
+  qsetPrevious: 'Previous value: {name}',
+  qsetNext: 'Next value: {name}',
+  qsetTrial: 'On trial',
+  conflictNewest: 'Newer',
+  conflictKeep: 'Keep this one',
+  conflictKeepName: 'Keep this one: {name}',
+  qmResume: 'Resume',
+  qmResumeName: 'Resume the game',
+  // Ridisegno 09
+  gamePlay: 'Play',
+  gameResume: 'Resume',
+  gamePlayName: 'Play: {name}',
+  gameResumeName: 'Resume: {name}',
+  gameOpen: 'Open the details of {name}',
+  gameActions: 'Actions on the game',
+  gameVersions: (n: number) => `${n} versions`,
+  gameRemote: 'On Google Drive · {size}',
+  gameFolderMissing: 'Folder not reachable',
+  gameFileMissing: 'The game file is gone.',
+  continueOpen: "{name}: open the game's details",
+  continueFrom: 'Resumes from: {from}',
+  heroBack: 'Library',
+  heroFavAdd: 'Add to favourites',
+  heroFavRemove: 'Remove from favourites',
+  heroMore: 'More actions',
+  savesSetAside: 'Set aside',
+  // Ridisegno 27
+  paletteSuggestions: 'Did you mean',
+  paletteEmptyHint: 'Search for the name of a game, a setting or an action.',
+  // UX stream 4
+  bindNdsOnly: 'DS only',
+}
+
+/** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
+export function useNavHarness() {
+  beforeAll(() => {
+    config.global.provide = { ...config.global.provide, [DS_TEXTS]: () => TEST_TEXTS }
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      return rects.get(this) ?? new DOMRect(0, 0, 10, 10)
+    }
+    HTMLElement.prototype.getClientRects = function () {
+      return [this.getBoundingClientRect()] as unknown as DOMRectList
+    }
+    HTMLElement.prototype.scrollIntoView = () => {}
+  })
+  beforeEach(() => window.addEventListener('keydown', appKeys))
+  afterEach(() => {
+    window.removeEventListener('keydown', appKeys)
+    for (const w of mounted.splice(0)) w.unmount()
+    document.body.innerHTML = ''
+  })
+}
+
+/** A nav scope holding `render()`'s nodes, mounted in the page; its first element focused. */
+export async function scope(render: () => ReturnType<typeof h>[]): Promise<HTMLElement> {
+  const w = track(
+    mount(
+      defineComponent({
+        setup() {
+          const root = ref<HTMLElement | null>(null)
+          useNavScope(root, { autofocus: true })
+          return () => h('div', { ref: root }, render())
+        },
+      }),
+      { attachTo: document.body },
+    ),
+  )
+  await nextTick()
+  // Ridisegno 04: Vue skips a handler attached in the same millisecond as the event's first
+  // Vue listener ran (`e._vts <= invoker.attached`), so a click right after the mount could be
+  // dropped. Wait for the clock to tick once (under a millisecond): no click is in the mount's.
+  const mounted = Date.now()
+  while (Date.now() === mounted) {
+    // spin
+  }
+  return w.element as HTMLElement
+}
+
+/** A key pressed on the focused element, as the keyboard sends it. */
+export const key = (code: string) =>
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent('keydown', { code, key: code, bubbles: true }),
+  )
+
+// Fix bindrow: the same wait as `scope`'s, for a part mounted again after the scope (a Banner
+// reopened): Vue drops a click in the millisecond its handler was attached, when another Vue
+// listener (Button's capture guard) ran first.
+export function nextMillisecond() {
+  const now = Date.now()
+  while (Date.now() === now) {
+    // spin
+  }
+}

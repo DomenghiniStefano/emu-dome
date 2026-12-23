@@ -1,164 +1,318 @@
-/* Colour tokens: the EmuDome Design System's (tokens.json), three themes.
+/* Colour tokens: the Kit's (EmuDome Design System v2.1, tokens.json v4; the rules of use in its
+   docs/FOUNDATIONS.md «Colore»). Every value below is the Kit's, under the Kit's name.
 
-   Two layers, because the values change at run time:
-   - the VALUES live on :root (Scuro, the default and what the page shows before theme.ts sets
-     data-theme) and on :root[data-theme=…] (Nero and Chiaro override only what differs), under
-     their historical names (`--bg`, `--ink`, `--accent`…). The scoped CSS of the screens reads
-     them by these names, and two things write them at run time: appearance.ts puts the user's
-     accent (`general.accent`, accent.ts) in a <style> after this file, and «Riduci la
-     trasparenza» swaps the glass for solid surfaces below;
-   - Tailwind's `--color-*` names map onto them with `@theme inline`: a class like `bg-surface`
-     compiles to `background-color: var(--surface)`, so it follows the theme, the accent and the
-     transparency setting exactly as the scoped CSS does. `reference`: Tailwind emits no
-     `--color-*` variable of its own, so there is one place a value lives.
+   Two layers, as in the Kit:
+   - primitives (`graphite-*`, `dome-*`, the four other accents' ramps, the states' ramps): values
+     only, never used by a component;
+   - semantics, which the components use: per theme on `[data-theme]` (Scuro is the default, on
+     :root too), and the accent's roles on `[data-accent]`.
+   Tailwind's `--color-*` names point at the semantics with `@theme inline reference`, so a class
+   like `bg-surface` compiles to `background-color: var(--surface)` and follows the theme and the
+   accent of its nearest `[data-theme]` / `[data-accent]` ancestor (the Kit page nests them).
 
-   This is the bridge of cycle 1 (docs/specs/2026-11-18-design-system-foundations.md, Decision 2):
-   the old names stay valid until the last screen is migrated (cycle 3). Moved here from
-   styles.css with the same values, in the same order. */
+   The tokens the Kit keeps only for its v1 names (FOUNDATIONS «Migrazione dalla v1»:
+   `surface-raised`, `surface-hover`, `glass-thick`, `glass-edge`, `line`, `line-strong`,
+   `*-soft`, `accent-crown`, `accent-deep`, `accent-glow`) exist as variables, with no class: new
+   code uses their replacements. */
 :root {
-  --bg: #0e0f13;
-  --surface: #16181e;
-  --surface-raised: #1e2129;
-  --surface-hover: #262a33;
-  --glass-thin: #0e0f1399;
-  --glass: #16181ea3;
-  --glass-thick: #1a1c23e6;
-  --glass-edge: #ffffff17;
-  --line: #ffffff12;
-  --line-strong: #717684;
-  --scrim: #07080a99;
-  --ink: #eceef3;
-  --ink-muted: #a4a8b5;
-  --ink-faint: #6b6f7b;
-  /* The default accent: amber, the app icon's (Trello #96). `--violet` is the swatch itself (the
-     name is historical: glows, tints and edges mix it). Crown and deep are the icon's (design);
-     every other value is what accent.ts computes for this swatch, as for any other, and
-     accent.test.ts holds them to it. Text on amber is dark: white would be 2:1. */
-  --violet: #faa40f;
-  --accent: #faa40f;
-  --accent-hover: #eb9903;
-  --accent-deep: #cd860c;
-  --accent-crown: #ffc847;
-  --on-accent: #0e0f13;
-  --accent-text: #faa40f;
-  --accent-soft: #faa40f2e;
-  --focus-ring: #faa40f;
-  --success: #3ed68e;
-  --warning: #f5a524;
-  --danger: #ff7a7a;
-  /* New in cycle 1, each the value a screen already writes by hand today, so the primitives can
-     name it (the screens keep their literal until cycle 2 migrates them):
-     - knob: the white thumb of a switch and of a slider (SettingRow, DetailsFiles), the same in
-       every theme;
-     - accent-edge: the edge of a selected filter chip (LibraryView), 40% of the accent's colour,
-       recomputed when appearance.ts changes `--violet`. */
-  --knob: #ffffff;
-  --accent-edge: color-mix(in srgb, var(--violet) 40%, transparent);
-  /* New in cycle 2 (Library and shell, #62), each the value the screen wrote by hand:
-     - on-cover: text on a generated cover, the same in every theme (the design system's
-       `on-cover`);
-     - cover-badge: the veil under a cover's console badge (the design system's `cover-scrim`
-       is #000000b3: design);
-     - cover-action: the «…» button over a cover, 90% of surface-raised;
-     - warning-tint / warning-edge: the fill and edge of a warning banner (E01; a conflict in
-       ControlsRemap and ControlsShortcuts), 10% and 33% of `--warning` (the design system's
-       `warning-soft` is 14%: design). */
+  --graphite-100: #eceef3;
+  --graphite-200: #d6d8e0;
+  --graphite-300: #a4a8b5;
+  --graphite-400: #717684;
+  --graphite-500: #5a5f6c;
+  --graphite-600: #3a3e4a;
+  --graphite-700: #262a33;
+  --graphite-800: #1e2129;
+  --graphite-900: #16181e;
+  --graphite-950: #0e0f13;
+  --white: #ffffff;
+  --dome-300: #ffc847;
+  --dome-500: #faa40f;
+  --dome-600: #eb9903;
+  --dome-700: #cd860c;
+  --dome-800: #966002;
+  --dome-900: #8a5702;
+  --iris-300: #b8b6ff;
+  --iris-400: #8575fd;
+  --iris-500: #705de3;
+  --iris-600: #6651d6;
+  --iris-700: #543abe;
+  --cobalt-300: #98c1ff;
+  --cobalt-400: #3d87f3;
+  --cobalt-500: #2470d9;
+  --cobalt-600: #1664cd;
+  --cobalt-700: #004faf;
+  --lagoon-300: #50d5e2;
+  --lagoon-400: #0097a4;
+  --lagoon-500: #007f89;
+  --lagoon-600: #00737c;
+  --lagoon-700: #005d64;
+  --berry-300: #fe9ccb;
+  --berry-400: #d95b9e;
+  --berry-500: #bf4387;
+  --berry-600: #b2377c;
+  --berry-700: #9a1e67;
+  --orange-500: #f97316;
+  --orange-700: #c2410c;
+  --emerald-400: #34d399;
+  --emerald-700: #047857;
+  --red-400: #f87171;
+  --red-700: #b91c1c;
+
+  /* The same in every theme: over the game or over a cover (FOUNDATIONS, rule 1). */
+  --scrim-game: #00000099;
   --on-cover: #ffffff;
-  --cover-badge: #000000a6;
-  --cover-action: color-mix(in srgb, var(--surface-raised) 90%, transparent);
-  --warning-tint: color-mix(in srgb, var(--warning) 10%, transparent);
-  --warning-edge: color-mix(in srgb, var(--warning) 33%, transparent);
-  /* New in cycle 2 (Saves and the shell), each again a value the screens wrote by hand:
-     - letterbox: the black around a game's picture (save thumbnails) and around the game itself
-       (the webview's stage, under the side background and its dimming), the same in every theme;
-     - warning-soft, success-soft: the design system's soft state fills, 14% of the state's
-       colour, recomputed with the theme's own warning / success (success-soft is also a success
-       badge's fill, «In uso» in ControlsOverview). */
+  --danger-fill: #ba2b28;
+  --on-danger-fill: #ffffff;
+  --knob: #ffffff;
   --letterbox: #000000;
-  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
-  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
-  /* The first run's step dots (FirstRun): one not reached yet, a faint white in every theme; one
-     done, the accent's text colour at 53%. */
-  --dot: #ffffff33;
-  --dot-done: color-mix(in srgb, var(--accent-text) 53%, transparent);
-  /* Pending design (spec Decision 5, «Handed back to design»): the quick menu's own values, the
-     same in every theme, named once here until a design decision places them.
-     - game-scrim: the paused game behind the menu (the design system's `scene-scrim` is not
-       decided yet);
-     - on-accent-edge: a key hint's edge on the main action's accent fill, half of the text on
-       it (`--on-accent`: white or dark, accent.ts), so it follows the accent. */
-  --game-scrim: #00000099;
-  --on-accent-edge: color-mix(in srgb, var(--on-accent) 50%, transparent);
-  /* Pending (owner, 2026-11-22): the touch controls' two styles (`touch.tskin`, components/touch),
-     the same in every theme: they lie over the game, not over the interface. Every value is
-     opaque (strokes never double at a joint); the game shows through one opacity on each whole
-     control (`opacity-pad`).
-     - Fumé: the fill near the darkest ground, lighter while pressed, a mid-grey edge;
-     - Contorno: no fill, a light edge, a grey fill while pressed;
-     - pad-ink: the letters, arrows and the menu's lines of both. */
-  --pad-smoke: #0e0f13;
-  --pad-smoke-held: #3a3e4a;
-  --pad-smoke-edge: #5a5f6c;
-  --pad-outline-edge: #d6d8e0;
-  --pad-outline-held: #5a5f6c;
-  --pad-ink: #f2f3f5;
+  --cover-veil: #000000a6;
 }
 
-/* Nero: true black for OLED screens. */
-:root[data-theme='black'] {
+/* Scuro: the default, and the reference the rules are written on. */
+:root,
+[data-theme='dark'] {
+  --bg: #0f0d0b;
+  --surface-lowest: #070605;
+  --surface-low: #181614;
+  --surface: #252220;
+  --surface-high: #2d2b29;
+  --surface-highest: #383634;
+  --surface-bright: #464341;
+  --tonal: #eeeeee1a;
+  --tonal-hover: #eeeeee2e;
+  --tonal-press: #eeeeee38;
+  --state-hover: #f3efec14;
+  --state-press: #f3efec1f;
+  --surface-raised: #eeeeee1a;
+  --surface-hover: #eeeeee2e;
+  --surface-inverse: #ffffff;
+  --glass-thin: #0f0d0bb8;
+  --glass: #2d2b29e0;
+  --glass-bar: #0f0d0bd1;
+  --glass-edge: #ffffff00;
+  --outline: #817b74;
+  --outline-variant: #f3efec1a;
+  --scrim: #00000080;
+  --ink: #f3efec;
+  --ink-muted: #bbb5ae;
+  --ink-faint: #918b84;
+  --ink-inverse: #1b1814;
+  --inverse-accent: #915c08;
+  --success: #6cd092;
+  --success-container: #193b2a;
+  --on-success-container: #c5e8d0;
+  --warning: #fa934e;
+  --warning-container: #4f2b11;
+  --on-warning-container: #f7dcbe;
+  --danger: #f98f87;
+  --danger-container: #562421;
+  --on-danger-container: #fed2cd;
+}
+
+/* Nero: OLED, true black ground and higher containers; only grounds, surfaces, glass and the
+   faint ink change. */
+[data-theme='black'] {
   --bg: #000000;
-  --surface: #0b0c0f;
-  --surface-raised: #15161b;
-  --surface-hover: #1d1f25;
-  --glass-thin: #000000b3;
-  --glass: #0b0c0fb3;
-  --glass-thick: #0b0c0fe6;
-  --line: #ffffff14;
+  --surface-lowest: #000000;
+  --surface-low: #0c0b09;
+  --surface: #1d1b19;
+  --surface-high: #252220;
+  --surface-highest: #302d2b;
+  --surface-bright: #3c3a38;
+  --tonal: #eeeeee1f;
+  --tonal-hover: #eeeeee33;
+  --tonal-press: #eeeeee3d;
+  --surface-raised: #eeeeee1f;
+  --surface-hover: #eeeeee33;
+  --glass-thin: #000000c7;
+  --glass: #252220e0;
+  --glass-bar: #000000d1;
+  --ink-faint: #8b857f;
 }
 
-/* Chiaro. */
-:root[data-theme='light'] {
-  --bg: #f4f3f0;
+/* Chiaro: warm paper, white cards above it, controls darker than their container. */
+[data-theme='light'] {
+  --bg: #ede7e1;
+  --surface-lowest: #e2ddd7;
+  --surface-low: #f5f2ee;
   --surface: #ffffff;
-  --surface-raised: #f7f6f3;
-  --surface-hover: #efeee9;
-  --glass-thin: #f4f3f0a6;
-  --glass: #ffffff9e;
-  --glass-thick: #ffffffe0;
-  --glass-edge: #ffffffb3;
-  --line: #00000012;
-  --line-strong: #80838c;
-  --scrim: #1a1b2059;
-  --ink: #17181c;
-  --ink-muted: #5d606a;
-  --ink-faint: #9a9ca3;
-  --accent-text: #966002;
-  --accent-soft: #faa40f1f;
-  --focus-ring: #966002;
-  --success: #0f7a54;
-  --warning: #9a5800;
-  --danger: #c42b3a;
+  --surface-high: #ffffff;
+  --surface-highest: #e4ded8;
+  --surface-bright: #ffffff;
+  --tonal: #1a1a1a21;
+  --tonal-hover: #1a1a1a36;
+  --tonal-press: #1a1a1a40;
+  --state-hover: #1b181414;
+  --state-press: #1b18141f;
+  --surface-raised: #1a1a1a21;
+  --surface-hover: #1a1a1a36;
+  --surface-inverse: #292622;
+  --glass-thin: #ede7e1c2;
+  --glass: #ffffffdb;
+  --glass-bar: #ffffffdb;
+  --outline: #857f79;
+  --outline-variant: #1b18141a;
+  --scrim: #1b181452;
+  --ink: #1b1814;
+  --ink-muted: #5c5751;
+  --ink-faint: #79736d;
+  --ink-inverse: #f3efec;
+  --inverse-accent: #faa40f;
+  --success: #0b7643;
+  --success-container: #d6f2de;
+  --on-success-container: #0e492a;
+  --warning: #b14c00;
+  --warning-container: #fce6c9;
+  --on-warning-container: #663305;
+  --danger: #b32322;
+  --danger-container: #ffdfdc;
+  --on-danger-container: #8d1b19;
 }
 
-/* «Riduci la trasparenza» (a11y.transp, appearance.ts): glass becomes solid surface. After the
-   theme blocks, which have the same specificity. */
-:root[data-transp='reduce'] {
-  --glass-thin: var(--surface);
-  --glass: var(--surface);
-  --glass-thick: var(--surface);
+/* light-dark() below picks a theme's step by its colour scheme. */
+[data-theme='dark'],
+[data-theme='black'] {
+  color-scheme: dark;
+}
+[data-theme='light'] {
+  color-scheme: light;
 }
 
-/* A dialog over a running game is solid, the fill «Riduci la trasparenza» gives: over the native
-   video (Android's SurfaceView, the desktop's wgpu surface under the transparent webview) a blur
-   has nothing to blur, so the game's picture would show through thick glass. `data-in-game` is set
-   on <html> by useInGame while a game is open; the dialog panels are portalled under it. The
-   quick menu's own panel is not a dialog and is not changed here. */
-:root[data-in-game] [data-slot='dialog-content'] {
-  --glass-thick: var(--surface);
+/* Tokens made of other tokens: declared on every theme root, so they resolve against that
+   theme's values (a custom property inherits as computed, so one on :root alone would keep
+   Scuro's under a nested theme). */
+:root,
+[data-theme] {
+  --surface-sheet: var(--surface-high);
+  --glass-thick: var(--glass);
+  --line: var(--outline-variant);
+  --line-strong: var(--outline);
+  --focus-ring: var(--ink);
+  --success-soft: var(--success-container);
+  --warning-soft: var(--warning-container);
+  --danger-soft: var(--danger-container);
+  /* Pending (bundle.css writes them as mixes with no name yet): a Medium button's veil inside an
+     overlay over the game (Dialog, Popover, Snackbar, the quick menu, Banner) and under the
+     pointer there, and inside the continue card. A High·Danger button under the pointer: its fill
+     darkened as the accent's hover is (bundle.css gives it the pale Medium hover, unreadable). */
+  --danger-fill-hover: color-mix(in oklab, var(--danger-fill), black 8%);
+  --veil: color-mix(in srgb, var(--ink) 10%, transparent);
+  --veil-hover: color-mix(in srgb, var(--ink) 16%, transparent);
+  --veil-continue: color-mix(in srgb, var(--ink) 12%, transparent);
+  --pad-smoke: var(--graphite-950);
+  --pad-smoke-held: var(--graphite-600);
+  --pad-smoke-edge: var(--graphite-500);
+  --pad-outline-edge: var(--graphite-200);
+  --pad-outline-held: var(--graphite-500);
+  --pad-ink: var(--graphite-100);
 }
 
-/* The cover colours of the haze (ambient.ts), defaulting to the L01 board's spots: registered,
-   so a change fades over duration-ambient instead of jumping. */
+/* Accents (FOUNDATIONS «Accenti», the Kit's bundle.css «Accenti»): `data-accent` on the same root
+   as `data-theme` (design-system/lib/accent.ts names the five from `general.accent`). Amber
+   (`dome`) is the default and holds without the attribute. Each accent declares its raw values
+   (`--acc-*`); the roles are worked out again on every theme or accent root, so the nearest
+   ancestor wins, nested themes included. `accent-text` and the containers take the theme's step
+   with light-dark(), which is why each theme declares its colour scheme above. Focus and the
+   states never change with the accent. */
+[data-accent='dome'] {
+  --acc: var(--dome-500);
+  --acc-hover: var(--dome-600);
+  --acc-crown: var(--dome-300);
+  --acc-deep: var(--dome-700);
+  --acc-on: var(--graphite-950);
+  --acc-glow-d: #faa40f59;
+  --acc-glow-l: #faa40f59;
+  --acc-ink-d: var(--dome-500);
+  --acc-ink-l: var(--dome-900);
+  --acc-cont-d: #694500;
+  --acc-cont-l: #fedeaa;
+  --acc-on-cont-d: #feedc9;
+  --acc-on-cont-l: #4e2c07;
+}
+[data-accent='iris'] {
+  --acc: var(--iris-500);
+  --acc-hover: var(--iris-600);
+  --acc-crown: var(--iris-400);
+  --acc-deep: var(--iris-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #8575fd8c;
+  --acc-glow-l: #705de359;
+  --acc-ink-d: var(--iris-300);
+  --acc-ink-l: var(--iris-700);
+  --acc-cont-d: #393665;
+  --acc-cont-l: #dfdfff;
+  --acc-on-cont-d: #e0e1ff;
+  --acc-on-cont-l: #393173;
+}
+[data-accent='cobalt'] {
+  --acc: var(--cobalt-500);
+  --acc-hover: var(--cobalt-600);
+  --acc-crown: var(--cobalt-400);
+  --acc-deep: var(--cobalt-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #3d87f38c;
+  --acc-glow-l: #2470d959;
+  --acc-ink-d: var(--cobalt-300);
+  --acc-ink-l: var(--cobalt-700);
+  --acc-cont-d: #213d66;
+  --acc-cont-l: #d1e5ff;
+  --acc-on-cont-d: #d0e6ff;
+  --acc-on-cont-l: #123b75;
+}
+[data-accent='lagoon'] {
+  --acc: var(--lagoon-500);
+  --acc-hover: var(--lagoon-600);
+  --acc-crown: var(--lagoon-400);
+  --acc-deep: var(--lagoon-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #0097a48c;
+  --acc-glow-l: #007f8959;
+  --acc-ink-d: var(--lagoon-300);
+  --acc-ink-l: #006777;
+  --acc-cont-d: #004851;
+  --acc-cont-l: #c1ecf1;
+  --acc-on-cont-d: #bfeff4;
+  --acc-on-cont-l: #004b58;
+}
+[data-accent='berry'] {
+  --acc: var(--berry-500);
+  --acc-hover: var(--berry-600);
+  --acc-crown: var(--berry-400);
+  --acc-deep: var(--berry-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #d95b9e8c;
+  --acc-glow-l: #bf438759;
+  --acc-ink-d: var(--berry-300);
+  --acc-ink-l: var(--berry-700);
+  --acc-cont-d: #5b2a43;
+  --acc-cont-l: #fcd7e7;
+  --acc-on-cont-d: #ffd8e9;
+  --acc-on-cont-l: #651e45;
+}
+:root,
+[data-theme],
+[data-accent] {
+  --accent: var(--acc, var(--dome-500));
+  --accent-hover: var(--acc-hover, var(--dome-600));
+  --accent-crown: var(--acc-crown, var(--dome-300));
+  --accent-deep: var(--acc-deep, var(--dome-700));
+  --on-accent: var(--acc-on, var(--graphite-950));
+  /* Pending (a mix in bundle.css with no name yet): a Kbd's edge on the accent. */
+  --on-accent-edge: color-mix(in srgb, var(--on-accent) 45%, transparent);
+  --accent-glow: light-dark(var(--acc-glow-l, #faa40f59), var(--acc-glow-d, #faa40f59));
+  --accent-text: light-dark(var(--acc-ink-l, var(--dome-900)), var(--acc-ink-d, var(--dome-500)));
+  --accent-container: light-dark(var(--acc-cont-l, #fedeaa), var(--acc-cont-d, #694500));
+  --on-accent-container: light-dark(var(--acc-on-cont-l, #4e2c07), var(--acc-on-cont-d, #feedc9));
+  /* Chosen and «where you are»: a strong neutral veil with the mark in the accent in the dark,
+     the accent's container in Chiaro (FOUNDATIONS «I quattro segnali»). */
+  --selected: light-dark(var(--accent-container), #ffffff33);
+  --on-selected: light-dark(var(--on-accent-container), var(--ink));
+  --selected-mark: light-dark(var(--on-accent-container), var(--accent-text));
+}
+
+/* The cover colours of the haze (`cover-1/2/3`, written at run time from the cover in front),
+   registered so a change fades over `duration-ambient` instead of jumping. */
 @property --cover-1 {
   syntax: '<color>';
   inherits: true;
@@ -176,83 +330,184 @@
 }
 
 @theme inline reference {
-  /* Tailwind's palette goes: bg-red-500 and text-white generate nothing. */
+  /* Tailwind's palette goes: `bg-red-500` and `text-white` generate nothing. */
   --color-*: initial;
 
-  /* Ground and surfaces */
+  /* Tonal levels: the ground, the containers, what floats (always opaque), the TV focus. */
   --color-bg: var(--bg);
+  --color-surface-lowest: var(--surface-lowest);
+  --color-surface-low: var(--surface-low);
   --color-surface: var(--surface);
-  --color-surface-raised: var(--surface-raised);
-  --color-surface-hover: var(--surface-hover);
-  /* Glass: the panels' fills (blur and edge are in shadow.css and utilities.css) */
+  --color-surface-high: var(--surface-high);
+  --color-surface-sheet: var(--surface-sheet);
+  --color-surface-highest: var(--surface-highest);
+  --color-surface-bright: var(--surface-bright);
+  /* The veil under every control, and the state layers. */
+  --color-tonal: var(--tonal);
+  --color-tonal-hover: var(--tonal-hover);
+  --color-tonal-press: var(--tonal-press);
+  --color-veil: var(--veil);
+  --color-veil-hover: var(--veil-hover);
+  --color-veil-continue: var(--veil-continue);
+  --color-state-hover: var(--state-hover);
+  --color-state-press: var(--state-press);
+  /* Chosen and «where you are», always with its mark. */
+  --color-selected: var(--selected);
+  --color-on-selected: var(--on-selected);
+  --color-selected-mark: var(--selected-mark);
+  /* Inverse: the Snackbar, a switch that is on. */
+  --color-surface-inverse: var(--surface-inverse);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-inverse-accent: var(--inverse-accent);
+  /* Glass, only on the functional layer; always with `backdrop-blur-glass`. */
   --color-glass-thin: var(--glass-thin);
   --color-glass: var(--glass);
-  --color-glass-thick: var(--glass-thick);
-  --color-glass-edge: var(--glass-edge);
-  /* Lines and veils */
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
+  --color-glass-bar: var(--glass-bar);
+  /* Edges and veils. */
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
   --color-scrim: var(--scrim);
-  /* Text */
+  --color-scrim-game: var(--scrim-game);
+  /* Text. */
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
-  /* Accent: written at run time by appearance.ts (general.accent) */
-  --color-violet: var(--violet);
+  --color-on-cover: var(--on-cover);
+  /* The accent: the Emphasis High's fill, and the small mark. */
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
-  --color-accent-deep: var(--accent-deep);
-  --color-accent-crown: var(--accent-crown);
   --color-on-accent: var(--on-accent);
-  --color-accent-text: var(--accent-text);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-edge: var(--accent-edge);
-  --color-focus-ring: var(--focus-ring);
-  /* States: always with an icon or a word */
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-warning-tint: var(--warning-tint);
-  --color-warning-edge: var(--warning-edge);
-  --color-danger: var(--danger);
-  --color-warning-soft: var(--warning-soft);
-  --color-success-soft: var(--success-soft);
-  /* Controls */
-  --color-knob: var(--knob);
-  /* On a cover */
-  --color-on-cover: var(--on-cover);
-  --color-cover-badge: var(--cover-badge);
-  --color-cover-action: var(--cover-action);
-  /* Pictures of a game, and the game's surroundings */
-  --color-letterbox: var(--letterbox);
-  /* Step dots */
-  --color-dot: var(--dot);
-  --color-dot-done: var(--dot-done);
-  /* The quick menu (pending design) */
-  --color-game-scrim: var(--game-scrim);
   --color-on-accent-edge: var(--on-accent-edge);
-  /* The touch controls' styles (pending owner) */
+  --color-accent-text: var(--accent-text);
+  --color-accent-container: var(--accent-container);
+  --color-on-accent-container: var(--on-accent-container);
+  --color-focus-ring: var(--focus-ring);
+  /* States, each with its Lucide icon. */
+  --color-success: var(--success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+  --color-warning: var(--warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-hover: var(--danger-fill-hover);
+  --color-on-danger-fill: var(--on-danger-fill);
+  --color-danger-container: var(--danger-container);
+  --color-on-danger-container: var(--on-danger-container);
+  /* The same in every theme: over the game, over a cover. */
+  --color-knob: var(--knob);
+  --color-letterbox: var(--letterbox);
+  --color-cover-veil: var(--cover-veil);
+  --color-cover-1: var(--cover-1);
+  --color-cover-2: var(--cover-2);
+  --color-cover-3: var(--cover-3);
+  /* The touch controls' two styles, «Fumé» and «Contorno». */
   --color-pad-smoke: var(--pad-smoke);
   --color-pad-smoke-held: var(--pad-smoke-held);
   --color-pad-smoke-edge: var(--pad-smoke-edge);
   --color-pad-outline-edge: var(--pad-outline-edge);
   --color-pad-outline-held: var(--pad-outline-held);
   --color-pad-ink: var(--pad-ink);
-  /* A game's own colour, set by the element that shows the game (`--cover-tint`): its cover, its
-     details' header, the scene of its start and close. */
-  --color-cover-tint: var(--cover-tint);
-  /* The cover colours of the ambient haze (ambient.ts writes them) */
-  --color-cover-1: var(--cover-1);
-  --color-cover-2: var(--cover-2);
-  --color-cover-3: var(--cover-3);
 }
 
-/* New in cycle 2 (Controls, Trello #62): the row waiting for a button (ControlsRemap), and a quick
-   menu card changed «in prova» (G09), 10% of the accent, following it. Design: the design system
-   has no tint of the accent. */
-:root {
-  --violet-tint: color-mix(in srgb, var(--violet) 10%, transparent);
+/* «Riduci la trasparenza» (a11y.transp): glass becomes the solid colour it is made of (FOUNDATIONS
+   «Testo, fili, vetro»), on the root and on any theme root under it. */
+:root[data-transp='reduce'],
+:root[data-transp='reduce'] [data-theme] {
+  --glass: var(--surface-high);
+  --glass-thin: var(--bg);
+  --glass-bar: light-dark(var(--surface-high), var(--bg));
 }
 
+/* Fallback for a WebView without light-dark() (Chromium before 123, an Android System WebView not
+   updated since early 2024): a custom property keeps light-dark() as text and the colours using it
+   would go transparent, so the same roles are given here per theme. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root,
+  [data-theme],
+  [data-accent] {
+    --accent-glow: var(--acc-glow-d, #faa40f59);
+    --accent-text: var(--acc-ink-d, var(--dome-500));
+    --accent-container: var(--acc-cont-d, #694500);
+    --on-accent-container: var(--acc-on-cont-d, #feedc9);
+    --selected: #ffffff33;
+    --on-selected: var(--ink);
+    --selected-mark: var(--accent-text);
+  }
+  [data-theme='light'],
+  [data-theme='light'] [data-accent] {
+    --accent-glow: var(--acc-glow-l, #faa40f59);
+    --accent-text: var(--acc-ink-l, var(--dome-900));
+    --accent-container: var(--acc-cont-l, #fedeaa);
+    --on-accent-container: var(--acc-on-cont-l, #4e2c07);
+    --selected: var(--accent-container);
+    --on-selected: var(--on-accent-container);
+    --selected-mark: var(--on-accent-container);
+  }
+  /* «Riduci la trasparenza»: the glass bar's solid colour per theme (the rule above uses light-dark()). */
+  :root[data-transp='reduce'],
+  :root[data-transp='reduce'] [data-theme] {
+    --glass-bar: var(--bg);
+  }
+  :root[data-transp='reduce'][data-theme='light'],
+  :root[data-transp='reduce'] [data-theme='light'] {
+    --glass-bar: var(--surface-high);
+  }
+}
+
+/* Ridisegno 04, pending (bundle.css writes it per theme with no name): the tick on a chosen
+   choice card's `selected-mark` disc, the ground in the dark themes, white in Chiaro. */
+:root,
+[data-theme] {
+  --on-selected-mark: var(--bg);
+}
+[data-theme='light'] {
+  --on-selected-mark: #ffffff;
+}
 @theme inline reference {
-  --color-violet-tint: var(--violet-tint);
+  --color-on-selected-mark: var(--on-selected-mark);
+}
+
+/* Ridisegno 05: the floating sheets (Menu, Popover, the phone's Dialog) are white in Chiaro and the
+   ground's `surface` in Nero (bundle.css `[data-theme="light"],[data-theme="black"]`). */
+[data-theme='light'],
+[data-theme='black'] {
+  --surface-sheet: var(--surface);
+}
+/* A Kbd in a Snackbar: transparent on the inverse ground, its edge `ink-inverse` at 45 % (bundle.css
+   `.ed-snackbar .ed-kbd`). */
+:root,
+[data-theme] {
+  --on-inverse-edge: color-mix(in srgb, var(--ink-inverse) 45%, transparent);
+}
+@theme inline reference {
+  --color-on-inverse-edge: var(--on-inverse-edge);
+}
+/* Ridisegno 07: an ordered choice's number on `ink` at 10 % (bundle.css `.ed-order > li::before`);
+   the light theme's accent circle keeps a dark inner edge at 18 % (`.ed-swatch`, #0000002e). Names
+   not in the Kit. */
+:root,
+[data-theme] {
+  --order-num: color-mix(in srgb, var(--ink) 10%, transparent);
+  --swatch-edge: transparent;
+}
+[data-theme='light'] {
+  --swatch-edge: #0000002e;
+}
+@theme inline reference {
+  --color-order-num: var(--order-num);
+  --color-swatch-edge: var(--swatch-edge);
+}
+/* Ridisegno 10: the ink veil the Kit writes as a mix with no name: `ink` at 6 % under a quick
+   setting's tile and a quick-menu page (bundle.css 1086, 1006), at 4 % under a slot's picture that
+   has none (1046). Names not in the Kit. */
+:root,
+[data-theme] {
+  --ink-veil: color-mix(in srgb, var(--ink) 6%, transparent);
+  --ink-veil-low: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+@theme inline reference {
+  --color-ink-veil: var(--ink-veil);
+  --color-ink-veil-low: var(--ink-veil-low);
 }

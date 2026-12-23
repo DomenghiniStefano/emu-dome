@@ -1,153 +1,204 @@
 <script setup lang="ts">
+// Kit «Input» (project/components/Input/preview.html): the text field per state and density, the
+// search (the top bar's trigger and the phone's field), and InputAction (clear, step arrows).
+// Each sample only at its own density, the one chosen at the top of the page.
 import { ref } from 'vue'
-import { Search } from '@lucide/vue'
-import { Input, InputVariant } from '@/design-system/components/input'
+import { ChevronLeft, ChevronRight, X } from '@lucide/vue'
+import { Field } from '@/design-system/components/field'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/design-system/components/select'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
+  Input,
+  InputAction,
+  InputTrigger,
+  InputType,
+  TextArea,
+} from '@/design-system/components/input'
+import { Kbd, KbdRow } from '@/design-system/components/kbd'
+import { KitDensity, useKit } from '@/design-system/kit/kitState'
+import { useDsTexts } from '@/design-system/lib/texts'
 
-const server = ref('')
-const query = ref('')
+const kit = useKit()
+const is = (density: KitDensity) => kit.density === density
+const texts = useDsTexts()
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 font-mono text-caption text-ink-faint'
+const frame = 'flex flex-col gap-3 rounded-lg bg-bg p-4 text-ink'
+// The preview's demo widths (its inline styles), so the comparison lines up.
+const w = (px: number) => ({ width: `${px}px` })
+
 const empty = ref('')
-const filled = ref('Pocket Quest')
-const lines = ref('82000130 0000\n82000132 0001')
+const name = ref('Pocket Quest Advance')
+const folder = ref('D:/Giochi/salv')
+const search = ref('pocket')
+const searchEmpty = ref('')
+const searchFocus = ref('pocket')
+const settings = ref('sync')
+const speed = ref('Normale')
+const fit = ref('Adatta')
+const code = ref('02000000 0000270F\n02000004 00000063')
 </script>
 
 <template>
-  <KitSection title="Input">
-    <KitState label="Field, with a placeholder">
-      <Input
-        v-model="server"
-        :variant="InputVariant.Field"
-        aria-label="Server"
-        placeholder="None"
-      />
-    </KitState>
-    <KitState label="Field · disabled">
-      <Input :variant="InputVariant.Field" model-value="wfc.example" aria-label="Server" disabled />
-    </KitState>
-    <KitState label="Block · empty, with a placeholder">
-      <Input
-        v-model="empty"
-        :variant="InputVariant.Block"
-        class="w-field"
-        placeholder="Pocket Quest Advance"
-      />
-    </KitState>
-    <KitState label="Block · filled">
-      <Input v-model="filled" :variant="InputVariant.Block" class="w-field" />
-    </KitState>
-    <KitState label="Block · disabled">
-      <Input v-model="filled" :variant="InputVariant.Block" class="w-field" disabled />
-    </KitState>
-    <KitState label="Area · several lines, grows with its text">
-      <Input
-        v-model="lines"
-        multiline
-        :variant="InputVariant.Area"
-        class="w-field font-mono"
-        aria-label="Code"
-      />
-    </KitState>
-    <KitState label="Area · empty, with a placeholder">
-      <Input
-        v-model="empty"
-        multiline
-        :variant="InputVariant.Area"
-        class="w-field"
-        placeholder="Code"
-      />
-    </KitState>
-    <KitState label="Bare, inside a box its container draws (a search)">
-      <label
-        class="flex h-control w-sidebar max-w-full items-center gap-6 rounded-control border border-line-strong bg-surface-raised px-field-pad text-ink-muted"
-      >
-        <Search :size="16" :stroke-width="1.75" aria-hidden="true" />
-        <Input v-model="query" :variant="InputVariant.Bare" type="search" placeholder="Search" />
-      </label>
-    </KitState>
-    <KitState label="Palette: the search everywhere's field, in its row">
-      <div class="flex h-52 w-panel max-w-full items-center gap-10 border-b border-line px-16">
-        <Search class="text-ink-muted" :size="20" :stroke-width="1.75" aria-hidden="true" />
-        <Input
-          v-model="query"
-          :variant="InputVariant.Palette"
-          type="search"
-          placeholder="Search games, actions and settings"
-        />
+  <section v-if="is(KitDensity.Desktop)" :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Field v-slot="f" label="Nome del gioco" :style="w(260)">
+          <Input :id="f.id" v-model="empty" placeholder="Come lo vuoi chiamare" />
+        </Field>
+        <span :class="cap">Vuoto, con il segnaposto</span>
       </div>
-    </KitState>
-    <template #review>
-      <KitIssue title="Il segnaposto di Field e Bare è del browser" :status="IssueStatus.Proposed">
-        Block e Palette colorano il segnaposto in ink-muted; Field e Bare no, e prendono il grigio
-        di Chromium, che non segue i temi (in Chiaro e in Scuro non è né ink-muted né ink-faint). Il
-        campo «Server» delle impostazioni (Field) e la ricerca delle impostazioni (Bare) hanno
-        quindi un segnaposto di un altro colore rispetto al nome mostrato di un gioco (Block).
-        <template #current>
-          <div class="flex flex-col gap-8">
-            <Input aria-label="Placeholder, now" placeholder="None" />
-            <Input :variant="InputVariant.Block" class="w-field" placeholder="None (Block)" />
-          </div>
-        </template>
-        <template #proposed>
-          <div class="flex flex-col gap-8">
-            <Input
-              aria-label="Placeholder, proposed"
-              placeholder="None"
-              class="placeholder:text-ink-muted"
-            />
-            <Input :variant="InputVariant.Block" class="w-field" placeholder="None (Block)" />
-          </div>
-        </template>
-        <template #solution>
-          placeholder:text-ink-muted nella base di inputVariants (input/variants.ts) e nell'input di
-          SearchField, invece che in due varianti sole.
-        </template>
-      </KitIssue>
-      <KitIssue
-        title="Valore regular nel campo, medium nella tendina"
-        :status="IssueStatus.Proposed"
-      >
-        Input scrive il valore in body (peso 400), Select e DateTimeField in label (500). In una
-        pagina di impostazioni i valori scelti hanno due pesi a seconda del controllo.
-        <template #current>
-          <div class="flex flex-col items-start gap-8">
-            <Input model-value="wfc.example" aria-label="Weight, a text field" />
-            <Select model-value="en">
-              <SelectTrigger aria-label="Weight, now"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </template>
-        <template #proposed>
-          <div class="flex flex-col items-start gap-8">
-            <Input model-value="wfc.example" aria-label="Weight, a text field too" />
-            <Select model-value="en">
-              <SelectTrigger aria-label="Weight, proposed" class="font-regular">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </template>
-        <template #solution>
-          Un valore è contenuto, non un'etichetta: Select e DateTimeField scrivono il valore in body
-          (select/variants.ts, date-time-field/variants.ts). Oppure tutti in label: lo sceglie il
-          proprietario, purché sia uno.
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+      <div :class="ex">
+        <Field v-slot="f" label="Nome del gioco" help="Il nome del file non cambia" :style="w(260)">
+          <Input :id="f.id" v-model="name" :aria-describedby="f.describedby" />
+        </Field>
+        <span :class="cap">Compilato, con l’aiuto</span>
+      </div>
+      <div :class="ex">
+        <Field v-slot="f" label="Nome del gioco" :style="w(260)">
+          <Input :id="f.id" v-model="name" data-nav-focus />
+        </Field>
+        <span :class="cap">Focus</span>
+      </div>
+      <div :class="ex">
+        <Field
+          v-slot="f"
+          label="Cartella dei salvataggi"
+          error="Questa cartella non esiste. Scegline un’altra."
+          :style="w(260)"
+        >
+          <Input
+            :id="f.id"
+            v-model="folder"
+            :invalid="f.invalid"
+            :aria-describedby="f.describedby"
+          />
+        </Field>
+        <span :class="cap">Errore: cosa succede e cosa fare</span>
+      </div>
+      <div :class="ex">
+        <Field
+          v-slot="f"
+          label="Nome del gioco"
+          help="Il gioco è aperto: chiudilo per cambiargli nome."
+          :style="w(260)"
+        >
+          <Input :id="f.id" v-model="name" disabled :aria-describedby="f.describedby" />
+        </Field>
+        <span :class="cap">Disabilitato: il perché nella riga d’aiuto</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Touch)" :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Field v-slot="f" label="Nome del gioco" :style="w(326)">
+          <Input :id="f.id" v-model="name">
+            <InputAction :icon="X" :label="texts.inputClear" />
+          </Input>
+        </Field>
+        <span :class="cap">Altezza 48, testo 16; il bottone per cancellare</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Tv)" :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Field v-slot="f" label="Nome del gioco" :style="w(560)">
+          <Input :id="f.id" v-model="name" data-nav-focus />
+        </Field>
+        <span :class="cap">Altezza 64: si scrive con la tastiera a schermo</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Desktop)" :class="block">
+    <h3 :class="head">Ricerca · Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Input
+          v-model="searchEmpty"
+          :type="InputType.Search"
+          aria-label="Cerca nella libreria"
+          placeholder="Cerca nella libreria"
+          :style="w(280)"
+        />
+        <span :class="cap">Vuoto</span>
+      </div>
+      <div :class="ex">
+        <Input
+          v-model="searchFocus"
+          :type="InputType.Search"
+          aria-label="Cerca nella libreria"
+          data-nav-focus
+          :style="w(280)"
+        />
+        <span :class="cap">Con la ricerca e il focus</span>
+      </div>
+      <div :class="ex">
+        <InputTrigger placeholder="Cerca giochi, azioni e impostazioni" :style="w(280)">
+          <KbdRow><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdRow>
+        </InputTrigger>
+        <span :class="cap">Nella barra in alto: apre la ricerca ovunque</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Touch)" :class="block">
+    <h3 :class="head">Ricerca · Telefono · data-density="touch"</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Input
+          v-model="search"
+          :type="InputType.Search"
+          aria-label="Cerca nella libreria"
+          placeholder="Cerca nella libreria"
+          :style="w(326)"
+        />
+        <span :class="cap">A tutta larghezza in cima alla lista</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Desktop)" :class="block">
+    <h3 :class="head">InputAction</h3>
+    <div :class="row">
+      <div :class="frame" :style="w(360)">
+        <Input v-model="settings" :type="InputType.Search" aria-label="Cerca nelle impostazioni" />
+        <Input v-model="speed" aria-label="Velocità" class="text-center" :style="w(200)">
+          <template #before><InputAction :icon="ChevronLeft" label="Meno" /></template>
+          <InputAction :icon="ChevronRight" label="Più" />
+        </Input>
+      </div>
+      <div :class="ex">
+        <Input
+          v-model="fit"
+          aria-label="Dimensione dell’immagine"
+          class="text-center"
+          readonly
+          :style="w(280)"
+        >
+          <template #before
+            ><InputAction :icon="ChevronLeft" :label="texts.inputPrevious" disabled
+          /></template>
+          <InputAction :icon="ChevronRight" :label="texts.inputNext" />
+        </Input>
+        <span :class="cap">‹ non disponibile al primo valore</span>
+      </div>
+    </div>
+  </section>
+  <!-- Ridisegno 16: not in the Kit (the details' cheat code, one per line). -->
+  <section :class="block">
+    <h3 :class="head">TextArea · Ridisegno 16</h3>
+    <div :class="row">
+      <Field v-slot="f" label="Codice" :style="w(360)">
+        <TextArea :id="f.id" v-model="code" class="font-mono" />
+      </Field>
+      <Field v-slot="f" label="Codice" help="Non disponibile" :style="w(360)">
+        <TextArea :id="f.id" v-model="code" disabled :aria-describedby="f.describedby" />
+      </Field>
+    </div>
+  </section>
 </template>

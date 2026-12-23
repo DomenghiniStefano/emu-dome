@@ -1,11 +1,16 @@
-import { createApp } from 'vue'
+import { createApp, type Component } from 'vue'
 import App from './App.vue'
 import { i18n, startLanguage } from '@/i18n'
+import { dsTexts } from '@/i18n/dsTexts'
+import { DS_TEXTS } from '@/design-system/lib/texts'
 import { startAppearance } from '@/lib/appearance'
 import { startTheme } from '@/lib/theme'
 import { DevRoute } from '@/lib/devRoutes'
 import { catchEverything } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
+// The interface's fonts (SIL OFL 1.1, THIRD_PARTY.md «Fonts»), before the design system names them.
+import '@fontsource-variable/geist'
+import '@fontsource/geist-pixel'
 import '@/design-system/index.css'
 import './styles.css'
 
@@ -13,15 +18,19 @@ startTheme()
 startAppearance()
 startLanguage()
 
-// The Kit page (every primitive in every state) exists only in development: behind
-// import.meta.env.DEV the production build drops the dynamic import, and src/design-system/kit/ with it.
-if (import.meta.env.DEV && window.location.hash === DevRoute.Kit) {
-  void import('@/design-system/kit/KitPage.vue').then(({ default: KitPage }) => {
-    createApp(KitPage).use(i18n).mount('#app')
+// The Kit page (`#kit`) exists only in development: behind import.meta.env.DEV the production build
+// drops the dynamic import, and the kit/ folder with it.
+const kitPages: Record<string, () => Promise<{ default: Component }>> = import.meta.env.DEV
+  ? { [DevRoute.Kit]: () => import('@/design-system/kit/KitPage.vue') }
+  : {}
+const kitPage = kitPages[window.location.hash]
+if (kitPage) {
+  void kitPage().then(({ default: KitPage }) => {
+    createApp(KitPage).use(i18n).provide(DS_TEXTS, dsTexts).mount('#app')
     hideSplash()
   })
 } else {
-  const app = createApp(App).use(i18n)
+  const app = createApp(App).use(i18n).provide(DS_TEXTS, dsTexts)
   catchEverything(app)
   app.mount('#app')
 }

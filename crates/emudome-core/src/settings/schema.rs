@@ -122,7 +122,7 @@ impl Platform {
     }
 }
 
-/// How a single choice is shown (design kinds `seg`, `sel`, `cards`).
+/// How a single choice is shown (design kinds `seg`, `sel`, `cards`, `marks`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ChoiceStyle {
@@ -132,6 +132,9 @@ pub enum ChoiceStyle {
     List,
     /// Cards with previews.
     Cards,
+    /// Ordered options on a slider with a mark for each (the speeds, Screens r11 «Velocità di
+    /// gioco»); the value stays the option's id. The quick menu draws them as segments.
+    Marks,
 }
 
 /// How an entry without a value is shown (design kinds `act`, `link`, `info`, `storage`).
@@ -605,6 +608,9 @@ pub struct Section {
     pub id: &'static str,
     #[ts(as = "Vec<crate::contract::SettingKey>")]
     pub keys: &'static [&'static str],
+    /// The page's own block, its title the page's: drawn for screen readers only (Screens r11
+    /// «Audio», «Velocità di gioco», «Informazioni»).
+    pub untitled: bool,
 }
 
 /// The schema as the interface reads it. TypeScript: `SettingsSchema` (generated).

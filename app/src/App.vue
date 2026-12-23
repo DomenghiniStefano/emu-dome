@@ -4,8 +4,8 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { flow } from '@/components/game/gameFlow'
 import { START, type Route } from '@/components/shell/route'
-import { useDensity } from '@/design-system/lib/useDensity'
-import { useInGame } from '@/design-system/lib/useInGame'
+import { useDensity } from '@/composables/useDensity'
+import { useInGame } from '@/composables/useInGame'
 import { uiMode, useUiMode } from '@/composables/useUiMode'
 import { coarsePointer, useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useClosing } from '@/components/closing/useClosing'
@@ -53,6 +53,7 @@ import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import TouchLayer from '@/components/touch/TouchLayer.vue'
 import TvModeDialog from '@/components/tv-mode/TvModeDialog.vue'
 import GameHud from '@/components/game/GameHud.vue'
+import LidClosedDialog from '@/components/game/LidClosedDialog.vue'
 import StickCursorRing from '@/components/game/StickCursorRing.vue'
 
 // The toasts: provided to every screen (useToasts / useErrorSink) and the sink of lib/errors.ts
@@ -60,8 +61,8 @@ import StickCursorRing from '@/components/game/StickCursorRing.vue'
 const toast = createToasts()
 provideToasts(toast)
 setErrorSink(toast.failWith)
-// The phone's shell reports the room its sections get; the toasts sit in it (#142).
-const shellArea = provideShellArea()
+// The phone's shell reports the room its sections get; the Drive pushes sit in it (#142).
+provideShellArea()
 const { firstRun, decide: decideFirstRun, finish: finishFirstRun } = useFirstRun(toast)
 const { videoMode, nativeAvailable, load: loadVideoMode, setVideoMode } = useVideoMode(toast)
 // «Usa come copertina» on the screenshot toast (#85): kept until the quick menu is open or the
@@ -82,16 +83,13 @@ const screens = useScreenStatus(toast)
 // back here (a game opened from its details comes back to them).
 const route = ref<Route>(START)
 // Games with a touch screen (NDS, 3DS: what Rust's screen status says): the mouse or a finger on
-// the bottom screen is the stylus (no menu open), unless the game's bottom screen is the touchpad
-// (`touch.tbpad`, #244: TouchLayer says so).
-const stylusOff = ref(false)
+// the bottom screen is the stylus (no menu open).
 useScreenTouch(
   () =>
     stylusActive({
       game: !!game.value,
       screens: screens.status.value,
       menuOpen: menuOpen.value,
-      padOff: stylusOff.value,
     }),
   videoMode,
   () => videoInset.value,
@@ -104,7 +102,6 @@ const stickCursor = useStickCursor(
       game: !!game.value,
       screens: screens.status.value,
       menuOpen: menuOpen.value,
-      padOff: false,
     }),
   videoMode,
   () => videoInset.value,
@@ -195,9 +192,19 @@ onMounted(async () => {
       :ff-speed="settings.ffSpeed"
       :paused="paused && !menuOpen"
       :rewinding="session.rewinding.value && !menuOpen"
-      :lid-closed="!!screens.shown.value?.lidClosed && !menuOpen"
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"
+      :menu-open="menuOpen"
+      :mode="videoMode"
+      :inset="videoInset"
+      :game-size="session.gameSize.value"
+      :game-id="game.id"
+      @overlay="open => report(session.setOverlay(open))"
+    />
+    <LidClosedDialog
+      v-if="screens.shown.value?.lidClosed && !menuOpen && !flow.ending"
+      @open="screens.toggleLid"
+      @overlay="open => report(session.setOverlay(open))"
     />
     <StickCursorRing :cursor="stickCursor.cursor.value" />
     <TouchLayer
@@ -205,12 +212,10 @@ onMounted(async () => {
       :key="session.launches.value"
       :console="game.consoleId"
       :menu-open="menuOpen"
-      :video-mode="videoMode"
       @menu="session.setMenu(true)"
       @placement="s => session.setPlacement('layer', s)"
       @inset="session.setInset"
       @paused="p => (session.paused.value = p)"
-      @stylus-off="off => (stylusOff = off)"
     />
     <KeyTable
       v-if="keyTable.visible.value && !flow.ending"
@@ -293,14 +298,12 @@ onMounted(async () => {
   />
 
   <GameFlowOverlays
-    :load-block="game?.stateLoadBlock ?? null"
-    :closing-asks="closing.view.value.ask !== null"
+    :game="game"
     @start-error-close="flow.startError = null"
     @resume="launch.answerResume"
     @crash-copy="launch.crashCopy"
     @crash-library="launch.crashToLibrary"
     @crash-resume="launch.crashResume"
-    @slow-close="flow.slow = null"
     @broken-use="launch.useLatestBackup"
     @broken-play="launch.playWithoutSave"
     @broken-close="launch.closeBroken"
@@ -308,7 +311,7 @@ onMounted(async () => {
     @close-answer="session.answerClose"
   />
 
-  <!-- Google Drive sync (#31): G05, G04 outside the game (the saves going up: AppTopBar's sign). -->
+  <!-- Google Drive sync (#31): G05, G04 outside the game (the saves going up: the top bar's sign). -->
   <CloudFlowOverlays v-if="game || firstRun === false" :in-game="!!game" />
   <!-- The Drive folder question after a sign-in (the Cloud section or the first run's Drive row);
        the sync waits for its answer. -->
@@ -330,7 +333,7 @@ onMounted(async () => {
     @close-anyway="closing.closeAnyway"
   />
 
-  <ToastStack :in-game="!!game" :area="shellArea" />
+  <ToastStack :game="game?.id ?? null" />
   <!-- In game: one line, no actions (the shell has its own, with the jumps). -->
   <NoticeBanners v-if="game" in-game />
 </template>

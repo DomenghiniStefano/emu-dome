@@ -1,69 +1,99 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Slider, SliderVariant } from '@/design-system/components/slider'
-import { Switch } from '@/design-system/components/switch'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
+// Kit «Slider» (project/components/Slider/preview.html): continuous, by steps with its marks, focus
+// on the thumb, unavailable, per density.
+// Each sample only at its own density, the one chosen at the top of the page.
+import { onMounted, reactive } from 'vue'
+import { Field } from '@/design-system/components/field'
+import { Slider } from '@/design-system/components/slider'
+import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
-const volume = ref(70)
-const committed = ref(70)
+const kit = useKit()
+const is = (density: KitDensity) => kit.density === density
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 font-mono text-caption text-ink-faint'
+const w = (px: number) => ({ width: `${px}px` })
+
+const v = reactive({ volume: 45, speed: 1, dead: 15, cpu: 50 })
+// The focus state is drawn on the thumb, which the Slider renders inside: marked once mounted.
+onMounted(() =>
+  document
+    .querySelectorAll('[data-kit-focus] [role="slider"]')
+    .forEach(t => t.setAttribute('data-nav-focus', '')),
+)
+const speeds = ['100 %', '200 %', '300 %', '400 %', '500 %']
 </script>
 
 <template>
-  <KitSection title="Slider">
-    <KitState label="Mid value, with its text beside (the caller's); commit on release">
-      <div class="flex flex-wrap items-center gap-12">
-        <Slider
-          v-model="volume"
-          label="Volume"
-          :value-text="`${volume}%`"
-          @commit="committed = $event"
-        />
-        <span class="min-w-value text-right font-semibold tabular-nums">{{ volume }}%</span>
-        <span class="text-caption text-ink-faint">committed {{ committed }}</span>
+  <section v-if="is(KitDensity.Desktop)" :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Field v-slot="f" label="Volume dei giochi" :style="w(320)">
+          <Slider v-model="v.volume" :value-text="`${v.volume} %`" :labelledby="f.labelId" />
+        </Field>
+        <span :class="cap">Valore continuo, a destra il valore</span>
       </div>
-    </KitState>
-    <KitState label="Min">
-      <Slider :model-value="0" label="Min" />
-    </KitState>
-    <KitState label="Max">
-      <Slider :model-value="100" label="Max" />
-    </KitState>
-    <KitState label="Disabled">
-      <Slider :model-value="40" disabled label="Disabled" />
-    </KitState>
-    <KitState label="EdgeFill (settings rows): the fill reaches the track's edge">
-      <Slider :model-value="60" :variant="SliderVariant.EdgeFill" label="Strength" />
-    </KitState>
-    <template #review>
-      <KitIssue title="In Chiaro il binario quasi sparisce" :status="IssueStatus.Proposed">
-        Il binario è surface-raised con il bordo line: in Chiaro contro una card bianca fa 1,26:1, e
-        la manopola bianca si vede solo dalla sua ombra. Lo Switch spento accanto, nella stessa riga
-        delle impostazioni, ha il bordo line-strong e si legge bene. Passa il Kit a Chiaro e guarda
-        «Min»: della corsa non resta quasi niente.
-        <template #current>
-          <div class="flex items-center gap-12 rounded-card bg-surface p-12">
-            <Slider :model-value="0" label="Track, now" />
-            <Switch :model-value="false" aria-label="Beside it" />
-          </div>
-        </template>
-        <template #proposed>
-          <div class="flex items-center gap-12 rounded-card bg-surface p-12">
-            <Slider
-              :model-value="0"
-              label="Track, proposed"
-              class="[&_[data-slot=slider-track]]:border-line-strong"
-            />
-            <Switch :model-value="false" aria-label="Beside it" />
-          </div>
-        </template>
-        <template #solution>
-          Il bordo del binario passa a line-strong in slider/variants.ts (anche per EdgeFill), come
-          lo Switch spento.
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+      <div :class="ex">
+        <Field v-slot="f" label="Veloce" :style="w(320)">
+          <Slider
+            v-model="v.speed"
+            :min="0"
+            :max="4"
+            marks
+            :value-text="speeds[v.speed]!"
+            :labelledby="f.labelId"
+          />
+        </Field>
+        <span :class="cap">A passi, con i segni</span>
+      </div>
+      <div :class="ex">
+        <Field v-slot="f" label="Zona morta della levetta" :style="w(320)">
+          <Slider
+            v-model="v.dead"
+            :value-text="`${v.dead} %`"
+            :labelledby="f.labelId"
+            data-kit-focus
+          />
+        </Field>
+        <span :class="cap">Focus sul pomello</span>
+      </div>
+      <div :class="ex">
+        <Field v-slot="f" label="Velocità del processore emulato" :style="w(320)">
+          <Slider v-model="v.cpu" value-text="100 %" :labelledby="f.labelId" disabled />
+        </Field>
+        <span :class="cap">Non disponibile</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Touch)" :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Field v-slot="f" label="Volume dei giochi" :style="w(326)">
+          <Slider v-model="v.volume" :value-text="`${v.volume} %`" :labelledby="f.labelId" />
+        </Field>
+        <span :class="cap">Pomello 24, area di tocco 48</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="is(KitDensity.Tv)" :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Field v-slot="f" label="Volume dei giochi" :style="w(720)">
+          <Slider
+            v-model="v.volume"
+            :value-text="`${v.volume} %`"
+            :labelledby="f.labelId"
+            data-kit-focus
+          />
+        </Field>
+        <span :class="cap">Pomello 32; sinistra e destra cambiano il valore</span>
+      </div>
+    </div>
+  </section>
 </template>

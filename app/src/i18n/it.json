@@ -1,9 +1,10 @@
 {
   "shell": {
     "sections": "Sezioni",
+    "search": "Cerca",
     "library": "Libreria",
     "saves": "Salvataggi",
-    "controls": "Controlli",
+    "controls": "Controller e tastiera",
     "cloud": "Cloud",
     "settings": "Impostazioni"
   },
@@ -13,61 +14,52 @@
       "details": "Dettagli del gioco",
       "search": "Cerca",
       "back": "Indietro",
-      "sections": "Cambia sezione",
+      "keys": "Tasti",
       "choose": "Scegli",
       "change": "Cambia",
-      "levels": "Cambia livello"
-    },
-    "value": {
-      "on": "Attivo",
-      "off": "Disattivo"
+      "dpadSides": "Croce sinistra e destra",
+      "levels": "Livello",
+      "console": "Cambia console"
     },
     "ask": {
       "connect": {
         "title": "Passare alla modalità TV?",
-        "text": "Hai collegato un controller. La modalità TV mostra menu più grandi, pensati per giocare con il controller.",
+        "text": "La modalità TV ha menu più grandi, da usare con il controller che hai collegato.",
         "main": "Passa alla modalità TV",
-        "other": "Resta sul desktop"
+        "other": "Resta in modalità desktop"
       },
       "disconnect": {
-        "title": "Controller scollegato",
-        "text": "Vuoi tornare alla modalità desktop?",
-        "main": "Torna al desktop",
+        "title": "Tornare alla modalità desktop?",
+        "text": "Il controller si è scollegato.",
+        "main": "Torna alla modalità desktop",
         "other": "Resta in modalità TV"
       },
       "remember": "Non chiederlo più",
-      "where": "Puoi cambiarlo in Impostazioni."
+      "where": "Puoi cambiarlo in Impostazioni › Generale."
     },
     "hero": {
-      "meta": "{console} · {time} di gioco · {when}",
-      "metaNew": "{console} · Mai giocato"
+      "meta": "{time} di gioco · ultima partita: {when}"
     },
     "shelf": {
-      "favourites": "Preferiti",
-      "shelves": "I tuoi giochi per scaffale"
+      "favourites": "Preferiti"
     }
   },
   "library": {
     "emptyTitle": "Aggiungi i tuoi giochi",
-    "emptyLead": "Scegli la cartella dove tieni i tuoi giochi Game Boy, Game Boy Advance, Nintendo DS e Nintendo 3DS, oppure trascinali qui.",
-    "emptyLeadTouch": "Scegli la cartella dove tieni i tuoi giochi Game Boy, Game Boy Advance, Nintendo DS e Nintendo 3DS.",
+    "emptyLead": "Scegli la cartella dove li tieni, oppure trascinali qui.",
+    "emptyLeadTouch": "Scegli la cartella dove li tieni.",
+    "emptyFoot": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
     "chooseFolder": "Scegli una cartella…",
-    "chooseFiles": "Scegli dei file…",
+    "chooseFiles": "Apri un file…",
     "dialogFilter": "Giochi GBA",
     "folderUnnamed": "Cartella scelta",
     "addGames": "Aggiungi giochi",
-    "addGamesShort": "Aggiungi",
     "yourGames": "I tuoi giochi",
     "filterConsole": "Filtra per console",
     "all": "Tutti",
-    "open": "Apri {title}",
-    "openDetails": "Apri i dettagli di {title}",
     "neverPlayed": "Mai giocato",
-    "versions": {
-      "tag": "{n} versioni | {n} versione | {n} versioni"
-    },
     "meta": "{time} · {when}",
-    "noneShown": "Nessun gioco corrisponde a questi filtri.",
+    "noneShown": "Nessun gioco corrisponde a questi filtri",
     "drop": "Rilascia giochi o cartelle per aggiungerli",
     "time": {
       "hours": "{h} h",
@@ -76,13 +68,14 @@
     },
     "hero": {
       "resume": "Riprendi",
-      "play": "Gioca"
+      "play": "Gioca",
+      "details": "Dettagli del gioco"
     },
     "sortButton": {
-      "last_played": "Ordina per: ultima partita",
-      "name": "Ordina per: nome",
-      "play_time": "Ordina per: tempo di gioco",
-      "added": "Ordina per: data di aggiunta"
+      "last_played": "Ordina: ultima partita",
+      "name": "Ordina: nome",
+      "play_time": "Ordina: tempo di gioco",
+      "added": "Ordina: data di aggiunta"
     },
     "sort": {
       "last_played": "Ultima partita",
@@ -91,15 +84,17 @@
       "added": "Data di aggiunta"
     },
     "filters": {
-      "label": "Filtra e ordina",
-      "sortBy": "ORDINA PER",
-      "show": "MOSTRA",
+      "label": "Ordina e filtra",
+      "view": "Vista",
+      "sortBy": "Ordina per",
+      "show": "Mostra",
       "reset": "Ripristina"
     },
     "show": {
       "favourites": "Solo i preferiti",
       "unplayed": "Solo i giochi mai giocati",
-      "here": "Solo quelli su questo dispositivo",
+      "here": "Solo quelli su questo computer",
+      "herePhone": "Solo quelli su questo telefono",
       "hidden": "Anche i giochi nascosti"
     },
     "scan": {
@@ -108,16 +103,19 @@
     },
     "added": {
       "title": "Nessun gioco aggiunto | 1 gioco aggiunto | {n} giochi aggiunti",
-      "gbAndColor": "Game Boy e Color",
+      "skipped": "Nessun file saltato | 1 file saltato | {n} file saltati",
+      "gbAndColor": "Game Boy e Game Boy Color",
       "encrypted": "Nessun gioco 3DS criptato | 1 file saltato: è un gioco 3DS criptato ed EmuDome avvia solo giochi decriptati. Decriptalo con la tua console. | {n} file saltati: sono giochi 3DS criptati ed EmuDome avvia solo giochi decriptati. Decriptali con la tua console.",
       "unrecognised": "Nessun file non riconosciuto | 1 file saltato: non è riconosciuto come gioco. Controlla che sia una copia completa. | {n} file saltati: non sono riconosciuti come giochi. Controlla che siano copie complete.",
-      "unavailable": "Nessun file in attesa | 1 file non è ancora su questo dispositivo: aprilo una volta dall’app che lo tiene (per esempio Google Drive), poi cerca di nuovo. | {n} file non sono ancora su questo dispositivo: aprili una volta dall’app che li tiene (per esempio Google Drive), poi cerca di nuovo.",
-      "close": "Chiudi l’avviso"
+      "unavailable": "Nessun file in attesa | 1 file non è ancora su questo dispositivo: aprilo una volta dall’app che lo tiene (per esempio Google Drive), poi cerca di nuovo. | {n} file non sono ancora su questo dispositivo: aprili una volta dall’app che li tiene (per esempio Google Drive), poi cerca di nuovo."
     },
     "unreachable": {
-      "text": "La cartella {path} non è raggiungibile: forse il disco è scollegato. | La cartella {path} non è raggiungibile: forse il disco è scollegato. Il gioco che contiene resta in libreria, ma non si avvia. | La cartella {path} non è raggiungibile: forse il disco è scollegato. I {count} giochi che contiene restano in libreria, ma non si avviano.",
-      "choose": "Scegli un’altra cartella",
-      "hint": "Ricollega il disco e la libreria si aggiorna da sola."
+      "title": "Una cartella dei giochi non è raggiungibile",
+      "text": "La cartella {path} non è raggiungibile: forse il disco è scollegato. | La cartella {path} non è raggiungibile: forse il disco è scollegato. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse il disco è scollegato. I {count} giochi che contiene non si avviano.",
+      "textPhone": "La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. I {count} giochi che contiene non si avviano.",
+      "choose": "Scegli un’altra cartella…",
+      "hint": "Ricollega il disco e la libreria si aggiorna da sola.",
+      "hintPhone": "Rimetti la scheda SD e riapri EmuDome."
     },
     "permissionLost": {
       "text": "EmuDome non ha più il permesso di leggere la cartella {path}. Sceglila di nuovo: giochi e salvataggi restano come sono.",
@@ -130,37 +128,31 @@
     "unavailable": {
       "titleFolder": "Cartella del gioco non raggiungibile",
       "titleMissing": "Gioco non trovato",
-      "cancel": "Annulla",
       "addFile": "Aggiungi il file"
     },
     "cover": {
-      "choose": "Scegli la copertina di {title}",
-      "title": "Scegli la copertina di {title}",
+      "title": "Copertina di «{title}»",
       "generated": "Generata",
       "generatedDesc": "Titolo e colore dall’icona del gioco",
       "icon": "Icona del gioco",
       "iconDesc": "Quella contenuta nel file del gioco",
       "user": "Immagine tua",
-      "userDesc": "Scegli un file immagine",
-      "screenshot": "Da uno screenshot",
-      "screenshotDesc": "{count} screenshot | {count} screenshot",
-      "screenshotNone": "Ancora nessuno: catturane uno in gioco",
+      "shot": "Screenshot",
+      "pickImage": "Scegli un’immagine…",
       "cancel": "Annulla",
       "back": "Indietro",
-      "continue": "Continua",
       "use": "Usa questa copertina",
       "shots": {
-        "title": "Scegli uno screenshot",
         "taken": "Screenshot del {date}"
       },
       "crop": {
         "title": "Adatta la copertina",
         "frame": "Anteprima della copertina",
-        "mode": "Come entra l’immagine",
+        "mode": "Come riempire la copertina",
         "whole": "Intera",
         "fill": "Riempi",
         "zoom": "Zoom",
-        "zoomValue": "{value}%",
+        "zoomValue": "{value} %",
         "drag": "Trascina l’immagine per spostarla.",
         "hintsLabel": "Tasti",
         "keyZoomOut": "−",
@@ -175,22 +167,18 @@
       }
     },
     "clearFilters": "Togli i filtri",
-    "lastGame": {
-      "when": "Giocato"
-    },
     "continue": {
       "title": "Continua a giocare",
-      "lead": "«Riprendi» riparte dal punto esatto in cui hai lasciato",
       "meta": "{console} · {time} · {when}",
-      "fromAuto": "Riparte da: Automatico",
-      "fromSlot": "Riparte da: Slot {slot}",
-      "fromInGame": "Riparte da: Salvataggio del gioco"
+      "fromAuto": "Automatico",
+      "fromSlot": "Slot {slot}",
+      "fromInGame": "Salvataggio del gioco"
     },
     "more": "Altre azioni",
     "moreFor": "Altre azioni per {title}",
     "toast": {
-      "separated": "«{title}» è separato dal gruppo.",
-      "regrouped": "Raggruppamento automatico ripristinato per «{title}»."
+      "separated": "«{title}» è separato dal gruppo",
+      "regrouped": "Raggruppamento automatico ripristinato per «{title}»"
     },
     "menu": {
       "cover": "Scegli la copertina…",
@@ -213,17 +201,15 @@
     }
   },
   "details": {
-    "back": "Torna alla libreria",
     "tabsLabel": "Sezioni dei dettagli del gioco",
-    "meta": "{time} di gioco · ultima partita {when}",
-    "metaShort": "{time} · {when}",
+    "meta": "{time} di gioco · ultima partita: {when}",
     "versions": {
       "title": "Versioni",
       "inLibrary": "In libreria",
-      "play": "Gioca questa",
-      "pin": "Mostra in libreria",
-      "meta": "{region} · {time} di gioco · {when}",
-      "metaNew": "{region} · Mai giocato",
+      "playName": "Gioca questa: {title}, {region}",
+      "pinName": "Mostra questa in libreria: {title}, {region}",
+      "separateName": "Separa dal gruppo: {title}, {region}",
+      "meta": "{region} · {played}",
       "noRegion": "Regione sconosciuta",
       "regionTag": {
         "japan": "JP",
@@ -243,18 +229,20 @@
     },
     "tabs": {
       "saves": "Salvataggi",
-      "settingsCount": "Impostazioni · {n}",
+      "settings": "Impostazioni",
       "cheats": "Cheat",
-      "info": "Informazioni"
+      "files": "File"
     },
     "cheats": {
       "lead": "I cheat modificano questo gioco mentre giochi. Attivali o disattivali quando vuoi: un gioco aperto li riceve subito.",
       "unsupported": "L’emulatore di questa console non supporta i cheat.",
-      "empty": "Nessun cheat. Aggiungi un codice o importa un file .cht di RetroArch.",
+      "emptyTitle": "Ancora nessun cheat",
+      "empty": "Aggiungi un codice o importa un file .cht di RetroArch.",
       "remove": "Rimuovi",
       "addTitle": "Aggiungi un cheat",
       "name": "Nome",
-      "code": "Codice (es. 02000000 00000063)",
+      "codeLabel": "Codice",
+      "codeHelp": "Un codice per riga, ad esempio 02000000 00000063.",
       "add": "Aggiungi",
       "import": "Importa un file .cht",
       "imported": "Nessun cheat importato | Un cheat importato | {n} cheat importati",
@@ -262,29 +250,32 @@
       "removedToast": "Cheat rimosso"
     },
     "saves": {
-      "quickHint": "Un salvataggio rapido è una foto esatta della partita",
-      "inGameLead": "Quello che il gioco scrive da solo quando salvi dal suo menu.",
-      "lastChange": "Ultima modifica",
-      "lastChangeLine": "Ultima modifica {when}",
-      "backups": "Backup",
-      "backupsLine": "Nessuna copia | 1 copia: {when} | {n} copie, la più vecchia: {when}",
+      "noQuickTitle": "Ancora nessun salvataggio rapido",
+      "noQuickText": "Li fai dal menu rapido, mentre giochi.",
       "showBackups": "Mostra i backup"
     },
     "settings": {
-      "lead": "Valgono solo per {title}. Il resto è come per tutti i giochi.",
-      "without": "Senza: {value} ({source})",
-      "source": {
-        "console": "tutti i giochi {console}",
-        "global": "tutti i giochi",
-        "default": "predefinito"
+      "title": "Impostazioni del gioco",
+      "note": "Solo ciò che per questo gioco è diverso dai giochi {console}.",
+      "openAll": "Apri tutte le impostazioni di questo gioco",
+      "emptyTitle": "Nessuna impostazione propria",
+      "emptyText": "Per cambiarne una solo per questo gioco, apri le sue impostazioni.",
+      "origin": {
+        "console": "Per tutti i giochi {console}: {value}",
+        "global": "Per tutti i giochi: {value}",
+        "default": "Predefinito: {value}",
+        "defaultLevel": "Predefinito"
       },
-      "more": "Cambia altre impostazioni",
       "resetAll": "Ripristina tutte",
       "resetAllTitle": "Ripristinare tutte le impostazioni di questo gioco?",
       "resetAllText": "{title} torna alle impostazioni di tutti i giochi.",
       "cancel": "Annulla",
       "on": "Attivo",
       "off": "Disattivo"
+    },
+    "controls": {
+      "title": "Controlli",
+      "turbo": "Pressione ripetuta (turbo)"
     },
     "cloud": {
       "synced": "Salvataggi su Google Drive",
@@ -301,20 +292,22 @@
       "send": "Invia ora",
       "choose": "Scegli",
       "openCloud": "Apri Cloud",
-      "syncedNow": "I salvataggi di {title} sono al sicuro."
+      "syncedNow": "Salvataggi di {title} sincronizzati"
     },
     "drive": {
-      "title": "Sul cloud",
-      "onDrive": "Il gioco è anche sul cloud",
-      "notOnDrive": "Il gioco non è sul cloud",
+      "title": "Su Google Drive",
+      "onDrive": "Il gioco è anche su Google Drive",
+      "notOnDrive": "Il gioco non è su Google Drive",
       "devices": "Anche su {devices}",
-      "unknown": "Apri Cloud per vedere se il gioco è sul cloud"
+      "unknown": "Apri Cloud per vedere se il gioco è su Google Drive"
     },
     "files": {
-      "looksTitle": "COME APPARE",
+      "looksTitle": "Come appare",
+      "name": "Nome mostrato",
       "cover": "Copertina",
-      "coverChange": "Cambia…",
-      "fileTitle": "FILE DEL GIOCO",
+      "coverChange": "Scegli…",
+      "fileTitle": "File del gioco",
+      "pathLine": "{path} · {size}",
       "folder": "Cartella: {name}",
       "copyPath": "Copia il percorso",
       "pathCopied": "Percorso copiato",
@@ -352,18 +345,18 @@
   },
   "cloud": {
     "signedOut": {
-      "title": "Gioca su un dispositivo, continua su un altro",
-      "lead": "EmuDome copia i tuoi salvataggi e le tue impostazioni in una cartella del tuo Google Drive. Nessun server nostro: i file restano nel tuo account.",
-      "saves": "Salvataggi del gioco e salvataggi rapidi, copiati quando apri e chiudi un gioco e mentre giochi: scegli tu quando",
+      "title": "Gioca sul computer, continua sul telefono",
+      "lead": "EmuDome usa una cartella del tuo Google Drive, senza server suoi: i file restano nel tuo account.",
+      "saves": "Salvataggi del gioco e salvataggi rapidi, aggiornati all’avvio e alla chiusura di ogni gioco",
       "settings": "Le tue impostazioni, tranne quelle legate a un dispositivo",
       "games": "Se vuoi, anche i file dei giochi, uno per uno, per scaricarli sugli altri dispositivi",
       "signIn": "Accedi con Google",
-      "privacy": "EmuDome vede solo i file che crea lui. Puoi uscire quando vuoi.",
+      "privacy": "EmuDome vede solo i file che crea.",
       "signingIn": "Completa l’accesso nella finestra di Google che si è aperta."
     },
     "browser": {
-      "done": "Accesso fatto. Puoi chiudere questa pagina e tornare a EmuDome.",
-      "failed": "L’accesso non è andato a buon fine. Torna a EmuDome e riprova."
+      "done": "Accesso eseguito. Puoi chiudere questa pagina e tornare a EmuDome.",
+      "failed": "L’accesso non è riuscito. Torna a EmuDome e riprova."
     },
     "folder": {
       "title": "Scegli la cartella su Google Drive",
@@ -379,110 +372,163 @@
       "create": "Crea la cartella",
       "later": "Più tardi",
       "use": "Usa questa cartella",
-      "label": "Cartella su Drive",
+      "label": "Cartella su Google Drive",
       "rename": "Rinomina",
-      "open": "Apri in Drive",
+      "open": "Apri in Google Drive",
       "renameTitle": "Rinomina la cartella",
       "cancel": "Annulla",
       "renameDo": "Rinomina",
       "change": "Cambia",
       "changeTitle": "Cambia la cartella su Google Drive",
-      "changeText": "Scegli un’altra cartella di EmuDome o creane una nuova. Non si cancella niente: la cartella di prima resta su Drive com’è e da ora EmuDome sincronizza con quella nuova.",
+      "changeText": "Scegli un’altra cartella di EmuDome o creane una nuova. Non si cancella niente: la cartella di prima resta su Google Drive com’è e da ora EmuDome sincronizza con quella nuova.",
       "inUse": "In uso",
-      "renamed": "La cartella ora si chiama «{name}».",
+      "renamed": "La cartella ora si chiama «{name}»",
       "hidden": "nascosta",
-      "renamedHidden": "Cartella rinominata."
+      "renamedHidden": "Cartella rinominata"
+    },
+    "page": {
+      "account": "Account Google collegato"
     },
     "header": {
       "account": "Account Google: {name}",
       "accountUnknown": "il tuo account",
       "signOut": "Esci"
     },
+    "tabs": {
+      "games": "Giochi",
+      "what": "Cosa sincronizzare",
+      "devices": "Dispositivi",
+      "activity": "Attività",
+      "how": "Come funziona"
+    },
+    "here": {
+      "desk": "questo computer",
+      "phone": "questo telefono",
+      "tv": "questa TV"
+    },
+    "banner": {
+      "state": {
+        "synced": "Sincronizzato: ",
+        "check": "Da controllare: ",
+        "choose": "{n} da scegliere: "
+      },
+      "synced": "Tutto è sincronizzato",
+      "last": "Ultima sincronizzazione: {when}",
+      "lastGames": "Ultima sincronizzazione: {when} · {n} gioco | Ultima sincronizzazione: {when} · {n} giochi",
+      "rest": "Il resto è sincronizzato · ultima sincronizzazione: {when}",
+      "choose": "Scegli la versione",
+      "chooseOf": "Scegli la versione di «{title}»",
+      "signInAgain": "Accedi di nuovo con Google",
+      "error": {
+        "offline": {
+          "title": "Google Drive non è raggiungibile",
+          "text": "Non è cambiato nulla. I salvataggi partono alla prossima sincronizzazione: quando apri o chiudi un gioco, o con «Sincronizza ora»."
+        },
+        "expired": {
+          "title": "L’accesso a Google è scaduto",
+          "text": "I tuoi file non sono cambiati."
+        },
+        "full": {
+          "title": "Google Drive è pieno",
+          "text": "Libera spazio su Google Drive, poi sincronizza di nuovo. I salvataggi restano su {here}."
+        }
+      }
+    },
     "status": {
       "syncing": "Sincronizzazione con Google Drive…",
       "conflicts": "{n} gioco ha due versioni da scegliere | {n} giochi hanno due versioni da scegliere",
       "pending": "{n} gioco ha salvataggi da inviare | {n} giochi hanno salvataggi da inviare",
       "never": "Nessun salvataggio inviato finora",
-      "rest": "Gli altri sono al sicuro · ultimo aggiornamento {when}",
-      "last": "Ultimo aggiornamento {when}",
-      "choose": "Scegli la versione di {title}",
       "syncNow": "Sincronizza ora",
-      "busy": "Sincronizzazione con Google Drive…",
-      "safe": "Salvataggi al sicuro",
-      "updated": "Ultimo aggiornamento {when} · {n} gioco | Ultimo aggiornamento {when} · {n} giochi",
-      "updatedNoGames": "Ultimo aggiornamento {when}"
+      "busy": "Sincronizzazione con Google Drive…"
     },
     "space": {
+      "label": "Spazio su Google Drive",
+      "labelShort": "Spazio su Drive",
       "unlimited": "Spazio su Google Drive · senza limite",
       "unknown": "Spazio su Google Drive · non ancora misurato",
       "compactUnlimited": "Spazio senza limite · EmuDome usa {emudome}",
-      "emudome": "EmuDome {size}",
-      "free": "{free} liberi di {total}"
+      "free": "{free} liberi di {total}",
+      "parts": "EmuDome {emudome} · Altri file {other}"
     },
     "games": {
-      "meta": "{console} · {size} · {where}",
+      "line": "{console} · {size}",
+      "lineFrom": "{console} · {size} · da {devices}",
+      "named": "{action}: {title}",
       "upload": "Carica",
+      "uploadTo": "Carica su Google Drive",
       "download": "Scarica",
-      "remove": "Rimuovi dal cloud",
-      "uploaded": "{title} è su Google Drive.",
-      "downloaded": "{title} è nella libreria.",
-      "removed": "{title} è stato tolto da Google Drive: è nel cestino del tuo Drive.",
-      "title": "Giochi",
+      "more": "Altre azioni",
+      "remove": "Rimuovi da Google Drive",
+      "uploaded": "{title} è su Google Drive",
+      "downloaded": "{title} è nella libreria",
+      "removed": "{title} è nel cestino del tuo Google Drive",
       "loading": "Lettura dei giochi su Google Drive…",
-      "refreshing": "Aggiornamento dell’elenco…",
-      "places": "Dove sono i giochi",
+      "failed": "I giochi su Google Drive non si leggono",
       "place": {
-        "device": "Questo dispositivo",
-        "drive": "Su cloud"
+        "both": "Su entrambi",
+        "here": "Solo qui",
+        "drive": "Solo su Drive",
+        "conflict": "Due versioni"
       },
-      "search": "Cerca un gioco",
       "refresh": "Aggiorna",
-      "note": {
-        "onlyHere": "solo qui",
-        "alsoDrive": "anche sul cloud",
-        "onlyDrive": "solo sul cloud",
-        "devices": "da {devices}",
-        "alsoHere": "anche qui"
+      "search": "Cerca un gioco",
+      "noMatch": {
+        "title": "Nessun gioco corrisponde",
+        "text": "Cambia la ricerca o spegni una console."
       },
-      "conflict": "Due versioni",
       "empty": {
-        "device": "Non ci sono giochi su questo dispositivo. Aggiungi una cartella nella libreria per vederli qui.",
-        "drive": "Non ci sono ancora giochi su Google Drive. Caricane uno da «Questo dispositivo» per scaricarlo sugli altri dispositivi."
+        "title": "Ancora nessun gioco",
+        "text": "Aggiungi una cartella nella libreria: i giochi compaiono qui, e puoi caricarli su Google Drive."
       },
-      "noMatch": "Nessun gioco corrisponde. Scegli un’altra console o cambia la ricerca.",
-      "refreshed": "Elenco dei giochi aggiornato.",
+      "refreshed": "Elenco dei giochi aggiornato",
       "stopped": {
-        "upload": "Caricamento di {title} annullato: su Google Drive non è rimasto niente.",
-        "download": "Download di {title} annullato: su questo dispositivo non è rimasto niente.",
+        "upload": "Caricamento di {title} annullato: su Google Drive non è rimasto niente",
+        "download": "Download di {title} annullato: su questo dispositivo non è rimasto niente",
         "remove": "{title} è ancora su Google Drive. Riprova."
       }
     },
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
-      "when": "Quando apri un gioco EmuDome scarica i suoi salvataggi più recenti, e li copia su Drive mentre giochi e quando lo chiudi. Scegli tu quando nelle impostazioni di sincronizzazione; «Sincronizza ora» copia tutto in ogni caso.",
-      "conflict": "Se un salvataggio cambia su due dispositivi prima che si sincronizzino, EmuDome ti chiede con quale continuare. L’altra versione resta tra i backup: non si perde niente.",
-      "device": "Le impostazioni di un solo dispositivo restano su quel dispositivo e non vengono mai copiate.",
-      "games": "I file dei giochi vanno su Drive solo quando li carichi tu, uno per uno."
+      "when": "Quando apri un gioco, EmuDome scarica i suoi salvataggi più recenti; quando lo chiudi, copia i tuoi su Google Drive. «Sincronizza ora» fa entrambe le cose per tutti i giochi e sincronizza le impostazioni.",
+      "conflict": "Se un salvataggio cambia su due dispositivi prima che si sincronizzino, EmuDome ti chiede con quale continuare. L’altra versione resta come copia dov’era: su Google Drive o su questo dispositivo.",
+      "device": "Le impostazioni legate a un dispositivo restano su quel dispositivo.",
+      "games": "I file dei giochi vanno su Google Drive solo quando li carichi tu, uno per uno."
+    },
+    "what": {
+      "what": "Cosa sincronizzare",
+      "when": "Quando",
+      "folder": "Cartella su Google Drive"
+    },
+    "devices": {
+      "desk": "Questo computer",
+      "phone": "Questo telefono",
+      "tv": "Questa TV",
+      "games": "{n} gioco | {n} giochi"
+    },
+    "activity": {
+      "about": "{title}: {what}",
+      "line": "{text} · {when}",
+      "empty": {
+        "title": "Ancora nessuna attività",
+        "text": "Qui trovi cosa ha fatto la sincronizzazione: i salvataggi copiati, quelli non inviati, le versioni da scegliere."
+      }
     },
     "conflict": {
-      "title": "{title} ha due versioni dello stesso salvataggio",
-      "text": "È cambiato sia qui sia su {device} dopo l’ultima sincronizzazione. Scegli con quale continuare: l’altra resta tra i backup.",
-      "otherDevice": "l’altro dispositivo",
+      "title": "Due versioni del salvataggio di «{title}»",
+      "text": "Scegli quale tenere: l’altra non va persa. Se tieni quella di questo dispositivo, l’altra resta come copia su Google Drive; se tieni l’altra, questa resta come copia su questo dispositivo, tra i salvataggi del gioco.",
       "otherName": "Altro dispositivo",
-      "versions": "Versioni del salvataggio",
-      "meta": "{when} · {time}",
-      "continueHere": "Continua con questo dispositivo",
-      "continueWith": "Continua con {device}",
+      "unknown": "—",
       "keepBoth": "Tieni entrambe",
-      "thisDevice": "Questo dispositivo"
+      "later": "Decidi dopo"
     },
     "inUse": {
-      "title": "{title} è aperto su {device}",
-      "text": "Da {n} minuto. Chiudilo lì e i salvataggi arrivano qui da soli. Se giochi anche qui, dovrai scegliere quale tenere. | Da {n} minuti. Chiudilo lì e i salvataggi arrivano qui da soli. Se giochi anche qui, dovrai scegliere quale tenere.",
+      "title": "«{title}» è aperto su {device}",
+      "text": "Da {n} minuto. Se giochi anche qui, dopo potresti dover scegliere quale salvataggio tenere. | Da {n} minuti. Se giochi anche qui, dopo potresti dover scegliere quale salvataggio tenere.",
       "cancel": "Annulla",
       "play": "Gioca comunque",
       "wait": "Aspetta",
-      "olderTitle": "Su Drive ci sono salvataggi più vecchi",
+      "olderTitle": "Su Google Drive ci sono salvataggi più vecchi",
       "olderText": "{device} ha chiuso il gioco {when} ma non è riuscito a caricare i salvataggi. Apri EmuDome su quel dispositivo con la rete e i salvataggi arrivano."
     },
     "launchWait": {
@@ -492,30 +538,28 @@
       "cancel": "Annulla"
     },
     "pushBar": {
-      "pushing": "Caricamento dei salvataggi di {title}",
-      "starting": "Preparazione dei file",
-      "amount": "{done} di {total}",
-      "done": "Salvataggi su Drive",
+      "sending": "Invio dei salvataggi a Google Drive · puoi continuare",
+      "sendingAmount": "Invio dei salvataggi a Google Drive · {done} di {total}",
+      "done": "Salvataggi su Google Drive",
       "doneText": "{title} · puoi continuare su un altro dispositivo",
       "failed": "Salvataggi non caricati",
       "retry": "Riprova",
-      "dismiss": "Chiudi",
       "reason": {
-        "offline": "Nessuna connessione. Premi Riprova quando torni online.",
-        "timedOut": "Google Drive non risponde. Premi Riprova tra poco.",
-        "quotaFull": "Il tuo Drive è pieno. Libera spazio, poi premi Riprova.",
+        "offline": "Nessuna connessione. Premi «Riprova» quando torni online.",
+        "timedOut": "Google Drive non risponde. Premi «Riprova» tra poco.",
+        "quotaFull": "Il tuo Google Drive è pieno. Libera spazio, poi premi «Riprova».",
         "signedOut": "L’accesso a Google Drive è scaduto. Accedi di nuovo dalla sezione Cloud."
       }
     },
     "notice": {
       "pushing": "Caricamento dei salvataggi di {title}",
       "failed": "Salvataggi di {title} non caricati",
-      "failedOther": "Apri EmuDome e premi Riprova.",
+      "failedOther": "Apri EmuDome e premi «Riprova».",
       "retry": "Riprova"
     },
     "pull": {
-      "checking": "Controllo dei salvataggi su Drive…",
-      "text": "Scaricamento dei salvataggi più recenti…",
+      "checking": "Controllo dei salvataggi su Google Drive…",
+      "text": "Scaricamento dei salvataggi più recenti",
       "skip": "Gioca senza aspettare",
       "skipped": "Avvio del gioco con i salvataggi di questo dispositivo…"
     },
@@ -532,49 +576,28 @@
       "pushing": "Invio dei salvataggi di {title}",
       "syncing": "Sincronizzazione con Google Drive",
       "syncingGame": "Sincronizzazione di {title}",
-      "uploading": "Caricamento di {title} su Drive",
+      "uploading": "Caricamento di {title} su Google Drive",
       "downloading": "Download di {title}",
       "cancel": "Annulla",
       "step": "{step} di {steps} giochi",
       "percent": "{percent} %"
     },
-    "links": {
-      "settings": "Impostazioni di sincronizzazione",
-      "how": "Come funziona",
-      "howTitle": "Come funziona la sincronizzazione",
-      "close": "Chiudi"
-    },
-    "account": {
-      "folder": "Google Drive · cartella «{name}»",
-      "noFolder": "Google Drive · ancora nessuna cartella",
-      "manage": "Gestisci",
-      "title": "Account Google Drive",
-      "folderHidden": "Google Drive · cartella nascosta"
-    },
     "sync": {
-      "title": "Sincronizzazione",
-      "done": "Salvataggi sincronizzati con Google Drive.",
-      "stopped": "Sincronizzazione annullata: quello che era già passato resta, il resto alla prossima.",
-      "auto": "Sincronizza da solo",
-      "edit": "Modifica",
-      "never": "Mai da solo: i salvataggi si copiano solo con «Sincronizza ora».",
-      "wifiOnly": "{moments} · solo con Wi-Fi",
-      "moment": {
-        "spull": "all’apertura di un gioco",
-        "spush": "alla chiusura",
-        "speriod": "ogni {every} mentre giochi",
-        "sbg": "quando cambi app",
-        "sstart": "all’avvio di EmuDome"
-      }
+      "done": "Salvataggi sincronizzati con Google Drive",
+      "stopped": "Sincronizzazione annullata: ciò che era già passato resta, il resto va alla prossima"
     },
     "sheet": {
-      "title": "Salvataggi su Google Drive"
+      "title": "Salvataggi su Google Drive",
+      "manage": "Apri Cloud"
     }
   },
   "hud": {
     "fps": "{fps} FPS",
-    "paused": "In pausa",
-    "rewinding": "Riavvolgimento"
+    "rewinding": "Riavvolgimento",
+    "slowFps": "{fps} FPS su {target}",
+    "slow": "Il gioco non va a velocità piena",
+    "slowApply": "Alleggerisci",
+    "slowApplyName": "Alleggerisci: applica «{preset}»"
   },
   "keyTable": {
     "game": "Gioco",
@@ -601,14 +624,14 @@
     "inputdisplay": "Tasti a schermo",
     "pause": "Pausa",
     "resume": "Riprendi",
-    "save": "Salva rapido",
-    "load": "Carica rapido",
+    "save": "Salva nello slot rapido",
+    "load": "Carica dallo slot rapido",
     "slots": "Salvataggi",
-    "screenshot": "Cattura schermata",
+    "screenshot": "Screenshot",
     "mute": "Muto",
-    "ff": "Accelera",
+    "ff": "Veloce",
     "speed": "Velocità",
-    "fullscreen": "Schermo intero",
+    "fullscreen": "A schermo intero",
     "quickMenu": "Menu rapido",
     "menu": {
       "label": "Opzioni della barra",
@@ -627,13 +650,13 @@
       },
       "lock": "Blocca la barra",
       "tools": "Strumenti sulla barra",
-      "toolsHint": "Gli strumenti che stacchi restano sotto Altro."
+      "toolsHint": "Gli strumenti che stacchi restano sotto «Altro»."
     },
     "rewind": "Riavvolgi",
     "prevSlot": "Slot precedente",
     "nextSlot": "Slot successivo",
     "restart": "Riavvia il gioco",
-    "swap": "Scambia schermi",
+    "swap": "Scambia gli schermi",
     "layout": "Cambia disposizione",
     "lid": "Coperchio"
   },
@@ -645,9 +668,7 @@
     "label": "Schermo del gioco"
   },
   "touch": {
-    "label": "Comandi touch",
-    "menu": "Apri il menu rapido",
-    "dpad": "Croce direzionale",
+    "label": "Controlli touch",
     "circlePad": "Circle Pad",
     "a": "A",
     "b": "B",
@@ -655,21 +676,21 @@
     "y": "Y",
     "l": "L",
     "r": "R",
-    "start": "START",
-    "select": "SELECT",
+    "start": "Start",
+    "select": "Select",
     "zl": "ZL",
     "zr": "ZR",
     "cStick": "C-stick",
     "cStickMark": "C",
     "lost": {
       "title": "Controller scollegato",
-      "text": "Il gioco è in pausa. Ricollega il controller, oppure continua con i comandi touch.",
+      "text": "Il gioco è in pausa.",
       "wait": "Aspetta il controller",
-      "touch": "Continua con il tocco",
-      "toast": "Controller scollegato: comandi touch attivi"
+      "touch": "Gioca con i controlli touch",
+      "toast": "Controller scollegato: controlli touch attivi"
     },
     "editor": {
-      "title": "Comandi touch",
+      "label": "Modifica la disposizione: {where}",
       "where": {
         "portrait": "{console}, in verticale",
         "landscape": "{console}, in orizzontale"
@@ -690,22 +711,22 @@
         "zr": "ZR",
         "cStick": "C-stick"
       },
-      "none": "Tocca un comando",
       "screen": {
         "main": "Schermo",
         "top": "Schermo superiore",
         "bottom": "Schermo inferiore"
       },
-      "screenOnly": "Uno schermo si può solo spostare e ridimensionare.",
+      "screenOnly": "Gli schermi si possono solo spostare e ridimensionare.",
       "turnHint": {
         "portrait": "Gira il telefono per sistemare anche la disposizione in verticale.",
         "landscape": "Gira il telefono per sistemare anche la disposizione in orizzontale."
       },
-      "undo": "Annulla",
+      "undo": "Annulla l’ultima modifica",
       "redo": "Ripeti",
       "add": "Aggiungi",
+      "nothingToAdd": "Non hai tolto nessun pulsante.",
       "size": "Dimensione",
-      "opacity": "Trasparenza",
+      "opacity": "Opacità",
       "behaviour": "Comportamento",
       "behaviours": {
         "tap": "Tocco",
@@ -713,17 +734,22 @@
         "turbo": "Turbo"
       },
       "onlyButtons": "Solo i pulsanti si possono tenere premuti o ripetere",
-      "percent": "{n}%",
+      "percent": "{n} %",
       "remove": "Togli",
-      "reset": "Torna alla disposizione predefinita",
+      "reset": "Ripristina la disposizione predefinita",
       "more": "Altro",
+      "moreLabel": "Altri strumenti",
+      "tools": "Strumenti della disposizione",
+      "toolOf": "{tool}: {name}",
+      "closeTool": "Chiudi lo strumento",
       "collapse": "Riduci",
-      "expand": "Mostra gli strumenti",
+      "expand": "Mostra strumenti",
       "discard": "Esci senza salvare",
       "save": "Salva",
       "hint": {
         "pick": "Scegli il comando"
-      }
+      },
+      "none": "Tocca un comando"
     }
   },
   "toast": {
@@ -739,7 +765,7 @@
     "autoResumed": "Ripreso dallo slot automatico",
     "undo": "Annulla",
     "undoFromMenu": "Annulla dal menu rapido",
-    "screenshotSaved": "Schermata salvata",
+    "screenshotSaved": "Screenshot salvato",
     "useAsCover": "Usa come copertina"
   },
   "console": {
@@ -750,122 +776,122 @@
     "3ds": "Nintendo 3DS"
   },
   "errors": {
-    "unsupportedFormat": "Formato non riconosciuto: .{ext}",
-    "consoleNotYet": "Il {console} arriva nella Fase {phase}.",
+    "unsupportedFormat": "EmuDome non apre i file .{ext}. Scegli un gioco Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS o Nintendo 3DS.",
+    "consoleNotYet": "EmuDome non apre ancora i giochi per {console}. Arriva con un prossimo aggiornamento: per ora scegli un gioco di un’altra console.",
     "coreNotFound": "Core {file} non trovato. Esegui scripts/fetch-cores (vedi README) oppure imposta EMUDOME_CORES_DIR.",
     "coreUnavailable": "Il {console} non è ancora disponibile su questo dispositivo. Arriva con un prossimo aggiornamento.",
-    "coreDamaged": "Il core {file} non è quello fornito con EmuDome, quindi non è stato caricato. Reinstalla EmuDome.",
-    "openFailed": "Impossibile aprire il gioco. Riprova; se succede ancora, riavvia EmuDome.",
-    "coreIncompatible": "Impossibile avviare l'emulatore di questa console. Reinstalla EmuDome.",
+    "coreDamaged": "L’emulatore {file} non è quello fornito con EmuDome, quindi non è stato caricato. Reinstalla EmuDome.",
+    "openFailed": "Il gioco non si apre. Riprova; se succede ancora, riavvia EmuDome.",
+    "coreIncompatible": "L’emulatore di questa console non si avvia. Reinstalla EmuDome.",
     "romUnreadable": "{cause}",
     "documentNotLocal": "Questo file non è salvato su questo dispositivo: forse è in una cartella cloud. Copialo nella memoria del telefono e aprilo da lì.",
-    "coreRefusedGame": "L'emulatore non riesce ad avviare questo gioco. Controlla che il file sia una copia completa e funzionante del gioco.",
-    "documentNeedsPath": "Questo gioco non si può aprire da dove si trova: l'emulatore {core} deve aprire il file da solo e il sistema lo fa leggere solo a EmuDome. L'apertura di questi giochi dai documenti arriva in un prossimo aggiornamento.",
-    "coreNeedsRestart": "Un gioco sul core {core} ha smesso di rispondere. Riavvia EmuDome per aprire di nuovo i giochi con questo core.",
-    "noGame": "Nessun gioco aperto",
+    "coreRefusedGame": "L’emulatore non riesce ad avviare questo gioco. Controlla che il file sia una copia completa e funzionante del gioco.",
+    "documentNeedsPath": "Questo gioco non si può aprire da dove si trova: l’emulatore {core} deve aprire il file da solo e il sistema lo fa leggere solo a EmuDome. L’apertura di questi giochi dai documenti arriva in un prossimo aggiornamento.",
+    "coreNeedsRestart": "Un gioco con l’emulatore {core} ha smesso di rispondere. Riavvia EmuDome per aprire di nuovo i giochi con questo emulatore.",
+    "noGame": "Nessun gioco è aperto. Aprine uno.",
     "appClosing": "EmuDome si sta chiudendo. Apri di nuovo il gioco quando riparte.",
-    "nativeVideoUnavailable": "Il video nativo non è disponibile su questo sistema.",
-    "webviewBackgroundFailed": "Impossibile cambiare il fondo dell’interfaccia. Riprova.",
+    "nativeVideoUnavailable": "Il metodo «Accelerato» non è disponibile su questo sistema. Usa «Compatibile».",
+    "webviewBackgroundFailed": "Il fondo dell’interfaccia non è cambiato. Riprova.",
     "slotEmpty": "Lo slot {slot} è vuoto. Salva prima di caricarlo.",
-    "stateSaveFailed": "Impossibile scrivere lo slot {slot}. {cause}",
-    "stateLoadFailed": "Impossibile leggere lo slot {slot}. {cause}",
-    "stateInvalid": "Lo stato nello slot {slot} non è valido per questo gioco o questa versione del core. Salvalo di nuovo.",
-    "stateOtherGame": "Lo stato nello slot {slot} viene da un altro gioco e non è stato caricato. Scegli uno stato salvato con questo gioco.",
+    "stateSaveFailed": "Il salvataggio nello slot {slot} non è riuscito. {cause}",
+    "stateLoadFailed": "Lo slot {slot} non si legge. {cause}",
+    "stateInvalid": "Il salvataggio nello slot {slot} non è valido per questo gioco o per questa versione dell’emulatore. Salvalo di nuovo.",
+    "stateOtherGame": "Il salvataggio nello slot {slot} viene da un altro gioco e non è stato caricato. Scegli un salvataggio di questo gioco.",
     "stateLoadUnsupported": "{reason}",
     "settingUnknown": "Impostazione sconosciuta: viene ignorata. Se succede ancora, esporta il registro da Impostazioni › Informazioni.",
     "settingLevelRefused": "Questa impostazione vale solo per {levels}: cambiala da lì.",
-    "settingInvalidValue": "Valore non valido per «{name}»: torno al valore predefinito.",
-    "settingsWriteFailed": "Impossibile salvare le impostazioni. {cause}",
-    "settingsReadFailed": "Impossibile leggere il file delle impostazioni: la modifica non è stata salvata e il file è rimasto com’era. {cause}",
-    "libraryFolderUnreachable": "Impossibile aprire la cartella {path}: forse è stata spostata o cancellata, oppure è su una scheda o un disco scollegato. Ricollegala o scegli un’altra cartella.",
+    "settingInvalidValue": "Valore non valido per «{name}»: si usa quello predefinito.",
+    "settingsWriteFailed": "Le impostazioni non sono state salvate. {cause}",
+    "settingsReadFailed": "Il file delle impostazioni non si legge: la modifica non è stata salvata e il file è rimasto com’era. {cause}",
+    "libraryFolderUnreachable": "La cartella {path} non si apre: forse è stata spostata o cancellata, oppure è su una scheda o un disco scollegato. Ricollegala o scegli un’altra cartella.",
     "libraryFolderPermissionLost": "EmuDome non ha più il permesso di leggere la cartella {path}, quindi questo gioco non si avvia. Sceglila di nuovo: giochi e salvataggi restano come sono.",
     "libraryFolderBlocked": "Android non lascia più leggere a EmuDome la cartella {path}, quindi questo gioco non si avvia. Sposta i giochi in una sottocartella e sceglila, oppure scegli i file uno per uno: salvataggi e tempo di gioco restano come sono.",
     "libraryGameUnknown": "Questo gioco non è più nella libreria. Cerca di nuovo i giochi dalla libreria.",
     "libraryGameUnavailable": "Il file del gioco non si trova più. Controlla che ci sia ancora, oppure aggiungilo di nuovo.",
-    "libraryWriteFailed": "Impossibile salvare la libreria. {cause}",
-    "libraryReadFailed": "Impossibile leggere il file della libreria: la modifica non è stata salvata e il file è rimasto com’era. {cause}",
-    "notificationsWriteFailed": "Impossibile salvare le notifiche. {cause}",
-    "notificationsReadFailed": "Impossibile leggere il file delle notifiche: la modifica non è stata tenuta e il file è rimasto com’era. {cause}",
+    "libraryWriteFailed": "La libreria non è stata salvata. {cause}",
+    "libraryReadFailed": "Il file della libreria non si legge: la modifica non è stata salvata e il file è rimasto com’era. {cause}",
+    "notificationsWriteFailed": "Le notifiche non sono state salvate. {cause}",
+    "notificationsReadFailed": "Il file delle notifiche non si legge: la modifica non è stata tenuta e il file è rimasto com’era. {cause}",
     "coverInvalid": "{reason}",
     "unexpected": "Qualcosa è andato storto. Riprova; se succede ancora, riavvia EmuDome.",
     "nothingToUndo": "Non c’è un caricamento da annullare.",
-    "undoFailed": "Impossibile annullare. Carica un altro salvataggio rapido.",
+    "undoFailed": "L’annullamento non è riuscito. Carica un altro salvataggio.",
     "saveUnreadable": "Il salvataggio del gioco non si legge, quindi EmuDome l’ha messo da parte. Ripristina un backup da Salvataggi.",
     "saveGameOpen": "Questo gioco è aperto. Chiudilo e riprova.",
     "saveImportInvalid": "Questo file non è un salvataggio che EmuDome sa importare. Scegli un file .sav, .dsv o .duc.",
-    "saveFileFailed": "Impossibile usare il file del salvataggio. {cause}",
+    "saveFileFailed": "Il file del salvataggio non si può usare. {cause}",
     "saveSourceUnreadable": "{cause}",
     "gameUnidentified": "Questo file non è un gioco che EmuDome riconosce: la sua intestazione non corrisponde alla console. Controlla che sia un dump completo e funzionante.",
     "gameEncrypted": "Questo gioco 3DS è criptato ed EmuDome avvia solo giochi decriptati. Decriptalo con la tua console, poi aprilo di nuovo.",
     "savePathTooLong": "Questo gioco non può partire: la sua cartella dei salvataggi ({folder}) è troppo profonda. L’emulatore ha bisogno lì di percorsi da {length} caratteri e Windows ne accetta {limit}. Attiva i percorsi lunghi in Windows (il criterio «Abilita percorsi lunghi Win32»), riavvia EmuDome, poi apri di nuovo il gioco.",
-    "saveFolderUnavailable": "Questo gioco non può partire: impossibile creare la sua cartella dei salvataggi. {cause}",
-    "savesMigrationFailed": "Impossibile spostare i tuoi vecchi salvataggi al loro nuovo posto. Non hai perso nulla: restano dov’erano e EmuDome riprova al prossimo avvio.",
+    "saveFolderUnavailable": "Questo gioco non può partire: la sua cartella dei salvataggi non si può creare. {cause}",
+    "savesMigrationFailed": "I tuoi vecchi salvataggi non sono stati spostati al loro nuovo posto. Non hai perso nulla: restano dov’erano ed EmuDome riprova al prossimo avvio.",
     "savesMigrationIncomplete": "I tuoi salvataggi sono al loro nuovo posto, ma {left} vecchi file non si possono assegnare con certezza a un gioco e sono rimasti dov’erano. Trovi l’elenco in {report}.",
-    "dataMoveFailed": "Impossibile copiare i tuoi dati nella nuova cartella di EmuDome. Non hai perso nulla: per ora EmuDome continua a usare la vecchia cartella ({old}) e riprova al prossimo avvio. Trovi cosa non è andato in {report}.",
+    "dataMoveFailed": "I tuoi dati non sono stati copiati nella nuova cartella di EmuDome. Non hai perso nulla: per ora EmuDome continua a usare la vecchia cartella ({old}) e riprova al prossimo avvio. Trovi cosa non è andato in {report}.",
     "dataMoveConflict": "La nuova cartella dei dati di EmuDome ({new}) conteneva già dei dati, quindi i tuoi dati precedenti non sono stati copiati sopra. Sono ancora in {old}, intatti: copia a mano quello che ti serve. Vedi {report}.",
-    "screenshotFailed": "Impossibile salvare la schermata. {cause}",
-    "screenshotsUnreadable": "Impossibile leggere gli screenshot di questo gioco. {cause}",
-    "cheatsReadFailed": "Impossibile leggere i cheat di questo gioco: la modifica non è stata salvata e il file è rimasto com’era. {cause}",
-    "cheatsWriteFailed": "Impossibile salvare i cheat. {cause}",
+    "screenshotFailed": "Lo screenshot non è stato salvato. {cause}",
+    "screenshotsUnreadable": "Gli screenshot di questo gioco non si leggono. {cause}",
+    "cheatsReadFailed": "I cheat di questo gioco non si leggono: la modifica non è stata salvata e il file è rimasto com’era. {cause}",
+    "cheatsWriteFailed": "I cheat non sono stati salvati. {cause}",
     "cheatsUnsupported": "L’emulatore di questa console non supporta i cheat.",
     "cheatInvalid": "Ogni cheat ha bisogno di un codice. Scrivi il codice o rimuovi il cheat.",
     "cheatsFileInvalid": "Questo file non contiene cheat che EmuDome sa leggere. Scegli un file .cht di RetroArch per questo gioco.",
     "cheatsFileUnreadable": "{cause}",
     "lidUnsupported": "L’emulatore di questo gioco non può chiudere il coperchio. Metti in pausa il gioco dal menu rapido.",
     "screenLayoutUnavailable": "Questa disposizione degli schermi non è disponibile per questo gioco. Scegline un’altra dal menu rapido.",
-    "effectNotLoaded": "Impossibile usare l’effetto «{name}»: il gioco si vede senza. Scegli un altro effetto o un altro file.",
+    "effectNotLoaded": "L’effetto «{name}» non si può usare: il gioco si vede senza. Scegli un altro effetto o un altro file.",
     "biosUnreadable": "{cause}",
     "biosWrongSize": "Questo file non ha la dimensione giusta per questa voce. Scegli il file giusto.",
     "biosOtherSlot": "Questo file è di un’altra voce di questa pagina. Sceglilo lì.",
-    "biosFileFailed": "Impossibile salvare la copia del file di EmuDome. {cause}",
+    "biosFileFailed": "La copia del file di EmuDome non è stata salvata. {cause}",
     "biosDsiFilesMissing": "La modalità DSi richiede i tuoi file di sistema DS e DSi, quindi il gioco parte come DS. Aggiungili in Impostazioni › BIOS e firmware.",
     "biosDsMenuFilesMissing": "L’avvio dal menu del DS richiede i tuoi file di sistema DS, quindi il gioco parte direttamente. Aggiungili in Impostazioni › BIOS e firmware.",
     "cloudNotConfigured": "Questa versione di EmuDome non include la sincronizzazione con Google Drive. Installa una versione ufficiale per usarla.",
     "cloudNotSignedIn": "Non hai effettuato l’accesso a Google Drive. Accedi dalla sezione Cloud per sincronizzare.",
     "cloudSignInFailed": "L’accesso a Google non è stato completato. {reason}",
-    "cloudSignInUnsupported": "L’accesso a Google Drive non è ancora disponibile su questo dispositivo. Arriverà in un prossimo aggiornamento.",
+    "cloudSignInUnsupported": "L’accesso a Google Drive non è ancora disponibile su questo dispositivo. Arriva con un prossimo aggiornamento.",
     "cloudAccessExpired": "L’accesso a Google Drive è scaduto o è stato revocato. Accedi di nuovo dalla sezione Cloud.",
-    "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; EmuDome sincronizza di nuovo quando torni online.",
-    "cloudQuotaFull": "Il tuo Google Drive è pieno, quindi non è stato caricato nulla. Libera spazio su Drive, poi sincronizza di nuovo.",
+    "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; EmuDome riprova alla prossima sincronizzazione.",
+    "cloudQuotaFull": "Il tuo Google Drive è pieno, quindi non è stato caricato nulla. Libera spazio su Google Drive, poi sincronizza di nuovo.",
     "cloudDownloadNoRoom": "Su questo dispositivo non c’è abbastanza spazio per scaricare il gioco: servono {needed} e ne restano {free}. Libera spazio, poi riprova.",
     "cloudRequestFailed": "Google Drive ha rifiutato la richiesta. Non hai perso nulla; riprova più tardi.",
     "cloudIndexReadFailed": "Il file della sincronizzazione non si può leggere, quindi la sincronizzazione è in pausa e il file è rimasto com’era. {cause}",
     "cloudCredentialsUnavailable": "EmuDome non riesce a conservare l’accesso a Google su questo computer. Attiva il portachiavi o il gestore delle password del sistema, poi accedi di nuovo.",
-    "cloudLinkNotOpened": "Impossibile aprire Google Drive. Aprilo tu (drive.google.com o l’app) e cerca lì la cartella.",
+    "cloudLinkNotOpened": "Google Drive non si apre. Aprilo tu (drive.google.com o l’app) e cerca lì la cartella.",
     "cloudTimedOut": "Google Drive non risponde da troppo tempo. Controlla la connessione, poi riprova.",
     "cloudCancelled": "Interrotto. Nessun file è rimasto copiato a metà.",
-    "nativeVideoFallback": "Il video nativo non è partito, quindi il gioco si vede nell’interfaccia. Puoi continuare a giocare; aggiorna il driver grafico e riavvia EmuDome per riprovare.",
+    "nativeVideoFallback": "Il metodo «Accelerato» non è partito, quindi il gioco usa «Compatibile». Puoi continuare a giocare; aggiorna il driver grafico e riavvia EmuDome per riprovare.",
     "hwRenderFallback": "I giochi 3DS non possono usare la scheda grafica, quindi usano il renderer software, più lento. Aggiorna il driver grafico e riavvia EmuDome per riprovare.",
     "graphicsApiUnavailable": "{api} non si può usare su questo sistema, quindi EmuDome ha scelto da sé l’API grafica. Scegline un’altra in Impostazioni › Video e riavvia EmuDome, oppure aggiorna il driver grafico.",
-    "videoSurfaceFailed": "Impossibile disegnare sullo schermo: il gioco non si vede. Passa a un’altra app e torna qui, oppure riavvia EmuDome.",
+    "videoSurfaceFailed": "Il gioco non si vede sullo schermo. Passa a un’altra app e torna qui, oppure riavvia EmuDome.",
     "audioUnavailable": "Niente audio: impossibile usare l’uscita audio. EmuDome continua a riprovare; controlla che casse o cuffie siano collegate.",
     "controllersUnavailable": "Questa volta i controller non sono utilizzabili. Usa la tastiera, oppure riavvia EmuDome per riprovare.",
     "coreSavedOutsideGame": "Nell’ultima partita 3DS l’emulatore non ha raggiunto la cartella dei salvataggi del gioco, quindi ha salvato nella sua cartella ({folder}), condivisa da tutti i giochi 3DS. Quei progressi non sono con i salvataggi del gioco. Non cancellare quella cartella; controlla che la cartella dei dati di EmuDome sia scrivibile, poi apri di nuovo il gioco.",
     "threadStopped": "Una parte di EmuDome si è fermata per un errore interno ({thread}). Se puoi, salva dal menu rapido, poi riavvia EmuDome.",
     "updateUnavailable": "Questa versione di EmuDome non si aggiorna da sola. Scarica le nuove versioni dalla pagina delle versioni di EmuDome.",
-    "updateCheckFailed": "Impossibile controllare gli aggiornamenti. Controlla la connessione e riprova.",
+    "updateCheckFailed": "Il controllo degli aggiornamenti non è riuscito. Controlla la connessione e riprova.",
     "updateDownloadFailed": "L’aggiornamento non si è scaricato, quindi non è stato installato niente. Riprova più tardi.",
     "updateInstallFailed": "L’aggiornamento non è partito. EmuDome resta com’è: riprova, oppure scaricalo dalla pagina delle versioni di EmuDome.",
     "updateNotReady": "Non c’è ancora un aggiornamento pronto. Controlla in Impostazioni › Informazioni.",
     "updateGameOpen": "Chiudi prima il gioco, poi riavvia per aggiornare. I salvataggi restano come sono.",
     "updatePlayFailed": "Google Play non ha aggiornato EmuDome. {reason}",
     "logUnavailable": "In questa sessione non c’è un file di registro. Riavvia EmuDome e riprova.",
-    "logExportFailed": "Impossibile salvare il registro. {cause}",
-    "licenceUnreadable": "Impossibile leggere questa licenza. Reinstalla EmuDome per riaverla.",
-    "storageGameNotRemovable": "EmuDome toglie solo i giochi che ha scaricato lui e che sono anche su Google Drive. Questo gestiscilo con l’app dei file.",
-    "storageDeleteFailed": "Impossibile eliminare tutto. Quello che è già andato non torna: riprova per il resto. {cause}",
-    "storageFolderUnavailable": "Impossibile aprire la cartella. Aprila con l’app dei file.",
+    "logExportFailed": "Il registro non è stato salvato. {cause}",
+    "licenceUnreadable": "Questa licenza non si legge. Reinstalla EmuDome per riaverla.",
+    "storageGameNotRemovable": "EmuDome toglie solo i giochi che ha scaricato e che sono anche su Google Drive. Questo gestiscilo con l’app dei file.",
+    "storageDeleteFailed": "Non tutto è stato eliminato. Quello che è già andato non torna: riprova per il resto. {cause}",
+    "storageFolderUnavailable": "La cartella non si apre. Aprila con l’app dei file.",
     "padMappingUnsupported": "Questo dispositivo non ha bisogno della configurazione del controller: i controller funzionano già così.",
     "padMappingNoDevice": "Quel controller non è più collegato. Ricollegalo e ricomincia.",
     "padMappingNotRunning": "La configurazione del controller non è più in corso. Riavviala.",
     "padMappingNothingCaptured": "Non hai ancora premuto nessun pulsante. Premine uno sul controller, oppure annulla.",
     "padMappingRefused": "Il sistema non ha accettato questa configurazione del controller, quindi non è stato salvato niente. Ricomincia, oppure riavvia EmuDome e riprova.",
-    "padMappingsWriteFailed": "Impossibile salvare la configurazione del controller: funziona solo finché EmuDome resta aperto. {cause}",
-    "padMappingsReadFailed": "Impossibile leggere le configurazioni dei controller salvate: nessuna viene usata e il file è rimasto com’era. {cause}"
+    "padMappingsWriteFailed": "La configurazione del controller non è stata salvata: funziona solo finché EmuDome resta aperto. {cause}",
+    "padMappingsReadFailed": "Le configurazioni dei controller salvate non si leggono: nessuna viene usata e il file è rimasto com’era. {cause}"
   },
   "errorCauses": {
     "data": {
-      "notFound": "Impossibile trovare i dati di EmuDome. Se sono su una scheda o un disco esterno, collegalo; poi riprova.",
+      "notFound": "I dati di EmuDome non si trovano. Se sono su una scheda o un disco esterno, collegalo, poi riprova.",
       "permissionDenied": "EmuDome non ha il permesso di usare la sua cartella dei dati. Controlla i permessi della cartella, poi riprova.",
       "other": "Controlla che ci sia spazio libero per i dati di EmuDome, poi riprova."
     },
@@ -875,29 +901,29 @@
       "other": "Controlla che ci sia spazio libero, oppure scegli un’altra cartella."
     },
     "romUnreadable": {
-      "notFound": "Impossibile trovare il file del gioco. Controlla che sia ancora nella sua cartella, oppure aggiungi di nuovo la cartella.",
+      "notFound": "Il file del gioco non si trova. Controlla che sia ancora nella sua cartella, oppure aggiungi di nuovo la cartella.",
       "permissionDenied": "EmuDome non ha il permesso di leggere il file. Scegli di nuovo la sua cartella.",
-      "other": "Impossibile leggere il file del gioco. Riprova; se non va, aggiungi di nuovo la sua cartella."
+      "other": "Il file del gioco non si legge. Riprova; se non va, aggiungi di nuovo la sua cartella."
     },
     "saveFolderUnavailable": {
-      "notFound": "Impossibile trovare la cartella dei dati di EmuDome. Se è su una scheda o un disco esterno, collegalo; poi apri di nuovo il gioco.",
+      "notFound": "La cartella dei dati di EmuDome non si trova. Se è su una scheda o un disco esterno, collegalo, poi apri di nuovo il gioco.",
       "permissionDenied": "EmuDome non ha il permesso di scrivere nella sua cartella dei dati. Controlla i permessi, poi apri di nuovo il gioco.",
       "other": "Controlla che ci sia spazio libero per i dati di EmuDome, poi apri di nuovo il gioco."
     },
     "saveSourceUnreadable": {
-      "notFound": "Impossibile trovare il file del salvataggio. Potrebbe essere stato spostato o cancellato: scegli di nuovo il file.",
+      "notFound": "Il file del salvataggio non si trova. Forse è stato spostato o cancellato: scegli di nuovo il file.",
       "permissionDenied": "EmuDome non ha il permesso di leggere il file del salvataggio. Scegli di nuovo il file.",
-      "other": "Impossibile leggere il file del salvataggio. Riprova a sceglierlo; se fallisce ancora, copialo prima nella memoria del telefono."
+      "other": "Il file del salvataggio non si legge. Riprova a sceglierlo; se non va ancora, copialo prima nella memoria del telefono."
     },
     "cheatsFileUnreadable": {
       "notFound": "Il file dei cheat non si trova. Forse è stato spostato o eliminato: sceglilo di nuovo.",
       "permissionDenied": "EmuDome non ha il permesso di leggere il file dei cheat. Sceglilo di nuovo.",
-      "other": "Impossibile leggere il file dei cheat. Sceglilo di nuovo; se non funziona ancora, copialo prima nella memoria del dispositivo."
+      "other": "Il file dei cheat non si legge. Sceglilo di nuovo; se non va ancora, copialo prima nella memoria del dispositivo."
     },
     "biosUnreadable": {
-      "notFound": "Impossibile trovare questo file. Controlla che ci sia ancora e sceglilo di nuovo.",
+      "notFound": "Questo file non si trova. Controlla che ci sia ancora e sceglilo di nuovo.",
       "permissionDenied": "EmuDome non ha il permesso di leggere questo file. Spostalo in una cartella accessibile e sceglilo di nuovo.",
-      "other": "Impossibile leggere questo file. Controlla che ci sia ancora e sceglilo di nuovo."
+      "other": "Questo file non si legge. Controlla che ci sia ancora e sceglilo di nuovo."
     }
   },
   "errorReasons": {
@@ -909,12 +935,12 @@
       "format": "Questa immagine non si apre. Scegli un’immagine PNG, JPG o WebP.",
       "tooLarge": "Questa immagine è troppo grande. Scegline una sotto i 16 MB e gli 8192 pixel per lato.",
       "missing": "Questa immagine non c’è più. Sceglila di nuovo.",
-      "other": "Impossibile usare questa immagine. Riprova, oppure scegline un’altra."
+      "other": "Questa immagine non si può usare. Riprova, oppure scegline un’altra."
     },
     "cloudSignInFailed": {
       "browser": "EmuDome non riesce ad aprire il browser. Imposta un browser predefinito nel sistema, poi riprova.",
-      "timedOut": "Ci è voluto troppo tempo. Riprova e completa l’accesso nella pagina di Google che si apre.",
-      "notGranted": "EmuDome non ha avuto il permesso di usare Google Drive. Riprova e consenti l’accesso a Drive nella pagina di Google.",
+      "timedOut": "L’accesso ha richiesto troppo tempo. Riprova e completa l’accesso nella pagina di Google che si apre.",
+      "notGranted": "EmuDome non ha avuto il permesso di usare Google Drive. Riprova e consenti l’accesso a Google Drive nella pagina di Google.",
       "other": "Riprova e completa l’accesso nella pagina di Google che si apre."
     }
   },
@@ -929,27 +955,27 @@
     "pages": {
       "video": {
         "name": "Video",
-        "summary": "Dimensione dell’immagine, smussatura, finestra, scheda video"
+        "summary": "Come si vede il gioco sullo schermo"
       },
       "fx": {
         "name": "Effetti schermo",
-        "summary": "Schermo LCD, TV a tubo catodico, regolazioni"
+        "summary": "Pronti o da file, e quanto si vedono"
       },
       "screens": {
         "name": "Schermi di DS e 3DS",
-        "summary": "Disposizione dei due schermi, spazio, rotazione"
+        "summary": "Come si dispongono i due schermi"
       },
       "audio": {
         "name": "Audio",
-        "summary": "Volume, uscita, latenza, microfono"
+        "summary": "Cosa senti e con che ritardo"
       },
       "speed": {
         "name": "Velocità di gioco",
-        "summary": "Avanti veloce, rallentatore, riavvolgi"
+        "summary": "Veloce, Lento e riavvolgimento"
       },
       "saves": {
         "name": "Salvataggi",
-        "summary": "Salvataggi rapidi, backup, importazione"
+        "summary": "Orologio, backup, importazione, slot"
       },
       "pad": {
         "name": "Controller e tastiera",
@@ -957,15 +983,15 @@
       },
       "touch": {
         "name": "Controlli touch",
-        "summary": "Disposizione, opacità, vibrazione"
+        "summary": "Disposizione, aspetto, vibrazione"
       },
       "general": {
         "name": "Generale",
-        "summary": "Lingua, tema, avvio, aggiornamenti"
+        "summary": "Aspetto, lingua, avvio"
       },
       "library": {
         "name": "Libreria",
-        "summary": "Cartelle dei giochi, ordinamento, copertine"
+        "summary": "Cartelle, giochi nascosti, copertine"
       },
       "cloud": {
         "name": "Cloud",
@@ -973,120 +999,115 @@
       },
       "a11y": {
         "name": "Accessibilità",
-        "summary": "Testo, animazioni, trasparenza, colori"
+        "summary": "Testo, animazioni, colori per il daltonismo"
       },
       "presets": {
         "name": "Preimpostazioni",
-        "summary": "Configurazioni pronte, esporta e importa"
+        "summary": "Configurazioni pronte e file di impostazioni"
       },
       "bios": {
         "name": "BIOS e firmware",
-        "summary": "Facoltativi: i sostituti integrati sono già attivi"
+        "summary": "File di sistema delle console"
       },
       "consoles": {
         "name": "Opzioni per console",
-        "summary": "Modelli, colori, utente del DS"
+        "summary": "Game Boy, Game Boy Advance, DS e 3DS"
       },
       "advanced": {
         "name": "Avanzate",
-        "summary": "Prestazioni, motori di emulazione, speedrun"
+        "summary": "Salto dei fotogrammi e opzioni dei motori"
       },
       "online": {
         "name": "Online e integrazioni",
-        "summary": "Wi-Fi del DS, RetroAchievements, Discord"
+        "summary": "Gioco online con i giochi DS"
       },
       "about": {
         "name": "Informazioni",
-        "summary": "Versione, motori, licenze, registro"
+        "summary": "Versione, aggiornamenti, licenze, registro"
       }
     },
     "sections": {
       "video": {
-        "image": "IMMAGINE",
-        "window": "FINESTRA",
-        "gpu": "SCHEDA VIDEO DI QUESTO DISPOSITIVO",
-        "3d": "GIOCHI 3D (NINTENDO DS E 3DS)"
+        "image": "Immagine",
+        "window": "Finestra",
+        "gpu": "Scheda video di questo dispositivo",
+        "3d": "Giochi 3D (Nintendo DS e 3DS)"
       },
       "fx": {
-        "effect": "EFFETTO",
-        "adjust": "REGOLAZIONI DELL’EFFETTO"
+        "effect": "Effetto",
+        "adjust": "Regolazioni dell’effetto"
       },
       "screens": {
-        "layout": "DISPOSIZIONE",
-        "other": "ALTRO"
+        "layout": "Disposizione",
+        "other": "Altro"
       },
       "audio": {
-        "audio": "AUDIO",
-        "device": "QUESTO DISPOSITIVO"
+        "audio": "Audio"
       },
       "speed": {
-        "speed": "VELOCITÀ",
-        "ff": "AVANTI VELOCE E RALLENTATORE",
-        "rewind": "RIAVVOLGI"
+        "speed": "Velocità di gioco"
       },
       "saves": {
-        "quick": "SALVATAGGI RAPIDI",
-        "ingame": "SALVATAGGIO DEL GIOCO",
-        "folder": "CARTELLA E SPAZIO"
+        "quick": "Salvataggi rapidi",
+        "ingame": "Salvataggio del gioco",
+        "folder": "Cartella e spazio"
       },
       "pad": {
-        "devices": "DISPOSITIVI COLLEGATI",
-        "buttons": "PULSANTI",
-        "shortcuts": "SCORCIATOIE",
-        "sticks": "STICK, GRILLETTI E VIBRAZIONE",
-        "menus": "MENU"
+        "devices": "Dispositivi collegati",
+        "buttons": "Pulsanti",
+        "shortcuts": "Scorciatoie",
+        "sticks": "Stick, grilletti e vibrazione",
+        "menus": "Menu"
       },
       "touch": {
-        "layout": "DISPOSIZIONE",
-        "behaviour": "COMPORTAMENTO"
+        "layout": "Disposizione",
+        "response": "Risposta al tocco",
+        "behaviour": "Comportamento"
       },
       "general": {
-        "look": "ASPETTO",
-        "behaviour": "COMPORTAMENTO"
+        "look": "Aspetto",
+        "behaviour": "Comportamento"
       },
       "library": {
-        "folders": "CARTELLE DEI GIOCHI",
-        "view": "VISUALIZZAZIONE"
+        "folders": "Cartelle dei giochi",
+        "view": "Visualizzazione"
       },
       "cloud": {
-        "account": "ACCOUNT",
-        "what": "COSA SINCRONIZZARE",
-        "when": "QUANDO"
+        "account": "Google Drive",
+        "what": "Cosa sincronizzare",
+        "when": "Quando"
       },
       "a11y": {
-        "ui": "INTERFACCIA",
-        "game": "GIOCO"
+        "a11y": "Accessibilità"
       },
       "presets": {
-        "ready": "PREIMPOSTAZIONI PRONTE",
-        "file": "FILE DI IMPOSTAZIONI"
+        "ready": "Preimpostazioni pronte",
+        "file": "File di impostazioni"
       },
       "bios": {
-        "gb": "GAME BOY E GAME BOY COLOR",
-        "gba": "GAME BOY ADVANCE",
-        "nds": "NINTENDO DS",
-        "3ds": "NINTENDO 3DS"
+        "gb": "Game Boy e Game Boy Color",
+        "gba": "Game Boy Advance",
+        "nds": "Nintendo DS",
+        "3ds": "Nintendo 3DS"
       },
       "consoles": {
-        "gb": "GAME BOY E GAME BOY COLOR",
-        "gba": "GAME BOY ADVANCE",
-        "nds": "NINTENDO DS",
-        "3ds": "NINTENDO 3DS"
+        "gba": "Game Boy Advance",
+        "gb": "Game Boy",
+        "nds": "Nintendo DS",
+        "3ds": "Nintendo 3DS"
       },
       "advanced": {
-        "perf": "PRESTAZIONI",
-        "mgba": "MGBA · GAME BOY E GAME BOY ADVANCE",
-        "melonds": "MELONDS DS · NINTENDO DS",
-        "azahar": "AZAHAR · NINTENDO 3DS",
-        "tools": "STRUMENTI AVANZATI"
+        "mgba": "mGBA",
+        "perf": "Prestazioni",
+        "melonds": "melonDS DS",
+        "azahar": "Azahar",
+        "tools": "Strumenti avanzati"
       },
       "online": {
-        "online": "ONLINE"
+        "online": "Online"
       },
       "about": {
-        "app": "EMUDOME",
-        "engines": "MOTORI DI EMULAZIONE",
-        "help": "ASSISTENZA"
+        "about": "Informazioni"
       }
     },
     "video": {
@@ -1094,9 +1115,9 @@
         "name": "Dimensione dell’immagine",
         "desc": "Pixel interi mantiene tutti i pixel della stessa grandezza e lascia bordi ai lati.",
         "option": {
-          "fit": "Adatta allo schermo",
+          "fit": "Adatta",
           "integer": "Pixel interi",
-          "fill": "Riempi lo schermo"
+          "fill": "Riempi"
         }
       },
       "aspect": {
@@ -1125,14 +1146,10 @@
           "cover": "Colore della copertina",
           "blur": "Gioco sfocato",
           "builtin": "Sfondo pronto",
-          "image": "Seleziona immagine"
+          "image": "La tua immagine"
         },
         "optionDesc": {
-          "black": "Niente distrazioni",
-          "cover": "Una sfumatura presa dalla copertina",
-          "blur": "Il gioco ingrandito e sfocato. Solo sul computer",
-          "builtin": "Sfumature e motivi di EmuDome",
-          "image": "Una foto o un disegno dai tuoi file"
+          "builtin": "Sfumature e motivi di EmuDome"
         }
       },
       "surroundSet": {
@@ -1159,7 +1176,7 @@
         "name": "Immagine di sfondo",
         "desc": "JPG o PNG; si adatta allo schermo.",
         "button": "Scegli un’immagine…",
-        "buttonOther": "Seleziona altra immagine",
+        "buttonOther": "Scegli un’altra immagine…",
         "value": {
           "none": "Nessuna immagine scelta",
           "chosen": "Immagine scelta"
@@ -1174,11 +1191,11 @@
         "desc": "Le sfumature si muovono lentamente. Spento con «Riduci animazioni»."
       },
       "fps": {
-        "name": "Mostra i fotogrammi al secondo (FPS)",
+        "name": "Mostra gli FPS",
         "desc": "Un contatore in un angolo dello schermo.",
         "keys": {
           "keyboard": "Sulla tastiera: F9.",
-          "controller": "Sul controller: L3 + X."
+          "controller": "Sul controller: L3 e X insieme."
         }
       },
       "window": {
@@ -1227,7 +1244,7 @@
         }
       },
       "vsync": {
-        "name": "Sincronizzazione verticale (V-Sync)",
+        "name": "Sincronizzazione verticale",
         "desc": "Elimina le righe di strappo nell’immagine. Può aggiungere un piccolo ritardo ai controlli."
       },
       "api": {
@@ -1280,7 +1297,6 @@
           "file": "Effetto da file"
         },
         "optionDesc": {
-          "none": "L’immagine originale",
           "lcd": "Righe sottili come sul Game Boy Advance",
           "lcd_grid": "Ogni pixel separato, come da vicino",
           "crt": "Linee orizzontali e colori caldi",
@@ -1299,7 +1315,7 @@
       },
       "fxfile": {
         "name": "Aggiungi un effetto da file",
-        "desc": "Effetti nel formato di RetroArch (.slangp) che hai scaricato tu.",
+        "desc": "Formato di RetroArch (.slangp).",
         "button": "Scegli un file…",
         "value": {
           "none": "Nessun file scelto"
@@ -1322,7 +1338,7 @@
       },
       "custom": {
         "name": "Disposizione libera",
-        "desc": "Trascina e ridimensiona i due schermi dove vuoi.",
+        "desc": "Trascina e ridimensiona i due schermi.",
         "button": "Personalizza gli schermi"
       },
       "ratio": {
@@ -1370,10 +1386,10 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Volume dei giochi, indipendente dal volume del sistema."
+        "desc": "Indipendente dal volume del sistema."
       },
       "ff": {
-        "name": "Audio in avanti veloce",
+        "name": "Audio in «Veloce»",
         "desc": "Cosa senti mentre il gioco va più veloce.",
         "option": {
           "mute": "Muto",
@@ -1400,7 +1416,7 @@
         "name": "Uscita audio",
         "desc": "Dove esce il suono dei giochi.",
         "option": {
-          "system": "Predefinita del sistema"
+          "system": "Come il sistema"
         }
       },
       "lat": {
@@ -1424,10 +1440,10 @@
         }
       },
       "ffmode": {
-        "name": "Avanti veloce con la tastiera",
+        "name": "Veloce con la tastiera",
         "desc": "Come funziona il tasto Tab.",
         "keys": {
-          "controller": "Sul controller: tieni premuto L3 + R2, oppure L3 + su per attivarlo e disattivarlo."
+          "controller": "Sul controller: tieni premuti L3 e R2 insieme, oppure premi L3 e su insieme per attivarlo e disattivarlo."
         },
         "option": {
           "hold": "Tieni premuto",
@@ -1435,7 +1451,7 @@
         }
       },
       "ffval": {
-        "name": "Velocità di avanti veloce",
+        "name": "Veloce",
         "desc": "«Massima» va veloce quanto il dispositivo riesce.",
         "option": {
           "2": "2×",
@@ -1445,8 +1461,8 @@
         }
       },
       "slow": {
-        "name": "Rallentatore",
-        "desc": "Velocità quando attivi il rallentatore.",
+        "name": "Lento",
+        "desc": "La velocità del gioco in «Lento».",
         "option": {
           "0_25": "0,25×",
           "0_5": "0,5×",
@@ -1458,7 +1474,7 @@
         "desc": "Sul Nintendo 3DS è sperimentale.",
         "keys": {
           "keyboard": "Sulla tastiera: Backspace.",
-          "controller": "Sul controller: tieni premuto L3 + L2."
+          "controller": "Sul controller: tieni premuti L3 e L2 insieme."
         }
       },
       "rewlen": {
@@ -1478,7 +1494,7 @@
     },
     "saves": {
       "slots": {
-        "name": "Numero di slot per i salvataggi rapidi",
+        "name": "Numero di slot",
         "desc": "Ognuno può diventare lo slot rapido con «Rendi rapido».",
         "keys": {
           "controller": "Le scorciatoie del controller arrivano allo slot 9."
@@ -1490,7 +1506,7 @@
         }
       },
       "autoq": {
-        "name": "Salvataggio automatico",
+        "name": "Salvataggio rapido automatico",
         "desc": "EmuDome salva da solo mentre giochi, a questo intervallo. Non tocca i tuoi slot.",
         "option": {
           "1min": "Ogni minuto",
@@ -1504,16 +1520,16 @@
         "unit": "copie"
       },
       "autoexit": {
-        "name": "Salvataggio automatico alla chiusura",
-        "desc": "Spento, chiudere il gioco non salva: gli automatici restano un backup e ti chiediamo se salvare. Acceso, la chiusura salva in un automatico."
+        "name": "Salvataggio rapido automatico alla chiusura",
+        "desc": "Spento, chiudere il gioco non salva: gli automatici restano un backup ed EmuDome chiede se salvare. Acceso, la chiusura salva in un automatico."
       },
       "resume": {
         "name": "All’avvio del gioco",
-        "desc": "Cosa fare quando apri un gioco che hai già giocato.",
+        "desc": "Quando apri un gioco già giocato. «Riprendi» parte dall’ultimo salvataggio, rapido o automatico.",
         "option": {
-          "ask": "Chiedi se riprendere",
-          "always": "Riprendi dall’ultimo salvataggio",
-          "ingame": "Ricomincia dal salvataggio del gioco"
+          "ask": "Chiedi",
+          "always": "Riprendi",
+          "ingame": "Avvia dall’inizio"
         }
       },
       "undo": {
@@ -1536,7 +1552,7 @@
       },
       "rtcdays": {
         "name": "Sposta di giorni",
-        "desc": "Avanti o indietro rispetto alla data del dispositivo. Oltre i 14 giorni si arrotonda a 30, 60, 90, 120, 150, 180 o 364."
+        "desc": "Rispetto a data e ora di questo dispositivo. Oltre i 14 giorni si arrotonda a 30, 60, 90, 120, 150, 180 o 364."
       },
       "rtchours": {
         "name": "Sposta di ore",
@@ -1551,7 +1567,7 @@
         "desc": "Il gioco parte da questo momento ogni volta che lo apri."
       },
       "import": {
-        "name": "Importa salvataggi da altri emulatori",
+        "name": "Importa da altri emulatori",
         "desc": "DeSmuME (.dsv), backup Action Replay (.duc) e file .sav.",
         "button": "Importa un salvataggio…"
       },
@@ -1561,7 +1577,7 @@
         "button": "Cambia cartella…"
       },
       "space": {
-        "name": "Gestisci lo spazio",
+        "name": "Libera spazio",
         "desc": "Cosa occupa spazio su questo dispositivo, e come liberarlo senza perdere i salvataggi.",
         "button": "Apri"
       }
@@ -1620,7 +1636,7 @@
         "name": "Chiudi e apri il coperchio",
         "desc": "Per i giochi Nintendo DS e 3DS che chiedono di chiudere la console.",
         "option": {
-          "l3_select": "L3 + Select",
+          "l3_select": "L3 e Select insieme",
           "menu_only": "Solo dal menu rapido"
         }
       },
@@ -1671,25 +1687,25 @@
       },
       "tbtools": {
         "name": "Strumenti sulla barra",
-        "desc": "Gli altri sono sotto Altro. Clic destro sulla barra per sceglierli mentre giochi.",
+        "desc": "Gli altri sono sotto «Altro». Clic destro sulla barra per sceglierli mentre giochi.",
         "option": {
           "keytable": "Tabella dei tasti",
           "inputdisplay": "Tasti a schermo",
           "pause": "Pausa",
-          "save": "Salva rapido",
-          "load": "Carica rapido",
+          "save": "Salva nello slot rapido",
+          "load": "Carica dallo slot rapido",
           "slots": "Salvataggi",
-          "screenshot": "Cattura schermata",
+          "screenshot": "Screenshot",
           "mute": "Muto",
-          "ff": "Accelera",
+          "ff": "Veloce",
           "speed": "Velocità",
-          "fullscreen": "Schermo intero",
+          "fullscreen": "A schermo intero",
           "menu": "Menu rapido",
           "rewind": "Riavvolgi",
           "prev_slot": "Slot precedente",
           "next_slot": "Slot successivo",
           "restart": "Riavvia il gioco",
-          "swap": "Scambia schermi",
+          "swap": "Scambia gli schermi",
           "layout": "Cambia disposizione",
           "lid": "Coperchio"
         }
@@ -1754,11 +1770,11 @@
     "touch": {
       "tscreens": {
         "name": "Posizione degli schermi",
-        "desc": "Dove stanno gli schermi del gioco, scelto nell’editor della disposizione."
+        "desc": "Dove stanno gli schermi del gioco, scelto in «Modifica la disposizione»."
       },
       "tedit": {
-        "name": "Personalizza i controlli touch",
-        "desc": "Sposta e ridimensiona i pulsanti nel verso in cui tieni il telefono.",
+        "name": "Modifica la disposizione",
+        "desc": "Posizione e dimensione dei pulsanti.",
         "button": "Apri l’editor"
       },
       "tport": {
@@ -1791,10 +1807,10 @@
       },
       "tvib": {
         "name": "Vibrazione",
-        "desc": "Il telefono vibra un poco quando premi un pulsante touch."
+        "desc": "Quando premi i controlli touch."
       },
       "thapt": {
-        "name": "Intensità della vibrazione",
+        "name": "Intensità",
         "desc": "Quanto vibra a ogni pressione."
       },
       "thide": {
@@ -1810,27 +1826,19 @@
         "name": "Nascondi con un controller collegato",
         "desc": "I pulsanti tornano se scolleghi il controller."
       },
-      "tfree": {
-        "name": "Spazio libero come touchpad",
-        "desc": "Trascina nello spazio sopra o sotto il gioco per muoverti, come con la croce direzionale. Solo con il telefono in verticale."
-      },
-      "tbpad": {
-        "name": "Schermo sotto come touchpad",
-        "desc": "Trascina sullo schermo sotto per muoverti, come con la croce direzionale. In questo gioco il pennino smette di funzionare."
-      },
       "tlost": {
         "name": "Se il controller si scollega",
         "desc": "Cosa fa il gioco quando il controller si spegne o si scarica.",
         "option": {
           "pause": "Pausa e domanda",
-          "touch": "Passa al tocco"
+          "touch": "Passa ai controlli touch"
         }
       }
     },
     "general": {
       "lang": {
         "name": "Lingua",
-        "desc": "La lingua di EmuDome. I giochi restano nella loro lingua.",
+        "desc": "I giochi restano nella loro lingua.",
         "option": {
           "system": "Come il sistema ({language})",
           "it": "Italiano",
@@ -1849,7 +1857,7 @@
       },
       "accent": {
         "name": "Colore d’accento",
-        "desc": "Il colore dei pulsanti principali e della selezione.",
+        "desc": "Il colore di «Gioca» e «Riprendi» e dei segni di dove sei.",
         "option": {
           "violet": "Viola",
           "blue": "Blu",
@@ -1859,15 +1867,15 @@
         },
         "swatch": {
           "faa40f": "Ambra",
-          "7152f7": "Viola",
-          "2f7ae5": "Blu",
-          "1f9d8a": "Verde acqua",
-          "c2417a": "Rosa"
+          "705de3": "Viola",
+          "2470d9": "Blu",
+          "007f89": "Verde acqua",
+          "bf4387": "Rosa"
         }
       },
       "ui": {
         "name": "Interfaccia",
-        "desc": "Modalità TV usa testo grande e si guida con il controller. Automatica te lo chiede quando colleghi un controller.",
+        "desc": "Modalità TV ha menu più grandi, da usare con il controller. Automatica te lo chiede quando colleghi un controller.",
         "option": {
           "auto": "Automatica",
           "desktop": "Modalità desktop",
@@ -1897,7 +1905,7 @@
         "desc": "Il gioco si ferma se passi a un’altra finestra o app."
       },
       "confirmdel": {
-        "name": "Chiedi conferma prima di eliminare",
+        "name": "Conferma prima di eliminare",
         "desc": "Per salvataggi, slot e giochi su Google Drive."
       },
       "updates": {
@@ -1920,11 +1928,16 @@
     },
     "library": {
       "folders": {
-        "name": "Cartelle dei giochi",
+        "name": "Cartelle scelte",
         "desc": "EmuDome cerca i giochi in queste cartelle di questo dispositivo.",
         "button": "Aggiungi una cartella…",
         "value": {
-          "remove": "Togli"
+          "remove": "Togli: {path}",
+          "none": "Nessuna cartella scelta",
+          "noneText": "Aggiungi la cartella dove tieni i tuoi giochi.",
+          "unreachable": "Non raggiungibile",
+          "permissionLost": "Permesso di lettura tolto",
+          "blocked": "Android non la fa leggere"
         }
       },
       "scanstart": {
@@ -1942,7 +1955,7 @@
           "last_played": "Ultima partita",
           "name": "Nome",
           "play_time": "Tempo di gioco",
-          "added": "Data di aggiunta"
+          "added": "Aggiunta"
         }
       },
       "view": {
@@ -1963,7 +1976,7 @@
       },
       "hidden": {
         "name": "Giochi nascosti",
-        "desc": "Giochi che hai tolto dalla libreria senza cancellarli.",
+        "desc": "Tolti dalla libreria, non cancellati.",
         "button": "Mostra i giochi nascosti",
         "value": {
           "count": "{n} gioco | {n} giochi",
@@ -1972,7 +1985,7 @@
       },
       "covers": {
         "name": "Copertine generate",
-        "desc": "Lo stile usato per i giochi senza un’immagine tua.",
+        "desc": "Per i giochi senza copertina.",
         "option": {
           "color_title": "Colore e titolo",
           "rom_icon": "Icona del gioco, se c’è",
@@ -1983,7 +1996,7 @@
     "cloud": {
       "acct": {
         "name": "Account Google",
-        "desc": "{name} · EmuDome vede solo i file che carica lui su Google Drive.",
+        "desc": "Collegato",
         "button": "Esci",
         "value": {
           "signedOut": "Non hai ancora effettuato l’accesso",
@@ -1993,7 +2006,7 @@
       },
       "space": {
         "name": "Spazio su Google Drive",
-        "desc": "EmuDome usa {used}. Liberi: {free} di {total}."
+        "desc": "{free} liberi di {total}"
       },
       "ssaves": {
         "name": "Salvataggi del gioco",
@@ -2015,7 +2028,7 @@
       "sgames": {
         "name": "Giochi su Google Drive",
         "desc": "Carica un gioco per scaricarlo sugli altri dispositivi.",
-        "button": "Apri i giochi su Drive",
+        "button": "Apri i giochi su Google Drive",
         "value": {
           "count": "{n} gioco · {size} | {n} giochi · {size}"
         }
@@ -2076,7 +2089,7 @@
       },
       "toggle": {
         "name": "Attiva e disattiva invece di tenere premuto",
-        "desc": "Per avanti veloce, riavvolgi e pressione ripetuta."
+        "desc": "Per il riavvolgimento: premi una volta per avviarlo, un’altra per fermarlo."
       },
       "cblind": {
         "name": "Filtro per il daltonismo sul gioco",
@@ -2092,7 +2105,7 @@
     "presets": {
       "preset": {
         "name": "Applica una preimpostazione",
-        "desc": "Cambia più impostazioni insieme. Puoi sempre modificarle dopo o ripristinarle.",
+        "desc": "Cambia più impostazioni insieme.",
         "option": {
           "faithful": "Fedele all’originale",
           "performance": "Prestazioni massime",
@@ -2101,14 +2114,14 @@
         },
         "optionDesc": {
           "faithful": "Pixel interi, nessuna smussatura, effetto schermo LCD",
-          "performance": "Niente effetti, niente smussatura, niente riavvolgimento",
-          "quality": "Smussatura leggera, effetto schermo LCD, nessun fotogramma saltato, risoluzione 3D 3×",
+          "performance": "Niente effetti, niente riavvolgimento, salta fotogrammi se serve",
+          "quality": "Risoluzione 3D alta, effetto schermo LCD",
           "battery": "Niente effetti, niente riavvolgimento, V-Sync attiva"
         }
       },
       "export": {
         "name": "Esporta le impostazioni",
-        "desc": "Un file da tenere come copia o da condividere.",
+        "desc": "Un file da tenere da parte o da condividere.",
         "button": "Esporta…"
       },
       "importset": {
@@ -2124,7 +2137,7 @@
         "status": {
           "builtin": "Sostituto integrato in uso",
           "verified": "Il tuo file · verificato",
-          "unrecognised": "Il tuo file · non riconosciuto: uso il sostituto integrato"
+          "unrecognised": "Il tuo file · non riconosciuto: è in uso il sostituto integrato"
         },
         "buttons": {
           "use": "Usa il tuo file…",
@@ -2138,7 +2151,7 @@
         "status": {
           "builtin": "Sostituto integrato in uso",
           "verified": "Il tuo file · verificato",
-          "unrecognised": "Il tuo file · non riconosciuto: uso il sostituto integrato"
+          "unrecognised": "Il tuo file · non riconosciuto: è in uso il sostituto integrato"
         },
         "buttons": {
           "use": "Usa il tuo file…",
@@ -2152,7 +2165,7 @@
         "status": {
           "builtin": "Sostituto integrato in uso",
           "verified": "Il tuo file · verificato",
-          "unrecognised": "Il tuo file · non riconosciuto: uso il sostituto integrato"
+          "unrecognised": "Il tuo file · non riconosciuto: è in uso il sostituto integrato"
         },
         "buttons": {
           "use": "Usa il tuo file…",
@@ -2166,7 +2179,7 @@
         "status": {
           "builtin": "Sostituto integrato in uso",
           "verified": "Il tuo file · verificato",
-          "unrecognised": "Il tuo file · non riconosciuto: uso il sostituto integrato"
+          "unrecognised": "Il tuo file · non riconosciuto: è in uso il sostituto integrato"
         },
         "buttons": {
           "use": "Usa il tuo file…",
@@ -2180,7 +2193,7 @@
         "status": {
           "builtin": "Sostituto integrato in uso",
           "verified": "Il tuo file · verificato",
-          "unrecognised": "Il tuo file · non riconosciuto: uso il sostituto integrato"
+          "unrecognised": "Il tuo file · non riconosciuto: è in uso il sostituto integrato"
         },
         "buttons": {
           "use": "Usa il tuo file…",
@@ -2194,7 +2207,7 @@
         "status": {
           "builtin": "Sostituto integrato in uso",
           "verified": "Il tuo file · verificato",
-          "unrecognised": "Il tuo file · non riconosciuto: uso il sostituto integrato"
+          "unrecognised": "Il tuo file · non riconosciuto: è in uso il sostituto integrato"
         },
         "buttons": {
           "use": "Usa il tuo file…",
@@ -2362,11 +2375,11 @@
     "cores": {
       "mgbabios": {
         "name": "Usa il BIOS se presente",
-        "desc": "Al prossimo avvio. Altrimenti usa il sostituto integrato."
+        "desc": "Altrimenti usa il sostituto integrato. Si applica quando riapri il gioco."
       },
       "mgbaskip": {
         "name": "Salta l’animazione di avvio",
-        "desc": "Al prossimo avvio."
+        "desc": "Si applica quando riapri il gioco."
       },
       "mgbalp": {
         "name": "Filtro passa-basso dell’audio",
@@ -2377,10 +2390,10 @@
         "desc": "Sinistra e destra insieme: alcuni giochi si bloccano."
       },
       "mgbaall": {
-        "name": "Tutte le opzioni di mGBA",
-        "desc": "Le opzioni del motore, raggruppate come nel motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di mGBA, raggruppate come nel motore.",
         "value": {
-          "count": "{n} opzione, raggruppata come nel motore. | {n} opzioni, raggruppate come nel motore."
+          "count": "{n} opzione di mGBA, raggruppata come nel motore. | {n} opzioni di mGBA, raggruppate come nel motore."
         },
         "button": "Mostra"
       },
@@ -2394,33 +2407,33 @@
       },
       "mdsboot": {
         "name": "Avvio",
-        "desc": "Diretto salta il menu della console.",
+        "desc": "Diretto salta il menu della console. Si applica quando riapri il gioco.",
         "option": {
           "direct": "Diretto",
           "menu": "Dal menu del DS"
         }
       },
       "mdsall": {
-        "name": "Tutte le opzioni di melonDS DS",
-        "desc": "Le opzioni del motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di melonDS DS.",
         "value": {
-          "count": "{n} opzione. | {n} opzioni."
+          "count": "{n} opzione di melonDS DS. | {n} opzioni di melonDS DS."
         },
         "button": "Mostra"
       },
       "azaudio": {
         "name": "Emulazione dell’audio",
-        "desc": "Precisa è più fedele ma più pesante.",
+        "desc": "Precisa è più fedele ma più pesante. Si applica quando riapri il gioco.",
         "option": {
           "hle": "Veloce (HLE)",
           "lle": "Precisa (LLE)"
         }
       },
       "azall": {
-        "name": "Tutte le opzioni di Azahar",
-        "desc": "Le opzioni del motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di Azahar.",
         "value": {
-          "count": "{n} opzione. | {n} opzioni."
+          "count": "{n} opzione di Azahar. | {n} opzioni di Azahar."
         },
         "button": "Mostra"
       }
@@ -2440,15 +2453,15 @@
       },
       "jit": {
         "name": "Compilazione veloce (JIT)",
-        "desc": "Molto più veloce; spegnila solo se un gioco si blocca."
+        "desc": "Molto più veloce; spegnila solo se un gioco si blocca. Si applica quando riapri il gioco."
       },
       "shcache": {
         "name": "Conserva gli shader compilati",
-        "desc": "Riduce gli scatti nei giochi 3DS dopo la prima volta."
+        "desc": "Riduce gli scatti nei giochi 3DS dopo la prima volta. Si applica quando riapri il gioco."
       },
       "cpuclock": {
         "name": "Velocità del processore emulato",
-        "desc": "Più alta toglie i rallentamenti di alcuni giochi, ma pesa di più."
+        "desc": "Più alta toglie i rallentamenti di alcuni giochi, ma pesa di più. Si applica quando riapri il gioco."
       }
     },
     "online": {
@@ -2472,7 +2485,7 @@
     "adv": {
       "advon": {
         "name": "Mostra gli Strumenti avanzati",
-        "desc": "Aggiunge gli Strumenti avanzati alla riga Strumenti del menu rapido."
+        "desc": "Aggiunge «Strumenti avanzati» alla riga «Strumenti» del menu rapido."
       },
       "framecnt": {
         "name": "Mostra il contatore dei fotogrammi",
@@ -2484,7 +2497,7 @@
         "button": "Apri"
       },
       "cheatsearch": {
-        "name": "Cerca un trucco",
+        "name": "Cerca un cheat",
         "desc": "Trova un valore in memoria (vite, soldi) e crea un codice.",
         "button": "Apri"
       },
@@ -2543,55 +2556,33 @@
       }
     },
     "groups": {
-      "game": "GIOCO",
-      "controls": "CONTROLLI",
-      "app": "APP",
-      "system": "SISTEMA"
+      "game": "Gioco",
+      "controls": "Controlli",
+      "app": "App",
+      "system": "Sistema"
     }
   },
   "settingsUi": {
     "title": "Impostazioni",
-    "search": "Cerca un’impostazione",
-    "searchPlaceholder": "Cerca, es. V-Sync",
+    "searchPlaceholder": "Cerca nelle impostazioni",
     "categories": "Categorie delle impostazioni",
-    "scopeTitle": "Stai cambiando le impostazioni di:",
-    "scopeRegion": "A quali giochi si applicano le modifiche",
-    "onlyChanged": "Mostra solo le impostazioni modificate",
     "scope": {
       "global": "Tutti i giochi",
-      "globalSub": "Il valore di partenza per ogni gioco",
       "console": "Giochi {console}",
-      "consoleSub": "Solo i giochi {short}. Vince su «Tutti i giochi»",
-      "globalLine": "Cambi il valore di partenza. Le console e i giochi che hanno un valore proprio lo tengono: lo vedi dalla scritta sotto la voce.",
-      "consoleLine": "Cambi solo i giochi {console}. Le voci con il pallino sono diverse da «Tutti i giochi»; le altre lo seguono.",
-      "gameLine": "Cambi solo {title}. Le voci con il pallino sono diverse dai giochi della sua console; le altre li seguono.",
-      "consolePick": "Scegli la console"
+      "globalLine": "Console e giochi con un valore proprio lo tengono.",
+      "consoleLine": "Cambi solo i giochi {console}.",
+      "gameLine": "Cambi solo «{title}»."
     },
-    "appWide": "Queste impostazioni valgono per tutta l’app, non per un singolo gioco.",
-    "changed": "Modificato",
-    "changedSr": "(modificata)",
     "sameAs": "Come in «{level}»",
-    "useValueOf": "Usa il valore di «{level}»",
     "reset": "Ripristina",
     "onlyHere": {
       "desktop": "Solo su questo computer",
       "phone": "Solo su questo telefono"
     },
-    "lockedGlobal": "Vale sempre per tutti i giochi. Per cambiarla scegli «Tutti i giochi» in alto.",
+    "lockedGlobal": "Vale per tutti i giochi: si cambia da «Tutti i giochi».",
     "lockedScoped": "Si imposta per una console o per un gioco: scegli un livello in alto.",
     "lockedForConsole": "Si imposta solo per una console: scegli la console in alto.",
-    "lockedForGame": "Si imposta solo per un gioco: scegli «Solo questo gioco» in alto, o apri le impostazioni dalla scheda del gioco.",
-    "lockedNote": "Le voci in grigio valgono per tutti i giochi: per cambiarle scegli «Tutti i giochi».",
-    "lockedNoteConsole": "Le voci «Solo per una console» si impostano per console: scegli una console in alto.",
-    "lockedNoteScoped": "Le voci «Console o gioco» si impostano per console o per gioco: scegli un livello in alto.",
-    "lockedNoteGame": "Le voci «Solo per un gioco» si impostano per un gioco: scegli «Solo questo gioco» in alto.",
-    "lockedNoteOpenGame": "Le voci «Solo per un gioco» si impostano da un gioco: apri un gioco e cambiale dal suo menu rapido.",
-    "lockTag": {
-      "global": "Tutti i giochi",
-      "scoped": "Console o gioco",
-      "forConsole": "Solo per una console",
-      "forGame": "Solo per un gioco"
-    },
+    "lockedForGame": "Si imposta solo per un gioco: scegli «Solo questo gioco» in alto, o apri le impostazioni dai dettagli del gioco.",
     "lockedPhone": "Solo su questo telefono.",
     "lockedDesktop": "Solo su questo computer.",
     "lockedNeedsNative": "Richiede il metodo di visualizzazione Accelerato: sceglilo nel menu rapido, in «Schermi e immagine».",
@@ -2599,23 +2590,22 @@
     "layoutEditor": {
       "screens": {
         "title": "Scegli la console",
-        "text": "La disposizione degli schermi che salvi vale per tutti i giochi di quella console."
+        "text": "La disposizione libera vale per tutti i giochi della console che scegli."
       },
       "touch": {
         "title": "Scegli la console",
-        "text": "I controlli touch che salvi valgono per tutti i giochi di quella console, nel verso in cui tieni ora il telefono."
-      },
-      "cancel": "Annulla"
+        "text": "La disposizione vale per tutti i giochi della console che scegli, nel verso in cui tieni ora il telefono."
+      }
     },
-    "notYet": "Arriva con un prossimo aggiornamento.",
+    "notYet": "Prossimamente.",
     "coreVersion": "versione {v}",
     "emptyOnly": "Nessuna impostazione modificata qui. Tutti i valori sono ereditati.",
     "noResults": "Nessuna impostazione per «{query}»",
+    "noResultsText": "Controlla il nome o cancella la ricerca.",
     "resultsTitle": "Risultati per «{query}»",
-    "hint": "Con tastiera e controller: frecce o croce direzionale per spostarti, A per confermare, B per tornare indietro, L1 e R1 per cambiare livello.",
+    "hint": "Con tastiera e controller: frecce o croce per spostarti, A per confermare, B per tornare indietro. Con il controller, L2 e R2 cambiano livello.",
     "intro": {
-      "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità.",
-      "advanced": "Per chi vuole andare oltre. Le opzioni dei motori cambiale solo se sai cosa fanno: quelle con «al prossimo avvio» si applicano quando riapri il gioco."
+      "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità."
     },
     "unit": {
       "percent": "{v} %",
@@ -2626,10 +2616,6 @@
       "hours": "{v} h",
       "minutes": "{v} min"
     },
-    "choose": "Scegli",
-    "none": "Nessuno",
-    "done": "Fatto",
-    "openControls": "Apri Controlli",
     "levelWord": {
       "global": "«Tutti i giochi»",
       "console": "«Giochi di una console»",
@@ -2638,9 +2624,9 @@
     },
     "overview": {
       "name": "In primo piano",
-      "mostUsed": "USATE PIÙ SPESSO",
-      "mostUsedNote": "Valgono per tutti i giochi · per un solo gioco usa il menu rapido",
-      "recent": "MODIFICATE DI RECENTE"
+      "mostUsed": "Usate più spesso",
+      "mostUsedNote": "Valgono per tutti i giochi. Per uno solo: dettagli del gioco › Impostazioni.",
+      "recent": "Modificate di recente"
     },
     "lockedNoUpdates": "Questa versione di EmuDome non si aggiorna da sola."
   },
@@ -2649,9 +2635,9 @@
     "savingHint": "· non spegnere",
     "saved": "Salvato",
     "timeoutTitle": "Il salvataggio è lento",
-    "timeoutText": "Aspetta che finisca. Se chiudi ora perdi i progressi dall’ultimo salvataggio.",
-    "failedTitle": "I tuoi progressi non sono stati salvati",
-    "failedText": "Se chiudi ora, perdi i progressi dall’ultimo salvataggio.",
+    "timeoutText": "Se chiudi ora, perdi i progressi dall’ultimo salvataggio.",
+    "failedTitle": "Salvataggio non riuscito",
+    "failedText": "I progressi dall’ultimo salvataggio si perdono.",
     "wait": "Aspetta",
     "closeAnyway": "Chiudi senza salvare"
   },
@@ -2667,52 +2653,49 @@
   },
   "flow": {
     "lid": {
-      "title": "Coperchio chiuso"
+      "title": "Coperchio chiuso",
+      "text": "Il gioco si comporta come su una console chiusa: di solito va in standby.",
+      "open": "Apri il coperchio"
     },
     "starting": "Avvio in corso",
-    "startFailed": "Impossibile avviare {title}",
+    "startFailed": "«{title}» non si avvia",
     "untitledGame": "questo gioco",
     "gotIt": "Ho capito",
     "hintEsc": "Esc",
-    "hintOr": "o",
     "hintHome": "Home",
-    "hintText": "per il menu rapido",
     "closing": "Chiusura di {title}",
-    "stepAuto": "Salvataggio automatico",
-    "stepQuick": "Salvataggio nello slot rapido",
+    "stepAuto": "Slot automatico",
+    "stepQuick": "Slot rapido",
     "stepInGame": "Salvataggio del gioco",
-    "resumeTitle": "Vuoi riprendere da dove avevi lasciato?",
+    "resumeTitle": "Riprendere da dove eri?",
+    "resumeMeta": "{title} · {console}",
+    "resumeWhenAuto": "Il salvataggio automatico è {when}.",
+    "resumeWhenLatest": "L’ultimo salvataggio è {when}.",
     "resume": "Riprendi",
-    "restart": "Ricomincia dal salvataggio del gioco",
+    "restart": "Avvia dall’inizio",
     "loadBlock": {
       "vulkanNoTitleId": "Il caricamento è disattivato per questo gioco: con Vulkan l’emulatore 3DS si blocca quando carica lo stato di un homebrew. Puoi comunque salvare."
     },
-    "crashTitle": "Il gioco si è fermato per un errore",
+    "crashTitle": "Il gioco si è fermato",
     "crashText": "L’emulatore del {console} ha smesso di rispondere.",
-    "crashSaved": "Il salvataggio automatico di {when} è al sicuro.",
+    "crashSaved": "Il salvataggio automatico {when} è al sicuro.",
     "crashNoSave": "Questa partita non ha ancora un salvataggio automatico.",
     "copyDetails": "Copia i dettagli per una segnalazione",
     "detailsCopied": "Dettagli copiati",
     "backToLibrary": "Torna alla libreria",
-    "resumeAuto": "Riprendi dall’ultimo salvataggio",
-    "slowTitle": "Il gioco va più lento del normale ({fps} FPS su {target})",
-    "slowText": "Questo dispositivo fatica a tenere il gioco alla velocità giusta. La preimpostazione «{preset}» alleggerisce le impostazioni di tutti i giochi.",
-    "slowApply": "Applica «{preset}»",
-    "notNow": "Non ora",
-    "brokenTitle": "Il salvataggio di {title} non si legge",
-    "brokenText": "Impossibile leggere il salvataggio di {game}. È stato messo da parte: puoi ripartire dall’ultimo backup, del {date}.",
-    "brokenNoBackup": "Impossibile leggere il salvataggio di {game}. È stato messo da parte.",
+    "resumeAuto": "Riprendi dal salvataggio automatico",
+    "brokenTitle": "Il salvataggio di «{title}» non si legge",
+    "brokenText": "È stato messo da parte. L’ultimo backup è {date}.",
+    "brokenNoBackup": "È stato messo da parte. Senza un salvataggio il gioco riparte da capo.",
     "brokenUse": "Usa il backup",
     "brokenPlay": "Gioca senza salvataggio",
-    "close": "Chiudi",
     "unsaved": {
       "title": "Chiudere senza salvare?",
       "textResume": "Riprenderai dal salvataggio più recente, fatto {when}.",
-      "textNone": "Non hai salvataggi: riprenderai dal salvataggio del gioco.",
-      "textUnknown": "Gli ultimi progressi non verranno salvati.",
+      "textNone": "Non hai salvataggi: il gioco si avvia dall’inizio.",
+      "textUnknown": "I progressi dall’ultimo salvataggio si perdono.",
       "save": "Salva e chiudi",
-      "discard": "Chiudi senza salvare",
-      "cancel": "Annulla"
+      "discard": "Chiudi senza salvare"
     }
   },
   "qm": {
@@ -2721,25 +2704,30 @@
       "sharp": "Pixel netti",
       "soft": "Morbido",
       "lcd": "Schermo LCD",
-      "crt": "TV CRT"
+      "crt": "TV a tubo catodico"
     },
-    "label": "Menu rapido",
     "auto": "Automatico",
     "slot": "Slot {slot}",
     "empty": "Vuoto",
     "loadAuto": "Carica dallo slot automatico",
     "loadSlot": "Carica dallo slot {slot}",
     "saveSlot": "Salva nello slot {slot}",
-    "speedTitle": "VELOCITÀ",
     "noNative": "Su questo sistema il metodo Accelerato non è disponibile.",
     "controller": "Controller in uso",
-    "noController": "Nessun controller collegato: usa la tastiera.",
+    "noController": "Nessun controller collegato.",
     "noControllerTouch": "Nessun controller collegato: stai giocando con i controlli touch.",
     "shortcuts": "Scorciatoie del controller",
     "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
-    "remap": "Rimappa i pulsanti per questo gioco",
-    "screenshot": "Cattura schermata",
+    "remap": "Rimappa per questo gioco",
+    "screenshot": "Screenshot",
     "editLayout": "Modifica la disposizione",
+    "editLayoutHint": "Posizione e dimensione dei pulsanti",
+    "needsNative": "Gli effetti richiedono il metodo Accelerato.",
+    "nativeMissing": {
+      "desktop": "Accelerato non c’è su questo computer.",
+      "phone": "Accelerato non c’è su questo telefono.",
+      "tv": "Accelerato non c’è su questa TV."
+    },
     "reset": "Riavvia il gioco",
     "close": "Chiudi il gioco",
     "trial": "{n} modifiche in prova: {names}",
@@ -2749,16 +2737,11 @@
     "saveGame": "Salva per questo gioco",
     "saveConsole": "Salva invece per tutti i giochi {console}",
     "resume": "Riprendi il gioco",
-    "notYet": "Arriva con un prossimo aggiornamento",
+    "notYet": "Prossimamente",
     "undoLoad": "Annulla il caricamento",
-    "savesTitle": "SALVATAGGI RAPIDI",
-    "slotsLabel": "Slot",
     "more": "Altri slot e salvataggi",
-    "moreShort": "Altri slot",
     "moreLabel": "Altro",
     "emptySlot": "Slot {slot} vuoto",
-    "ff": "Avanti veloce",
-    "slow": "Rallentatore",
     "row": {
       "screens": {
         "name": "Schermi e immagine"
@@ -2768,13 +2751,29 @@
       }
     },
     "resumeShort": "Riprendi",
+    "sec": {
+      "saves": "Salvataggi rapidi",
+      "tools": "Strumenti",
+      "undo": "Annulla"
+    },
+    "alreadyQuick": "È già lo slot rapido.",
+    "nothingToUndo": "Ancora niente da annullare.",
+    "undoSaveRow": "Annulla il salvataggio",
+    "allSlots": "Tutti gli slot",
+    "loadTail": "dallo slot {slot}",
+    "loadTailAuto": "dallo slot automatico",
+    "saveTail": "nello slot {slot}",
+    "autoNote": "Lo slot automatico si aggiorna da solo: si salva lì solo in automatico.",
+    "pagesLabel": "Altre impostazioni",
+    "fast": "Veloce",
+    "slowShort": "Lento",
     "normal": "Normale",
     "speedPage": "Velocità",
     "cheats": "Cheat",
     "setSpeeds": "Imposta le velocità",
-    "speedsAlsoIn": "Le trovi anche in Impostazioni › Velocità e tempo.",
+    "speedsAlsoIn": "Le trovi anche in Impostazioni › Velocità di gioco.",
     "toolsTitle": "STRUMENTI",
-    "toolsNotYet": "{names}: arriva con un prossimo aggiornamento.",
+    "toolsNotYet": "{names}: prossimamente",
     "mute": "Muto",
     "fullscreen": "A schermo intero",
     "swapScreens": "Scambia gli schermi",
@@ -2784,21 +2783,20 @@
     "layout": "Disposizione degli schermi",
     "layoutPhone": {
       "value": "Dalla disposizione touch",
-      "why": "Gli schermi sono dove li hai messi in Modifica la disposizione."
+      "why": "Gli schermi sono dove li hai messi in «Modifica la disposizione».",
+      "where": "Si cambia in «Modifica la disposizione»."
     },
     "restartTitle": "Riavviare il gioco?",
     "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
-    "restartConfirm": "Riavvia",
+    "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
+    "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
     "autoUpdates": "Lo slot automatico si aggiorna da solo",
     "saved": "Salvato nello slot {slot}",
     "undoSave": "Annulla",
     "backup": "Backup del salvataggio del gioco",
     "backupNotHere": "Lo trovi in Salvataggi, a gioco chiuso.",
-    "quickSave": "Salva rapido",
-    "quickLoad": "Carica rapido",
     "slotWhen": "Slot {slot} · {when}",
-    "quickLoadHint": "Torni a questo punto",
     "verb": {
       "rewind": "Riavvolgi",
       "ff": "Accelera",
@@ -2808,86 +2806,82 @@
       "shot": "Cattura"
     },
     "back": "Indietro",
-    "savesPage": "Salvataggi",
-    "quickSlotIs": "Slot rapido: {slot}",
     "quickBadge": "Rapido",
     "autoBadge": "Auto",
     "slotsTitle": "SLOT",
     "load": "Carica",
     "save": "Salva",
     "makeQuick": "Rendi rapido",
-    "makeQuickLong": "Usa questo slot per Salva rapido e Carica rapido",
     "undoTitle": "ANNULLA",
     "undoLastSave": "Annulla l’ultimo salvataggio",
     "liveNote": "Le modifiche si vedono subito sul gioco",
     "prev": "{name}: precedente",
     "next": "{name}: successivo",
     "source": {
-      "session": "In prova · solo questo gioco",
       "game": "Solo questo gioco"
     },
     "tab": {
-      "game": "Gioco",
-      "picture": "Immagine",
-      "audio": "Audio",
-      "controls": "Controlli",
-      "saves": "Salvataggi"
+      "audio": "Audio"
     },
     "scrub": {
       "name": "Torna indietro",
       "now": "Ora",
       "back": "−{s} s"
-    }
+    },
+    "slowApply": "Applica «{preset}»"
   },
   "controls": {
     "keyboard": "Tastiera",
     "keyboardDetail": "Sempre disponibile",
+    "or": "o",
     "connected": "Collegato",
-    "devices": "Dispositivi",
-    "tabsLabel": "Sezioni del dispositivo",
+    "devices": "Controller da usare",
+    "devicesKeyboard": "Dispositivo da usare",
+    "lead": {
+      "both": "Quale pulsante o tasto fa cosa",
+      "pad": "Quale pulsante fa cosa",
+      "keys": "Quale tasto fa cosa"
+    },
+    "noPadHelp": "Nessun controller collegato. Collegane uno con il cavo o via Bluetooth: EmuDome lo riconosce da solo.",
+    "tabsLabel": "Controller",
     "tab": {
-      "remap": "Rimappatura dei pulsanti",
+      "remap": "Rimappa",
       "shortcuts": "Scorciatoie",
       "sticks": "Stick e grilletti"
     },
     "e05": {
       "title": "Nessun controller collegato",
-      "lead": "Collega un controller con il cavo o via Bluetooth: EmuDome lo riconosce da solo. Nel frattempo puoi giocare con la tastiera.",
-      "leadTouch": "Collega un controller con il cavo o via Bluetooth: EmuDome lo riconosce da solo. Nel frattempo puoi giocare con i controlli touch.",
-      "keyboard": "Vedi i tasti della tastiera"
+      "text": "Collegalo con il cavo o via Bluetooth: EmuDome lo riconosce da solo."
     },
     "levelGame": "Solo questo gioco",
-    "appliesTo": "Si applica a",
-    "ab": {
-      "nintendo": "Come su Nintendo",
-      "printed": "Come stampata"
-    },
-    "inGame": "NEL GIOCO",
-    "onPad": "SUL CONTROLLER",
-    "onKeyboard": "SULLA TASTIERA",
-    "changeButton": "{button}: {source}. Premi per cambiarlo",
-    "pressButton": "Premi un pulsante… {n}",
-    "pressKey": "Premi un tasto… {n}",
-    "usedTwice": "Usato anche da un altro",
-    "conflict": "{source} è già usato per {button}. Vuoi scambiarli?",
-    "swap": "Scambia",
-    "cancel": "Annulla",
-    "tester": "PROVA I PULSANTI",
-    "testerHint": "Premi un pulsante per vedere cosa fa nel gioco. Clicca una riga per cambiarla.",
     "captureHintPad": "Premi il pulsante da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
     "captureHintKey": "Premi il tasto da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
-    "noPress": "Nessun pulsante premuto",
-    "otherActions": "ALTRE AZIONI",
+    "otherActions": "Altre azioni",
+    "menus": "Menu",
+    "soon": "Prossimamente.",
+    "remapTitle": "Rimappatura dei pulsanti",
+    "gameKeys": "Tasti del gioco",
+    "padShortcuts": "Scorciatoie del controller",
+    "usedAlso": "{key} lo usa anche {button}.",
+    "usedAlready": "{key} lo usa già {button}.",
+    "isModifier": "{key} è il pulsante delle scorciatoie: scegline un altro.",
+    "where": {
+      "south": "in basso",
+      "east": "a destra",
+      "west": "a sinistra",
+      "north": "in alto"
+    },
+    "scope": {
+      "globalShort": "Tutti",
+      "globalHint": "Il valore di partenza",
+      "consoleHint": "Solo i giochi {console}",
+      "gameShort": "Gioco"
+    },
     "restoreDefaults": "Ripristina i pulsanti predefiniti",
     "copyFrom": "Copia da un altro controller…",
     "turbo": "Pressione ripetuta (turbo)…",
-    "assigned": "{source} assegnato a {button}",
-    "pressInGame": "{source} → nel gioco: {button}",
-    "pressUnused": "{source} → non usato nel gioco",
     "none": "Nessuno",
     "withSide": "{name} ({side})",
-    "combo": "{modifier} + {button}",
-    "comboArrows": "{modifier} + ← →",
     "side": {
       "south": "basso",
       "east": "destra",
@@ -2982,17 +2976,17 @@
     },
     "hotkey": {
       "menu": "Apri o chiudi il menu rapido",
-      "save": "Salvataggio rapido nello slot attuale",
-      "load": "Carica dallo slot attuale",
+      "save": "Salva nello slot rapido",
+      "load": "Carica dallo slot rapido",
       "next_slot": "Slot successivo",
       "prev_slot": "Slot precedente",
-      "ff_hold": "Avanti veloce finché tieni premuto",
-      "ff_toggle": "Avanti veloce: attiva e disattiva",
-      "slow": "Rallentatore: attiva e disattiva",
-      "fps": "Mostra i fotogrammi al secondo",
+      "ff_hold": "Veloce (tieni premuto)",
+      "ff_toggle": "Veloce: attiva e disattiva",
+      "slow": "Lento: attiva e disattiva",
+      "fps": "Mostra gli FPS",
       "pause": "Pausa senza menu",
       "rewind": "Riavvolgi finché tieni premuto",
-      "screenshot": "Cattura schermata",
+      "screenshot": "Screenshot",
       "swap": "Scambia gli schermi",
       "layout": "Disposizione degli schermi successiva",
       "lid": "Chiudi e apri il coperchio (anche dal menu rapido)",
@@ -3000,79 +2994,62 @@
     },
     "short": {
       "menu": "Apri il menu rapido",
-      "save": "Salvataggio rapido",
-      "load": "Carica il salvataggio rapido",
+      "save": "Salva nello slot rapido",
+      "load": "Carica dallo slot rapido",
       "slot": "Cambia slot",
-      "ff_hold": "Avanti veloce (tieni premuto)",
-      "ff_toggle": "Avanti veloce sì/no",
-      "slow": "Rallentatore",
+      "ff_hold": "Veloce (tieni premuto)",
+      "ff_toggle": "Veloce (attiva e disattiva)",
+      "slow": "Lento",
       "rewind": "Riavvolgi (tieni premuto)",
       "pause": "Pausa",
-      "screenshot": "Cattura schermata",
+      "screenshot": "Screenshot",
       "fps": "Mostra gli FPS",
       "swap": "Scambia gli schermi (Nintendo DS e 3DS)",
       "lid": "Chiudi il coperchio (Nintendo DS e 3DS)",
-      "mic": "Microfono (tieni premuto, Nintendo DS)",
+      "mic": "Microfono (tieni premuto)",
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",
       "inputdisplay": "Tasti a schermo"
     },
     "modNote": "Nessun gioco GBA, DS o 3DS usa L3, quindi non interferisce. Il pulsante Home apre sempre il menu rapido.",
-    "menuCombo": "Home, oppure {combo}",
-    "changeShortcut": "Cambia la scorciatoia: {action}",
-    "change": "Cambia",
-    "comboConflict": "{source} è già usato per «{action}». Vuoi scambiarli?",
-    "badge": {
-      "soon": "In arrivo",
-      "nds": "Con Nintendo DS"
-    },
     "keys": {
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",
       "inputdisplay": "Tasti a schermo"
     },
-    "keyboardOnly": "Tastiera: {key}",
     "stickLabel": "Posizione attuale dello stick sinistro",
-    "stickHint": "Muovi lo stick: il cerchio tratteggiato è la zona morta, il punto viola la posizione attuale.",
+    "stickHint": "Muovi lo stick: il cerchio tratteggiato è la zona morta, il punto la posizione attuale.",
     "overview": {
-      "inUse": "In uso",
       "battery": "batteria {percent} %",
-      "shortcuts": "SCORCIATOIE DA RICORDARE",
-      "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
-      "colAction": "Azione",
-      "colController": "Controller",
+      "shortcuts": "Scorciatoie da ricordare",
+      "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante.",
       "keyboardKeys": "Tasti della tastiera",
       "editShortcuts": "Modifica le scorciatoie",
-      "press": "Premi un pulsante",
-      "lastPressed": "Ultimo pulsante premuto: {source} · nel gioco: {button}",
-      "lastUnused": "Ultimo pulsante premuto: {source} · non usato nel gioco",
-      "outline": "Pulsanti del controller",
       "remap": "Rimappa i pulsanti",
-      "remapSub": "Per tutti i giochi, per console o per un gioco",
-      "sticks": "Stick, grilletti e vibrazione",
+      "remapKeys": "Rimappa i tasti",
+      "remapSub": "Tutti i giochi, una console o un gioco",
+      "sticks": "Stick e grilletti",
       "sticksSub": "Zona morta {dead} % · grilletti {trig} %",
       "touch": "Controlli touch",
-      "touchSub": "Si personalizzano dal telefono",
-      "touchEdit": "Posizione e dimensione dei pulsanti per ogni console"
+      "touchSub": "Disposizione, aspetto, vibrazione",
+      "touchOnPhone": "I controlli touch si personalizzano dal telefono.",
+      "inUse": "In uso"
     }
   },
   "saves": {
     "import": "Importa…",
-    "search": "Cerca un gioco",
-    "games": "Giochi con salvataggi",
+    "search": "Cerca nei salvataggi",
     "metaQuick": "1 salvataggio rapido · {size} | {n} salvataggi rapidi · {size}",
     "metaInGame": "Solo salvataggio del gioco · {size}",
     "gameMeta": "{console} · {meta}",
     "details": "Dettagli del gioco",
-    "brokenBadge": "Salvataggio illeggibile",
-    "noneShown": "Nessun gioco corrisponde alla ricerca.",
     "inGameTitle": "SALVATAGGIO DEL GIOCO",
     "inGameLine": "Salvato {when} · {size}",
     "noInGame": "Questo gioco non ha ancora scritto un salvataggio.",
     "export": "Esporta…",
     "quickTitle": "SALVATAGGI RAPIDI",
     "noQuick": "Nessun salvataggio rapido. Salva dal menu rapido mentre giochi.",
-    "backupsTitle": "BACKUP DEL SALVATAGGIO DEL GIOCO",
+    "backupsTitle": "Backup del salvataggio del gioco",
     "noBackups": "Ancora nessun backup.",
     "restore": "Ripristina",
     "reason": {
@@ -3080,7 +3057,7 @@
       "import": "Prima dell’importazione",
       "restore": "Prima di un ripristino"
     },
-    "backupNote": "Un backup viene fatto a ogni avvio del gioco e prima di ogni importazione, se il salvataggio è cambiato dall’ultimo backup. Ripristinare crea a sua volta un backup.",
+    "backupNote": "EmuDome fa un backup a ogni avvio del gioco e prima di ogni importazione, se il salvataggio è cambiato dall’ultimo backup. Anche il ripristino ne fa uno.",
     "brokenNote": "Il salvataggio del gioco non si leggeva ed è stato messo da parte ({file}). Ripristina un backup qui sotto.",
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",
@@ -3091,6 +3068,16 @@
       "yesterday": "ieri alle {time}",
       "date": "{date} alle {time}"
     },
+    "whenOf": {
+      "today": "di oggi alle {time}",
+      "yesterday": "di ieri alle {time}",
+      "date": "del {date} alle {time}",
+      "dateElided": "dell’{date} alle {time}"
+    },
+    "whenOn": {
+      "date": "il {date} alle {time}",
+      "dateElided": "l’{date} alle {time}"
+    },
     "quick": {
       "load": "Gioca da qui",
       "overwriteHint": "Per sovrascriverlo, apri il gioco e salva dal menu rapido.",
@@ -3100,21 +3087,25 @@
       "deleteText": "Non si può recuperare; il salvataggio del gioco resta.",
       "deleteConfirm": "Elimina lo slot {slot}",
       "cancel": "Annulla",
-      "mightNotLoad": "Potrebbe non caricarsi"
+      "mightNotLoad": "Potrebbe non caricarsi",
+      "mightNotLoadWhy": "Fatto con una versione precedente dell’emulatore: potrebbe non caricarsi."
     },
     "empty": {
       "title": "Ancora nessun salvataggio",
-      "text1min": "Quando giochi, EmuDome salva in automatico ogni minuto e quando chiudi il gioco. I salvataggi rapidi li fai dal menu rapido o con {combo}.",
-      "text5min": "Quando giochi, EmuDome salva in automatico ogni 5 minuti e quando chiudi il gioco. I salvataggi rapidi li fai dal menu rapido o con {combo}.",
-      "textNever": "Quando giochi, EmuDome salva in automatico quando chiudi il gioco. I salvataggi rapidi li fai dal menu rapido o con {combo}.",
+      "text1min": "EmuDome salva in automatico ogni minuto e quando chiudi il gioco.",
+      "text5min": "EmuDome salva in automatico ogni 5 minuti e quando chiudi il gioco.",
+      "textNever": "EmuDome salva in automatico quando chiudi il gioco.",
+      "quickKeys": "I salvataggi rapidi li fai dal menu rapido, con {combo} insieme, o con {key}.",
+      "quickPad": "I salvataggi rapidi li fai dal menu rapido o con {combo} insieme.",
+      "quickMenu": "I salvataggi rapidi li fai dal menu rapido.",
+      "quickMenuKey": "I salvataggi rapidi li fai dal menu rapido o con {key}.",
       "openLibrary": "Apri la libreria",
-      "import": "Importa salvataggi…",
       "formats": "Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc"
     },
     "importer": {
       "title": "Importa un salvataggio",
-      "intro": "Da DeSmuME, da un backup Action Replay o da un altro emulatore. Prima dell’importazione EmuDome fa un backup del salvataggio attuale.",
-      "file": "File scelto",
+      "intro": "Prima di importare, EmuDome fa un backup del salvataggio del gioco.",
+      "file": "File",
       "noFile": "Nessun file scelto.",
       "pick": "Scegli un file…",
       "change": "Cambia file…",
@@ -3126,10 +3117,12 @@
       "game": "Gioco",
       "gameFound": "{title} ({console}) · trovato dal nome del file",
       "gameChosen": "{title} ({console})",
-      "gameNone": "Scegli il gioco a cui appartiene il salvataggio.",
+      "gameNone": "Nessun gioco scelto.",
+      "whyFile": "Prima scegli il file.",
+      "whyGame": "Prima scegli il gioco.",
       "chooseGame": "Scegli il gioco…",
       "otherGame": "Scegli un altro gioco…",
-      "replaceWarn": "Questo gioco ha già un salvataggio ({when}). Verrà sostituito; la versione attuale resta tra i backup.",
+      "replaceWarn": "Il salvataggio attuale ({when}) viene sostituito e resta tra i backup.",
       "cancel": "Annulla",
       "replace": "Importa e sostituisci",
       "go": "Importa",
@@ -3137,26 +3130,48 @@
       "pickTitle": "Scegli il gioco"
     },
     "conflict": {
-      "title": "Due versioni dello stesso salvataggio",
-      "text": "{title} è stato salvato su due dispositivi dopo l’ultima sincronizzazione. Scegli quale usare: l’altra resta tra i backup.",
       "saved": "Salvato",
       "playTime": "Tempo di gioco",
-      "size": "Dimensione",
-      "newest": "Più recente",
-      "keepThis": "Tieni questa",
-      "keepBoth": "Tienile entrambe",
-      "later": "Decidi dopo, apro la versione di questo dispositivo"
+      "size": "Dimensione"
     },
-    "slotMore": "Altre azioni per lo slot"
+    "slotMore": "Altre azioni per lo slot",
+    "importOne": "Importa un salvataggio…",
+    "noResults": {
+      "title": "Nessun gioco per «{query}»",
+      "text": "Controlla il nome o cancella la ricerca."
+    },
+    "row": {
+      "both": "Gioco + 1 rapido · {size} | Gioco + {n} rapidi · {size}",
+      "inGame": "Gioco · {size}",
+      "quick": "1 rapido · {size} | {n} rapidi · {size}"
+    },
+    "quickBlock": "Salvataggi rapidi",
+    "quickAside": "Un salvataggio rapido è una foto esatta della partita.",
+    "inGameCard": "Salvataggio del gioco",
+    "inGameText": "Lo scrive il gioco quando salvi dal suo menu.",
+    "inGameModified": "Ultima modifica",
+    "inGameValue": "{when} · {size}",
+    "restoreName": "Ripristina: {when}",
+    "slot": {
+      "play": "Gioca da qui: {name}",
+      "more": "Altre azioni: {name}",
+      "menu": "Azioni sullo slot: {name}",
+      "menuMeta": "{game} · {when}",
+      "delete": "Elimina lo slot…",
+      "deleteTitle": "Eliminare lo slot {slot}?",
+      "deleteText": {
+        "desk": "Il salvataggio del {when} si cancella da questo computer. Non si può annullare.",
+        "phone": "Il salvataggio del {when} si cancella da questo telefono. Non si può annullare.",
+        "tv": "Il salvataggio del {when} si cancella da questa TV. Non si può annullare."
+      },
+      "deleteConfirm": "Elimina lo slot",
+      "deleted": "Slot {slot} eliminato",
+      "meta": "Salvato: {when} · {size}",
+      "autoText": "Si aggiorna da solo mentre giochi."
+    }
   },
   "firstRun": {
-    "steps": "Passi del primo avvio",
-    "step": {
-      "welcome": "Benvenuto",
-      "games": "Aggiungi i tuoi giochi",
-      "controller": "Configura il controller",
-      "ready": "Tutto pronto"
-    },
+    "stepOf": "Passo {n} di {total}",
     "back": "Indietro",
     "start": "Inizia",
     "next": "Continua",
@@ -3166,68 +3181,68 @@
       "title": "Benvenuto in EmuDome",
       "points": {
         "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
-        "devices": "Su computer e telefono, con il controller o con il tocco",
-        "play": "Salvataggi rapidi, avanti veloce e riavvolgimento in ogni gioco",
+        "devices": "Su computer e telefono, con il controller o con i controlli touch",
         "games": "Aggiungi i tuoi giochi: EmuDome non ne contiene"
       },
-      "language": "Lingua:"
+      "language": "Lingua"
     },
     "games": {
       "title": "Dove tieni i tuoi giochi?",
       "lead": "Scegli una o più cartelle. EmuDome legge i giochi da lì, senza spostarli né copiarli.",
       "folders": "Cartelle dei giochi",
-      "remove": "Rimuovi",
-      "removeFolder": "Rimuovi {path}",
+      "count": "Nessun gioco | 1 gioco | {n} giochi",
+      "removeFolder": "Togli: {path}",
       "add": "Aggiungi una cartella…",
       "addFiles": "Scegli dei file…",
-      "progress": "Ricerca dei giochi",
+      "done": "Ricerca finita",
+      "gbAndColor": "GB e GBC",
       "background": "Puoi andare avanti: la ricerca continua in background."
     },
     "controller": {
       "title": "Configura il controller",
       "lead": "{name} collegato. Come vuoi i pulsanti A e B?",
-      "nintendo": "A è il pulsante a destra, come sulle console originali. Consigliato.",
-      "printed": "A è il pulsante con la lettera A, in basso.",
-      "press": "Premi un pulsante per provarlo.",
-      "pressed": "Premi un pulsante per provarlo: hai premuto {which}, nel gioco è {button}.",
-      "unused": "Premi un pulsante per provarlo: hai premuto {which}, nel gioco non si usa.",
-      "which": {
-        "south": "quello in basso",
-        "east": "quello a destra",
-        "west": "quello a sinistra",
-        "north": "quello in alto"
-      }
+      "layouts": "Pulsanti A e B",
+      "option": {
+        "nintendo": "A a destra",
+        "printed": "A in basso"
+      },
+      "nintendo": "Come sulle console originali. Consigliato.",
+      "printed": "Dove è stampata la lettera A sul controller."
     },
     "ready": {
       "title": "Tutto pronto",
       "count": "Nessun gioco nella libreria | 1 gioco nella libreria | {n} giochi nella libreria",
-      "optional": "FACOLTATIVO, ANCHE PIÙ TARDI",
+      "optional": "Facoltativo",
       "desmume": "DeSmuME",
-      "desmumeHint": "Scegli la cartella dei salvataggi di DeSmuME (di solito Battery).",
+      "desmumeHint": "Importa i suoi salvataggi: di solito sono nella cartella Battery.",
       "found": "Nessun salvataggio in {folder} | Trovato 1 salvataggio in {folder} | Trovati {n} salvataggi in {folder}",
       "matched": "nessuno abbinato a un gioco | 1 abbinato a un gioco | {n} abbinati a un gioco",
       "import": "Importa il salvataggio | Importa il salvataggio | Importa i {n} salvataggi",
       "imported": "Nessun salvataggio importato | 1 salvataggio importato | {n} salvataggi importati",
+      "pickFolder": "Scegli una cartella…: {name}",
       "drive": "Google Drive",
-      "driveDesc": "Copia salvataggi e impostazioni su ogni tuo dispositivo",
+      "driveDesc": "Copia salvataggi e impostazioni su ogni tuo dispositivo.",
       "driveSignIn": "Accedi con Google",
       "driveDone": "Accesso effettuato",
       "other": "Un’altra cartella o un altro emulatore",
-      "otherDesc": "File .sav, .dsv o backup Action Replay (.duc)",
-      "hintDesktop": "In gioco premi Esc o il pulsante Home del controller per il menu rapido.",
-      "hintPhone": "In gioco premi il pulsante menu in basso a destra per il menu rapido."
+      "otherShort": "altro emulatore",
+      "otherDesc": "Salvataggi .sav, .dsv o Action Replay (.duc).",
+      "hintDesktop": "In gioco premi {esc} o {home} del controller per aprire il menu rapido.",
+      "hintPhone": "In gioco tocca {menu}, o premi Indietro, per aprire il menu rapido."
     }
   },
   "notifications": {
     "title": "Notifiche",
-    "bell": "Notifiche | Notifiche, 1 da leggere | Notifiche, {n} da leggere",
+    "bell": "Notifiche | Notifiche: 1 da leggere | Notifiche: {n} da leggere",
     "markAll": "Segna tutte come lette",
+    "markRead": "Segna come letta",
+    "allRead": "Sono già tutte lette.",
+    "unread": "Da leggere",
     "now": "ora",
+    "timeLeft": "Tempo prima che sparisca",
     "later": "Più tardi",
     "more": "+{n} nel centro notifiche",
-    "timeLeft": "Tempo prima che sparisca",
-    "back": "Indietro",
-    "unread": "Da leggere",
+    "emptyText": "Qui ritrovi i salvataggi da caricare, gli aggiornamenti e i controller collegati.",
     "remove": "Elimina",
     "clearRead": "Elimina le lette",
     "filters": "Mostra",
@@ -3254,12 +3269,13 @@
       "showLibrary": "Mostra",
       "readNews": "Leggi",
       "audioSettings": "Scegli l’uscita",
+      "audioLatency": "Apri le impostazioni audio",
       "videoSettings": "Impostazioni"
     },
     "kind": {
       "savesNotUploaded": {
         "title": "Salvataggi non caricati",
-        "text": "Drive non ha risposto. Restano su questo dispositivo finché non riprovi."
+        "text": "Google Drive non ha risposto. Restano su questo dispositivo finché non riprovi."
       },
       "savesConflict": {
         "title": "Due versioni dei salvataggi",
@@ -3293,7 +3309,8 @@
       "problem": {
         "audio": {
           "title": "Audio non disponibile",
-          "text": "Nessuna uscita audio trovata. Collega le cuffie o scegline un’altra."
+          "text": "Nessuna uscita audio trovata. Collega le cuffie o scegline un’altra.",
+          "textPhone": "Nessuna uscita audio trovata. Collega le cuffie o controlla le impostazioni audio."
         },
         "video": {
           "title": "Problema con il video",
@@ -3311,41 +3328,24 @@
     }
   },
   "search": {
-    "title": "Cerca",
     "field": "Cerca giochi, azioni e impostazioni",
-    "groups": {
-      "actions": "Azioni",
-      "settings": "Impostazioni",
-      "games": "Giochi"
-    },
-    "settingWhere": "Impostazioni · {page}",
+    "settingWhere": "Impostazioni › {page}",
+    "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Apri un gioco per usarla",
     "heldInGame": "Tieni premuta la sua scorciatoia mentre giochi",
     "pausedInMenu": "Il gioco è già in pausa mentre il menu è aperto",
     "twoScreensOnly": "Solo per i giochi con due schermi",
-    "settingInLibrary": "Aprila dalle Impostazioni della libreria",
+    "settingInLibrary": "A gioco chiuso, in Impostazioni › {page}",
     "playingNow": "Ci stai giocando ora",
-    "noResults": "Nessun risultato per «{query}»",
-    "didYouMean": "Forse cercavi:",
-    "hint": {
-      "choose": "Scegli",
-      "open": "Apri",
-      "close": "Chiudi",
-      "controller": "Con il controller: Y apre la ricerca"
-    },
     "key": {
       "ctrl": "Ctrl",
-      "k": "K",
-      "enter": "Invio",
-      "esc": "Esc",
-      "up": "↑",
-      "down": "↓"
-    },
-    "close": "Chiudi la ricerca"
+      "k": "K"
+    }
   },
   "screenEditor": {
     "title": "Disposizione degli schermi",
+    "label": "Disposizione degli schermi: {console}",
     "lead": "Trascina uno schermo per spostarlo, l’angolo per ridimensionarlo.",
     "startFrom": "Parti da",
     "start": {
@@ -3356,11 +3356,11 @@
     },
     "screen": {
       "top": "Schermo superiore",
-      "bottom": "Schermo touch"
+      "bottom": "Schermo inferiore"
     },
     "short": {
       "top": "Superiore",
-      "bottom": "Touch"
+      "bottom": "Inferiore"
     },
     "field": {
       "x": "Da sinistra (%)",
@@ -3370,7 +3370,7 @@
     },
     "keep": "Mantieni le proporzioni",
     "snap": "Aggancia alla griglia",
-    "front": "In primo piano",
+    "front": "Sopra",
     "appliesTo": "Si applica a",
     "thisGame": "Solo questo gioco",
     "cancel": "Annulla",
@@ -3378,7 +3378,6 @@
     "collapse": "Riduci",
     "expand": "Mostra le opzioni",
     "width": "{n}% di larghezza",
-    "hintsLabel": "Comandi dell’editor",
     "hint": {
       "pick": "Scegli lo schermo",
       "move": "Sposta",
@@ -3392,32 +3391,39 @@
       "pageUp": "PagSu",
       "pageDown": "PagGiù",
       "arrows": "Frecce",
-      "shiftArrows": "Maiusc + Frecce"
+      "shift": "Maiusc"
     }
   },
   "storage": {
     "low": "Spazio quasi finito: {free} liberi",
-    "manage": "Gestisci lo spazio",
     "freeUp": "Libera spazio",
+    "noneChosen": "Niente di scelto",
     "page": {
-      "title": "Gestisci lo spazio",
+      "title": "Spazio",
+      "lead": "Libera spazio: i salvataggi del gioco non si toccano.",
       "free": "{size} liberi",
       "of": "di {size}",
+      "almostFull": "Quasi pieno",
       "parts": {
         "games": "Giochi {size}",
         "quick": "Salvataggi rapidi {size}",
         "other": "Altro {size}",
-        "apps": "Altre app"
+        "apps": "Altre app",
+        "programs": "Altri programmi"
       },
       "games": "Giochi, dal più pesante",
-      "onDrive": "SU DRIVE",
+      "gameLine": "{console} · {where}",
+      "gameLineSize": "{console} · {where} · {size}",
+      "onDrive": "Su Drive",
       "inFolder": "In {folder}",
       "inYourFolder": "In una tua cartella",
       "remove": "Togli dal telefono",
-      "removeHere": "Togli da questo dispositivo",
+      "removeHere": "Togli da questo computer",
+      "named": "{action}: {title}",
       "openFolder": "Apri la cartella",
       "noGames": "Nessun gioco su questo dispositivo.",
       "yourFiles": "I giochi nelle tue cartelle li gestisci tu, con l’app dei file: EmuDome non cancella mai i tuoi file.",
+      "yourFilesHere": "I giochi nelle tue cartelle li gestisci tu: EmuDome non cancella mai i tuoi file.",
       "otherData": "Altri dati",
       "quick": "Salvataggi rapidi",
       "quickLine": "{size} · {slots} slot in {games} gioco | {size} · {slots} slot in {games} giochi",
@@ -3425,21 +3431,22 @@
       "shotsLine": "{size} · {n} immagine | {size} · {n} immagini",
       "temp": "File temporanei",
       "tempLine": "{size} · si ricreano da soli",
-      "choose": "Scegli",
+      "choose": "Scegli…",
       "open": "Apri",
-      "empty": "Svuota",
+      "empty": "Svuota…",
+      "emptyTemp": "Svuota i file temporanei",
       "measuring": "Misurazione dello spazio…",
       "cancel": "Annulla",
-      "askRemoveTitle": "Togliere {title} dal telefono?",
-      "askRemoveTitleHere": "Togliere {title} da questo dispositivo?",
-      "askRemoveText": "Il file del gioco va via da questo dispositivo. I salvataggi restano e il gioco resta in libreria: lo riscarichi da Google Drive quando vuoi.",
+      "askRemoveTitle": "Togliere «{title}» dal telefono?",
+      "askRemoveTitleHere": "Togliere «{title}» da questo computer?",
+      "askRemoveText": "I salvataggi restano e il gioco resta in libreria: lo riscarichi da Google Drive quando vuoi.",
       "askTempTitle": "Svuotare i file temporanei?",
       "askTempText": "Si ricreano da soli quando servono: il primo avvio di un gioco 3DS può essere più lento. I salvataggi restano.",
-      "removed": "{title} tolto: {size} liberati.",
-      "cleared": "File temporanei svuotati: {size} liberati."
+      "removed": "{title} tolto: {size} liberati",
+      "cleared": "File temporanei svuotati: {size} liberati"
     },
     "quick": {
-      "intro": "Scegli i salvataggi rapidi da eliminare. I salvataggi del gioco restano.",
+      "intro": "Scegli quelli da eliminare. I salvataggi del gioco restano.",
       "none": "Nessun salvataggio rapido.",
       "unknownGame": "Gioco non in libreria",
       "slotLine": "{when} · {size}",
@@ -3448,29 +3455,33 @@
       "askTitle": "Eliminare {n} salvataggio rapido? | Eliminare {n} salvataggi rapidi?",
       "askText": "Non si possono recuperare. I salvataggi del gioco restano.",
       "askConfirm": "Elimina",
-      "deleted": "{n} salvataggio rapido eliminato. | {n} salvataggi rapidi eliminati."
+      "deleted": "{n} salvataggio rapido eliminato | {n} salvataggi rapidi eliminati"
     },
     "shots": {
+      "intro": "Scegli quelli da eliminare.",
       "none": "Nessuno screenshot.",
       "deleteNone": "Elimina",
       "delete": "Elimina {n}",
       "askTitle": "Eliminare {n} screenshot? | Eliminare {n} screenshot?",
       "askText": "Non si possono recuperare. Le copertine fatte da uno screenshot restano.",
       "askConfirm": "Elimina",
-      "deleted": "{n} screenshot eliminato. | {n} screenshot eliminati."
+      "deleted": "{n} screenshot eliminato | {n} screenshot eliminati"
     }
   },
   "updates": {
-    "title": "Aggiornamento disponibile",
-    "ready": "EmuDome {version} è qui",
-    "note": "EmuDome si riavvia per aggiornarsi. I giochi e i salvataggi non cambiano.",
-    "noteStore": "Si apre Google Play: tocca Aggiorna lì. I giochi e i salvataggi non cambiano.",
+    "ready": "EmuDome {version} è pronto",
+    "note": "I giochi e i salvataggi non cambiano.",
+    "noteStore": "Si apre Google Play: tocca «Aggiorna» lì. I giochi e i salvataggi non cambiano.",
     "later": "Più tardi",
     "close": "Chiudi",
-    "restart": "Aggiorna l’app",
+    "restart": "Riavvia e aggiorna",
+    "restartStore": "Apri Google Play",
     "installing": "Aggiornamento…"
   },
   "about": {
+    "reading": "Lettura in corso…",
+    "noNews": "Nessuna novità",
+    "newsFailed": "Le novità non si leggono",
     "licences": {
       "title": "Licenze open source",
       "intro": "EmuDome è software libero con licenza GNU GPL, versione 3 o successiva. I motori di emulazione e gli altri componenti hanno ciascuno la propria licenza.",
@@ -3486,6 +3497,145 @@
       "title": "Novità",
       "version": "Versione {version}",
       "installed": "Installata"
+    }
+  },
+  "ds": {
+    "input": {
+      "clear": "Cancella",
+      "previous": "Valore precedente",
+      "next": "Valore successivo"
+    },
+    "capture": {
+      "empty": "Nessun tasto",
+      "listening": "Premi un tasto",
+      "change": "Cambia",
+      "cancelKeyboard": "Tieni premuto Esc per annullare",
+      "cancelController": "Tieni premuto {key} per annullare"
+    },
+    "banners": {
+      "more": "Nessun altro avviso | {n} altro avviso | {n} altri avvisi"
+    },
+    "overlay": {
+      "close": "Chiudi"
+    },
+    "setting": {
+      "modified": "Modificato",
+      "reset": "Ripristina",
+      "resetName": "Ripristina: {name}",
+      "inherited": "Come in «{level}»",
+      "useLevel": "Usa il valore di «{level}»",
+      "useLevelName": "Usa il valore di «{level}»: {name}"
+    },
+    "order": {
+      "edit": "Modifica l’elenco",
+      "hint": "Si alternano in quest’ordine. Per spostarne uno usa «…».",
+      "more": "Altre azioni: {name}",
+      "up": "Sposta su",
+      "down": "Sposta giù"
+    },
+    "scope": {
+      "label": "Stai cambiando le impostazioni di",
+      "changedOnly": "Solo le modificate",
+      "appWide": "Valgono per tutta l’app.",
+      "console": "Console: {name}"
+    },
+    "bind": {
+      "head": {
+        "game": "Nel gioco",
+        "controller": "Sul controller",
+        "keyboard": "Sulla tastiera",
+        "action": "Azione",
+        "key": "Tasto"
+      },
+      "listening": "In ascolto: premi un tasto",
+      "move": "Sposta qui",
+      "swap": "Scambia i tasti",
+      "cancel": "Annulla",
+      "soon": "Prossimamente",
+      "dsOnly": "Solo DS e 3DS",
+      "ndsOnly": "Solo DS",
+      "keyboardOnly": "solo da tastiera"
+    },
+    "tester": {
+      "title": "Prova i pulsanti",
+      "idle": "Nessun pulsante premuto",
+      "last": "Ultimo pulsante premuto: {button} · nel gioco: {action}",
+      "nothing": "niente",
+      "exit": "Premi {key} per uscire dalla prova"
+    },
+    "pad": {
+      "menu": "Menu rapido"
+    },
+    "shell": {
+      "back": "Indietro: {name}"
+    },
+    "hud": {
+      "paused": "In pausa",
+      "hint": "{keys} per il menu rapido",
+      "or": "o"
+    },
+    "palette": {
+      "label": "Cerca",
+      "placeholder": "Cerca giochi, azioni e impostazioni",
+      "results": "Risultati",
+      "games": "Giochi",
+      "actions": "Azioni",
+      "settings": "Impostazioni",
+      "closeSearch": "Chiudi la ricerca",
+      "keys": "Tasti",
+      "enter": "Invio",
+      "open": "Apri",
+      "empty": "Nessun risultato per «{query}»",
+      "count": "Nessun risultato | 1 risultato | {n} risultati",
+      "suggestions": "Forse cercavi",
+      "emptyHint": "Cerca il nome di un gioco, di un’impostazione o di un’azione."
+    },
+    "slot": {
+      "empty": "Vuoto"
+    },
+    "qset": {
+      "previous": "Valore precedente: {name}",
+      "next": "Valore successivo: {name}",
+      "trial": "In prova"
+    },
+    "conflict": {
+      "newest": "Più recente",
+      "keep": "Tieni questa",
+      "keepName": "Tieni questa: {name}"
+    },
+    "qm": {
+      "resume": "Riprendi",
+      "resumeName": "Riprendi il gioco"
+    },
+    "game": {
+      "play": "Gioca",
+      "resume": "Riprendi",
+      "playName": "Gioca: {name}",
+      "resumeName": "Riprendi: {name}",
+      "open": "Apri i dettagli di {name}",
+      "actions": "Azioni sul gioco",
+      "versions": "Nessuna versione | {n} versione | {n} versioni",
+      "remote": "Su Google Drive · {size}",
+      "folderMissing": "Cartella non raggiungibile",
+      "fileMissing": "Il file del gioco non si trova più. Ricollega il disco o aggiungi di nuovo la sua cartella.",
+      "continueOpen": "{name}: apri i dettagli",
+      "from": "Riparte da: {from}",
+      "back": "Libreria",
+      "favAdd": "Aggiungi ai preferiti",
+      "favRemove": "Togli dai preferiti",
+      "more": "Altre azioni",
+      "setAside": "Messo da parte"
+    }
+  },
+  "format": {
+    "date": {
+      "today": "Oggi, {time}",
+      "yesterday": "Ieri, {time}",
+      "dated": "{date}, {time}"
+    },
+    "day": {
+      "today": "oggi",
+      "yesterday": "ieri"
     }
   }
 }

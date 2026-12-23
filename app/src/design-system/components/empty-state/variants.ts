@@ -1,31 +1,40 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
-// Where an empty state sits. Every one has the same parts in the same order: an icon tile, a
-// title, a line of text, the actions, a footer line (each optional).
-export const EmptyStateVariant = {
-  // Fills the section it is the whole of (E03 no saves, E05 no controller), centred.
+// Kit «EmptyState»: what an area shows before it has any content (the library with no games, no
+// saves, a search with no results). It says what is going on and what to do.
+export const EmptyStateShape = {
+  // A whole section: icon, title, text, at most two actions, an optional line at the bottom.
   Page: 'page',
-  // A dashed box that invites a drop as well as a click (L02, the empty library).
+  // Where something can be dropped (games, saves): a thin dashed `outline` edge, `ink` while a
+  // drag is over it (`dropping`).
   Framed: 'framed',
-  // A card inside a list that has nothing to show (the settings' search with no results).
-  Card: 'card',
+  // Inside a list or a card (a search with no results): title and text only.
+  Compact: 'compact',
 } as const
-export type EmptyStateVariant = (typeof EmptyStateVariant)[keyof typeof EmptyStateVariant]
+export type EmptyStateShape = (typeof EmptyStateShape)[keyof typeof EmptyStateShape]
 
-export const emptyStateVariants = cva(
-  // `tv:zoom-tv`: in TV mode the whole state is shown larger, as the dialogs are (#233).
-  'flex flex-col items-center justify-center gap-8 text-center tv:zoom-tv',
-  {
-    variants: {
-      variant: {
-        [EmptyStateVariant.Page]: 'flex-1 p-16',
-        [EmptyStateVariant.Framed]:
-          'max-w-empty rounded-panel border border-dashed border-line-strong p-24',
-        [EmptyStateVariant.Card]: 'rounded-card border border-line bg-surface p-card-pad',
-      },
+export const emptyStateVariants = cva('flex flex-col items-center text-center font-sans text-ink', {
+  variants: {
+    shape: {
+      [EmptyStateShape.Page]: 'gap-3 px-6 py-12',
+      [EmptyStateShape.Framed]:
+        'gap-3 rounded-sm border border-dashed border-outline px-6 py-12 data-dropping:border-ink data-dropping:bg-tonal',
+      [EmptyStateShape.Compact]: 'gap-1 px-4 py-6',
     },
-    defaultVariants: { variant: EmptyStateVariant.Page },
   },
-)
+  defaultVariants: { shape: EmptyStateShape.Page },
+})
 export type EmptyStateVariants = VariantProps<typeof emptyStateVariants>
+
+// The icon in a tonal square of 48 · 56 · 80.
+export const EMPTY_ICON_TILE =
+  'grid size-(--d-tile) place-items-center rounded-sm bg-tonal text-ink-muted'
+export const EMPTY_ICON = 'icon size-(--d-icon-solo)'
+export const EMPTY_TITLE =
+  'mt-1 mb-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
+export const EMPTY_TEXT =
+  'm-0 max-w-text-short text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted'
+export const EMPTY_ACTIONS = 'mt-2 flex flex-wrap justify-center gap-2'
+export const EMPTY_FOOT =
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'

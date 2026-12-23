@@ -9,4 +9,5 @@
     <ArchiveRestore :size="14" />
   </Button>
   <Button aria-label="Altro" title="Altro"><Ellipsis /></Button>
+  <Button :emphasis="ButtonEmphasis.Low" :icon="Search" :aria-label="t('search.open')" :title="t('search.open')" @click="go" />
 </template>

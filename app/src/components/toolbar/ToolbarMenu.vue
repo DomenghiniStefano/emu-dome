@@ -1,30 +1,21 @@
 <script setup lang="ts">
-// The toolbar's right-click menu (#245), a DropdownMenu opened at the pointer: where the bar sits
-// (four edges), when it shows (three modes), «Blocca la barra», and «Strumenti sulla barra», a second
-// page with one entry per tool that pins or unpins it. A choice of the first page closes the menu;
-// the pins and the page change keep it open. Never takes the focus from the game by itself: the
-// menu is the interface's while it is open, as the quick menu is (the layer pauses the game).
-import { computed, ref, watch } from 'vue'
+// The toolbar's options (#245), opened by a right-click at the pointer: where the bar sits (four
+// edges), when it shows (three modes), «Blocca la barra», and «Strumenti sulla barra», one entry
+// per tool that pins it on the bar or leaves it under «Altro». Values to set together, worth at
+// once: the Kit's Popover, its body as «Ordina e filtra»'s (GroupLabels, a Segmented, a
+// RadioGroup, Checkboxes). Never takes the focus from the game by itself: the panel is the
+// interface's while it is open, as the quick menu is (the layer pauses the game), and closing gives
+// the focus back to nobody.
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import {
-  ArrowLeft,
-  Check,
-  ChevronRight,
-  Lock,
-  PanelBottom,
-  PanelLeft,
-  PanelRight,
-  PanelTop,
-  Wrench,
-} from '@lucide/vue'
+import { PanelBottom, PanelLeft, PanelRight, PanelTop } from '@lucide/vue'
 import { uiZoom } from '@/lib/appearance'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system/components/dropdown-menu'
-import { EDGES, MODES, type Edge, type Mode } from './toolbarGeometry'
+import { Checkbox } from '@/design-system/components/checkbox'
+import { FieldNote } from '@/design-system/components/field'
+import { GroupLabel, Popover } from '@/design-system/components/popover'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
+import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
+import { EDGES, MODES, isEdge, isMode, type Edge, type Mode } from './toolbarGeometry'
 import type { ToolId } from './toolbarTools'
 import type { ToolView } from './useToolbarTools'
 
@@ -46,105 +37,64 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 
-const open = computed(() => props.at !== null)
-const page = ref<'main' | 'tools'>('main')
-watch(open, o => {
-  if (o) page.value = 'main'
+const open = computed({
+  get: () => props.at !== null,
+  set: o => o || emit('close'),
 })
-const anchor = ref<HTMLElement | null>(null)
-/** The invisible point the menu hangs from, in the zoomed page's CSS px. */
-const point = computed(() => ({
+const point = useTemplateRef<HTMLElement>('point')
+/** The invisible point the panel hangs from, in the zoomed page's CSS px. */
+const place = computed(() => ({
   left: `${(props.at?.x ?? 0) / uiZoom.value}px`,
   top: `${(props.at?.y ?? 0) / uiZoom.value}px`,
 }))
 
+const edgeModel = computed({
+  get: () => props.edge,
+  set: v => isEdge(v) && emit('edge', v),
+})
+const modeModel = computed({
+  get: () => props.mode,
+  set: v => isMode(v) && emit('mode', v),
+})
 const EDGE_ICON = {
   top: PanelTop,
   bottom: PanelBottom,
   left: PanelLeft,
   right: PanelRight,
 } as const
-const keep = (e: Event) => e.preventDefault()
 </script>
 
 <template>
-  <span ref="anchor" class="pointer-events-none invisible fixed size-4" :style="point" />
-  <DropdownMenu :open="open" @update:open="o => o || emit('close')">
-    <DropdownMenuContent :anchor="anchor" :aria-label="t('toolbar.menu.label')">
-      <template v-if="page === 'main'">
-        <p class="m-0 px-8 pt-4 pb-2 text-caption font-semibold text-ink-muted">
-          {{ t('toolbar.menu.position') }}
-        </p>
-        <DropdownMenuItem v-for="e in EDGES" :key="e" @select="emit('edge', e)">
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="EDGE_ICON[e]">
-            {{ t(`toolbar.menu.edge.${e}`) }}
-            <Check v-if="e === edge" class="ml-auto" :size="14" :stroke-width="1.75" />
-          </Button>
-        </DropdownMenuItem>
-        <p class="m-0 px-8 pt-6 pb-2 text-caption font-semibold text-ink-muted">
-          {{ t('toolbar.menu.when') }}
-        </p>
-        <DropdownMenuItem v-for="m in MODES" :key="m" @select="emit('mode', m)">
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem">
-            {{ t(`toolbar.menu.mode.${m}`) }}
-            <Check v-if="m === mode" class="ml-auto" :size="14" :stroke-width="1.75" />
-          </Button>
-        </DropdownMenuItem>
-        <p class="m-0 px-8 pt-6 pb-2 text-caption font-semibold text-ink-muted">
-          {{ t('toolbar.label') }}
-        </p>
-        <DropdownMenuItem @select="emit('lock', !locked)">
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="Lock">
-            {{ t('toolbar.menu.lock') }}
-            <Check v-if="locked" class="ml-auto" :size="14" :stroke-width="1.75" />
-          </Button>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          @select="
-            e => {
-              keep(e)
-              page = 'tools'
-            }
-          "
-        >
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="Wrench">
-            {{ t('toolbar.menu.tools') }}
-            <ChevronRight class="ml-auto" :size="14" :stroke-width="1.75" />
-          </Button>
-        </DropdownMenuItem>
-      </template>
-      <template v-else>
-        <DropdownMenuItem
-          @select="
-            e => {
-              keep(e)
-              page = 'main'
-            }
-          "
-        >
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="ArrowLeft">
-            {{ t('toolbar.menu.tools') }}
-          </Button>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          v-for="tool in tools"
-          :key="tool.id"
-          @select="
-            e => {
-              keep(e)
-              emit('pin', tool.id, !pins.includes(tool.id))
-            }
-          "
-        >
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="tool.icon">
-            {{ tool.name }}
-            <Check v-if="pins.includes(tool.id)" class="ml-auto" :size="14" :stroke-width="1.75" />
-          </Button>
-        </DropdownMenuItem>
-        <p class="m-0 px-8 pt-6 pb-2 text-caption text-ink-muted">
-          {{ t('toolbar.menu.toolsHint') }}
-        </p>
-      </template>
-    </DropdownMenuContent>
-  </DropdownMenu>
+  <span ref="point" class="pointer-events-none invisible fixed size-1" :style="place" />
+  <Popover v-model:open="open" :opener="point" :title="t('toolbar.menu.label')">
+    <GroupLabel>{{ t('toolbar.menu.position') }}</GroupLabel>
+    <Segmented v-model="edgeModel" :label="t('toolbar.menu.position')" block>
+      <SegmentedItem
+        v-for="e in EDGES"
+        :key="e"
+        :value="e"
+        :icon="EDGE_ICON[e]"
+        :label="t(`toolbar.menu.edge.${e}`)"
+      />
+    </Segmented>
+    <GroupLabel>{{ t('toolbar.menu.when') }}</GroupLabel>
+    <RadioGroup v-model="modeModel" :label="t('toolbar.menu.when')">
+      <RadioGroupItem v-for="m in MODES" :key="m" :value="m">{{
+        t(`toolbar.menu.mode.${m}`)
+      }}</RadioGroupItem>
+    </RadioGroup>
+    <GroupLabel>{{ t('toolbar.label') }}</GroupLabel>
+    <Checkbox :model-value="locked" @update:model-value="v => emit('lock', v)">{{
+      t('toolbar.menu.lock')
+    }}</Checkbox>
+    <GroupLabel>{{ t('toolbar.menu.tools') }}</GroupLabel>
+    <Checkbox
+      v-for="tool in tools"
+      :key="tool.id"
+      :model-value="pins.includes(tool.id)"
+      @update:model-value="v => emit('pin', tool.id, v)"
+      >{{ tool.name }}</Checkbox
+    >
+    <FieldNote>{{ t('toolbar.menu.toolsHint') }}</FieldNote>
+  </Popover>
 </template>

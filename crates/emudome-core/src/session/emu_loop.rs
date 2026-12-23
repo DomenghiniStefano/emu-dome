@@ -110,6 +110,9 @@ pub(super) struct EmuLoop<C: Core> {
     /// How many automatic saves are kept in turn (`saves.autokeep`).
     autosave_keep: u8,
     autosave_on_exit: bool,
+    /// Held for «Riprendere da dove eri?» ([`Resume::Ask`]) until the first unpause: no automatic
+    /// save is written meanwhile, by an exit, a flush or the timer.
+    held: bool,
     /// The game's quick slot: what «Salva e chiudi» writes ([`ExitSave::QuickSlot`]).
     quick_slot: u8,
     /// The cheats the core has now (the last [`Command::SetCheats`]), kept so a reset can send
@@ -220,6 +223,7 @@ impl<C: Core> EmuLoop<C> {
             autosave_every: opts.autosave_every,
             autosave_keep: opts.autosave_keep,
             autosave_on_exit: opts.autosave_on_exit,
+            held: opts.resume == Resume::Ask,
             cheats: Vec::new(),
             quick_slot: crate::quick_slot::clamp(opts.quick_slot),
             exit_save: ExitSave::Setting,
@@ -251,7 +255,7 @@ impl<C: Core> EmuLoop<C> {
         // not load (another game's, a broken one) is said, and the next newest is tried: the game
         // resumes from the newest good one. The slot the user picked has no fallback.
         let start_slots = match opts.resume {
-            Resume::Off => Vec::new(),
+            Resume::Off | Resume::Ask => Vec::new(),
             Resume::Newest => crate::saves::slots_newest_first(&lp.files),
             Resume::Slot(slot) => vec![slot],
         };
@@ -427,6 +431,9 @@ impl<C: Core> EmuLoop<C> {
         if paused {
             // No frame runs while paused, so no check either: a change not written yet goes now.
             self.write_sram_if_changed(now, true);
+        } else {
+            // The resume question answered: the game is the user's from here.
+            self.held = false;
         }
         self.paused = paused;
         self.hold_rumble();
@@ -779,7 +786,7 @@ impl<C: Core> EmuLoop<C> {
 
         // An automatic save every `saves.autoq`, only while the game runs, into the rotation
         // (the worker picks the member: no file read on this thread).
-        if let Some(every) = self.autosave_every {
+        if let Some(every) = self.autosave_every.filter(|_| !self.held) {
             if now.saturating_duration_since(self.last_autosave) >= every {
                 // A failure is sent as an event; the next one tries again. A game that is not
                 // advancing is not written over the good saves (#402).
@@ -875,17 +882,20 @@ impl<C: Core> EmuLoop<C> {
     /// for: closing and [`Command::Flush`] only.
     fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
         let slot = match exit {
+            // Nothing was played: EmuDome writes nothing, the in-game save included.
+            ExitSave::Nothing => return Ok(()),
             ExitSave::QuickSlot => Some(self.quick_slot),
-            ExitSave::Setting | ExitSave::Skip => {
-                (exit.writes_auto(self.autosave_on_exit) && !self.stalled()).then(|| {
-                    crate::saves::exit_auto_slot(
-                        &self.files,
-                        self.autosave_keep,
-                        self.autosave_every,
-                        SystemTime::now(),
-                    )
-                })
-            }
+            ExitSave::Setting | ExitSave::Skip => (!self.held
+                && exit.writes_auto(self.autosave_on_exit)
+                && !self.stalled())
+            .then(|| {
+                crate::saves::exit_auto_slot(
+                    &self.files,
+                    self.autosave_keep,
+                    self.autosave_every,
+                    SystemTime::now(),
+                )
+            }),
         };
         write_on_exit(&self.core, &self.writer(), slot, |core, slot| {
             self.save_state_now(core, slot)
@@ -2045,6 +2055,78 @@ mod tests {
     }
 
     #[test]
+    fn closing_with_nothing_leaves_every_file_as_it_was_autoexit_on_included() {
+        // `saves.autoexit` is on in the rig: «Torna alla libreria» from the resume question beats it.
+        let mut r = rig("loop-exit-nothing");
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.on_disk(&r.files.slot(AUTO_SLOT)), Some(3));
+        r.frames(4);
+        let before = folder(&r.files);
+        let (files, _dir) = stop_as(r, ExitSave::Nothing);
+        // The in-game save too: byte for byte what it was, no automatic save, no slot.
+        assert_eq!(folder(&files), before);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(3)
+        );
+    }
+
+    /// The rotation's files only (the automatic saves, their pictures and records), byte for byte.
+    fn auto_files(files: &GameFiles) -> Vec<(String, Vec<u8>)> {
+        folder(files)
+            .into_iter()
+            .filter(|(name, _)| name.starts_with("auto"))
+            .collect()
+    }
+
+    #[test]
+    fn held_for_the_resume_question_a_flush_and_a_close_write_no_automatic_save() {
+        // `saves.autoexit` is on in the rig; the user's progress sits in the automatic save.
+        let mut r = rig_with("loop-held-close", |opts, _| {
+            opts.resume = crate::session::Resume::Ask;
+        });
+        std::fs::write(r.files.slot(AUTO_SLOT), b"the user's progress").unwrap();
+        let before = auto_files(&r.files);
+        r.frames(3);
+        r.cmd(Command::SetPaused(true));
+        // Android going to the background while the question is up.
+        r.cmd(Command::Flush(None));
+        assert_eq!(auto_files(&r.files), before);
+        // The window closed, or the app quit, still on the question.
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        assert_eq!(auto_files(&files), before);
+        // The in-game save is written as always.
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(3)
+        );
+    }
+
+    #[test]
+    fn after_the_first_unpause_a_held_session_saves_as_before() {
+        let mut r = rig_with("loop-held-answered", |opts, _| {
+            opts.resume = crate::session::Resume::Ask;
+        });
+        r.frames(2);
+        r.cmd(Command::SetPaused(true));
+        r.cmd(Command::SetPaused(false));
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.on_disk(&r.files.slot(AUTO_SLOT)), Some(5));
+    }
+
+    #[test]
+    fn closing_with_nothing_writes_no_file_where_there_was_none() {
+        let mut r = rig("loop-exit-nothing-none");
+        r.frames(5);
+        let (files, _dir) = stop_as(r, ExitSave::Nothing);
+        assert!(!files.sram.exists());
+        assert!(!files.slot(AUTO_SLOT).exists());
+        assert!(!files.thumb(AUTO_SLOT).exists());
+    }
+
+    #[test]
     fn a_plain_stop_follows_saves_autoexit() {
         let mut r = rig_with("loop-exit-setting-off", |opts, _| {
             opts.autosave_on_exit = false;
@@ -2079,6 +2161,8 @@ mod tests {
         assert!(!ExitSave::QuickSlot.writes_auto(false));
         assert!(!ExitSave::Skip.writes_auto(true));
         assert!(!ExitSave::Skip.writes_auto(false));
+        assert!(!ExitSave::Nothing.writes_auto(true));
+        assert!(!ExitSave::Nothing.writes_auto(false));
         assert_eq!(ExitSave::default(), ExitSave::Setting);
     }
 
@@ -2088,6 +2172,7 @@ mod tests {
             (ExitSave::Setting, "setting"),
             (ExitSave::QuickSlot, "quickSlot"),
             (ExitSave::Skip, "skip"),
+            (ExitSave::Nothing, "nothing"),
         ] {
             assert_eq!(serde_json::to_value(exit).unwrap(), word);
             assert_eq!(

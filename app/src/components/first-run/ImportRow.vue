@@ -1,17 +1,19 @@
 <script setup lang="ts">
-// S06: an import of saves from a folder (DeSmuME's, or any other). Pick a folder, see what it
-// holds, then import the saves that match library games.
+// S06: an import of saves from a folder (DeSmuME's, or any other), a SettingRow. Pick a folder,
+// see what it holds, then import the saves that match library games.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FolderOpen, Import } from '@lucide/vue'
-import { Button, ButtonFade } from '@/design-system/components/button'
+import { Button, ButtonSize } from '@/design-system/components/button'
+import { SettingRow } from '@/design-system/components/setting-row'
 import { canImport, importLine, type ImportState } from './imports'
 import type { ImportAction } from './useFirstRunImports'
-import ReadyRow from './ReadyRow.vue'
 
 const props = defineProps<{
   name: string
+  /** What the picker's button is named after: «Scegli una cartella…: DeSmuME». */
+  short: string
   /** What the line says before a folder is picked. */
   hint: string
   state: ImportState
@@ -44,29 +46,29 @@ const matches = computed(() => props.state.found?.matches.length ?? 0)
 </script>
 
 <template>
-  <ReadyRow :name="name">
-    <div class="text-caption text-ink-muted wrap-anywhere">{{ line }}</div>
-    <template #action>
-      <Button
-        v-if="canImport(state)"
-        :fade="ButtonFade.Dim"
-        :icon="Import"
-        :loading="running === 'import'"
-        :disabled="busy && running !== 'import'"
-        @click="emit('import')"
-      >
-        {{ t('firstRun.ready.import', { n: matches }, matches) }}
-      </Button>
-      <Button
-        v-else
-        :fade="ButtonFade.Dim"
-        :icon="FolderOpen"
-        :loading="running === 'pick'"
-        :disabled="busy && running !== 'pick'"
-        @click="emit('pick')"
-      >
-        {{ t('library.chooseFolder') }}
-      </Button>
-    </template>
-  </ReadyRow>
+  <SettingRow v-slot="{ describedby }" :title="name" :desc="line">
+    <Button
+      v-if="canImport(state)"
+      :size="ButtonSize.Small"
+      :icon="Import"
+      :busy="running === 'import'"
+      :disabled="busy && running !== 'import'"
+      :aria-describedby="describedby"
+      @click="emit('import')"
+    >
+      {{ t('firstRun.ready.import', { n: matches }, matches) }}
+    </Button>
+    <Button
+      v-else
+      :size="ButtonSize.Small"
+      :icon="FolderOpen"
+      :busy="running === 'pick'"
+      :disabled="busy && running !== 'pick'"
+      :aria-label="t('firstRun.ready.pickFolder', { name: short })"
+      :aria-describedby="describedby"
+      @click="emit('pick')"
+    >
+      {{ t('library.chooseFolder') }}
+    </Button>
+  </SettingRow>
 </template>

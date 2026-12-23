@@ -2,7 +2,8 @@
 // comes back here) and passed down as props. It replaces the module-level «mailbox» refs a section
 // used to read and clear in its setup.
 //
-// - `section`: the rail's current section.
+// - `section`: where the shell is, a section or Settings' «Controller e tastiera» page (`Place`);
+//   the Navigation lights its section (`sectionOf`).
 // - `details`: the game whose details the Library section shows (L04–L10, #34), null = the grid.
 //   Kept while another section is open: Android's back and «Apri la libreria» come back to them,
 //   and so does closing a game opened from them; the rail's (or a tab's) Library is the grid.
@@ -14,9 +15,9 @@
 //   shell's root goes back along it, then to the Library, then leaves to the background
 //   (`backFrom`, Trello #29). Kept while a game is open, like the rest.
 // Pure: every move is a function of the route before it.
-import type { GameId, LibraryGame, SettingKey } from '@/emu'
+import type { GameId, LibraryGame, SettingDevice, SettingKey } from '@/emu'
 import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
-import type { Section } from './sections'
+import type { Place, Section } from './sections'
 
 /** What a section is opened for, once. */
 export type Arrival =
@@ -33,7 +34,7 @@ export type Arrival =
   /**
    * The Settings section at «Solo questo gioco» (L06, `game`), or on one setting's page with its
    * row lit (`row`: the search everywhere, X01); `edit`: the row's layout editor or page opened at
-   * once (C01's «Controlli touch», #112; E13's «Gestisci lo spazio», #29).
+   * once (C01's «Controlli touch», #112; E13's «Libera spazio», #29).
    */
   | { section: 'settings'; game: GameFocus | null; row: SettingKey | null; edit?: boolean }
   /**
@@ -43,10 +44,10 @@ export type Arrival =
   | { section: 'controls'; game: GameFocus | null; keyboard?: boolean }
 
 export interface Route {
-  section: Section
+  section: Place
   details: GameId | null
   arrival: Arrival | null
-  trail: readonly Section[]
+  trail: readonly Place[]
 }
 
 export const START: Route = { section: 'library', details: null, arrival: null, trail: [] }
@@ -75,6 +76,16 @@ export function backFrom(r: Route): Route | null {
   return null
 }
 
+/**
+ * The bar's way back from a page to its section («‹ Impostazioni» on «Controller e tastiera»): a
+ * back, not a move, so the page left never goes onto the trail. The section's own visit comes off
+ * the trail when it is the one just left; otherwise the trail stays as it is.
+ */
+export function upTo(r: Route, section: Section): Route {
+  const trail = r.trail.at(-1) === section ? r.trail.slice(0, -1) : r.trail
+  return { ...pickSection(r, section), trail }
+}
+
 /** The arrival meant for `section`, if the route has one. */
 export function arrivalFor<S extends Arrival['section']>(
   r: Route,
@@ -87,16 +98,18 @@ export function arrivalFor<S extends Arrival['section']>(
 /** The Library section shows a game's details now. */
 export const showingDetails = (r: Route): boolean => r.section === 'library' && r.details !== null
 
-/** A section, as it is (the details the Library keeps stay). */
-export const openSection = (r: Route, section: Section): Route => ({
+/** A section (or Settings' «Controller e tastiera»), as it is (the details the Library keeps
+ * stay). */
+export const openSection = (r: Route, section: Place): Route => ({
   ...r,
   section,
   arrival: null,
 })
 
 /**
- * The rail, the phone's tab bar, TV's tabs: a section at its root. Its Library is the grid, even
- * when the details were left open behind another section (#127).
+ * The Navigation (the side bar, the phone's tab bar or column, TV's tabs): a section at its root.
+ * Its Library is the grid, even when the details were left open behind another section (#127);
+ * its Settings the list of pages, «Controller e tastiera» included.
  */
 export const pickSection = (r: Route, section: Section): Route =>
   section === 'library' && r.details !== null ? closeDetails(r) : openSection(r, section)
@@ -168,7 +181,7 @@ export type Jump =
   | 'remapKeyboard'
   /** Settings › Controlli touch with the C06 editor opened (its console chosen first). */
   | 'touchEditor'
-  /** Settings › Salvataggi with «Gestisci lo spazio» opened (E13's button, #29). */
+  /** Settings › Salvataggi with «Spazio» opened (E13's button, #29). */
   | 'manageSpace'
   /** Settings › Cloud, its first sync row lit (the Cloud section's «Impostazioni di
    * sincronizzazione»: what and when). */
@@ -189,8 +202,8 @@ const EDITED_ROWS = {
   news: 'about.news',
 } as const satisfies Partial<Record<Jump, SettingKey>>
 
-/** The route a jump leads to. */
-export function jumpTo(r: Route, j: Jump): Route {
+/** The route a jump leads to. `device`: the schema's, for a row only one kind of device shows. */
+export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): Route {
   switch (j) {
     case 'cloudGames':
       return openSection(r, 'cloud')
@@ -228,7 +241,8 @@ export function jumpTo(r: Route, j: Jump): Route {
         arrival: {
           section: 'settings',
           game: null,
-          row: j === 'audioSettings' ? 'audio.out' : 'video.api',
+          // The phone has no output row (computer only): its latency, the audio row it shows.
+          row: j === 'videoSettings' ? 'video.api' : device === 'phone' ? 'audio.lat' : 'audio.out',
         },
       }
     case 'syncSettings':

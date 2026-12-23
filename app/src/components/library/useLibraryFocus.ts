@@ -5,9 +5,7 @@ import { nextTick, onMounted, watch, type Ref } from 'vue'
 import type { GameId } from '@/emu'
 import { library } from '@/lib/library'
 import { focusInitial } from '@/nav'
-
-/** The attribute a cover's click area carries, with its game's id. */
-export const COVER_OF = 'data-cover-of'
+import { PART_SELECTOR, TILE_OF } from './useCoverWindow'
 
 /**
  * `back`: the game whose details the view comes back from (the shell's route), read once.
@@ -25,7 +23,9 @@ export function useLibraryFocus(
     focused = true
     await nextTick()
     const cover = back
-      ? root.value?.querySelector<HTMLElement>(`[${COVER_OF}="${CSS.escape(back)}"]`)
+      ? root.value
+          ?.querySelector(`[${TILE_OF}="${CSS.escape(back)}"]`)
+          ?.querySelector<HTMLElement>(PART_SELECTOR.cover)
       : null
     if (cover) {
       cover.focus({ preventScroll: true })

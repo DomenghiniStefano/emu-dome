@@ -1,84 +1,59 @@
-/* The design system's entry (docs/specs/2026-11-18-design-system-foundations.md).
+/* The interface's one Tailwind entry (main.ts): the design system's tokens and looks.
 
    Tailwind v4 without its preflight: only the theme and the utilities layers are imported. The
-   preflight would restyle every screen (margins, headings, buttons, images), and cycle 1 changes
-   nothing on screen. The document's own base stays in styles.css, unlayered, loaded after this
-   file (main.ts).
+   document's own base stays in styles.css, unlayered, loaded after this file (main.ts).
 
    Layers: every Tailwind class is in `@layer utilities`, and an unlayered rule beats any layered
-   one. So the screens' scoped CSS (unlayered) always wins over a utility on the same element,
-   and a utility can never restyle a screen that does not use it. */
+   one. */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 
-/* Where Tailwind looks for classes: the design system's own code only. The screens not migrated
-   yet are not scanned, so a class name they use for their scoped CSS (`table`, `hidden`, `grid`…)
-   never turns into a utility. Cycle 2 adds each screen here as it migrates; cycle 3 scans all of
-   src/. */
-@source './components';
-@source './kit';
-@source '../App.vue';
-/* Migrated in cycle 2 (#62): the feature folders (CLAUDE.md «Interface structure»). */
-@source '../components/shell';
-@source '../components/library';
-@source '../components/cover';
-@source '../components/saves';
-@source '../components/controls';
-@source '../components/first-run';
-@source '../components/game';
-@source '../components/toasts';
-@source '../components/quick-menu';
-@source '../components/details/*.vue';
-@source '../components/settings';
-@source '../components/screen-editor';
-/* The closing strip and its card (#86): missing here until 2026-11-22, so a class only they used
-   (the strip's `pr-12`) was never generated. */
-@source '../components/closing';
-/* Written in the structure from the start (#32). */
-@source '../components/search';
-@source '../components/notifications';
-@source '../components/cloud';
-@source '../components/about';
-@source '../components/updates';
-@source '../components/tv-mode';
-@source '../components/touch';
-@source '../components/storage';
-@source '../components/key-table';
-@source '../components/input-display';
-@source '../components/toolbar';
+/* Where Tailwind looks for classes: the whole of app/src, so a new folder needs no line here; the
+   message files and the generated contract hold no classes. */
+@source '..';
+@source not '../i18n';
+@source not '../generated';
 
-/* The touch density: `touch:` styles an element while the interface is laid out for a finger
-   (`data-density="touch"` on <html>, set once by design-system/lib/useDensity.ts: the phone, upright
-   or on its side, boards «Tel-*» and Trello #29). The primitives grow to their touch sizes with it; a screen never threads a
-   `phone` prop through just to change a look. Any ancestor carrying the attribute counts, so the
-   Kit page can show the touch look beside the desktop one. `:where` keeps the specificity of the
-   plain utility: the touch class wins by coming later, as any variant does. */
-/* `short:` styles a window less than `--breakpoint-short-window` tall (tokens/spacing.css).
-   Declared before `touch:` so the touch look, which has its own sizes, wins where both set one
-   property. */
-@custom-variant short (@media (height < theme(--breakpoint-short-window)));
-
+/* The densities (FOUNDATIONS «Densità»): the container decides, never a prop. `touch:` while the
+   interface is laid out for a finger (`data-density="touch"` on <html>, the phone upright or on its
+   side), `tv:` for the sofa (`data-layout="tv"` on <html>, composables/useUiMode.ts). Any ancestor
+   carrying the attribute counts, so the Kit page shows a density inside its own frame. `:where`
+   keeps the plain utility's specificity: the variant wins by coming later. */
 @custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
-
-/* TV mode (Trello #30): `tv:` styles an element while the interface is laid out for the sofa
-   (`data-layout="tv"` on <html>, set once by composables/useUiMode.ts: `general.ui`, or full
-   screen with a controller connected). Same rule as `touch:`: the screens stay the same, their
-   look grows with the TV tokens (the «TV» blocks of tokens/*.css); a component never takes a `tv`
-   prop only to change its look. */
 @custom-variant tv (&:where([data-layout='tv'], [data-layout='tv'] *));
-
-/* Pending (owner, #225): `scope-short:` styles an element in a window lower than 560 px on a computer
-   (not the phone, whose own layout is its density). The Settings scope bar becomes one line
-   there. A height is not a Tailwind breakpoint (those are widths), so the one value is here. */
-@custom-variant scope-short {
-  @media (max-height: 560px) {
-    &:where(:root:not([data-density='touch']) *) {
+/* `nav-focus:` the element has the focus ring (styles/focus.css): moving with the keyboard or the
+   controller. For a look that goes with the ring (a Low button's fill in TV). */
+@custom-variant nav-focus (:root[data-nav] &:is(:focus, [data-nav-focus]));
+/* Ridisegno 03: a choice row's state for its parts (`data-state` on the <label data-slot="ed-choice"> of a
+   Checkbox, a RadioGroup item, a Switch): `choice-on:` chosen, `choice-mixed:` a Checkbox partly on;
+   `option-chosen:` a Select option chosen (Reka's `data-state="checked"`), itself and its parts. Zero
+   specificity added, as `touch:`: declared after it, so a chosen look wins over a density's. */
+@custom-variant choice-on (&:where([data-slot='ed-choice'][data-state='on'] *));
+@custom-variant choice-mixed (&:where([data-slot='ed-choice'][data-state='mixed'] *));
+@custom-variant option-chosen (&:where([role='option'][data-state='checked'], [role='option'][data-state='checked'] *));
+/* `pointer-hover:` under a pointer, outside the touch density: a finger leaves no hover behind, the
+   resting fill stays (bundle.css «touch»). Zero specificity added, as `hover:`. */
+@custom-variant pointer-hover {
+  @media (hover: hover) {
+    &:hover:not(:where([data-density='touch'], [data-density='touch'] *)) {
+      @slot;
+    }
+  }
+}
+/* `motion-ok:` movement is allowed: neither the system's «reduce motion» nor the app's
+   «Riduci le animazioni» (`data-motion="reduce"` on <html>, styles.css). A transition or a press
+   scale is given only here, so neither switch has to take it back. */
+@custom-variant motion-ok {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduce']) & {
       @slot;
     }
   }
 }
 
+/* The tokens first: each family resets its Tailwind namespace (`--…-*: initial`), so a value that
+   is not a token generates no class. */
 @import './tokens/colors.css';
 @import './tokens/typography.css';
 @import './tokens/spacing.css';
@@ -88,4 +63,61 @@
 @import './tokens/opacity.css';
 @import './tokens/motion.css';
 @import './tokens/layers.css';
+/* Ridisegno 05 and 08: the Kit's density variables (`--d-*`) and component variables (`--pk-*`). */
+@import './tokens/density.css';
 @import './styles/utilities.css';
+@import './styles/focus.css';
+@import './styles/motion.css';
+
+/* Ridisegno 04: `has-nav-focus:` something inside has the focus ring (the `nav-focus:` rule one
+   level up): a list row in TV whose own control has the focus is lit as the focus' unit. */
+@custom-variant has-nav-focus (:root[data-nav] &:has(:focus, [data-nav-focus]));
+
+/* Ridisegno 07 (#460): a slot with `__` in its name is selected here, never in a class's brackets:
+   there `\_` (to keep Tailwind from reading `_` as a space) has to be `\\_` in a TS string, and the
+   class Tailwind then generates is not the one the element carries, so the rule never applies.
+   `lead-after-lead:` a list row with an icon right after another one (bundle.css `.ed-item:has(>
+   .ed-item__lead) + .ed-item:has(> .ed-item__lead)`); `in-popover-body:` inside a Popover's body
+   (`.ed-popover__body > .ed-list`, which outweighs the group's own ground there too). */
+@custom-variant lead-after-lead ([data-slot='ed-item']:has(> [data-slot='ed-item__lead']) + &:has(> [data-slot='ed-item__lead']));
+@custom-variant in-popover-body ([data-slot='ed-popover__body'] &);
+
+/* Ridisegno 11: the patterns' places, by slots with `__` (see above). `in-shell-main:` a page right
+   inside the AppShell's content (`.ed-shell__main > .ed-page`, its TV top); `in-shell-bar:` inside
+   its top bar (`.ed-shell__bar > .ed-input--trigger`, the search's size and ground);
+   `in-palette-results:` a row of the search's results (`.ed-palette .ed-item`). */
+@custom-variant in-shell-main ([data-slot='ed-shell__main'] > &);
+@custom-variant in-shell-bar ([data-slot='ed-shell__bar'] &);
+@custom-variant in-palette-results ([data-slot='ed-palette__results'] &);
+
+/* Ridisegno 10, same reason: `seg-opts:` every Segmented option inside (the phone's stacked options
+   in the quick menu, bundle.css 1010); `qm-actions:` the saves' actions right inside (TV's column,
+   1908); `in-qm-foot:` inside the quick menu's foot (the status in its middle, 1252). */
+@custom-variant seg-opts (& [data-slot='ed-seg__opt']);
+@custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
+@custom-variant in-qm-foot ([data-slot='ed-qm__foot'] &);
+/* Ridisegno 25f: `qm-foot:` the quick menu's foot right inside (TV's side panel carries its ground
+   down to the panel's end). */
+@custom-variant qm-foot (& > [data-slot='ed-qm__foot']);
+
+/* Ridisegno 09: the games' components (game-cover/, cover-tile/, game-row/, continue-card/,
+   details-hero/). A cover tile's open button is a sibling of its cover, a game row's and a continue
+   card's is inside the row: the ring and the TV growth go on the cover or the row while that
+   button has the focus (`tile-focus:` on the cover, `gamerow-focus:` / `continue-focus:` on the
+   row). `cover-one:` / `cover-tiny:` are the cover's own width (it is a size container): the
+   generated cover's initial from 45 to 79 px, no name nor badges under 80 (bundle.css
+   R7, `@container (max-width:79px)`). `light:` the Chiaro theme. The «scene + list» of «Continua a
+   giocare» on the desktop (bundle.css R8): `continues-scene:` the row with two cards or more,
+   `continue-lead:` / `continue-rest:` its first card and the others, `in-continue-lead:` /
+   `in-continue-rest:` their parts. */
+@custom-variant tile-focus (:root[data-nav] [data-slot='ed-tile']:has([data-slot='ed-tile__open']:is(:focus, [data-nav-focus])) &);
+@custom-variant gamerow-focus (:root[data-nav] &:has([data-slot='ed-gamerow__open']:is(:focus, [data-nav-focus])));
+@custom-variant continue-focus (:root[data-nav] &:has([data-slot='ed-continue__open']:is(:focus, [data-nav-focus])));
+@custom-variant cover-one (@container (min-width: 45px) and (max-width: 139.98px));
+@custom-variant cover-tiny (@container (max-width: 79px));
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+@custom-variant continues-scene (&:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)));
+@custom-variant continue-lead ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > &:first-child);
+@custom-variant continue-rest ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > &:not(:first-child));
+@custom-variant in-continue-lead ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > [data-slot='ed-continue']:first-child &);
+@custom-variant in-continue-rest ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > [data-slot='ed-continue']:not(:first-child) &);

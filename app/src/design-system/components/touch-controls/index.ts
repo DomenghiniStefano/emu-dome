@@ -1,0 +1,7 @@
+export { default as PadDpad } from './PadDpad.vue'
+export { default as PadFaces } from './PadFaces.vue'
+export { default as PadKey } from './PadKey.vue'
+export { default as PadStick } from './PadStick.vue'
+export { default as TouchPad } from './TouchPad.vue'
+export { PadKeyKind, PadStyle } from './variants'
+export type { PadDirection } from './padShapes'

@@ -1,26 +1,16 @@
 <script setup lang="ts">
-// A one-of-a-few choice drawn as segments (SettingRow `.segments`), on Reka's ToggleGroup:
-// `type="single"`, horizontal, no looping (past the last segment nav.ts moves on). A setting always
-// has a value, so a click on the chosen segment, which Reka reports as no value, is ignored.
-import type { ToggleGroupRootProps } from 'reka-ui'
-import type { HTMLAttributes } from 'vue'
-import { provide, toRef } from 'vue'
+// One of 2–5 short options side by side, taking effect at once (Kit «Segmented»): the game's speed,
+// List or Grid, how the picture fills the screen. It also does what the quick menu's SpeedPicker
+// and the phone's value pills did. `role="radiogroup"` named by `label`, on Reka's ToggleGroup
+// (single, no looping): the arrows (and the d-pad, which nav.ts hands to it) move the focus along
+// the options without choosing; A, Enter, Space or a press choose. Past the last option nav.ts
+// moves on. A value is always chosen: a press on the chosen option keeps it.
+// `block`: the whole width, the options sharing it.
 import { ToggleGroupRoot } from 'reka-ui'
-import { cn } from '@/design-system/lib/cn'
-import { SegmentedVariantKey } from './context'
-import { SegmentedVariant, segmentedVariants } from './variants'
+import { SEGMENTED } from './variants'
 
-const props = withDefaults(
-  defineProps<
-    Pick<ToggleGroupRootProps, 'disabled'> & {
-      variant?: SegmentedVariant
-      class?: HTMLAttributes['class']
-    }
-  >(),
-  { variant: SegmentedVariant.Default },
-)
+defineProps<{ label: string; block?: boolean }>()
 const model = defineModel<string>({ required: true })
-provide(SegmentedVariantKey, toRef(props, 'variant'))
 
 function choose(value: unknown) {
   if (typeof value === 'string' && value !== '') model.value = value
@@ -28,17 +18,24 @@ function choose(value: unknown) {
 </script>
 
 <template>
+  <!-- as-child: Reka's root names itself `group`, the child's own role wins over it. -->
   <ToggleGroupRoot
-    data-slot="segmented"
+    as-child
     type="single"
     orientation="horizontal"
     :loop="false"
     :model-value="model"
-    :disabled="props.disabled"
-    :data-disabled="props.disabled ? '' : undefined"
-    :class="cn(segmentedVariants({ variant }), props.class)"
     @update:model-value="choose"
   >
-    <slot />
+    <div
+      data-slot="ed-seg"
+      data-ring="group"
+      role="radiogroup"
+      :aria-label="label"
+      :data-block="block ? '' : undefined"
+      :class="SEGMENTED"
+    >
+      <slot />
+    </div>
   </ToggleGroupRoot>
 </template>

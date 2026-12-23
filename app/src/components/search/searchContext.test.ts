@@ -102,12 +102,15 @@ describe('actionReason', () => {
 
 describe('settingReason', () => {
   it('opens every setting in the shell', () => {
-    expect(settingReason('audio.vol', SHELL)).toBeNull()
+    expect(settingReason('audio.vol', SHELL, 'Audio')).toBeNull()
   })
 
-  it('in the quick menu opens only the rows it shows «in prova»', () => {
-    expect(settingReason('speed.ffval', game())).toBeNull()
-    expect(settingReason('audio.vol', game())?.key).toBe('search.settingInLibrary')
+  it('in the quick menu opens only the rows it shows «in prova», the others say their page', () => {
+    expect(settingReason('speed.ffval', game(), 'Speed')).toBeNull()
+    expect(settingReason('audio.vol', game(), 'Audio')).toEqual({
+      key: 'search.settingInLibrary',
+      params: { page: 'Audio' },
+    })
   })
 })
 

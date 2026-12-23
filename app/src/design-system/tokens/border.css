@@ -1,34 +1,23 @@
-/* Edge widths: what a border or an outline is, so every edge's weight is one edit. The colours of
-   the edges are colour tokens (`border-line`, `border-line-strong`, `border-accent-text`…,
-   colors.css).
-
-   - `border` alone is the edge (`--default-border-width`, 1px), on every card, field and panel;
-   - strong: an edge that marks a choice or a target (a chosen slot on the phone, the drop
-     target), 2;
-   - check: the dot of a chosen radio in the library's filters, 4 (pending design);
-   - outlines: `outline` alone is the hairline (a missing game's dashes, a listening field), and
-     `outline-ring` the 2px ring around a chosen colour and a cover's frame (the focus ring's own
-     width, styles.css). */
-@theme {
-  --default-border-width: 1px;
-  --border-width-strong: 2px;
-  --border-width-check: 4px;
-
-  --default-outline-width: 1px;
-  --outline-width-ring: 2px;
-
-  /* How far an outline stands off its element: a cover's frame, at the focus ring's own gap
-     (styles.css); the ring around a chosen colour swatch (3, pending design); a hairline drawn
-     just inside the edge (a missing game's dashes, -1). */
-  --outline-offset-ring: 2px;
-  --outline-offset-swatch: 3px;
-  --outline-offset-inset: -1px;
+/* Edges and the focus ring: the Kit's (FOUNDATIONS «Bordi, opacità»). `border` alone is
+   `border-width` (fields, separators), `border-strong` the strong one. The focus ring is a light
+   ring set apart, 2 + 2 (TV 4 + 4); `ring-offset-inset` draws it inside a cursor in a list. Tailwind
+   reads them as `outline-ring`, `outline-offset-ring`, `outline-offset-ring-inset`; a ring that
+   follows the density reads `--d-ring` / `--d-ring-off` (density.css). */
+:root {
+  --border-width: 1px;
+  --ring-width: 2px;
+  --ring-offset: 2px;
+  --ring-width-tv: 4px;
+  --ring-offset-tv: 4px;
+  --ring-offset-inset: -2px;
+  /* Pending (a literal in bundle.css with no name yet): a Link's underline below the text. */
+  --underline-offset: 3px;
 }
-
-/* TV (Trello #30, the owner's mockup of 2026-11-21): the focus ring seen from the sofa, 4px at a
-   4px gap (styles.css draws it while `data-layout="tv"`). `static`: styles.css reads them by
-   name, and no class of Tailwind's does. */
 @theme static {
-  --outline-width-tv-ring: 4px;
-  --outline-offset-tv-ring: 4px;
+  --border-width-strong: 2px;
+}
+@theme inline reference {
+  --outline-width-ring: var(--ring-width);
+  --outline-offset-ring: var(--ring-offset);
+  --outline-offset-ring-inset: var(--ring-offset-inset);
 }

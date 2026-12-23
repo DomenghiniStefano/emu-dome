@@ -1,35 +1,29 @@
-import { cva } from 'class-variance-authority'
+// A Slider (bundle.css `.ed-slider`), one shape: the track and the value at its right, 12 apart;
+// unavailable at `opacity-disabled`.
+export const SLIDER = 'flex min-w-0 items-center gap-3 font-sans'
+export const SLIDER_DISABLED = 'opacity-disabled'
 
-export const SliderVariant = {
-  // A 4px track edged in `line`, filled inside its edge.
-  Default: 'default',
-  // The settings rows' slider (SettingRow, the native range it replaced): the track itself is
-  // painted, edge included, with a hard stop at the value (`--fill`, set by Slider.vue), as the
-  // range's track was: square where the fill stops, the edge line over it. The theme's runtime
-  // colours (`--accent-text`, `--surface-raised`): the `--color-*` tokens are inlined, not variables.
-  EdgeFill: 'edgeFill',
-} as const
-export type SliderVariant = (typeof SliderVariant)[keyof typeof SliderVariant]
+// The area the thumb moves in: as tall as the thumb, inset by half of it at each end, so at 0 and
+// 100 % the thumb stays in its area and falls on the marks.
+export const SLIDER_ROOT =
+  'relative mx-(--d-slider-inset) h-(--d-thumb) min-w-slider-min flex-1 cursor-pointer touch-none select-none data-disabled:cursor-not-allowed'
 
-export const sliderTrackVariants = cva(
-  'relative h-4 flex-1 rounded-badge border border-line bg-surface-raised',
-  {
-    variants: {
-      variant: {
-        [SliderVariant.Default]: '',
-        [SliderVariant.EdgeFill]:
-          'bg-[linear-gradient(to_right,var(--accent-text)_var(--fill),var(--surface-raised)_var(--fill))]',
-      },
-    },
-    defaultVariants: { variant: SliderVariant.Default },
-  },
-)
+// The track (`tonal-hover`, a pill) and the part up to the value (`ink`: the chosen value is clear,
+// never the accent), centred on the thumb's line.
+export const SLIDER_TRACK =
+  'absolute inset-x-0 top-1/2 h-(--d-track) -translate-y-1/2 rounded-full bg-tonal-hover'
+export const SLIDER_RANGE = 'absolute h-full rounded-full bg-ink'
 
-/** The fill inside the track (the Default variant; EdgeFill paints the track instead). */
-export const sliderRangeClass = 'absolute h-full bg-accent-text'
+// A step's marks, from end to end of the track, `outline`; the thumb stops only on them.
+export const SLIDER_TICKS =
+  'pointer-events-none absolute -inset-x-px top-1/2 flex -translate-y-1/2 justify-between'
+export const SLIDER_TICK = 'h-(--d-slider-tick) w-0.5 rounded-xs bg-outline'
 
-/** How far along the range `value` is, in percent (0 when the range is empty). */
-export function fillPercent(value: number, min: number, max: number): number {
-  if (max <= min) return 0
-  return ((Math.min(Math.max(value, min), max) - min) / (max - min)) * 100
-}
+// The thumb: `knob`, round, raised (`shadow-knob`: in Chiaro with an `outline` edge too, so white on
+// white reaches 3 : 1); on the phone a target of 48. The ring around it.
+export const SLIDER_THUMB =
+  'block size-(--d-thumb) cursor-grab rounded-full bg-knob shadow-knob touch-target data-disabled:cursor-not-allowed'
+
+// The value, always in view: the label's size, tabular figures, at least five figures wide.
+export const SLIDER_VALUE =
+  'min-w-slider-value flex-none text-right text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink tabular-nums'

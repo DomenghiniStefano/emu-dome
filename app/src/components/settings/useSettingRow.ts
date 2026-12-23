@@ -1,5 +1,5 @@
-// The words and options of one setting row (SettingRow): its name, its description at this level
-// (why it is locked, the live data some rows show in a neutral form), its button's text and the
+// The words and options of one setting row (SettingRow): its name, its description (the live
+// data some rows show in a neutral form), why it is locked at this level, its button's text and the
 // options this device offers. The state itself is settingRowModel.ts's.
 import { computed, onMounted, ref, watch, type ComputedRef } from 'vue'
 import { backendKey, useI18n } from '@/i18n/typed'
@@ -17,7 +17,6 @@ import { LOCALE } from '@/i18n'
 import { errorText, saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { spaceBar } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
-import { useStreamerMode } from '@/composables/useStreamerMode'
 import { useUpdates } from '@/composables/useUpdates'
 import { biosStatus, refreshBiosStatus } from '@/lib/biosStatus'
 import { report } from '@/lib/errors'
@@ -26,7 +25,6 @@ import { useKeysShown } from '@/composables/useKeysShown'
 import { UPDATE_ROWS, updateLine } from '@/lib/updates'
 import {
   chosenFileName,
-  descNotes,
   hasRuntimeOptions,
   offeredOptions,
   optionUnavailable,
@@ -65,13 +63,10 @@ export interface SettingRowInput {
   scoped: boolean
   /** The console of the scope being edited: a row its emulator cannot honour is locked. */
   console?: ConsoleId | null
-  /** The page says once why its «Tutti i giochi» rows are grey: the row keeps its description. */
-  lockNote?: boolean
 }
 
 export function useSettingRow(props: SettingRowInput) {
   const { t, te } = useI18n()
-  const streamer = useStreamerMode()
   const key = computed(() => props.entry.key)
   const value = computed(() => rowValue(props.entry, props.row))
   const state: ComputedRef<RowState> = computed(() =>
@@ -139,16 +134,16 @@ export function useSettingRow(props: SettingRowInput) {
         )
       : t(msg.desc(k))
 
-  /** `cloud.acct`: signed in as whom, signed out, or why this build / system cannot sign in. */
+  /** `cloud.acct`: signed in (as whom is the Cloud section's to say), signed out, or why this
+   * build / system cannot sign in. */
   function cloudAccountText(): string {
     const s = cloud.status
     if (s && !s.configured) return errorText({ code: 'cloudNotConfigured' })
     if (s && !s.supported) return errorText({ code: 'cloudSignInUnsupported' })
     if (!s?.signedIn) return t('settings.cloud.acct.value.signedOut')
-    const name = streamer.account(s.account)
-    return t('settings.cloud.acct.desc', { name })
+    return t('settings.cloud.acct.desc')
   }
-  /** `cloud.space`: what EmuDome uses and what is free, as last measured. */
+  /** `cloud.space`: what is free, as last measured. */
   function cloudSpaceText(): string {
     const s = cloud.status
     if (!s?.signedIn) return t('settings.cloud.acct.value.signedOut')
@@ -156,7 +151,6 @@ export function useSettingRow(props: SettingRowInput) {
     if (!bar) return t('cloud.space.unknown')
     if (bar.free === null || bar.limit === null) return t('cloud.space.unlimited')
     return t('settings.cloud.space.desc', {
-      used: sizeLabel(bar.emudomeBytes),
       free: sizeLabel(bar.free),
       total: sizeLabel(bar.limit),
     })
@@ -177,6 +171,9 @@ export function useSettingRow(props: SettingRowInput) {
         return cloudAccountText()
       case 'cloud.space':
         return cloudSpaceText()
+      // r11 «Cloud»: the name alone; its words are only the search's.
+      case 'cloud.sgames':
+        return ''
       case 'about.upd': {
         const s = updates?.status.value
         if (!s) return ''
@@ -197,15 +194,18 @@ export function useSettingRow(props: SettingRowInput) {
         return plainDesc(k)
     }
   })
-  /** The description at this level: why it is locked first, «Arriva…» after when not wired. */
-  const desc = computed(() => {
-    const { reason, notYet } = descNotes(state.value, !!props.lockNote)
-    const own = reason ? `${t(reason)} ${baseDesc.value}`.trim() : baseDesc.value
-    // An option this console's games cannot use says why, beside the row's own words.
-    const whys = options.value.flatMap(o => (o.why ? [o.why] : []))
-    const withWhys = [own, ...whys].join(' ')
-    return notYet ? `${withWhys} ${t('settingsUi.notYet')}` : withWhys
-  })
+  /** The description: the row's own words, then why an option this console's games cannot use is
+   * unavailable. Why the row is locked goes after its lock (`locked`), «Prossimamente» in its
+   * Badge (SettingRow `soon`). */
+  const desc = computed(() =>
+    [baseDesc.value, ...options.value.flatMap(o => (o.why ? [o.why] : []))]
+      .filter(Boolean)
+      .join(' '),
+  )
+  /** Why it cannot change at this level, after the lock; undefined when it can. */
+  const locked = computed(() => (state.value.reason ? t(state.value.reason) : undefined))
+  /** Not there yet and nothing else locks it: «Prossimamente». */
+  const soon = computed(() => state.value.notYet && !state.value.reason)
 
   /** A file row with no file chosen says so beside its button («Nessuna immagine scelta»). */
   const noneKey = computed(() => backendKey(`settings.${key.value}.value.none`))
@@ -274,6 +274,9 @@ export function useSettingRow(props: SettingRowInput) {
       return cloud.status?.signedIn
         ? t('settings.cloud.acct.value.open')
         : t('settings.cloud.acct.value.signIn')
+    // Both editor rows say «Apri l'editor» (r11 «Righe che aprono gli editor»); the quick menu's
+    // G09 keeps `screens.custom`'s own «Personalizza gli schermi».
+    if (props.entry.kind.type === 'screenLayout') return t('settings.touch.tedit.button')
     const button = backendKey(
       `settings.${k}.buttons.${biosStatus(k) === 'builtin' ? 'use' : 'replace'}`,
     )
@@ -308,6 +311,8 @@ export function useSettingRow(props: SettingRowInput) {
     state,
     name,
     desc,
+    locked,
+    soon,
     noFile,
     fileName,
     fileState,

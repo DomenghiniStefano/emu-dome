@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// T01 «In primo piano» (board Settings2, 17/11): «Usate più spesso», the entries flagged
-// `mostUsed` in the schema, as rows at «Tutti i giochi» (a cards choice does not fit a row: its
-// current option, as a link to its page); «Modificate di recente» (`settings_recent`, newest
-// first), each opening its page at the level it was made.
+// «In primo piano» (Screens r11 «Impostazioni»): «Usate più spesso», the entries flagged
+// `mostUsed` in the schema, as rows at «Tutti i giochi» with the page they are on (a cards choice
+// does not fit a row: its current option, a ListItem to its page); «Modificate di recente»
+// (`settings_recent`, newest first): one at «Tutti i giochi» its full row, one for a console or a
+// game a line that opens its page at that level.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type {
@@ -13,13 +14,13 @@ import type {
   SettingsSchema,
   SettingValue,
 } from '@/emu'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { changedWhenLabel } from '@/i18n/labels'
 import { isShown, msg } from '@/lib/settingsModel'
 import SettingRowView from './SettingRow.vue'
-import SettingsSection from './SettingsSection.vue'
+import { jumpPlace } from './rowJumps'
 import type { PageValues } from './settingsPage'
-import { Heading } from '@/design-system/components/heading'
-import { LinkRow } from '@/design-system/components/link-row'
 
 const props = defineProps<{
   schema: SettingsSchema
@@ -47,63 +48,88 @@ function optionText(e: SettingEntry): string {
   return typeof v === 'string' ? t(msg.option(e.key, v)) : ''
 }
 
-/** «Controller e tastiera · Come stampata sul controller · ieri»: page, then the value set at
- * «Tutti i giochi» or the level it was set at, then when. */
+/** The entry of a recent change shown as its full row: made at «Tutti i giochi», with a control
+ * that changes it here (not a row that leads elsewhere: an editor, a file, a jump). */
+function rowOf(r: SettingRecent): SettingEntry | undefined {
+  const e = entryOf(r)
+  const inPlace = ['toggle', 'choice', 'slider', 'dateTime', 'text', 'colour', 'multi']
+  return r.level === 'global' && e && inPlace.includes(e.kind.type) && !jumpPlace(e) ? e : undefined
+}
+const entryOf = (r: SettingRecent) => props.schema.entries.find(x => x.key === r.key)
+
+/** «Video · Giochi Game Boy Advance · ieri»: a change made for a console or a game, its page, the
+ * level it was made at, then when. */
 function recentLine(r: SettingRecent): string {
-  const e = props.schema.entries.find(x => x.key === r.key)
+  const e = entryOf(r)
   if (!e) return ''
   const parts = [t(msg.page(e.page))]
   if (r.level === 'console' && r.console)
     parts.push(t('settingsUi.scope.console', { console: t(`console.${r.console}`) }))
   else if (r.level === 'game') parts.push(t('controls.levelGame'))
-  else {
-    const v = storedValue(e)
-    if (e.kind.type === 'choice' && typeof v === 'string') parts.push(t(msg.option(e.key, v)))
-    else if (e.kind.type === 'slider' && typeof v === 'number')
-      parts.push(t(`settingsUi.unit.${e.kind.unit}`, { v }))
-  }
   parts.push(changedWhenLabel(r.at))
   return parts.join(' · ')
 }
 </script>
 
 <template>
-  <Heading>{{ t('settingsUi.overview.name') }}</Heading>
-  <SettingsSection
+  <LabelledBlock
     :title="t('settingsUi.overview.mostUsed')"
-    :note="t('settingsUi.overview.mostUsedNote')"
+    :aside="t('settingsUi.overview.mostUsedNote')"
   >
-    <template v-for="e in mostUsed" :key="e.key">
-      <LinkRow
-        v-if="isCards(e)"
-        :name="t(msg.name(e.key))"
-        :sub="t(msg.page(e.page))"
-        :value="optionText(e)"
-        @click="emit('pick', e.page)"
-      />
-      <SettingRowView
-        v-else
-        :entry="e"
-        :row="values[e.page]?.[e.key]"
-        :schema="schema"
-        level="global"
-        :level-name="levelName"
-        :scoped="false"
-        compact
-        :sub="t(msg.page(e.page))"
-        @set="v => emit('set', e.key, v)"
-        @reset="emit('reset', e.key)"
-      />
-    </template>
-  </SettingsSection>
+    <List>
+      <template v-for="e in mostUsed" :key="e.key">
+        <ListItem
+          v-if="isCards(e)"
+          :title="t(msg.name(e.key))"
+          :sub="t(msg.page(e.page))"
+          :value="optionText(e)"
+          :trail="ListItemTrail.Page"
+          @click="emit('pick', e.page)"
+        />
+        <SettingRowView
+          v-else
+          :entry="e"
+          :row="values[e.page]?.[e.key]"
+          :schema="schema"
+          level="global"
+          :level-name="levelName"
+          :scoped="false"
+          compact
+          :sub="t(msg.page(e.page))"
+          @set="v => emit('set', e.key, v)"
+          @reset="emit('reset', e.key)"
+        />
+      </template>
+    </List>
+  </LabelledBlock>
 
-  <SettingsSection v-if="recent.length" :title="t('settingsUi.overview.recent')">
-    <LinkRow
-      v-for="r in recent"
-      :key="`${r.key}.${r.level}.${r.console ?? ''}.${r.game ?? ''}`"
-      :name="t(msg.name(r.key))"
-      :sub="recentLine(r)"
-      @click="emit('openRecent', r)"
-    />
-  </SettingsSection>
+  <!-- r11 «Impostazioni» -d: a change at «Tutti i giochi» is its full row, changed in place
+       («Modificato», «Ripristina»), the page as its description; a change made for a console or a
+       game keeps its line (page · level · when) and opens its page at that level, since the
+       values here are «Tutti i giochi»'s. -->
+  <LabelledBlock v-if="recent.length" :title="t('settingsUi.overview.recent')">
+    <List>
+      <template v-for="r in recent" :key="`${r.key}.${r.level}.${r.console ?? ''}.${r.game ?? ''}`">
+        <SettingRowView
+          v-if="rowOf(r)"
+          :entry="rowOf(r)!"
+          :row="values[rowOf(r)!.page]?.[r.key]"
+          :schema="schema"
+          level="global"
+          :level-name="levelName"
+          :scoped="false"
+          :sub="t(msg.page(rowOf(r)!.page))"
+          @set="v => emit('set', r.key, v)"
+          @reset="emit('reset', r.key)"
+        />
+        <ListItem
+          v-else
+          :title="t(msg.name(r.key))"
+          :sub="recentLine(r)"
+          :trail="ListItemTrail.Page"
+          @click="emit('openRecent', r)"
+        />
+      </template>
+    </List>
+  </LabelledBlock>
 </template>

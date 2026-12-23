@@ -1,93 +1,124 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Tabs, TabsContent, TabsList, TabsSize, TabsTrigger } from '@/design-system/components/tabs'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
+// Kit «Tabs» (project/components/Tabs/preview.html), block by block. The focus is drawn with
+// `data-nav-focus` and `?nav` on the page's URL; the scrolling rows scroll for real.
+import { Badge, BadgeTone } from '@/design-system/components/badge'
+import { Tabs, TabsList, TabsOverflow, TabsTrigger } from '@/design-system/components/tabs'
 
-const tab = ref('overview')
-const large = ref('saves')
-const pill = ref('saves')
-const now = ref('overview')
-const proposed = ref('overview')
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
+const phone = 'w-sm overflow-hidden rounded-lg bg-surface px-4 py-3'
+const controls = ['Panoramica', 'Rimappa', 'Stick e grilletti']
+const cloud = ['Giochi', 'Cosa sincronizzare', 'Dispositivi', 'Attività', 'Come funziona']
 </script>
 
 <template>
-  <KitSection title="Tabs">
-    <KitState label="Default (tab, 32)">
-      <Tabs v-model="tab">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="remap">Remap</TabsTrigger>
-          <TabsTrigger value="sticks" disabled>Sticks</TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview" class="pt-12 text-ink-muted">Overview panel</TabsContent>
-        <TabsContent value="remap" class="pt-12 text-ink-muted">Remap panel</TabsContent>
-      </Tabs>
-    </KitState>
-    <KitState label="Large (tab-lg, 36)">
-      <Tabs v-model="large" :size="TabsSize.Large">
-        <TabsList>
-          <TabsTrigger value="saves">Saves</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="info">Information</TabsTrigger>
-        </TabsList>
-      </Tabs>
-    </KitState>
-    <KitState label="Large on the phone: underlined, touch height (44), sharing the width">
-      <Tabs v-model="pill" :size="TabsSize.Large" data-density="touch" class="w-menu">
-        <TabsList>
-          <TabsTrigger value="saves">Saves</TabsTrigger>
-          <TabsTrigger value="settings">Settings · 3</TabsTrigger>
-          <TabsTrigger value="info">Information</TabsTrigger>
-        </TabsList>
-      </Tabs>
-    </KitState>
-    <template #review>
-      <KitIssue
-        title="Una tab disabilitata è uguale a una non scelta"
-        :status="IssueStatus.Proposed"
-      >
-        TabsTrigger disabilitata cambia solo il cursore: «Sticks» qui sopra ha lo stesso grigio di
-        «Remap». Col controller il passo la salta senza dire perché, col mouse sembra una tab che
-        non risponde.
-        <template #current>
-          <Tabs v-model="now">
-            <TabsList>
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="remap">Remap</TabsTrigger>
-              <TabsTrigger value="sticks" disabled>Sticks</TabsTrigger>
+  <section :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Tabs default-value="Panoramica">
+          <TabsList>
+            <TabsTrigger v-for="c in controls" :key="c" :value="c">{{ c }}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <span :class="cap">La scheda corrente: testo ink e segno ambra</span>
+      </div>
+      <div :class="ex">
+        <Tabs default-value="Impostazioni">
+          <TabsList>
+            <TabsTrigger value="Salvataggi">Salvataggi</TabsTrigger>
+            <TabsTrigger value="Impostazioni">Impostazioni</TabsTrigger>
+            <TabsTrigger value="File" data-nav-focus>File</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <span :class="cap">Focus su un’altra scheda</span>
+      </div>
+      <div :class="ex">
+        <Tabs default-value="Tutti">
+          <TabsList>
+            <TabsTrigger value="Tutti">Tutti</TabsTrigger>
+            <TabsTrigger value="Conflitti"
+              >Conflitti <Badge :tone="BadgeTone.Count">2</Badge></TabsTrigger
+            >
+            <TabsTrigger value="Nel cloud">Nel cloud</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <span :class="cap">Con un conteggio</span>
+      </div>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="row" data-density="touch">
+      <div :class="ex">
+        <div :class="phone">
+          <Tabs default-value="Rimappa">
+            <TabsList :overflow="TabsOverflow.Scroll">
+              <TabsTrigger v-for="c in [...controls, 'Scorciatoie']" :key="c" :value="c">{{
+                c
+              }}</TabsTrigger>
             </TabsList>
           </Tabs>
-        </template>
-        <template #proposed>
-          <Tabs v-model="proposed">
-            <TabsList>
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="remap">Remap</TabsTrigger>
-              <TabsTrigger value="sticks" disabled class="disabled:opacity-disabled">
-                Sticks
-              </TabsTrigger>
+        </div>
+        <span :class="cap">Controller e tastiera: altezza 56, le schede scorrono di lato</span>
+      </div>
+      <div :class="ex">
+        <div :class="phone">
+          <Tabs default-value="Salvataggi">
+            <TabsList aria-label="Pocket Quest Advance">
+              <TabsTrigger
+                v-for="c in ['Salvataggi', 'Impostazioni', 'File']"
+                :key="c"
+                :value="c"
+                >{{ c }}</TabsTrigger
+              >
             </TabsList>
           </Tabs>
-        </template>
-        <template #solution>
-          disabled:opacity-disabled nella base di tabsTriggerVariants (tabs/variants.ts), come
-          Button.
-        </template>
-      </KitIssue>
-      <KitIssue title="Col focus la tab attiva perde la sua riga">
-        La riga sotto la tab attiva è un box-shadow (shadow-tab). L'anello di focus (styles.css,
-        :root[data-nav] :focus) imposta un altro box-shadow fuori dai layer e lo sostituisce: mentre
-        la tab attiva ha il focus non si vede più quale sia la scelta. Per vederlo: premi una
-        freccia e porta il focus su «Overview» qui sopra.
-        <template #solution>
-          La riga della tab attiva diventa un bordo inferiore o un pseudo-elemento
-          (tabs/variants.ts), oppure l'anello di focus rinuncia al box-shadow (lo stesso problema
-          tocca Rail e Swatch, vedi Button).
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+        </div>
+        <span :class="cap">La scheda del gioco: tre schede, entrano in 360 senza scorrere</span>
+      </div>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="ex" data-layout="tv">
+      <Tabs default-value="Panoramica">
+        <TabsList>
+          <TabsTrigger
+            v-for="c in controls"
+            :key="c"
+            :value="c"
+            :data-nav-focus="c === 'Rimappa' ? '' : undefined"
+            >{{ c }}</TabsTrigger
+          >
+        </TabsList>
+      </Tabs>
+      <span :class="cap">Altezza 80</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Tabs che scorrono sul telefono · data-density="touch"</h3>
+    <div :class="row" data-density="touch">
+      <div v-for="current in ['Giochi', 'Attività']" :key="current" :class="ex">
+        <div :class="phone">
+          <Tabs :default-value="current">
+            <TabsList :overflow="TabsOverflow.Scroll" aria-label="Cloud">
+              <TabsTrigger v-for="c in cloud" :key="c" :value="c">{{ c }}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+        <span :class="cap">{{
+          current === 'Giochi'
+            ? 'All’inizio: sfuma a destra'
+            : 'La scheda corrente portata in vista: sfuma ai bordi dove continua'
+        }}</span>
+      </div>
+    </div>
+  </section>
 </template>

@@ -152,14 +152,10 @@ before working on any area listed here, and update it in the same commit as a ch
   restart notice; `emu://core-restart` is for core options), and its «Automatic ({api})» value is not shown;
   `general.bgpause` on the desktop follows the page's focus (a pause toggled with L3 + Start while EmuDome is in
   the background is not seen: coming back resumes); `audio.out` lists the devices when its row is shown, not live.
-- Touchpad (Trello #244): on the phone, a free part of the screen moves the game like a stick (`touch.tfree`, the room
-  above or below a GB / GBC / GBA game held upright, on by default; `touch.tbpad`, a DS or 3DS game's bottom screen (on
-  the 3DS the pad is the Circle Pad, `padMode('3ds')`), the game's own choice from the quick menu, off by default, the
-  stylus off meanwhile). A 3DS game's touch screen reaches Azahar as `RETRO_DEVICE_POINTER` (the same stylus path as the
+- 3DS touch screen: a 3DS game's touch screen reaches Azahar as `RETRO_DEVICE_POINTER` (the same stylus path as the
   DS, gated on the screen status's `dualScreen`; the mapping is tested against Azahar's `mouse_tracker.cpp`, read in
-  2126.2, not against the running core: no 3DS game has touched it on a device yet). Not yet: a free room on its side (the controls fill the columns), a computer (the touchpad is for a touch screen;
-  the pure mapping is reusable), a pad of the user's own placing, and more than one finger on it. In a DS game whose
-  bottom screen is the pad the stylus still works for the first tens of milliseconds, until the touch settings are read.
+  2126.2, not against the running core: no 3DS game has touched it on a device yet). The touchpad of Trello #244 (the
+  free room or the bottom screen as a stick) was dropped by the redesign; settings layout 6 drops its stored keys.
 - DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through
   the layout, both video paths, and their interface: the quick menu's swap and lid tiles, G09's layout card
   (stepping shows the layout at once and keeps it «in prova» as `screens.cycle` turned to start with it, the
@@ -194,13 +190,18 @@ before working on any area listed here, and update it in the same commit as a ch
   floors the scale there too. A cycle already saved by the user (a
   Console or Game value of `screens.cycle`) keeps its own first layout. The C09 editor's «Parti da» has no
   «Automatica» start (it starts from the four fixed layouts, composed at the device's `video.scale`).
-- TV mode (#30): Saves, Controls, Cloud and a game's details keep the desk's layout scaled up in TV. Settings in TV
+- TV mode (#30): Saves, Controls, Cloud and a game's details are the desk's screens drawn at the TV sizes (the
+  density's `--d-*` values), not a layout of their own. Settings in TV
   has no «In primo piano» (T01), no search field (Y opens the search everywhere) and no «Mostra solo le impostazioni
   modificate»; a text and the game folders keep the desk's row scaled up; on a row that changes in place ◀ ▶ are
   the row's, so the pages are reached with B (or left from a row that does not take them). A section's own L1 / R1
   (the settings levels, the controls tabs) comes before the section switch; a settings page with one level lets
   it through. The
-  library's banners (unreachable folders, the scan, «N giochi aggiunti») are not shown over the shelves.
+  library's banners (unreachable folders, the scan, «N giochi aggiunti») are not shown over the shelves. The
+  search (Y) has no on-screen keyboard: the Kit gives the d-pad and A to one, EmuDome has none of its own and
+  Windows shows none, so in TV the query is typed on a physical keyboard (an in-app keyboard is a card of its
+  own). The TV head has no notification bell (no TV frame draws one): the notification centre is not reachable
+  in TV, only the arriving banners are shown.
 - The phone (#29, the shell's half): the tab bar upright, the rail as a column on the camera's edge on its side
   (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with
   the page instead of sticking, upright and on its side), Saves in one column upright and on its side (the
@@ -210,14 +211,15 @@ before working on any area listed here, and update it in the same commit as a ch
   (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
   «Accelera» / «Silenzia» / «Cattura» / «Chiudi» and «Salva» / «Carica» / «Riprendi»; upright the sheet takes the touch
   controls' band when it fits, no handle, a tap on the game resumes; a 300 px side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
-  slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone:
-  no «Continua a giocare» and no heading, its own toolbar (`PhoneLibraryToolbar`:
-  short console names on a sideways-scrolling row, the order's name, Lista / Griglia, a square «+»; one row on its
-  side), the games as a list (the default; two columns of rows on its side, #105) or a compact grid as
-  `library.view` says (per device: the list on a phone, the grid elsewhere; a desktop that picks the list in
-  Settings gets it under «Continua a giocare», «Gioca» on every row), the game played last carrying «Riprendi» on
-  its row or cover (`resumeTarget`). On the phone the shell has no cover-coloured haze (plain graphite; the
-  desktop and TV keep it) and the top bar's search field on its side shows no Ctrl K (#105). The keyboard's keys
+  slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone
+  (`library/LibraryView.vue`, the same view as the desktop's): «Aggiungi giochi» in the shell's top bar, the
+  banners, «Continua a giocare» (the games played last), then «I tuoi giochi» with the console chips (short names)
+  and «Ordina e filtra» as an icon (`LibraryToolbar`: its Popover opens as a Dialog there, «Vista» in it); the games
+  as a list (the default) or a compact grid with no buttons on the tiles, as `library.view` says (per device: the
+  list on a phone, the grid elsewhere); on its side «Continua a giocare» is a column on the left and the games are
+  beside it. On the phone's list the game played last resumes from its row's «Gioca» (`resumeTarget`). On the
+  phone the shell has no cover-coloured haze (the desktop and TV keep it), and its top bar has a search icon in
+  place of the field, so no Ctrl K. The keyboard's keys
   (C01's «Tastiera» card, C03's fullscreen row, E05's button, G06's Esc, the search's F11) show on the phone only
   once a physical keyboard has been used in the run (#118, `lib/inputMode.ts` `keyboardSeen`; E05 then names the
   touch controls instead); G06 names Home there only with a controller connected, and with neither does not show
@@ -310,11 +312,10 @@ before working on any area listed here, and update it in the same commit as a ch
   run on a phone yet. `general.updates` = automatic cannot download without Play's sheet, so it offers like
   «ask first» there. Its TLS
   is the system's (`native-tls`), not rustls, until `webpki-root-certs` is decided on
-  (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders until they are designed; the
-  licence texts are read from the package (a development build reads the repo's files; on Android they are the APK's assets, #322: not seen on a phone yet).
-  `about.log` goes through the same save dialog as the saves' «Esporta…» on Android too (#314, not run on a phone yet). «Novità» (#209): the page (`about.news`) is a
-  functional placeholder in the licences page's form, and the notice of a new version has not been seen on a
-  phone yet; Google Play's «What's new» in Italian (`whatsnew-it-IT`) is uploaded whether or not the store listing
+  (CDLA-Permissive-2.0). X06 is a functional placeholder until it is designed; no frame draws the licences page
+  and «Novità» (built of the Kit's parts); the licence texts are read from the package (a development build reads the repo's files; on Android they are the APK's assets, #322: not seen on a phone yet).
+  `about.log` goes through the same save dialog as the saves' «Esporta…» on Android too (#314, not run on a phone yet). «Novità» (#209): the
+  notice of a new version has not been seen on a phone yet; Google Play's «What's new» in Italian (`whatsnew-it-IT`) is uploaded whether or not the store listing
   has Italian, which only an upload can tell; the desktop's `latest.json` notes are still written by hand.
 - The game key migration (Trello #70) leaves in place, and reports, what facts cannot give to one game (a file name
   shared by several library games, no library game, the new place already taken); the app no longer reads those.
@@ -330,7 +331,8 @@ before working on any area listed here, and update it in the same commit as a ch
 - Covers from a screenshot or an image (#85): the screenshot toast's «Usa come copertina» is a button for the mouse
   and touch; in game the controller has no way to press it (the cover is still reachable from L12 «Da uno
   screenshot»). A pressed one opens «Adatta la copertina» with the quick menu or once the game has closed. Zoom on
-  the controller is L1 / R1 (LT / RT reach the interface as no step); no pinch zoom on touch (the slider). The
+  the controller is L1 / R1 (LT / RT reach the interface as the level steps, which «Adatta la copertina» does not
+  use); no pinch zoom on touch (the slider). The
   picked image is kept in memory until used (one at a time). Covers are not synced
   (#31). The old screenshots the move could not give to one game stay in `saves/screenshots/` (listed in
   `migration-85/report.json`, not shown in the interface).

@@ -91,12 +91,20 @@ struct Pad {
     sensors_on: PadSensors,
 }
 
-/// The directions of a pad's sticks at one poll, as d-pad bits.
+/// The directions of a pad's sticks at one poll, as d-pad bits, and its analog triggers held
+/// (`Pos::L2` / `Pos::R2` bits), kept for the next poll's release margins.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct StickDirs {
     left: u16,
     right: u16,
+    triggers: u16,
 }
+
+/// How far under `pad.trig` (a tenth of the axis, as
+/// [`emudome_core::bindings::STICK_RELEASE_MARGIN`] for the sticks) a
+/// trigger already held goes off again: a trigger resting near the threshold would otherwise
+/// flicker, and each flicker is a new press (L2 / R2 step the Settings level outside a game).
+const TRIGGER_RELEASE_MARGIN: i16 = i16::MAX / 10;
 
 impl Pad {
     fn log_name(&self) -> &str {
@@ -337,24 +345,33 @@ fn merged_input(readings: &[Reading], fold_left_stick: bool) -> PadInput {
         })
 }
 
-/// What one pad's state is; `before`: its sticks' directions at the previous
-/// poll, so a stick near `pad.stickdpad` does not flicker a direction (each flicker a press).
+/// What one pad's state is; `before`: its sticks' directions and triggers at the previous poll,
+/// so a stick near `pad.stickdpad` or a trigger near `pad.trig` does not flicker (each flicker a
+/// press).
 fn reading(raw: &PadReading, config: &PadConfig, before: StickDirs) -> Reading {
-    let mut held = MAP
+    let held = MAP
         .iter()
         .filter(|(button, _)| raw.buttons & button.bit() != 0)
         .fold(0, |held, (_, pos)| held | pos.bit());
     let axes = raw.axes;
-    let threshold = config.trigger_threshold();
-    if axes[4] > threshold {
-        held |= Pos::L2.bit();
-    }
-    if axes[5] > threshold {
-        held |= Pos::R2.bit();
-    }
+    let on = config.trigger_threshold();
+    let off = on.saturating_sub(TRIGGER_RELEASE_MARGIN).max(0);
+    let triggers = [(Pos::L2, axes[4]), (Pos::R2, axes[5])]
+        .into_iter()
+        .filter(|(pos, axis)| {
+            *axis
+                > if before.triggers & pos.bit() != 0 {
+                    off
+                } else {
+                    on
+                }
+        })
+        .fold(0, |mask, (pos, _)| mask | pos.bit());
+    let held = held | triggers;
     let sticks = StickDirs {
         left: config.stick_dpad_held(axes[0], axes[1], before.left),
         right: config.stick_dpad_held(axes[2], axes[3], before.right),
+        triggers,
     };
     Reading {
         held,
@@ -773,7 +790,7 @@ mod tests {
     use emudome_core::ConsoleId;
     use emudome_platform::pads::{PadButton, PadKind, PadReading};
 
-    use super::{family, merged_input, reading, Reading, StickDirs, MAP};
+    use super::{family, merged_input, reading, Reading, StickDirs, MAP, TRIGGER_RELEASE_MARGIN};
 
     #[test]
     fn every_position_but_the_triggers_has_a_button_and_guide_has_none() {
@@ -856,6 +873,7 @@ mod tests {
         let sticks = StickDirs {
             left: config.stick_dpad_mask(32767, 0),
             right: config.stick_dpad_mask(0, -32768),
+            triggers: Pos::L2.bit(),
         };
         assert_eq!(
             r,
@@ -949,5 +967,32 @@ mod tests {
         // From rest the same position is nothing.
         let fresh = reading(&near, &config, StickDirs::default());
         assert_eq!(fresh.sticks, StickDirs::default());
+    }
+
+    #[test]
+    fn a_trigger_near_the_threshold_stays_held_until_under_the_release_margin() {
+        let config = PadConfig::default();
+        let on = config.trigger_threshold();
+        let at = |l2: i16, r2: i16| PadReading {
+            buttons: 0,
+            axes: [0, 0, 0, 0, l2, r2],
+        };
+        let both = Pos::L2.bit() | Pos::R2.bit();
+        let first = reading(
+            &at(on.saturating_add(1), on.saturating_add(1)),
+            &config,
+            StickDirs::default(),
+        );
+        assert_eq!(first.held, both);
+        // Resting just under `pad.trig`, inside the margin: still held, so no new press.
+        let resting = on.saturating_sub(TRIGGER_RELEASE_MARGIN / 2);
+        let near = at(resting, resting);
+        let kept = reading(&near, &config, first.sticks);
+        assert_eq!(kept.held, both, "no release, so no new level step");
+        // From rest the same position is nothing.
+        assert_eq!(reading(&near, &config, StickDirs::default()).held, 0);
+        // Past the margin it is released.
+        let low = at(on.saturating_sub(TRIGGER_RELEASE_MARGIN + 1), 0);
+        assert_eq!(reading(&low, &config, kept.sticks).held, 0);
     }
 }

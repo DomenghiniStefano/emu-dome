@@ -6,24 +6,39 @@
 // upright, `l892` 892 × 412, `l915` 915 × 412, `l844`
 // 844 × 390, `l780` 780 × 360 and `l740` 740 × 360 on the side, camera left (`-left`) or right (`-right`).
 
-/** The phone's tab bar or side column: the n-th section. */
-const section = (n) =>
-  `(() => { const b = document.querySelectorAll('nav[aria-label] button')[${n}]; b && b.click(); return !!b })()`;
+import {
+  openPage,
+  shellSection,
+  toControls,
+  rail as toSettings,
+} from "./settings-pages.mjs";
+
+// The tab bar's or side column's sections by their words: Controls is Settings' «Controller e
+// tastiera» page (toControls), with the real catalogue (the mock's schema has no such page).
+const toSaves = shellSection("saves");
+const toCloud = shellSection("cloud");
+const CTL = { fullCatalog: true };
 const escape = `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))`;
 /** Android's back button: Rust sends it as B (`emu://nav` back) outside a game. */
 const back = `window.__emit('emu://nav', { action: 'back' })`;
 const click = (re) =>
   `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
 
+/** Any control (a button, a chip, a checkbox…) whose words match `re`. */
+const clickAny = (re) =>
+  `(() => { const b = [...document.querySelectorAll('button, [role=button], [role=checkbox], [role=switch], [role=option], [role=radio]')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
+/** Settings › Libreria's «Giochi nascosti» row, its own jump to the library. */
+const hiddenRow = `(() => { const r = document.querySelector('[data-setting-key="library.hidden"]'); const b = r && (r.matches('button, [role=button]') ? r : r.querySelector('button, [role=button]')); b && b.click(); return !!b })()`;
 /** A button of the page (not the tab bar's or the side column's) whose words match `re`. */
 const clickMain = (re) =>
   `(() => { const b = [...document.querySelectorAll('main button')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
 /** The page's scrolling box to its end. */
 /** Settings › Video's FPS row scrolled into view. */
 const fpsRow = `(() => { const r = document.querySelector('[data-setting-key="video.fps"]'); r && r.scrollIntoView({ block: 'center' }); return !!r })()`;
-/** A toast pushed into the app's list (the one the toast stack injects), kept for 10 minutes. */
+/** A toast through the app's own toasts (App.vue provides them: found on the root component's
+ * provides by their `notify`); `error` through `fail`. The Snackbar shows one at a time. */
 const toast = (text, kind) =>
-  `(() => { const l = document.querySelector('[aria-live=polite]').__vueParentComponent.setupState.toasts.list; l.value = [...l.value, { id: 1e6 + l.value.length, text: ${JSON.stringify(text)}, kind: '${kind}', ms: 600000 }]; return true })()`;
+  `(() => { const p = document.querySelector('#app').__vue_app__._instance.provides; const t = Object.getOwnPropertySymbols(p).map(k => p[k]).find(v => v && typeof v.notify === 'function'); if (!t) return false; ${kind === 'error' ? 't.fail' : 't.notify'}(${JSON.stringify(text)}); return true })()`;
 /** The page's scrolling box down by `px`. */
 const scrollBy = (px) =>
   `(() => { for (const el of document.querySelectorAll('main, [data-slot=section-page], *')) if (el.scrollHeight > el.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) el.scrollTop += ${px}; return true })()`;
@@ -44,10 +59,14 @@ const SHELL = {
     mock: { versions: true, libraryView: "grid" },
     steps: [],
   },
-  // The switch: from the list to the grid with the toolbar's «Griglia».
+  // The switch: from the list to the grid with «Griglia», in the order's panel (L03) since the
+  // redesign (the toolbar has no switch of its own).
   "library-switch": {
     mock: { manyGames: 12 },
-    steps: [click("^Griglia$")],
+    steps: [
+      `document.querySelector('main [aria-haspopup=dialog]').click()`,
+      clickAny("^Griglia$"),
+    ],
   },
   // The order's panel (L03) from the phone's toolbar.
   "library-filters": {
@@ -67,103 +86,99 @@ const SHELL = {
     ],
     focus: true,
   },
-  saves: { mock: {}, steps: [section(1)] },
+  saves: { mock: {}, steps: [toSaves] },
   // A game's saves (#147): its quick-save tiles in a grid sized for the window, upright and on
   // its side (three quick saves, then a game with one).
   "saves-game": {
     mock: { saves: true },
-    steps: [section(1), clickMain("^Pocket Quest Advance")],
+    steps: [toSaves, clickMain("Pocket Quest Advance")],
   },
   "saves-game-one": {
     mock: { saves: true },
-    steps: [section(1), clickMain("^Star Pilot")],
+    steps: [toSaves, clickMain("Star Pilot")],
   },
   // Controls with no keyboard (#118): E05 offers the touch controls, a controller's overview has
   // no keyboard card; once a physical key was pressed the keyboard shows again.
-  controls: { mock: {}, steps: [section(2)] },
-  "controls-pad": { mock: { pads: true }, steps: [section(2)] },
+  controls: { mock: CTL, steps: toControls },
+  "controls-pad": { mock: { ...CTL, pads: true }, steps: toControls },
   "controls-pad-keyboard": {
-    mock: { pads: true },
-    steps: [{ key: "ShiftLeft" }, section(2)],
+    mock: { ...CTL, pads: true },
+    steps: [{ key: "ShiftLeft" }, ...toControls],
   },
   // With no controller on a touch device (#132): E05 one card over «Controlli touch» (the
-  // editor's row, `layoutRows` gives the schema `touch.tedit`).
-  "controls-touch": { mock: { layoutRows: true }, steps: [section(2)] },
+  // editor's row, `touch.tedit` of the real catalogue).
+  "controls-touch": { mock: CTL, steps: toControls },
   // «Controlli touch» leads to Settings' C06; leaving the console's question (B) or the editor
   // (B, «Annulla») comes back to Controls, not Settings (#144).
   "controls-touch-cancel": {
-    mock: { layoutRows: true },
-    steps: [section(2), clickMain("^Controlli touch"), back],
+    mock: CTL,
+    steps: [...toControls, clickMain("^Controlli touch"), back],
   },
   "controls-touch-editor-back": {
-    mock: { layoutRows: true },
+    mock: CTL,
     steps: [
-      section(2),
+      ...toControls,
       clickMain("^Controlli touch"),
       click("^Game Boy Advance"),
       back,
     ],
   },
   // Settings › Libreria (#132): «Copertine generate» locked, its list faded with the row; its
-  // «Mostra i giochi nascosti» opens the library with the hidden game and L03's chip on; a tap
-  // on the chip turns it off.
+  // «Giochi nascosti» (the row itself is its jump, Ridisegno 25) opens the library with the hidden
+  // game and L03's chip on; a tap on the chip turns it off.
   "settings-library": {
     mock: { richSettings: true, hiddenGame: true },
-    steps: [section(4), clickMain("^(Libreria)"), scrollEnd],
+    steps: [toSettings, openPage("library"), scrollEnd],
   },
   "library-hidden": {
     mock: { richSettings: true, hiddenGame: true },
-    steps: [
-      section(4),
-      clickMain("^(Libreria)"),
-      click("^Mostra i giochi nascosti$"),
-    ],
+    steps: [toSettings, openPage("library"), hiddenRow],
   },
   "library-hidden-off": {
     mock: { richSettings: true, hiddenGame: true },
     steps: [
-      section(4),
-      clickMain("^(Libreria)"),
-      click("^Mostra i giochi nascosti$"),
-      click("^Anche i giochi nascosti$"),
+      toSettings,
+      openPage("library"),
+      hiddenRow,
+      clickAny("^Anche i giochi nascosti$"),
     ],
   },
-  cloud: { mock: {}, steps: [section(3)] },
+  cloud: { mock: {}, steps: [toCloud] },
   // Signed in (#31, #190): the page from its top, then scrolled by a screen, then to its end.
-  "cloud-in": { mock: { cloud: "in" }, steps: [section(3)] },
-  "cloud-in-mid": { mock: { cloud: "in" }, steps: [section(3), scrollBy(600)] },
-  "cloud-in-end": { mock: { cloud: "in" }, steps: [section(3), scrollEnd] },
+  "cloud-in": { mock: { cloud: "in" }, steps: [toCloud] },
+  "cloud-in-mid": { mock: { cloud: "in" }, steps: [toCloud, scrollBy(600)] },
+  "cloud-in-end": { mock: { cloud: "in" }, steps: [toCloud, scrollEnd] },
   // «Come funziona» opened with a tap.
   "cloud-in-how": {
     mock: { cloud: "in" },
-    steps: [section(3), clickMain("^Come funziona$")],
+    steps: [toCloud, clickMain("^Come funziona$")],
   },
   // Every row kind of the test schema (#124): still the phone's one column and its tab bar.
-  "settings-rich": { mock: { richSettings: true }, steps: [section(4)] },
+  "settings-rich": { mock: { richSettings: true }, steps: [toSettings] },
   "settings-rich-page": {
     mock: { richSettings: true },
-    steps: [section(4), click("^(Video)")],
+    steps: [toSettings, openPage("video")],
   },
-  settings: { mock: {}, steps: [section(4)] },
+  settings: { mock: {}, steps: [toSettings] },
   // «Mostra i fotogrammi al secondo» names no key on a touch-only phone, the controller's with
   // one connected (#148).
   "settings-keys": {
     mock: { richSettings: true },
-    steps: [section(4), click("^(Video)"), fpsRow],
+    steps: [toSettings, openPage("video"), fpsRow],
   },
   "settings-keys-pad": {
     mock: { richSettings: true, pads: true },
-    steps: [section(4), click("^(Video)"), fpsRow],
+    steps: [toSettings, openPage("video"), fpsRow],
   },
   // Upright: a page over the list, and a search's results under the field (#29).
   "settings-page": {
     mock: {},
-    steps: [section(4), click("^(General|Generale)")],
+    steps: [toSettings, openPage("general")],
   },
   "settings-search": {
     mock: {},
     steps: [
-      section(4),
+      toSettings,
       `(() => { const i = document.querySelector('main input[type=search], input[type=search]'); i.value = 'tema'; i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`,
     ],
   },
@@ -174,7 +189,7 @@ const SHELL = {
   "closing-failed": {
     mock: { game: true },
     steps: [
-      `(() => { const s = document.documentElement.style; s.setProperty('--spacing-safe-bottom', '48px'); s.setProperty('--spacing-safe-left', '24px'); s.setProperty('--spacing-safe-right', '24px'); return true })()`,
+      `(() => { const s = document.documentElement.style; s.setProperty('--safe-b', '48px'); s.setProperty('--spacing-safe-bottom-touch', '48px'); s.setProperty('--safe-l', '24px'); s.setProperty('--spacing-safe-left-touch', '24px'); s.setProperty('--safe-r', '24px'); s.setProperty('--spacing-safe-right-touch', '24px'); return true })()`,
       `import('/src/components/game/gameFlow.ts').then(m => { m.flow.closing = { title: 'Pocket Quest Advance', autosave: true }; return true })`,
       `window.__emit('emu://closing', { phase: 'failed', purpose: 'game', error: null }); true`,
     ],
@@ -197,7 +212,7 @@ const SHELL = {
   "safe-empty": {
     mock: { emptyLibrary: true },
     steps: [
-      `document.documentElement.style.setProperty('--spacing-safe-top', '32px'); true`,
+      `(() => { const s = document.documentElement.style; s.setProperty('--safe-t', '32px'); s.setProperty('--spacing-safe-top-touch', '32px'); return true })()`,
     ],
   },
   // Android's back at the shell's root: Cloud, back to Saves, back to the Library, then the app
@@ -205,11 +220,11 @@ const SHELL = {
   // returns to the list first.
   "back-trail": {
     mock: {},
-    steps: [section(1), section(3), back, back, back],
+    steps: [toSaves, toCloud, back, back, back],
   },
   "back-settings": {
     mock: {},
-    steps: [section(4), click("^(General|Generale)"), back],
+    steps: [toSettings, openPage("general"), back],
   },
 };
 const GAME = {
@@ -272,7 +287,7 @@ for (const [screen, s] of Object.entries(GAME))
 // the bar's 48 px on the right, then the bar goes to the left and only the screen's orientation
 // event says so: the stack must be centred in the sections' room again.
 const inset = (left, right) =>
-  `(() => { const s = document.documentElement.style; s.setProperty('--spacing-safe-left', '${left}px'); s.setProperty('--spacing-safe-right', '${right}px'); return true })()`;
+  `(() => { const s = document.documentElement.style; s.setProperty('--safe-l', '${left}px'); s.setProperty('--spacing-safe-left-touch', '${left}px'); s.setProperty('--safe-r', '${right}px'); s.setProperty('--spacing-safe-right-touch', '${right}px'); return true })()`;
 const flipped = {
   mock: {},
   steps: [

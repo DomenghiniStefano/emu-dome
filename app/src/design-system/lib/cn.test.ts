@@ -2,64 +2,48 @@ import { describe, expect, it } from 'vitest'
 import { cn } from './cn'
 
 describe('cn', () => {
-  it('keeps a type step beside a text colour', () => {
+  it('keeps a type role beside a text colour', () => {
     expect(cn('text-label', 'text-ink')).toBe('text-label text-ink')
   })
 
-  it('lets a later type step replace an earlier one', () => {
-    expect(cn('text-label', 'text-cta')).toBe('text-cta')
+  it('lets a later type role replace an earlier one, a density step included', () => {
+    expect(cn('text-label', 'text-body')).toBe('text-body')
+    expect(cn('text-body', 'touch:text-body-touch')).toBe('text-body touch:text-body-touch')
   })
 
   it('lets a later colour replace an earlier one', () => {
-    expect(cn('bg-surface', 'bg-surface-raised')).toBe('bg-surface-raised')
+    expect(cn('bg-surface', 'bg-tonal')).toBe('bg-tonal')
     expect(cn('text-ink', 'text-accent-text')).toBe('text-accent-text')
   })
 
-  it('lets a later spacing token replace an earlier one', () => {
+  it('lets a later spacing step or size replace an earlier one', () => {
     expect(cn('h-control', 'h-control-lg')).toBe('h-control-lg')
-    expect(cn('px-12', 'px-18')).toBe('px-18')
+    expect(cn('px-3', 'px-4')).toBe('px-4')
+    expect(cn('p-2', 'p-1.5')).toBe('p-1.5')
   })
 
-  it('lets a later radius replace an earlier one', () => {
-    expect(cn('rounded-6', 'rounded-10')).toBe('rounded-10')
-  })
-
-  it('lets a later shadow replace an earlier one', () => {
-    expect(cn('shadow-glow-sm', 'shadow-float')).toBe('shadow-float')
-  })
-
-  it('lets a later weight replace an earlier one', () => {
-    expect(cn('font-medium', 'font-semibold')).toBe('font-semibold')
-  })
-
-  it('lets a later duration and easing replace earlier ones', () => {
+  it('lets a later radius, shadow, duration and easing replace earlier ones', () => {
+    expect(cn('rounded-md', 'rounded-full')).toBe('rounded-full')
+    expect(cn('shadow-md', 'shadow-lg')).toBe('shadow-lg')
     expect(cn('duration-fast ease-out', 'duration-panel ease-spring')).toBe(
       'duration-panel ease-spring',
     )
   })
 
-  it('lets a later opacity token replace an earlier one, numbers included', () => {
-    expect(cn('opacity-disabled', 'opacity-locked')).toBe('opacity-locked')
-    expect(cn('opacity-disabled', 'opacity-0')).toBe('opacity-0')
-  })
-
-  it('lets a later stacking layer replace an earlier one', () => {
-    expect(cn('z-menu', 'z-dialog')).toBe('z-dialog')
-  })
-
-  it('lets a caller replace a border width without losing its colour', () => {
-    expect(cn('border border-line', 'border-0')).toBe('border-line border-0')
-  })
-
-  it('keeps an outline offset beside an outline colour', () => {
-    expect(cn('outline outline-offset-inset outline-line-strong')).toBe(
-      'outline outline-offset-inset outline-line-strong',
+  it('lets a later column count replace a named grid, per density', () => {
+    expect(cn('grid-cols-stats tv:grid-cols-stats-tv', 'grid-cols-4 tv:grid-cols-4')).toBe(
+      'grid-cols-4 tv:grid-cols-4',
     )
   })
 
-  it('lets a later outline offset replace an earlier one, keeping the ring', () => {
-    expect(cn('outline-ring outline-offset-ring', 'outline-offset-swatch')).toBe(
-      'outline-ring outline-offset-swatch',
+  it('lets a later opacity and stacking layer replace earlier ones', () => {
+    expect(cn('opacity-disabled', 'opacity-muted')).toBe('opacity-muted')
+    expect(cn('z-menu', 'z-dialog')).toBe('z-dialog')
+  })
+
+  it('keeps the focus ring’s width and offset apart', () => {
+    expect(cn('outline-ring outline-offset-ring', 'outline-offset-ring-inset')).toBe(
+      'outline-ring outline-offset-ring-inset',
     )
   })
 

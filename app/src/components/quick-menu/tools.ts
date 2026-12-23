@@ -4,13 +4,13 @@ import type { Component } from 'vue'
 import {
   ArrowDownUp,
   Camera,
+  History,
   Keyboard,
   Laptop,
   Maximize,
   PanelTopOpen,
   RefreshCw,
   VolumeX,
-  WandSparkles,
 } from '@lucide/vue'
 import type { ScreenStatus } from '@/emu'
 
@@ -30,8 +30,8 @@ export const ToolId = {
   KeyTable: 'keys',
   SwapScreens: 'swap',
   CloseLid: 'lid',
-  /** Opens the «Cheat» page (the game's cheats, switched on and off while it runs). */
-  Cheats: 'cheats',
+  /** Opens «Riavvolgi»: the time bar over what the rewind keeps («Torna indietro», #381). */
+  Rewind: 'rewind',
   Restart: 'restart',
 } as const
 export type ToolId = (typeof ToolId)[keyof typeof ToolId]
@@ -52,34 +52,48 @@ export interface Tool {
 export interface ToolContext {
   /** The phone has no full screen to toggle and no key table (it has the touch controls). */
   phone: boolean
+  /** TV mode (the TV's low tools, MainLevel). */
+  tv?: boolean
+  /** The rewind holds something: «Riavvolgi» first (frame r06-g07-menu-rapido-p, «Con Riavvolgi»). */
+  rewind?: boolean
   /** NDS and 3DS: Scambia gli schermi and Chiudi il coperchio. */
   dualScreen: boolean
   muted: boolean
   fullscreen: boolean
   /** The open game's screens (null until known: the lid then waits, enabled). */
   screens: ScreenStatus | null
-  /** Whether the game's emulator takes cheats (the 3DS's does not; true until known). */
-  cheats: boolean
 }
 
-/** The tools in the order the menu shows them. */
+/** The tools in the order the desktop's and the TV's first level show them (frames
+ * r06-g07-menu-rapido-d / -t): Riavvolgi while the rewind holds something, Cattura, Muto, on a
+ * computer A schermo intero and Tutti i tasti, on NDS / 3DS Scambia and the lid, Riavvia last.
+ * «Cheat» is a page of the menu now (QuickMenu.vue's pages), not a tool. */
 export function quickTools(c: ToolContext): Tool[] {
   const list: Tool[] = [
+    ...(c.rewind
+      ? [{ id: ToolId.Rewind, icon: History, label: 'qm.verb.rewind' as const, available: true }]
+      : []),
     { id: ToolId.Screenshot, icon: Camera, label: 'qm.screenshot', available: true },
     { id: ToolId.Mute, icon: VolumeX, label: 'qm.mute', available: true, pressed: c.muted },
   ]
+  // TV draws neither: full screen stays in Settings › Video and on its shortcut (D33); the key
+  // table is kept, the only way to it in TV.
+  if (!c.phone && !c.tv)
+    list.push({
+      id: ToolId.Fullscreen,
+      icon: Maximize,
+      label: 'qm.fullscreen',
+      available: true,
+      pressed: c.fullscreen,
+    })
+  // G12: resumes the game with the key table shown (its label is C03's «Tutti i tasti»).
   if (!c.phone)
-    list.push(
-      {
-        id: ToolId.Fullscreen,
-        icon: Maximize,
-        label: 'qm.fullscreen',
-        available: true,
-        pressed: c.fullscreen,
-      },
-      // G12: resumes the game with the key table shown (its label is C03's «Tutti i tasti»).
-      { id: ToolId.KeyTable, icon: Keyboard, label: 'controls.keys.keytable', available: true },
-    )
+    list.push({
+      id: ToolId.KeyTable,
+      icon: Keyboard,
+      label: 'controls.keys.keytable',
+      available: true,
+    })
   if (c.dualScreen) {
     // melonDS DS closes the lid, Azahar has none (`lidSupported`): disabled with the reason.
     const lid = c.screens?.lidSupported ?? true
@@ -99,13 +113,6 @@ export function quickTools(c: ToolContext): Tool[] {
       },
     )
   }
-  list.push({
-    id: ToolId.Cheats,
-    icon: WandSparkles,
-    label: 'qm.cheats',
-    available: c.cheats,
-    ...(c.cheats ? {} : { why: 'details.cheats.unsupported' }),
-  })
   list.push({ id: ToolId.Restart, icon: RefreshCw, label: 'qm.reset', available: true })
   return list
 }

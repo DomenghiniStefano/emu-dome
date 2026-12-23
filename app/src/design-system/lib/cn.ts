@@ -13,22 +13,18 @@ import typography from '@/design-system/tokens/typography.css?raw'
 import { ThemeNamespace, themeKeys, utilityKeys } from '@/design-system/lib/themeKeys'
 
 // shadcn's cn() is twMerge(clsx(...)) with no configuration, and with our tokens that drops
-// classes silently: tailwind-merge only knows t-shirt font sizes, reads `text-label` as a colour,
-// and cn('text-label', 'text-ink') keeps only the second, so a button would lose its type the
-// moment a caller passes a colour. The names come from the theme files themselves, so a token is
-// still declared in one place. tailwind-merge has no theme key for durations, opacity,
-// z-index, edge widths or outline offsets: those extend their class groups instead.
+// classes silently: tailwind-merge reads `text-body` as a colour, so cn('text-body', 'text-ink')
+// would keep only the second. The names come from the token files themselves, so a token is still
+// declared in one place. tailwind-merge has no theme key for durations, opacity, z-index, edge
+// widths or outline offsets: those extend their class groups instead.
 const merge = extendTailwindMerge({
   extend: {
     theme: {
       color: themeKeys(colors, ThemeNamespace.Color),
       text: themeKeys(typography, ThemeNamespace.Text),
       font: themeKeys(typography, ThemeNamespace.Font),
-      'font-weight': themeKeys(typography, ThemeNamespace.FontWeight),
       spacing: themeKeys(spacing, ThemeNamespace.Spacing),
       radius: themeKeys(radius, ThemeNamespace.Radius),
-      leading: themeKeys(typography, ThemeNamespace.Leading),
-      tracking: themeKeys(typography, ThemeNamespace.Tracking),
       shadow: themeKeys(shadow, ThemeNamespace.Shadow),
       blur: themeKeys(shadow, ThemeNamespace.Blur),
       ease: themeKeys(motion, ThemeNamespace.Ease),
@@ -40,6 +36,7 @@ const merge = extendTailwindMerge({
       'border-w': [{ border: themeKeys(border, ThemeNamespace.BorderWidth) }],
       'outline-w': [{ outline: themeKeys(border, ThemeNamespace.OutlineWidth) }],
       'outline-offset': [{ 'outline-offset': themeKeys(border, ThemeNamespace.OutlineOffset) }],
+      'grid-cols': [{ 'grid-cols': themeKeys(spacing, ThemeNamespace.GridTemplateColumns) }],
     },
   },
 })

@@ -1,12 +1,24 @@
 <script setup lang="ts">
-// «Continua a giocare»: the games played last, whatever the filters.
+// «Continua a giocare» (Kit «ContinueCard», r02 L01): the games played last, whatever the filters,
+// the most recent first. Each card: the newest save's picture, «GBA · 3 h · ieri», «Riprendi» from
+// where its newest save is (or «Gioca» with nothing saved), «Riparte da: …»; «Riprendi» High on the
+// first card only (`lead`: the Library's one accent and first focus; in TV, the desk view with the
+// hidden games shown, the card's link, A resuming). The card opens
+// the game's saves; a game that cannot be reached says why and its button is unavailable.
+import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { ContinueCard, ContinueCards } from '@/design-system/components/continue-card'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
 import type { LibraryGame } from '@/emu'
+import { lastPlayedLabel, playTimeLabel } from '@/i18n/labels'
 import type { ResumePoint } from '@/lib/gameDetails'
-import ContinueCard from './ContinueCard.vue'
-import { Heading } from '@/design-system/components/heading'
+import { library } from '@/lib/library'
+import { missingOf, resumeSource } from './libraryView'
 
-defineProps<{ games: LibraryGame[]; resume: Record<string, ResumePoint> }>()
+const props = defineProps<{
+  games: LibraryGame[]
+  resume: Record<string, ResumePoint>
+}>()
 const emit = defineEmits<{
   resume: [LibraryGame]
   openSaves: [LibraryGame]
@@ -15,26 +27,44 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+const cards = computed(() =>
+  props.games.map(g => {
+    const point = props.resume[g.id]
+    const from = resumeSource(point)
+    return {
+      game: g,
+      meta: t('library.continue.meta', {
+        console: t(`consoleShort.${g.console}`),
+        time: playTimeLabel(g.playTimeSecs),
+        when: lastPlayedLabel(g.lastPlayed ?? 0),
+      }),
+      from: from ? t(from.key, from.params ?? {}) : undefined,
+      shot: point?.thumbUrl ?? undefined,
+      missing: missingOf(g, library.folders),
+    }
+  }),
+)
 </script>
 
 <template>
-  <section class="flex flex-col gap-8" :aria-label="t('library.continue.title')">
-    <div class="flex flex-wrap items-baseline justify-between gap-8">
-      <Heading as="h1">{{ t('library.continue.title') }}</Heading>
-      <span class="text-caption text-ink-muted">{{ t('library.continue.lead') }}</span>
-    </div>
-    <div class="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-tile-min),1fr))] gap-8">
+  <LabelledBlock :title="t('library.continue.title')">
+    <ContinueCards>
       <ContinueCard
-        v-for="(g, i) in games"
-        :key="g.id"
-        :game="g"
-        :point="resume[g.id]"
-        :main="i === 0"
-        @mouseenter="emit('foreground', g)"
-        @focusin="emit('foreground', g)"
-        @resume="emit('resume', g)"
-        @open-saves="emit('openSaves', g)"
+        v-for="(c, i) in cards"
+        :key="c.game.id"
+        :title="c.game.title"
+        :color="c.game.colour"
+        :shot="c.shot"
+        :meta="c.meta"
+        :from="c.from"
+        :lead="i === 0"
+        :missing="c.missing"
+        @open="emit('openSaves', c.game)"
+        @play="emit('resume', c.game)"
+        @mouseenter="emit('foreground', c.game)"
+        @focusin="emit('foreground', c.game)"
       />
-    </div>
-  </section>
+    </ContinueCards>
+  </LabelledBlock>
 </template>

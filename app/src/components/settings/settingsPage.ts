@@ -1,5 +1,5 @@
 // The Settings section's decisions as pure functions: which consoles the scope bar offers, which
-// levels a page has, the next level on L1 / R1, and which rows a page or a search shows.
+// levels a page has, and which rows a page or a search shows.
 // Everything comes from the Rust schema: nothing here lists settings.
 import type {
   ConsoleId,
@@ -11,7 +11,6 @@ import type {
   SettingValue,
 } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
-import { cycle } from '@/lib/cycle'
 import type { GameScope } from '@/lib/gameDetails'
 import { fold, isShown, pageLevels, showIfHolds } from '@/lib/settingsModel'
 
@@ -24,11 +23,11 @@ export const CONSOLES: ConsoleId[] = ['gb', 'gbc', 'gba', 'nds', '3ds']
 /** T01 «In primo piano»: not a page of the schema, the section's first screen. */
 export const OVERVIEW = 'overview'
 
+/** Pages too short for «Solo le modificate»: «Online e integrazioni» (r11 frames draw none). */
+export const NO_FILTER: ReadonlySet<string> = new Set(['online'])
+
 /** Pages that open with an explanation of their own (`settingsUi.intro.<page>`). */
-export const INTROS: ReadonlyMap<string, MessageKey> = new Map([
-  ['bios', 'settingsUi.intro.bios'],
-  ['advanced', 'settingsUi.intro.advanced'],
-])
+export const INTROS: ReadonlyMap<string, MessageKey> = new Map([['bios', 'settingsUi.intro.bios']])
 
 /** The values of a page at the level edited, by key. */
 export type PageValues = Record<string, SettingRow>
@@ -81,11 +80,6 @@ export function pageConsole(
 ): ConsoleId | null {
   if (chosen && offered.includes(chosen)) return chosen
   return lastPlayedConsole(games, offered) ?? offered[0] ?? null
-}
-
-/** The level `dir` steps away from `current`, round the list (L1 / R1); null with one level. */
-export function stepLevel(levels: EditLevel[], current: EditLevel, dir: -1 | 1): EditLevel | null {
-  return levels.length < 2 ? null : cycle(levels, current, dir)
 }
 
 /** «Solo questo gioco» is offered: the section opened for a game and the page has entries it can
@@ -232,21 +226,4 @@ export function changedCount(
 ): number {
   if (!rows) return 0
   return shownOn(schema, page).filter(e => changedAt(e, rows, level)).length
-}
-
-/** The sentences a page says once, at its head, for its rows locked by their levels: one per
- * distinct reason, in a fixed order. A row «Solo per un gioco» is changed from the scope bar's game
- * level when a game is in scope, else the advice is to open a game (the bar has no such level). */
-export function lockNotes(
-  reasons: readonly (MessageKey | null)[],
-  gameInScope: boolean,
-): MessageKey[] {
-  const has = (r: MessageKey) => reasons.includes(r)
-  const out: MessageKey[] = []
-  if (has('settingsUi.lockedGlobal')) out.push('settingsUi.lockedNote')
-  if (has('settingsUi.lockedForConsole')) out.push('settingsUi.lockedNoteConsole')
-  if (has('settingsUi.lockedScoped')) out.push('settingsUi.lockedNoteScoped')
-  if (has('settingsUi.lockedForGame'))
-    out.push(gameInScope ? 'settingsUi.lockedNoteGame' : 'settingsUi.lockedNoteOpenGame')
-  return out
 }

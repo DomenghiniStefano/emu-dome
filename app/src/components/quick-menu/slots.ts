@@ -1,5 +1,5 @@
-// The quick saves of the menu (G07, G08): how many tiles the main screen shows, the labels of
-// Carica and of the slots. (How many slots there are: details/gameSaves.ts.)
+// The quick saves of the menu (G07, G08): how many tiles the main screen shows, the names of the
+// slots, the line of a load. (How many slots there are: details/gameSaves.ts.)
 import { isAutoSlot, type SlotInfo } from '@/emu'
 import type { Message } from '@/i18n/message'
 
@@ -14,13 +14,6 @@ export function isEmptySlot(slot: SlotInfo | undefined): boolean {
 
 export function slotName(slot: number): Message {
   return isAutoSlot(slot) ? { key: 'qm.auto' } : { key: 'qm.slot', params: { slot } }
-}
-
-/** Carica's label: from the auto slot, from slot N, or that slot N is empty. */
-export function loadLabel(slot: number, empty: boolean): Message {
-  if (isAutoSlot(slot)) return { key: 'qm.loadAuto' }
-  if (empty) return { key: 'qm.emptySlot', params: { slot } }
-  return { key: 'qm.loadSlot', params: { slot } }
 }
 
 /** The line of a load that can be undone (G17): from the auto slot or from slot N. `resumed`:

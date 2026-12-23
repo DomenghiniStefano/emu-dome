@@ -1,17 +1,17 @@
 <script setup lang="ts">
-// «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» with progress not in a quick save
-// (closeAsk.ts, useGameEnding). «Salva e chiudi» (the accent, the focus) closes writing the auto
-// quick save; «Chiudi senza salvare» closes leaving it as it is; the text says which auto quick
-// save the next open resumes from. «Annulla», the quiet way out, stays words (#104) and is B /
-// back too.
+// «Chiudere senza salvare?» (frames r06-g07-chiudere-senza-salvare-d / -l / -p / -t): the quick
+// menu's «Chiudi il gioco» with progress not in a quick save (closeAsk.ts, useGameEnding). A
+// Warning Dialog over the paused game: «Chiudi senza salvare» (Medium·Danger, it loses the
+// progress) closes leaving the auto quick save as it is; «Salva e chiudi» (the High, the first
+// focus) closes writing it. The text says which save the next open resumes from. The way out is
+// the ×, B and Esc (Esc is the menu's «back» while it is open, useGameKeys): «Annulla».
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Power, Save } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
+import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
 import { CloseAnswer, type ResumePoint } from './closeAsk'
-import { DialogFooterLayout } from '@/design-system/components/dialog'
-import { saveWhenLabel } from '@/i18n/labels'
-import FlowDialog from './FlowDialog.vue'
+import { saveOnWhenLabel } from '@/i18n/labels'
 
 const props = defineProps<{
   /** The auto quick save the next open resumes from if the game closes without saving. */
@@ -23,42 +23,43 @@ const { t } = useI18n()
 const text = computed(() => {
   if (props.resume === 'none') return t('flow.unsaved.textNone')
   if (props.resume === 'unknown') return t('flow.unsaved.textUnknown')
-  return t('flow.unsaved.textResume', { when: saveWhenLabel(props.resume.at) })
+  return t('flow.unsaved.textResume', { when: saveOnWhenLabel(props.resume.at) })
 })
+
+// One answer only: Esc reaches the Dialog twice (Reka closes on it, and the game keys send it as
+// a «back» step to the Dialog's scope), as in RestartConfirm.
+let answered = false
+function answer(a: CloseAnswer) {
+  if (answered) return
+  answered = true
+  emit('answer', a)
+}
+
+const actions = computed<DialogAction[]>(() => [
+  {
+    label: t('flow.unsaved.discard'),
+    icon: Power,
+    emphasis: ButtonEmphasis.Medium,
+    tone: ButtonTone.Danger,
+    loses: true,
+    run: () => answer(CloseAnswer.Discard),
+  },
+  {
+    label: t('flow.unsaved.save'),
+    icon: Save,
+    emphasis: ButtonEmphasis.High,
+    run: () => answer(CloseAnswer.Save),
+  },
+])
 </script>
 
 <template>
-  <FlowDialog
+  <Dialog
+    :open="true"
     :title="t('flow.unsaved.title')"
-    :footer="DialogFooterLayout.Stack"
-    @back="emit('answer', CloseAnswer.Cancel)"
-  >
-    <p class="m-0">{{ text }}</p>
-    <template #actions>
-      <Button
-        :variant="ButtonVariant.Soft"
-        :size="ButtonSize.Medium"
-        @click="emit('answer', CloseAnswer.Cancel)"
-      >
-        {{ t('flow.unsaved.cancel') }}
-      </Button>
-      <Button
-        :variant="ButtonVariant.Danger"
-        :size="ButtonSize.Medium"
-        :icon="Power"
-        @click="emit('answer', CloseAnswer.Discard)"
-      >
-        {{ t('flow.unsaved.discard') }}
-      </Button>
-      <Button
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="Save"
-        data-nav-initial
-        @click="emit('answer', CloseAnswer.Save)"
-      >
-        {{ t('flow.unsaved.save') }}
-      </Button>
-    </template>
-  </FlowDialog>
+    :text="text"
+    :tone="DialogTone.Warning"
+    :actions="actions"
+    @update:open="open => !open && answer(CloseAnswer.Cancel)"
+  />
 </template>

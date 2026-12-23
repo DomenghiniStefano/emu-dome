@@ -1,9 +1,5 @@
+export { default as GroupLabel } from './GroupLabel.vue'
 export { default as Popover } from './Popover.vue'
-export { default as PopoverContent } from './PopoverContent.vue'
-export {
-  POPOVER_PANEL_BODY,
-  POPOVER_PANEL_FOOTER,
-  PopoverVariant,
-  popoverVariants,
-} from './variants'
+export { default as PopoverPanel } from './PopoverPanel.vue'
 export type { PopoverVariants } from './variants'
+export type { PopoverAction } from './popover'

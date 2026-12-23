@@ -57,8 +57,8 @@ impl Speed {
 }
 
 /// What closing the game saves besides the in-game save (`.sav`), which is written whatever this
-/// says: an automatic save only as `saves.autoexit` says, the game's quick slot only for «Salva e
-/// chiudi»; nothing else.
+/// says but for [`ExitSave::Nothing`]: an automatic save only as `saves.autoexit` says, the game's
+/// quick slot only for «Salva e chiudi»; nothing else.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, ts_rs::TS,
 )]
@@ -74,6 +74,10 @@ pub enum ExitSave {
     /// No state at all, `saves.autoexit` on included: «Chiudi senza salvare». The next open
     /// resumes from the newest save there is.
     Skip,
+    /// EmuDome writes nothing, not the in-game save either, `saves.autoexit` on included:
+    /// «Riprendere da dove eri?» answered with «Torna alla libreria», before anything was played.
+    /// The core still unloads, and a core that keeps files of its own may write them then.
+    Nothing,
 }
 
 impl ExitSave {
@@ -81,7 +85,7 @@ impl ExitSave {
     pub fn writes_auto(self, autoexit: bool) -> bool {
         match self {
             ExitSave::Setting => autoexit,
-            ExitSave::QuickSlot | ExitSave::Skip => false,
+            ExitSave::QuickSlot | ExitSave::Skip | ExitSave::Nothing => false,
         }
     }
 }
@@ -166,7 +170,7 @@ pub enum Event {
     SaveUndone {
         slot: u8,
     },
-    /// G13 «Schermata salvata»: `path` is the PNG written.
+    /// G13 «Screenshot salvato»: `path` is the PNG written.
     ScreenshotSaved {
         path: String,
     },
@@ -293,6 +297,10 @@ pub enum Resume {
     /// This quick save, picked by the user to start from (the library's «Riprendi», V03 «Apri
     /// il gioco e carica»): it wins over `saves.resume`.
     Slot(u8),
+    /// None yet: the interface asks «Riprendere da dove eri?» (`saves.resume` = ask). Until the
+    /// first unpause the game is only its start, so no exit or flush writes an automatic save
+    /// (one would rotate over the user's progress); the in-game save is written as always.
+    Ask,
 }
 
 pub struct SessionOptions {

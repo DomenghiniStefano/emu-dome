@@ -24,6 +24,20 @@ export function filterByTitle(games: LibraryGame[], query: string): LibraryGame[
   return q ? games.filter(g => g.title.toLocaleLowerCase().includes(q)) : games
 }
 
+/**
+ * Whether the game panel shows beside (or instead of) the list. One column: only once the list is
+ * left. Two columns: while importing, or when the list has a game; a search that finds none leaves
+ * the list's empty state alone (V01 «Ricerca senza risultati»).
+ */
+export function panelShown(
+  oneColumn: boolean,
+  listOpen: boolean,
+  importing: boolean,
+  rows: number,
+) {
+  return oneColumn ? !listOpen : importing || rows > 0
+}
+
 /** The games in title order (V05's «Scegli il gioco»). */
 export function sortByTitle(games: readonly LibraryGame[]): LibraryGame[] {
   return [...games].sort((a, b) => a.title.localeCompare(b.title))

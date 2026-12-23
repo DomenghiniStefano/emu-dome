@@ -1,321 +1,326 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Camera, ChevronRight, Rows2, VolumeX } from '@lucide/vue'
+// Kit «Card» (project/components/Card/preview.html), block by block: the card, the choice card
+// with a preview and in rows, the data card, per density. The choice cards are Reka radios
+// (`as-child`) in a ChoiceGroup, as a screen writes them: the d-pad moves, A chooses. Hover cannot
+// be drawn at rest; the focus is drawn with `data-nav-focus` and `?nav` on the page's URL.
+import { Archive, Download, Gamepad2, Keyboard, Upload } from '@lucide/vue'
+import { RadioGroupItem } from 'reka-ui'
+import { reactive } from 'vue'
+import { Badge } from '@/design-system/components/badge'
+import { Button, ButtonSize } from '@/design-system/components/button'
 import {
   Card,
-  CardDescription,
-  CardPad,
+  CardFacts,
+  CardText,
+  CardTextKind,
   CardTitle,
-  CardVariant,
+  CardTitleKind,
+  ChoiceCard,
+  ChoiceCardLayout,
+  ChoiceGroup,
+  ChoiceRows,
 } from '@/design-system/components/card'
-import { StatTile } from '@/design-system/components/stat-tile'
-import { LinkRow } from '@/design-system/components/link-row'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
 
-const chosen = ref('normal')
-const picture = ref('generated')
-const row = ref('Pocket Quest')
-const device = ref('pad')
-const choice = ref('nintendo')
-const slot = ref(1)
-const muted = ref(true)
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 font-mono text-caption text-ink-faint'
+const phone = 'w-xs rounded-lg bg-surface p-4'
+const { Row } = ChoiceCardLayout
+
+const backgrounds = [
+  { value: 'black', title: 'Nero', text: 'Niente distrazioni', media: 'bg-letterbox' },
+  {
+    value: 'cover',
+    title: 'Colore della copertina',
+    text: 'Una sfumatura presa dalla copertina',
+    media: 'bg-cover-generated',
+  },
+  {
+    value: 'blur',
+    title: 'Gioco sfocato',
+    text: 'Il gioco ingrandito e sfocato',
+    media: 'haze opacity-100',
+  },
+]
+const devices = [
+  {
+    value: 'pad',
+    title: 'GamePad Ultra 2C Wireless Controller',
+    text: 'USB · batteria 80 %',
+    icon: Gamepad2,
+  },
+  { value: 'classic', title: 'Pad Classico', text: 'Bluetooth', icon: Gamepad2 },
+  { value: 'keys', title: 'Tastiera', text: 'Sempre disponibile', icon: Keyboard },
+]
+const gba = [
+  { label: 'Regione', value: 'Europa' },
+  { label: 'Versione', value: '1.0' },
+  { label: 'Codice del gioco', value: 'BPQE', code: true },
+  { label: 'Impronta (SHA-1)', value: '3f0a91c2d4e5b6a7980112233445566778899aab', code: true },
+  { label: 'Motore di emulazione', value: 'mGBA' },
+]
+const gb = [
+  { label: 'Impronta (SHA-1)', value: '00112233445566778899aabbccddeeff00112233', code: true },
+  { label: 'Motore di emulazione', value: 'mGBA' },
+]
+const n3ds = [
+  { label: 'Regione', value: 'Tutto il mondo' },
+  { label: 'Versione', value: '1040' },
+  { label: 'Codice del gioco', value: 'CTR-P-AMRP', code: true },
+  { label: 'ID del titolo', value: '0004000000155A00', code: true },
+  { label: 'Motore di emulazione', value: 'Azahar' },
+]
+// Ridisegno 26: choice cards that are checkboxes, a picture told by its caption alone.
+const shots = reactive([true, false])
 </script>
 
 <template>
-  <KitSection title="Card">
-    <KitState label="Surface">
-      <Card class="w-field gap-6">
-        <CardTitle>Files</CardTitle>
-        <CardDescription>The game file and where its saves are.</CardDescription>
-      </Card>
-    </KitState>
-    <KitState label="Surface · pad Snug (8), Tight (6)">
-      <div class="flex flex-wrap gap-6">
-        <Card :pad="CardPad.Snug" class="w-field gap-6">
-          <CardTitle>Snug</CardTitle>
-          <CardDescription>A line with its action.</CardDescription>
+  <section :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Card class="w-xs">
+          <CardTitle as="h4">Cartelle dei giochi</CardTitle>
+          <CardText>2 cartelle · 48 giochi</CardText>
         </Card>
-        <Card :pad="CardPad.Tight" class="w-field gap-6">
-          <CardTitle>Tight</CardTitle>
-          <CardDescription>A slot tile, a banner.</CardDescription>
-        </Card>
+        <span :class="cap">Card: superficie del Banco, senza bordo</span>
       </div>
-    </KitState>
-    <KitState label="StatTile · a count per console">
-      <div class="grid w-dialog max-w-full grid-cols-4 gap-6">
-        <StatTile :value="12" label="Game Boy Advance" />
-        <StatTile :value="3" label="Nintendo DS" />
-        <StatTile :value="0" label="Nintendo 3DS" />
-        <StatTile :value="7" label="Game Boy and Color" />
+      <div :class="ex">
+        <Card class="w-xs">
+          <CardTitle as="h4">Controller</CardTitle>
+          <Card><CardText>GamePad Ultra 2C · collegato</CardText></Card>
+        </Card>
+        <span :class="cap">Una card dentro una card (DS v2: stessa superficie)</span>
       </div>
-    </KitState>
-    <KitState label="Detail: desktop, and on the phone (panel corners, the phone room)">
-      <div class="flex flex-wrap gap-6">
-        <Card :variant="CardVariant.Detail" class="w-field gap-6">
-          <CardTitle>Files</CardTitle>
-          <CardDescription>A card of the game details.</CardDescription>
-        </Card>
-        <div data-density="touch" class="flex">
-          <Card :variant="CardVariant.Detail" class="w-field gap-6">
-            <CardTitle>Files</CardTitle>
-            <CardDescription>A card of the game details.</CardDescription>
-          </Card>
-        </div>
-      </div>
-    </KitState>
-    <KitState label="Raised · a choice (as button), selected and not">
-      <div class="flex flex-wrap gap-6">
-        <Card
-          v-for="id in ['normal', 'wide']"
-          :key="id"
-          as="button"
-          :variant="CardVariant.Raised"
-          :selected="chosen === id"
-          role="radio"
-          :aria-checked="chosen === id"
-          class="w-field cursor-pointer gap-6"
-          @click="chosen = id"
-        >
-          <CardTitle>{{ id }}</CardTitle>
-          <CardDescription>One of a choice of cards.</CardDescription>
-        </Card>
-      </div>
-    </KitState>
-    <KitState label="Choice · on a page (first run A/B), selected and not">
-      <div class="flex flex-wrap gap-6">
-        <Card
-          v-for="id in ['nintendo', 'printed']"
-          :key="id"
-          as="button"
-          :variant="CardVariant.Choice"
-          :selected="choice === id"
-          role="radio"
-          :aria-checked="choice === id"
-          class="w-field gap-6"
-          @click="choice = id"
-        >
-          <CardTitle>{{ id }}</CardTitle>
-          <CardDescription>One of a choice of cards.</CardDescription>
-        </Card>
-      </div>
-    </KitState>
-    <KitState
-      label="ChoiceQuiet · Choice without the accent (Controls' controllers), selected and not"
-    >
-      <div class="flex flex-wrap gap-6">
-        <Card
-          v-for="id in ['pad', 'keyboard']"
-          :key="id"
-          as="button"
-          :variant="CardVariant.ChoiceQuiet"
-          :selected="choice === id"
-          role="radio"
-          :aria-checked="choice === id"
-          class="w-field gap-6"
-          @click="choice = id"
-        >
-          <CardTitle>{{ id }}</CardTitle>
-          <CardDescription>One device of a few.</CardDescription>
-        </Card>
-      </div>
-    </KitState>
-    <KitState label="RaisedAccent · the chosen one's text in accent too (scope levels)">
-      <div class="flex flex-wrap gap-6">
-        <Card
-          v-for="id in ['normal', 'wide']"
-          :key="id"
-          as="button"
-          :variant="CardVariant.RaisedAccent"
-          :selected="chosen === id"
-          role="radio"
-          :aria-checked="chosen === id"
-          class="w-field cursor-pointer gap-2"
-          @click="chosen = id"
-        >
-          <span class="font-semibold">{{ id }}</span>
-          <CardDescription>One level among a few.</CardDescription>
-        </Card>
-      </div>
-    </KitState>
-    <KitState label="PictureChoice · selected, not, empty (data-empty)">
-      <div class="flex flex-wrap gap-6">
-        <Card
-          v-for="id in ['generated', 'icon', 'user']"
-          :key="id"
-          as="button"
-          :variant="CardVariant.PictureChoice"
-          :selected="picture === id"
-          :data-empty="id === 'user' ? '' : undefined"
-          role="radio"
-          :aria-checked="picture === id"
-          class="w-cover-hero-touch cursor-pointer gap-8"
-          @click="picture = id"
-        >
-          <CardTitle>{{ id }}</CardTitle>
-          <CardDescription>One picture of a choice.</CardDescription>
-        </Card>
-      </div>
-    </KitState>
-    <KitState label="ListItem · a list's rows (as button), selected and not">
-      <div class="flex w-field flex-col gap-2">
-        <Card
-          v-for="id in ['Pocket Quest', 'Star Pilot']"
-          :key="id"
-          as="button"
-          :variant="CardVariant.ListItem"
-          :selected="row === id"
-          @click="row = id"
-        >
-          <span class="flex min-w-0 flex-1 flex-col gap-2">
-            <span class="font-medium">{{ id }}</span>
-            <span class="text-caption text-ink-muted">1 quick save · 384 kB</span>
-          </span>
-        </Card>
-      </div>
-    </KitState>
-    <KitState label="Choice · selected and not">
-      <div class="flex flex-wrap gap-6">
-        <Card
-          v-for="id in ['pad', 'keyboard']"
-          :key="id"
-          as="button"
-          :variant="CardVariant.Choice"
-          :selected="device === id"
-          role="radio"
-          :aria-checked="device === id"
-          class="w-field cursor-pointer gap-2"
-          @click="device = id"
-        >
-          <CardTitle>{{ id }}</CardTitle>
-          <CardDescription>One device of a few.</CardDescription>
-        </Card>
-      </div>
-    </KitState>
-    <KitState label="List · with LinkRow (button, value, disabled, div)">
-      <Card :variant="CardVariant.List" class="w-dialog max-w-full">
-        <LinkRow name="Remap buttons" sub="Change what each button does" />
-        <LinkRow name="Screen effect" sub="Video" value="CRT" />
-        <LinkRow name="Sticks and triggers" sub="Dead zone 15%" disabled />
-        <LinkRow as="div" name="Touch controls" sub="Customised on the phone" />
-      </Card>
-    </KitState>
-    <KitState label="Tile · a slot to choose (as button), chosen and not; chosen on the phone">
-      <div class="flex flex-wrap gap-8">
-        <Card
-          v-for="n in [1, 2]"
-          :key="n"
-          as="button"
-          :variant="CardVariant.Tile"
-          :selected="slot === n"
-          class="w-cover-hero-touch gap-4"
-          @click="slot = n"
-        >
-          <CardTitle>Slot {{ n }}</CardTitle>
-          <CardDescription>18/11/26</CardDescription>
-        </Card>
-        <div data-density="touch" class="flex">
-          <Card as="button" :variant="CardVariant.Tile" selected class="w-cover-hero-touch gap-3">
-            <CardTitle>Slot 3</CardTitle>
-            <CardDescription>Phone</CardDescription>
-          </Card>
-        </div>
-      </div>
-    </KitState>
-    <KitState label="Tool (on, off, disabled), and on the phone (off, on)">
-      <div class="flex flex-wrap gap-8">
-        <Card
-          as="button"
-          :variant="CardVariant.Tool"
-          :selected="muted"
-          :aria-pressed="muted"
-          class="w-cover-hero-touch gap-6"
-          @click="muted = !muted"
-        >
-          <VolumeX :size="20" :stroke-width="1.75" aria-hidden="true" />
-          Mute
-        </Card>
-        <Card as="button" :variant="CardVariant.Tool" class="w-cover-hero-touch gap-6">
-          <Camera :size="20" :stroke-width="1.75" aria-hidden="true" />
-          Screenshot
-        </Card>
-        <Card as="button" :variant="CardVariant.Tool" disabled class="w-cover-hero-touch gap-6">
-          <Camera :size="20" :stroke-width="1.75" aria-hidden="true" />
-          Not yet
-        </Card>
-        <div data-density="touch" class="flex flex-wrap gap-8">
-          <Card as="button" :variant="CardVariant.Tool" class="w-stat-min gap-8">
-            <Camera :size="18" :stroke-width="1.75" aria-hidden="true" />
-            Screenshot
-          </Card>
-          <Card as="button" :variant="CardVariant.Tool" selected class="w-stat-min gap-8">
-            <VolumeX :size="18" :stroke-width="1.75" aria-hidden="true" />
-            Mute
-          </Card>
-        </div>
-      </div>
-    </KitState>
-    <KitState label="NavRow (and disabled), ListRow">
-      <div class="flex w-field flex-col gap-8">
-        <Card as="button" :variant="CardVariant.NavRow" class="gap-8">
-          <Rows2 :size="18" :stroke-width="1.75" aria-hidden="true" />
-          <span class="flex-1">Screens and picture</span>
-          <ChevronRight :size="16" :stroke-width="1.75" aria-hidden="true" />
-        </Card>
-        <Card as="button" :variant="CardVariant.NavRow" disabled class="gap-8">
-          <span class="flex-1">Not here</span>
-        </Card>
-        <Card as="button" :variant="CardVariant.ListRow" class="gap-8">
-          <span class="flex-1">Controller shortcuts</span>
-          <ChevronRight :size="16" :stroke-width="1.75" aria-hidden="true" />
-        </Card>
-      </div>
-    </KitState>
-    <template #review>
-      <KitIssue
-        title="Raised e RaisedAccent differiscono per una classe"
-        :status="IssueStatus.Proposed"
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelta con anteprima · Scrivania</h3>
+    <div :class="ex">
+      <ChoiceGroup
+        default-value="cover"
+        aria-label="Sfondo ai lati del gioco"
+        class="grid w-4xl grid-cols-4 items-stretch gap-3"
       >
-        Le due varianti hanno le stesse classi tranne una: la card scelta di RaisedAccent ha anche
-        il testo in accento. Ognuna ha un solo uso (Raised: le card di scelta di un'impostazione,
-        SettingCards; RaisedAccent: la barra dei livelli, SettingsScopeBar), due schermate della
-        stessa pagina Impostazioni che così mostrano la scelta in due modi.
-        <template #current>
-          <Card :variant="CardVariant.Raised" selected class="w-field gap-2">
-            <CardTitle>Raised</CardTitle>
-            <CardDescription>Scelta, testo in inchiostro</CardDescription>
-          </Card>
-          <Card :variant="CardVariant.RaisedAccent" selected class="w-field gap-2">
-            <span class="font-semibold">RaisedAccent</span>
-            <CardDescription>Scelta, testo in accento</CardDescription>
-          </Card>
-        </template>
-        <template #proposed>
-          <Card :variant="CardVariant.RaisedAccent" selected class="w-field gap-2">
-            <span class="font-semibold">Raised</span>
-            <CardDescription>Scelta, testo in accento</CardDescription>
-          </Card>
-          <Card :variant="CardVariant.RaisedAccent" selected class="w-field gap-2">
-            <span class="font-semibold">RaisedAccent</span>
-            <CardDescription>Scelta, testo in accento</CardDescription>
-          </Card>
-        </template>
-        <template #solution>
-          Una sola variante Raised in card/variants.ts, con il testo in accento quando è scelta (o
-          sempre in inchiostro: lo decide il proprietario); RaisedAccent sparisce.
-        </template>
-      </KitIssue>
-      <KitIssue title="Hover solo su metà delle card cliccabili">
-        Choice, ListItem, Tool, NavRow e ListRow si schiariscono sotto il mouse; Raised,
-        RaisedAccent, PictureChoice e Tile no, anche quando sono pulsanti (as="button"). Passa il
-        mouse sugli stati qui sopra: «normal / wide» e gli slot non reagiscono, «pad / keyboard» sì.
-        <template #solution>
-          Ogni variante che può essere un pulsante prende lo stesso hover di Choice
-          (enabled:hover:not-data-selected:bg-surface-hover) in card/variants.ts.
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+        <RadioGroupItem v-for="(b, i) in backgrounds" :key="b.value" :value="b.value" as-child>
+          <ChoiceCard :title="b.title" :text="b.text" :data-nav-focus="i === 2 ? '' : undefined">
+            <template #media><span :class="['block size-full', b.media]" /></template>
+          </ChoiceCard>
+        </RadioGroupItem>
+        <RadioGroupItem value="mine" disabled as-child>
+          <ChoiceCard title="Immagine tua">
+            <template #media><span class="block size-full bg-tonal-hover" /></template>
+            <Badge>Prossimamente</Badge>
+          </ChoiceCard>
+        </RadioGroupItem>
+      </ChoiceGroup>
+      <span :class="cap">Con anteprima: scelta (spunta), focus, non disponibile</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelta con anteprima · Telefono · data-density="touch"</h3>
+    <div :class="ex" data-density="touch">
+      <ChoiceGroup
+        default-value="cover"
+        aria-label="Sfondo ai lati del gioco"
+        :class="[phone, 'grid grid-cols-2 gap-3']"
+      >
+        <RadioGroupItem value="black" as-child>
+          <ChoiceCard title="Nero" text="Niente distrazioni">
+            <template #media><span class="block size-full bg-letterbox" /></template>
+          </ChoiceCard>
+        </RadioGroupItem>
+        <RadioGroupItem value="cover" as-child>
+          <ChoiceCard title="Copertina" text="Dalla copertina">
+            <template #media><span class="block size-full bg-cover-generated" /></template>
+          </ChoiceCard>
+        </RadioGroupItem>
+      </ChoiceGroup>
+      <span :class="cap">Due colonne</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelta · TV · data-layout="tv"</h3>
+    <div :class="ex" data-layout="tv">
+      <ChoiceGroup
+        default-value="faithful"
+        aria-label="Preimpostazione"
+        class="grid w-4xl grid-cols-2 items-stretch gap-6"
+      >
+        <RadioGroupItem value="faithful" as-child>
+          <ChoiceCard title="Fedele all’originale" text="Pixel interi, effetto LCD" />
+        </RadioGroupItem>
+        <RadioGroupItem value="fast" as-child>
+          <ChoiceCard
+            title="Prestazioni massime"
+            text="Salta fotogrammi, niente effetti"
+            data-nav-focus
+          />
+        </RadioGroupItem>
+      </ChoiceGroup>
+      <span :class="cap">Raggio del campo TV, il focus staccato</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelta in riga · Scrivania</h3>
+    <div :class="ex">
+      <ChoiceGroup default-value="pad" aria-label="Controller da usare" as-child>
+        <ChoiceRows class="w-4xl">
+          <RadioGroupItem v-for="(d, i) in devices" :key="d.value" :value="d.value" as-child>
+            <ChoiceCard
+              :layout="Row"
+              :icon="d.icon"
+              :title="d.title"
+              :text="d.text"
+              :data-nav-focus="i === 2 ? '' : undefined"
+            />
+          </RadioGroupItem>
+        </ChoiceRows>
+      </ChoiceGroup>
+      <span :class="cap"
+        >Il controller scelto ha la spunta; il nome lungo si tronca, intero nel title; focus da
+        tastiera sull’ultima</span
+      >
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelta in riga · Telefono · data-density="touch"</h3>
+    <div :class="ex" data-density="touch">
+      <ChoiceGroup default-value="pad" aria-label="Controller da usare" as-child>
+        <ChoiceRows class="w-xs p-4">
+          <RadioGroupItem v-for="d in devices" :key="d.value" :value="d.value" as-child>
+            <ChoiceCard :layout="Row" :icon="d.icon" :title="d.title" :text="d.text" />
+          </RadioGroupItem>
+        </ChoiceRows>
+      </ChoiceGroup>
+      <span :class="cap">Uno sotto l’altro; il nome va su due righe prima dei puntini</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelta in riga · TV · data-layout="tv"</h3>
+    <div :class="ex" data-layout="tv">
+      <ChoiceGroup default-value="pad" aria-label="Controller da usare" as-child>
+        <ChoiceRows class="w-6xl">
+          <RadioGroupItem v-for="(d, i) in devices" :key="d.value" :value="d.value" as-child>
+            <ChoiceCard
+              :layout="Row"
+              :icon="d.icon"
+              :title="d.title"
+              :text="d.text"
+              :data-nav-focus="i === 1 ? '' : undefined"
+            />
+          </RadioGroupItem>
+        </ChoiceRows>
+      </ChoiceGroup>
+      <span :class="cap"
+        >Colonne da 480 e distanze TV; il nome su due righe; l’anello sulla card</span
+      >
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Dati · Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Card as="section" class="w-lg" aria-labelledby="kit-f83">
+          <CardTitle id="kit-f83" :kind="CardTitleKind.Overline">File del gioco</CardTitle>
+          <CardText :kind="CardTextKind.Value">Su questo computer</CardText>
+          <CardText :kind="CardTextKind.Path"
+            >D:/Giochi/gba/Pocket Quest Advance.gba · 8&nbsp;MB</CardText
+          >
+          <CardFacts :facts="gba" />
+        </Card>
+        <span :class="cap">GBA sul computer: codice e impronta a spaziatura fissa</span>
+      </div>
+      <div :class="ex">
+        <Card as="section" class="w-lg" aria-labelledby="kit-f84">
+          <CardTitle id="kit-f84" :kind="CardTitleKind.Overline">File del gioco</CardTitle>
+          <CardText :kind="CardTextKind.Value">Su questo computer</CardText>
+          <CardText :kind="CardTextKind.Path"
+            >D:/Giochi/gb/The Extraordinarily Long Adventures of Captain Pixel and the Kingdom of
+            Forgotten Cartridges.gb · 8&nbsp;MB</CardText
+          >
+          <CardFacts :facts="gb" />
+        </Card>
+        <span :class="cap">Solo i dati che ci sono; il percorso lungo va a capo dove serve</span>
+      </div>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Dati · Scrivania · con azioni</h3>
+    <div :class="ex">
+      <Card as="section" class="w-lg" aria-labelledby="kit-gs1">
+        <CardTitle id="kit-gs1" :kind="CardTitleKind.Overline">Salvataggio del gioco</CardTitle>
+        <CardText :kind="CardTextKind.Value">Ultima modifica: Oggi, 21:14</CardText>
+        <div class="mt-1 flex flex-wrap gap-2">
+          <Button :size="ButtonSize.Small" :icon="Archive" @click="() => {}"
+            >Mostra i backup</Button
+          >
+          <Button :size="ButtonSize.Small" :icon="Download" @click="() => {}">Importa…</Button>
+          <Button :size="ButtonSize.Small" :icon="Upload" @click="() => {}">Esporta…</Button>
+        </div>
+      </Card>
+      <span :class="cap">Una Card: quando è cambiato, e cosa farne. Tutte Medium</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Dati · Telefono · data-density="touch"</h3>
+    <div :class="ex" data-density="touch">
+      <Card as="section" class="w-xs" aria-labelledby="kit-f85">
+        <CardTitle id="kit-f85" :kind="CardTitleKind.Overline">File del gioco</CardTitle>
+        <CardText :kind="CardTextKind.Value">Su questo telefono</CardText>
+        <CardText :kind="CardTextKind.Path"
+          >/storage/emulated/0/Giochi/3ds/Mountain Ranger 3D.3ds · 2&nbsp;GB</CardText
+        >
+        <CardFacts :facts="n3ds" />
+      </Card>
+      <span :class="cap">L’etichetta sopra il valore</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Dati · TV · data-layout="tv"</h3>
+    <div :class="ex" data-layout="tv">
+      <Card as="section" class="w-4xl" aria-labelledby="kit-f86">
+        <CardTitle id="kit-f86" :kind="CardTitleKind.Overline">File del gioco</CardTitle>
+        <CardText :kind="CardTextKind.Value">Su questo computer</CardText>
+        <CardText :kind="CardTextKind.Path"
+          >D:/Giochi/gba/Pocket Quest Advance.gba · 8&nbsp;MB</CardText
+        >
+        <CardFacts :facts="gba" />
+      </Card>
+      <span :class="cap">Padding 32, testo caption TV</span>
+    </div>
+  </section>
+
+  <!-- Ridisegno 26: choice cards that are checkboxes (Spazio › Screenshot). -->
+  <section :class="block">
+    <h3 :class="head">Scelta di più · senza titolo</h3>
+    <div :class="ex">
+      <div class="flex gap-4" role="group" aria-label="Pocket Quest Advance">
+        <ChoiceCard
+          v-for="(on, i) in shots"
+          :key="i"
+          class="w-xs"
+          :checked="on"
+          :aria-label="`Screenshot del ${i + 3} dicembre`"
+          :text="`${i + 3} dic, 21:40`"
+          @click="shots[i] = !on"
+        >
+          <template #media><span class="block size-full bg-cover-generated" /></template>
+        </ChoiceCard>
+      </div>
+      <span :class="cap">checked: true · false; il nome in aria-label, solo la didascalia</span>
+    </div>
+  </section>
 </template>

@@ -44,10 +44,17 @@ pub enum Nav {
     Right,
     Confirm,
     Back,
-    /// L1: the previous tab or level (the settings scope bar, TV mode tabs).
+    /// L1: the previous tab (TV mode's sections, a screen's tabs).
     Prev,
-    /// R1: the next tab or level.
+    /// R1: the next tab.
     Next,
+    /// L2: the previous level of a scope bar (Settings: «Tutti i giochi», a console, the game).
+    /// In the interface only: in game L2 is Rewind.
+    #[serde(rename = "prevLevel")]
+    PrevLevel,
+    /// R2: the next level. In game R2 is the held fast forward.
+    #[serde(rename = "nextLevel")]
+    NextLevel,
     /// X: the focused item's other actions (a cover's game details, like a right click).
     More,
     /// Select: a screen's own toggle (the C09 screens editor folds its panel).
@@ -82,6 +89,8 @@ impl Nav {
             | Nav::Back
             | Nav::Prev
             | Nav::Next
+            | Nav::PrevLevel
+            | Nav::NextLevel
             | Nav::More
             | Nav::Select
             | Nav::Search => false,
@@ -98,6 +107,8 @@ const NAV_BUTTONS: &[(Button, Nav)] = &[
     (Button::Right, Nav::Right),
     (Button::L, Nav::Prev),
     (Button::R, Nav::Next),
+    (Button::L2, Nav::PrevLevel),
+    (Button::R2, Nav::NextLevel),
     (Button::X, Nav::More),
     (Button::Select, Nav::Select),
     (Button::Y, Nav::Search),
@@ -675,6 +686,8 @@ mod tests {
             (Nav::StickRight, "stickRight"),
             (Nav::More, "more"),
             (Nav::Search, "search"),
+            (Nav::PrevLevel, "prevLevel"),
+            (Nav::NextLevel, "nextLevel"),
         ] {
             assert_eq!(serde_json::to_value(nav).unwrap(), serde_json::json!(name));
         }
@@ -847,6 +860,43 @@ mod tests {
             .step(pad(&[Button::X]), true, t + REPEAT_DELAY)
             .actions
             .is_empty());
+    }
+
+    #[test]
+    fn triggers_step_the_level_in_the_ui_and_stay_the_games_in_game() {
+        let mut r = router();
+        let t = Instant::now();
+        // The interface: L2 / R2 are the level keys, once per press, nothing to the game.
+        r.step(pad(&[]), true, t);
+        let out = r.step(pad(&[Button::L2]), true, t);
+        assert_eq!(out.actions, vec![Action::Nav(Nav::PrevLevel)]);
+        assert_eq!(out.game_mask, 0);
+        assert!(r
+            .step(pad(&[Button::L2]), true, t + REPEAT_DELAY)
+            .actions
+            .is_empty());
+        r.step(pad(&[]), true, t);
+        let out = r.step(pad(&[Button::R2]), true, t);
+        assert_eq!(out.actions, vec![Action::Nav(Nav::NextLevel)]);
+        assert_eq!(out.game_mask, 0);
+        // In game: plain L2 / R2 reach the core, L3 + L2 is still Rewind and L3 + R2 the held
+        // fast forward.
+        r.step(pad(&[]), false, t);
+        let out = r.step(pad(&[Button::L2]), false, t);
+        assert!(out.actions.is_empty());
+        assert_eq!(out.game_mask, Button::L2.bit());
+        r.step(pad(&[]), false, t);
+        let out = r.step(pad(&[Button::R2]), false, t);
+        assert!(out.actions.is_empty());
+        assert_eq!(out.game_mask, Button::R2.bit());
+        r.step(pad(&[]), false, t);
+        r.step(pad(&[Button::L3]), false, t);
+        let out = r.step(pad(&[Button::L3, Button::L2]), false, t);
+        assert_eq!(out.actions, vec![Action::Press(Hotkey::Rewind)]);
+        r.step(pad(&[]), false, t);
+        r.step(pad(&[Button::L3]), false, t);
+        let out = r.step(pad(&[Button::L3, Button::R2]), false, t);
+        assert_eq!(out.actions, vec![Action::Press(Hotkey::FastForwardHold)]);
     }
 
     #[test]

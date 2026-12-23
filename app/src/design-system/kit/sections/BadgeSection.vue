@@ -1,57 +1,66 @@
 <script setup lang="ts">
-import { TriangleAlert } from '@lucide/vue'
-import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
-import KitIssue from '@/design-system/kit/KitIssue.vue'
-import KitSection from '@/design-system/kit/KitSection.vue'
-import KitState from '@/design-system/kit/KitState.vue'
-import { IssueStatus } from '@/design-system/kit/review'
+// Kit «Badge» (project/components/Badge/preview.html): the tones, the count, the console over a
+// cover, per density.
+import { Badge, BadgeTone } from '@/design-system/components/badge'
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const line = 'flex flex-wrap items-center gap-3'
+const cap = 'mt-1 font-mono text-caption text-ink-faint'
+const { Success, Warning, Danger, Cover } = BadgeTone
 </script>
 
 <template>
-  <KitSection title="Badge">
-    <KitState label="Tag: Neutral, Warning, Reserved">
-      <div class="flex items-center gap-8">
-        <Badge>Newest</Badge>
-        <Badge :variant="BadgeVariant.Warning">Save unreadable</Badge>
-        <Badge :variant="BadgeVariant.Reserved">Coming soon</Badge>
+  <section :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <div :class="line">
+          <Badge>Nuovo</Badge><Badge>Solo su questo dispositivo</Badge><Badge>Prossimamente</Badge>
+        </div>
+        <span :class="cap">Neutro</span>
       </div>
-    </KitState>
-    <KitState label="Pill: Success, Quiet">
-      <div class="flex items-center gap-8">
-        <Badge :variant="BadgeVariant.Success" :size="BadgeSize.Pill">In use</Badge>
-        <Badge :variant="BadgeVariant.Quiet" :size="BadgeSize.Pill">crt.slangp</Badge>
+      <div :class="ex">
+        <div :class="line">
+          <Badge :tone="Success">Salvato</Badge><Badge :tone="Warning">In ritardo</Badge
+          ><Badge :tone="Danger">Illeggibile</Badge>
+        </div>
+        <span :class="cap">Stati, sempre con la loro icona</span>
       </div>
-    </KitState>
-    <KitState label="Count: one digit, two digits">
-      <div class="flex items-center gap-8">
-        <Badge :variant="BadgeVariant.Count" :size="BadgeSize.Count">2</Badge>
-        <Badge :variant="BadgeVariant.Count" :size="BadgeSize.Count">99</Badge>
+      <div :class="ex">
+        <div :class="line"><Badge :count="2" /><Badge :count="120" /></div>
+        <span :class="cap">Conteggio</span>
       </div>
-    </KitState>
-    <template #review>
-      <KitIssue title="Warning ha lo stesso ambra dell'accento" :status="IssueStatus.Proposed">
-        Il token warning in Scuro è F5A524, l'accento predefinito FAA40F; in Chiaro 9A5800 contro
-        966002. Con l'accento predefinito un badge «Salvataggio illeggibile» si legge come un
-        elemento in accento, che per regola sta solo sull'azione principale. Lo stesso per il titolo
-        di DialogTone.Warning e l'icona di ClosingAsk «lento». Con gli altri quattro accenti la
-        differenza c'è.
-        <template #current>
-          <Badge :variant="BadgeVariant.Warning">Save unreadable</Badge>
-          <span class="text-label text-accent-text">Testo in accento</span>
-        </template>
-        <template #proposed>
-          <Badge :variant="BadgeVariant.Warning" class="inline-flex items-center gap-4">
-            <TriangleAlert :size="12" :stroke-width="2" aria-hidden="true" />
-            Save unreadable
-          </Badge>
-          <span class="text-label text-accent-text">Testo in accento</span>
-        </template>
-        <template #solution>
-          Come nella proposta, BadgeVariant.Warning porta sempre l'icona TriangleAlert (Badge.vue),
-          così il significato non dipende dal colore; oppure il token warning si sposta verso
-          l'arancio-rosso in colors.css (decisione di colore del proprietario).
-        </template>
-      </KitIssue>
-    </template>
-  </KitSection>
+      <div :class="ex">
+        <div class="relative aspect-[2/3] w-24 rounded-sm bg-cover-generated">
+          <Badge :tone="Cover" class="absolute top-2 left-2">GBA</Badge>
+        </div>
+        <span :class="cap">Console sopra una copertina</span>
+      </div>
+    </div>
+  </section>
+  <section :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="row" data-density="touch">
+      <div :class="ex">
+        <div :class="line">
+          <Badge>Nuovo</Badge><Badge :tone="Warning">In ritardo</Badge><Badge :count="3" />
+        </div>
+        <span :class="cap">Altezza 24</span>
+      </div>
+    </div>
+  </section>
+  <section :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="row" data-layout="tv">
+      <div :class="ex">
+        <div :class="[line, 'gap-4']">
+          <Badge>Nuovo</Badge><Badge :tone="Success">Salvato</Badge><Badge :count="5" />
+        </div>
+        <span :class="cap">Altezza 36</span>
+      </div>
+    </div>
+  </section>
 </template>

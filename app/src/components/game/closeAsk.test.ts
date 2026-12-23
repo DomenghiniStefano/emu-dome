@@ -54,6 +54,11 @@ describe('savedOnClose', () => {
     expect(savedOnClose('skip', true)).toBeNull()
     expect(savedOnClose('skip', false)).toBeNull()
   })
+
+  it('writes nothing at all, the in-game save included, for the way out of the resume question', () => {
+    expect(savedOnClose('nothing', true)).toBe('nothing')
+    expect(savedOnClose('nothing', false)).toBe('nothing')
+  })
 })
 
 describe('resumePoint', () => {

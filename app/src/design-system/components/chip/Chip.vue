@@ -1,31 +1,41 @@
 <script setup lang="ts">
-// A chip: a filter or an option that is on or off. A native <button> by default, so nav.ts moves
-// to it and clicks it on `confirm`; `as="span"` for a chip that only shows a value.
-import type { PrimitiveProps } from 'reka-ui'
-import type { HTMLAttributes } from 'vue'
-import { Primitive } from 'reka-ui'
-import { cn } from '@/design-system/lib/cn'
-import type { ChipVariant } from './variants'
-import { chipVariants } from './variants'
+// A filter that turns on and off, in a row (Kit «Chip»): the library's consoles, an export's
+// formats. Several can be on together; none on means everything, so there is no «Tutti» chip. The
+// name in the slot (in full where there is room: Game Boy Advance; the short one on the phone), an
+// optional `count` after it. A native <button> with `aria-pressed` (`v-model`): nav.ts reaches it,
+// A or a press toggles it; never the focus passing over it.
+// `disabled`: `aria-disabled` (a press does nothing, nav.ts skips it), the reason under the row tied
+// with `aria-describedby` (Unavailable gives the id).
+import { Check } from '@lucide/vue'
+import { CHIP, CHIP_COUNT, CHIP_TICK } from './variants'
 
-interface Props extends PrimitiveProps {
-  variant?: ChipVariant
-  selected?: boolean
-  class?: HTMLAttributes['class']
+const props = defineProps<{ count?: number; disabled?: boolean }>()
+const on = defineModel<boolean>({ default: false })
+
+function toggle(e: MouseEvent) {
+  if (props.disabled) {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    return
+  }
+  on.value = !on.value
 }
-
-const props = withDefaults(defineProps<Props>(), { as: 'button' })
 </script>
 
 <template>
-  <Primitive
-    data-slot="chip"
-    :as="as"
-    :as-child="asChild"
-    :type="as === 'button' && !asChild ? 'button' : undefined"
-    :data-selected="selected ? '' : undefined"
-    :class="cn(chipVariants({ variant }), props.class)"
+  <button
+    type="button"
+    data-slot="ed-chip"
+    data-ring
+    :aria-pressed="on ? 'true' : 'false'"
+    :aria-disabled="disabled ? 'true' : undefined"
+    :class="CHIP"
+    @click.capture="toggle"
   >
-    <slot />
-  </Primitive>
+    <Check v-if="on" :class="CHIP_TICK" aria-hidden="true" />
+    <span><slot /></span>
+    <span v-if="count !== undefined" data-slot="ed-chip__count" :class="CHIP_COUNT">{{
+      count
+    }}</span>
+  </button>
 </template>

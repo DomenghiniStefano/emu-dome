@@ -3,7 +3,7 @@
 // @property initial values of --cover-1/2/3, tokens/colors.css).
 import { computed, ref, watch, type Ref } from 'vue'
 import { ambientGame, coverColours, type CoverColours } from '@/lib/ambient'
-import type { Section } from './sections'
+import type { Place } from './sections'
 
 /** The haze's inline style: the three cover colours, or nothing for the fallback spots. */
 export function hazeStyle(colours: CoverColours | null): Record<string, string> {
@@ -12,7 +12,7 @@ export function hazeStyle(colours: CoverColours | null): Record<string, string> 
     : {}
 }
 
-export function useCoverHaze(section: Ref<Section>) {
+export function useCoverHaze(section: Ref<Place>) {
   const spots = ref<CoverColours | null>(null)
   const foreground = () => (section.value === 'library' ? ambientGame.value : null)
   watch(

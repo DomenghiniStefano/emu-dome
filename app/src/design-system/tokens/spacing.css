@@ -1,331 +1,320 @@
-/* Spacing and size tokens, in px.
+/* Spacing, sizes and layout: the Kit's (FOUNDATIONS «Spaziatura», «Densità»).
 
-   Tailwind's 4px multiplier (`--spacing`) is switched off with the rest of the namespace: here
-   `p-12` is 12px, named after the design system's `space-12`, and a step that is not declared
-   (`p-13`) generates nothing. The default multiplier was rem-based, and a rem is 13px in this
-   document (typography.css), so `p-4` would have been 13px.
+   Spacing is Tailwind's 4 px scale, as named keys so a step that is not one generates no class
+   (`p-9`, `p-13`: nothing): `p-4` is `spacing-4`, 16 px. Spacing holds only distances; what a
+   component measures is a size.
 
-   Two kinds of name:
-   - numbers: the design system's grid (README «Spazio»: `space-2` … `space-48`), plus the off-grid
-     steps the screens use today (10, 14, 18), marked, until a design decision says whether they stay;
-   - words: sizes that mean something (a control's height, a dialog's width). */
-@theme {
+   Sizes (`size-*`) and the page's layout (`layout-*`) are the Kit's variables, under its names,
+   and Tailwind's spacing keys point at them (`h-control` is `size-control`, `size-icon` is
+   `size-icon`, `px-layout-margin` is `layout-margin`). One per density (`size-control`,
+   `size-control-touch`, `size-control-tv`); a value the Kit carries in a `--d-*` variable is read
+   through it (density.css: `h-(--d-ctl)`), never as a `touch:` / `tv:` triplet. The TV ones are
+   drawn for 1920 × 1080 and scaled by `--tv-scale`. */
+@theme static {
   --spacing: initial;
   --spacing-*: initial;
-
-  /* The grid */
   --spacing-0: 0px;
-  --spacing-2: 2px;
-  --spacing-4: 4px;
-  --spacing-6: 6px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-32: 32px;
-  --spacing-48: 48px;
-  /* Off the grid, in use today (padding of chips, segments and select fields: 10; card gaps:
-     14; the main button's side padding: 18). */
-  --spacing-10: 10px;
-  --spacing-14: 14px;
-  --spacing-18: 18px;
-  /* Pending design, off the grid too: 52, the tall rows and actions of the focus moments (the
-     quick menu's speeds, the rail's sections, the phone's main action, a cover's actions row). */
-  --spacing-52: 52px;
-
-  /* Controls (tokens.json `size`) */
-  /* Owner, 2026-11-22 («pulsanti giganti, tutto più compatto»): one step lower each. */
-  --spacing-control-sm: 24px;
-  --spacing-control: 28px;
-  --spacing-control-lg: 32px;
-  /* Pending design (spec Decision 5: fold into 32 or 40, or a fourth step): 36, a dialog's and a
-     page's pair of actions, a cover's actions, the quick menu's compact actions, the phone's tabs. */
-  --spacing-control-md: 30px;
-  /* The top bar's height (tokens.json `titlebar`). */
-  --spacing-titlebar: 32px;
-  /* The least a cover of the library grid shrinks to (tokens.json `capsule-medium`). */
-  --spacing-capsule-medium: 156px;
-  /* Pending (owner, #223): the least a tile of the computer's library grid is wide, the tiles
-     growing to fill the row so few games fill the window; from a 1600 px window (breakpoint
-     `library-wide`) a larger one. */
-  --spacing-library-tile: 200px;
-  --spacing-library-tile-wide: 300px;
-  /* Pending (owner): the same on the phone, the compact grid (touch density, #29, mockup of
-     2026-11-22). Upright, 96 with the grid's 8 px gaps gives three columns in a content 304 to
-     407 px wide (a 360 px phone and a 412 px S23 at 100%); on its side, 112 gives five or six
-     beside the side column (892 × 412: six), a row shorter than the window. A wider touch screen
-     (a tablet) just gets more columns. */
-  --spacing-capsule-touch: 96px;
-  --spacing-capsule-touch-side: 112px;
-  /* The phone's touch minimum (README: 44px): its buttons and fields (board «Tel-Dettagli»). */
-  --spacing-touch: 44px;
-  /* A tab of a section (Controls: 40) and of the game details (44). */
-  --spacing-tab: 32px;
-  --spacing-tab-lg: 36px;
-  /* A switch's track: 36 x 20, its knob 16. */
-  --spacing-switch: 36px;
-  /* A setting's field: select trigger, slider, text field. */
-  --spacing-field: 200px;
-  /* Most a menu grows before it scrolls. */
-  --spacing-menu: 320px;
-  /* A dialog's width (FlowDialog). */
-  --spacing-dialog: 520px;
-  /* The card a closing game's strip grows into when saving is slow or fails (#86). */
-  --spacing-closing-card: 400px;
-  /* A slider's value beside it. */
-  --spacing-value: 64px;
-
-  /* Settings (#62, the values of the screen as it is; not in the design system yet: design). */
-  /* A section's side column of pages (the settings categories). */
-  --spacing-sidebar: 248px;
-  /* The widest a page's content grows (a settings page). */
-  --spacing-page: 920px;
-  /* A card's preview (the choice cards of a setting), and a list row that opens a page. */
-  --spacing-thumb: 56px;
-  --spacing-link-row: 40px;
-  /* The narrowest card of a grid of choice cards. */
-  --spacing-card-min: 150px;
-  /* The narrowest a setting's name and description get before its control goes under them. */
-  --spacing-setting-text: 300px;
-  /* A level card of the settings scope bar. */
-  --spacing-level: 60px;
+  --spacing-0\.5: 2px;
+  --spacing-1: 4px;
+  --spacing-1\.5: 6px;
+  --spacing-2: 8px;
+  --spacing-2\.5: 10px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-7: 28px;
+  --spacing-8: 32px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-14: 56px;
+  --spacing-16: 64px;
+  --spacing-24: 96px;
 }
 
-/* Roles: what a step is for, so «every card's padding» is one edit. Each points at a step of the
-   grid above (or a pending one), never at a number of its own. */
-@theme {
-  /* Inside a card: the standard one; a snug one (a stat, a message with its action, a save's
-     side); a tight one (a raised choice card, a slot tile, a «Continua a giocare» card); the
-     phone's details card. */
-  --spacing-card-pad: var(--spacing-10);
-  --spacing-card-pad-md: var(--spacing-8);
-  --spacing-card-pad-sm: var(--spacing-6);
-  --spacing-card-pad-touch: var(--spacing-12);
-  /* Inside a control: a button's and a field's side padding. */
-  --spacing-control-pad: var(--spacing-8);
-  --spacing-field-pad: var(--spacing-6);
-  /* Inside a dialog, and between its parts. */
-  --spacing-dialog-pad: var(--spacing-16);
-  /* The room a panel keeps from the window's edges (the quick menu). */
-  --spacing-window-margin: var(--spacing-16);
-  /* A section's page (ui/section-page: Settings, Controls, Saves, a game's details): the room on
-     its sides, above and below its content, and between its blocks; on the phone one step all
-     round and between. */
-  --spacing-section-x: var(--spacing-16);
-  --spacing-section-top: var(--spacing-12);
-  --spacing-section-bottom: var(--spacing-24);
-  --spacing-section-gap: var(--spacing-12);
-  --spacing-section-touch: var(--spacing-12);
-  /* Between a block's label and the block (ui/labelled-block). */
-  --spacing-block-gap: var(--spacing-6);
+:root {
+  /* A control's height: small · normal · large, per density. */
+  --size-control-sm: 28px;
+  --size-control: 32px;
+  --size-control-lg: 40px;
+  --size-control-sm-touch: 40px;
+  --size-control-touch: 48px;
+  --size-control-lg-touch: 56px;
+  --size-control-sm-tv: calc(56px * var(--tv-scale));
+  --size-control-tv: calc(72px * var(--tv-scale));
+  --size-control-lg-tv: calc(80px * var(--tv-scale));
+  /* The phone: the least a finger takes, whatever the control measures; and the system's bar
+     below (34 in the 393 × 852 mockups: the safe area the WebView reports, `viewport-fit=cover`
+     in index.html). */
+  --size-target-touch: 48px;
+  --size-safe-bottom-touch: env(safe-area-inset-bottom, 0px);
+  /* Lucide icons: inside desktop controls, alone, one step up on the phone, two in TV; their
+     stroke. */
+  --size-icon-sm: 16px;
+  --size-icon: 20px;
+  --size-icon-lg: 24px;
+  --size-icon-xl: 32px;
+  --size-icon-stroke: 1.75;
+  /* The page: its margin (TV: the safe area, 96 at the sides, 60 above and below) and the room
+     between cards and columns. */
+  --layout-margin: 32px;
+  --layout-margin-touch: 16px;
+  --layout-margin-tv: calc(96px * var(--tv-scale));
+  --layout-margin-y-tv: calc(60px * var(--tv-scale));
+  --layout-gutter: 16px;
+  --layout-gutter-touch: 12px;
+  --layout-gutter-tv: calc(40px * var(--tv-scale));
 }
 
-/* Pending design (spec Decision 5, «Handed back to design»): every other size the screens use
-   today, off the design system's scales, named once here by what it is for. A change of look is an
-   edit here, never in a screen. Steps first, then sizes by area. */
-@theme {
-  /* Off-grid steps: a hairline nudge (3: the rail's icon over its name, a phone slot's lines, a
-     title choice pulled up to its line); a key hint's side padding (5); the game details' header
-     (28). */
-  --spacing-3: 3px;
-  --spacing-5: 5px;
-  --spacing-28: 28px;
-
-  /* Covers (GameCover sizes): a list's thumbnail, a row's, the small row of the first run (80 on
-     the phone), the game details' (96 on the phone), the library's «Continua a giocare» picture.
-     Pending (owner, mockup of 2026-11-22): a row of the library's list (#29), 44 × 66. */
-  --spacing-cover-thumb: 28px;
-  --spacing-cover-row: 48px;
-  --spacing-cover-list: 44px;
-  --spacing-cover-small: 96px;
-  --spacing-cover-small-touch: 80px;
-  --spacing-cover-hero: 168px;
-  --spacing-cover-hero-touch: 96px;
-  --spacing-continue-thumb: 96px;
-
-  /* The shell: the rail's width and one of its sections' width. */
-  --spacing-rail: 76px;
-  --spacing-rail-item: 64px;
-  /* The phone's shell (Trello #29, the owner's mockup «EmuDome sul telefono»). The system's
-     bars and the camera's notch, as the webview reports them (`viewport-fit=cover` in
-     index.html; 0 where nothing is reported): the status bar above, the navigation bar below
-     the tab bar (at least 4 when there is none), each side's inset with the phone on its side.
-     The rail's side column keeps at least 28 from the camera's edge (the mockup's room for the
-     notch), more if the system says so. */
-  --spacing-safe-top: env(safe-area-inset-top, 0px);
-  --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
-  /* A dialog sheet's padding at the bottom (DialogSize.Sheet on the phone): the dialog's own,
-     or the system's bar when it is taller. */
-  --spacing-sheet-bottom: max(var(--spacing-dialog-pad), env(safe-area-inset-bottom, 0px));
-  --spacing-tabbar-bottom: max(var(--spacing-4), env(safe-area-inset-bottom, 0px));
-  --spacing-safe-left: env(safe-area-inset-left, 0px);
-  --spacing-safe-right: env(safe-area-inset-right, 0px);
-  --spacing-camera-left: max(var(--spacing-28), env(safe-area-inset-left, 0px));
-  --spacing-camera-right: max(var(--spacing-28), env(safe-area-inset-right, 0px));
-
-  /* Page widths: the game details' and Controls' content, a step of the first run, an empty
-     state (its text, and the library's framed one), a lead paragraph, the scan's bar, the button tester. */
-  --spacing-page-md: 1040px;
-  --spacing-page-wide: 1180px;
-  --spacing-step: 560px;
-  --spacing-empty: 460px;
-  --spacing-lead: 520px;
-  --spacing-scan: 320px;
-  --spacing-tester: 280px;
-  /* The game details' text beside the cover, the narrowest before it wraps under it. */
-  --spacing-hero-text: 420px;
-  /* Saves: the list of games beside the chosen one. */
-  --spacing-game-list: 360px;
-  /* The narrowest tile of an auto-filled grid: a «Continua a giocare» card, a controller card; a
-     console's count after a scan. */
-  --spacing-tile-min: 260px;
-  --spacing-stat-min: 160px;
-  /* The least height the signed-out Cloud page gives its blurred preview (pending). */
-  --spacing-preview-min: 160px;
-
-  /* Menus and messages: a cover's menu at its narrowest, a toast at its widest. */
-  --spacing-menu-min: 220px;
-  --spacing-toast: 420px;
-
-  /* The quick menu: the desktop panel, the G09 bar, where the G09 sheet starts under the game
-     (beyond its 3:2 picture), a tool tile's height. */
-  --spacing-panel: 640px;
-  /* The pause's panel on a computer (#381): a column at the window's right edge, the game beside
-     it. Pending: 440 as on the approved board. */
-  --spacing-pause-panel: 440px;
-  --spacing-sheet-screens: 112px;
-  /* Pending (owner, 2026-11-22, the phone quick menu's mockup): a tile of the first level's row
-     of three, and the least of the game the sheet leaves above it when a page grows (Altro ›
-     Salvataggi: about 150 on a 780 tall phone). */
-  --spacing-quick-tile: 72px;
-  /* The frame just saved, on the line «Salvato nello slot N · Annulla». */
-  --spacing-thumb-sm: 40px;
-  --spacing-sheet-game-min: 144px;
-  /* The phone on its side (#29): the side panel's width (owner, 2026-11-22: 300, was the card's
-     440; the game keeps 480 × 360 of a 780 × 360 phone), and its room above (the status bar, at
-     least 12) and at its right edge (the camera when turned that way, at least 16). */
-  --spacing-side-panel: 300px;
-  --spacing-side-panel-top: max(var(--spacing-12), env(safe-area-inset-top, 0px));
-  --spacing-side-panel-end: max(var(--spacing-16), env(safe-area-inset-right, 0px));
-  --spacing-tool: 56px;
-  /* Its main action's width on the desktop. */
-  --spacing-menu-main: 260px;
-
-  /* Search and notifications (Trello #32, the owner's mockup of 2026-11-21): the top bar's search
-     field, how far below the window's top the search opens, the notifications panel. */
-  --spacing-topbar-search: 360px;
-  --spacing-palette-top: 96px;
-  --spacing-notifications: 380px;
-
-  /* DS / 3DS screens (Trello #28, the owner's mockup of 2026-11-21): the C09 editor's side panel. */
-  --spacing-editor-panel: 320px;
-
-  /* Controls: a remap row's capture field, a shortcut's key column, a shortcut chip at its
-     narrowest, a shortcut row's action column. */
-  --spacing-capture: 30px;
-  --spacing-shortcut-key: 150px;
-  --spacing-key-chip: 96px;
-  --spacing-shortcut-col: 72px;
-
-  /* A choice inside a title (the settings scope bar's «Giochi <console> ▾»). */
-  --spacing-in-title: 26px;
-
-  /* EmuDome's mark (design-system/brand/, Trello #101): its width on the first run's welcome, and the
-     small one's height before the top bar's wordmark. */
-  --spacing-mark: 148px;
-  --spacing-mark-small: 18px;
-
-  /* The first run: the step dots' band (88 on the phone), the footer, the controller test's box. */
-  --spacing-dots: 72px;
-  --spacing-dots-touch: 88px;
-  --spacing-footer: 96px;
-  --spacing-press: 70px;
-
-  /* A scene's progress bar (a game starting or closing). */
-  --spacing-progress: 200px;
-
-  /* Pending (owner, 2026-11-22): the on-screen gamepad's boxes, compact so that two DS screens
-     stay edge to edge on a 360 px phone (components/touch/touchLayout.ts holds the same numbers
-     for its defaults; its tests measure them). Each box is what takes the touch; the shape drawn
-     inside may be smaller (PadShape.vue):
-     - dpad: the cross, one area (every point of it a direction, diagonals included);
-     - pad-face: A B X Y, round, the circle drawn at the box;
-     - pad-shoulder × pad-strip: L and R (the shape 26 tall inside), and the strip between a DS's
-       two screens upright that holds them; the menu is a pad-strip square;
-     - pad-system × pad-system-h: Select and Start (the pill 20 tall inside). */
-  --spacing-dpad: 116px;
-  --spacing-pad-face: 48px;
-  --spacing-pad-shoulder: 84px;
-  --spacing-pad-strip: 36px;
-  --spacing-pad-system: 60px;
-  --spacing-pad-system-h: 32px;
-  /* The 3DS Circle Pad drawn on screen (Trello #29): its round box (pending; the knob, 44
-     across, is drawn inside it by TouchStick.vue). */
-  --spacing-pad-stick: 104px;
+@theme inline reference {
+  --spacing-control-sm: var(--size-control-sm);
+  --spacing-control: var(--size-control);
+  --spacing-control-lg: var(--size-control-lg);
+  --spacing-target-touch: var(--size-target-touch);
+  --spacing-safe-bottom-touch: var(--size-safe-bottom-touch);
+  --spacing-icon-sm: var(--size-icon-sm);
+  --spacing-icon: var(--size-icon);
+  --spacing-icon-lg: var(--size-icon-lg);
+  --spacing-icon-xl: var(--size-icon-xl);
+  --spacing-layout-margin: var(--layout-margin);
+  --spacing-layout-margin-touch: var(--layout-margin-touch);
+  --spacing-layout-margin-tv: var(--layout-margin-tv);
+  --spacing-layout-margin-y-tv: var(--layout-margin-y-tv);
+  --spacing-layout-gutter: var(--layout-gutter);
+  --spacing-layout-gutter-touch: var(--layout-gutter-touch);
+  --spacing-layout-gutter-tv: var(--layout-gutter-tv);
+  /* The size of the text around it: a Link's arrow (bundle.css `.ed-link svg`, 1em). */
+  --spacing-em: 1em;
 }
 
-/* TV (Trello #30, the owner's mockup of 2026-11-21, drawn at 1920 × 1080): the sizes of the TV
-   layout's own parts (components/shell/Tv*, components/library/tv/), and after `tv:` on the
-   shared ones; times `--tv-scale` (typography.css) on a screen larger than the mockup's. */
-@theme {
-  /* The band of the section tabs at the top, a tab's pill, the button bar at the bottom. */
-  --spacing-tv-tabs: calc(96px * var(--tv-scale));
-  --spacing-tv-tab: calc(52px * var(--tv-scale));
-  --spacing-tv-bar: calc(72px * var(--tv-scale));
-  /* What floats at the bottom of the shell (X06's update card) sits this far up: over the bar,
-     with the bar's gap between hints (32) clear of it. */
-  --spacing-tv-over-bar: calc(var(--spacing-tv-bar) + var(--spacing-tv-hint-gap));
-  /* A controller button drawn as a key (the bar's glyphs, the hero's actions). */
-  --spacing-tv-glyph: calc(30px * var(--tv-scale));
-  /* pending (#233 n.42): the icons beside TV words and inside a controller glyph, scaled like them. */
-  --spacing-tv-icon: calc(24px * var(--tv-scale));
-  --spacing-tv-glyph-icon: calc(16px * var(--tv-scale));
-  /* The hero's actions: «Riprendi» / «Gioca» and «Dettagli del gioco». */
-  --spacing-tv-action: calc(64px * var(--tv-scale));
-  /* The focused game on top: the band's height and its cover's width. */
-  --spacing-tv-hero: calc(400px * var(--tv-scale));
-  --spacing-tv-hero-cover: calc(240px * var(--tv-scale));
-  /* A shelf's cover, and the focused one, grown (168 -> 200). */
-  --spacing-tv-cover: calc(168px * var(--tv-scale));
-  --spacing-tv-cover-focus: calc(200px * var(--tv-scale));
-  /* The room from the screen's edge: the hero and the shelves (128), the tabs and the bar (64);
-     between the hero's text and its cover (64). */
-  --spacing-tv-gutter: calc(128px * var(--tv-scale));
-  --spacing-tv-edge: calc(64px * var(--tv-scale));
-  /* pending (#233 n.40): the same edge for a section drawn for the desk and shown by `zoom-tv`
-     (Saves, Controls, Cloud): the zoom multiplies what is inside it, so the edge is divided by
-     it, less the page's own `section-x`. */
-  --spacing-tv-page-x: calc(64px / var(--zoom-tv) - var(--spacing-section-x));
-  --spacing-tv-hero-gap: calc(64px * var(--tv-scale));
-  /* Roles: between two shelves, between two covers of a shelf, between the bar's hints. */
-  --spacing-tv-shelf-gap: calc(var(--spacing-32) * var(--tv-scale));
-  --spacing-tv-cover-gap: calc(var(--spacing-24) * var(--tv-scale));
-  --spacing-tv-hint-gap: calc(var(--spacing-32) * var(--tv-scale));
-  /* Settings in TV (components/settings/tv/): the column of the pages on the left, a row's least
-     height, its side padding (also between its words and its value) and its top and bottom
-     padding, the gap between two rows, the full-screen choice sheet's column. */
-  --spacing-tv-sidebar: calc(420px * var(--tv-scale));
-  --spacing-tv-row: calc(80px * var(--tv-scale));
-  --spacing-tv-row-x: calc(var(--spacing-32) * var(--tv-scale));
-  --spacing-tv-row-y: calc(var(--spacing-16) * var(--tv-scale));
-  --spacing-tv-row-gap: calc(var(--spacing-8) * var(--tv-scale));
-  --spacing-tv-sheet: calc(1040px * var(--tv-scale));
-}
-
-/* Tailwind's container sizes (max-w-md…) and breakpoints (`md:`, `max-lg:`…) are not ours either:
-   a window width where a layout changes is a token here, used as `max-<name>:` (below it). */
-@theme {
+/* Widths, Tailwind's names (`max-w-sm`). No breakpoint of its own: the density is the device's,
+   never the width's (FOUNDATIONS «Densità»). */
+@theme static {
   --container-*: initial;
   --breakpoint-*: initial;
-  /* Pending design: below this window width the Controls overview stacks its two columns. */
-  --breakpoint-controls-stack: 900px;
-  /* Pending (owner): below this window width (a phone upright, 320-430) the Settings scope bar
-     stacks its level cards, so a level's name stays on its line above its description. */
-  --breakpoint-scope-stack: 600px;
-  /* Pending (owner, #223): from this window width the library grid's tiles are larger. */
-  --breakpoint-library-wide: 1600px;
-  /* Pending (owner, #224): below this window height (`short:`, defined in index.css) the game
-     details' hero is compact: the small cover and less room round it, so the tabs stay in view. */
-  --breakpoint-short-window: 700px;
+  --container-xs: 320px;
+  --container-sm: 384px;
+  --container-lg: 512px;
+  --container-4xl: 896px;
+  --container-6xl: 1152px;
+}
+
+/* Ridisegno 03: the fields' and the choices' sizes the Kit draws but carries in no `--d-*` variable
+   (those are in density.css), one per density. */
+:root {
+  /* The least a Slider's track is wide (`.ed-slider__track`). */
+  --size-slider-min: 120px;
+  /* A Slider's value is at least five figures wide (`.ed-slider__value`), so it does not jump. */
+  --size-slider-value: 5ch;
+  /* An open Select list is at least this wide (`.ed-listbox`), and as wide as its field. */
+  --size-list-min: 200px;
+  /* A Select in a sentence: its chevron grows with the text (`.ed-select--inline > svg`). */
+  --size-inline-chevron: 0.8em;
+}
+@theme inline reference {
+  --spacing-slider-min: var(--size-slider-min);
+  --spacing-slider-value: var(--size-slider-value);
+  --spacing-list-min: var(--size-list-min);
+  --spacing-inline-chevron: var(--size-inline-chevron);
+}
+/* Ridisegno 06: Navigation and SideNav. */
+:root {
+  /* Pending (bundle.css literals with no name): the Navigation's side bar, 96 wide (`.ed-nav`), and
+     its item, 64 tall (`.ed-nav__item`). */
+  --size-nav-rail: 96px;
+  --size-nav-item: 64px;
+  /* The phone's section bar: its 4 at the sides and below, plus the system's insets
+     (`env(safe-area-inset-*)`, `viewport-fit=cover` in index.html). */
+  --size-nav-bar-left-touch: calc(var(--spacing-1) + env(safe-area-inset-left, 0px));
+  --size-nav-bar-right-touch: calc(var(--spacing-1) + env(safe-area-inset-right, 0px));
+  --size-nav-bar-bottom-touch: calc(var(--spacing-1) + var(--size-safe-bottom-touch));
+  /* The phone on its side: the column on the left keeps the system's inset on that side. */
+  --size-safe-left-touch: env(safe-area-inset-left, 0px);
+}
+@theme inline reference {
+  --spacing-nav-rail: var(--size-nav-rail);
+  --spacing-nav-item: var(--size-nav-item);
+  --spacing-nav-bar-left-touch: var(--size-nav-bar-left-touch);
+  --spacing-nav-bar-right-touch: var(--size-nav-bar-right-touch);
+  --spacing-nav-bar-bottom-touch: var(--size-nav-bar-bottom-touch);
+  --spacing-safe-left-touch: var(--size-safe-left-touch);
+}
+/* Ridisegno 04: the containers' sizes. Not in tokens.json: the Kit's components draw them
+   (the Tabs' mark, the choice card's check and grids; `--d-row-min` and `--d-tile` are in density.css). */
+:root {
+  /* The mark under the current tab: 3 in every density. */
+  --size-tab-mark: 3px;
+  /* A choice card's check, 24 in every density (its room and place: density.css `--d-check-*`). */
+  --size-check: 24px;
+}
+@theme inline reference {
+  --spacing-tab-mark: var(--size-tab-mark);
+  --spacing-check: var(--size-check);
+}
+/* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, an EmptyState's
+   text, and the grids that
+   fill themselves: choice cards in rows (240, TV 480) and stat tiles (160, TV 280). */
+@theme static {
+  --container-text: 60ch;
+  --container-meter: 400px;
+  /* An EmptyState's text: two short lines. */
+  --container-text-short: 40ch;
+  --grid-template-columns-choice-rows: repeat(auto-fill, minmax(240px, 1fr));
+  --grid-template-columns-choice-rows-tv: repeat(
+    auto-fill,
+    minmax(calc(480px * var(--tv-scale)), 1fr)
+  );
+  --grid-template-columns-stats: repeat(auto-fill, minmax(160px, 1fr));
+  --grid-template-columns-stats-tv: repeat(auto-fill, minmax(calc(280px * var(--tv-scale)), 1fr));
+}
+/* Ridisegno 05: the overlays' sizes the Kit writes as literals (bundle.css `.ed-snackbar`,
+   `.ed-snackbar-host--*`); what changes by density is in density.css (`--d-*`). Pending names. */
+:root {
+  /* Over the game the Snackbar is 40 tall; its action 40 (on the desktop and over the game 32), 14
+     at its sides. */
+  --size-snackbar-game: 40px;
+  --size-snackbar-action: 40px;
+  --size-snackbar-action-desk: 32px;
+  --size-snackbar-action-x: 14px;
+  /* Where the Snackbar's host stands (its bottom on the phone: density.css): the phone on its side
+     right of the section column (96 + 16); in TV over the ButtonBar inside the safe area. */
+  --size-snackbar-land-left: calc(var(--size-nav-rail) + var(--spacing-4));
+  --size-snackbar-tv-bottom: calc(
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + var(--spacing-4)
+  );
+}
+@theme inline reference {
+  --spacing-snackbar-game: var(--size-snackbar-game);
+  --spacing-snackbar-action: var(--size-snackbar-action);
+  --spacing-snackbar-action-desk: var(--size-snackbar-action-desk);
+  --spacing-snackbar-action-x: var(--size-snackbar-action-x);
+  --spacing-snackbar-land-left: var(--size-snackbar-land-left);
+  --spacing-snackbar-tv-bottom: var(--size-snackbar-tv-bottom);
+  /* A Popover's body scrolls past `container-xs` of height. */
+  --spacing-popover-body: var(--container-xs);
+}
+/* The overlays' widths: the phone's sheet on its side (480), a Dialog as wide as its content (at
+   most 896), the Snackbar on the desktop (344 to 480); the stacked foot's one column. */
+@theme static {
+  --container-dialog-landscape: 480px;
+  --container-dialog-fit: min(100%, var(--container-4xl));
+  --container-snackbar-min: 344px;
+  --container-snackbar: 480px;
+  /* A Menu is at least 200 wide (bundle.css `.ed-menu`, pending). */
+  --container-menu: 200px;
+  --grid-template-columns-dialog-stack: max-content;
+}
+/* Ridisegno 08: the face keys' grid (`.ed-pad__faces`, bundle.css 790-791): a rhombus in 3 × 3,
+   two keys (`ed-pad__faces--two`) on a 2 × 2 diagonal, cells `--pk-face` (tokens/density.css).
+   Inline, so the variable is read on the grid, inside the pad. */
+@theme inline reference {
+  --grid-template-columns-pad-faces: repeat(3, var(--pk-face));
+  --grid-template-rows-pad-faces: repeat(3, var(--pk-face));
+  --grid-template-columns-pad-faces-two: repeat(2, var(--pk-face));
+  --grid-template-rows-pad-faces-two: repeat(2, var(--pk-face));
+}
+/* Ridisegno 07: a setting's control beside its name takes at most 55 % of the row (bundle.css 653);
+   the chosen accent's name keeps 7em beside the circles (1227). Names not in the Kit. */
+@theme static {
+  --container-setting-control: 55%;
+  --container-swatch-name: 7em;
+}
+/* Ridisegno 11: the patterns' sizes the Kit writes as literals. Names not in the Kit:
+   - `container-block-title`: a block's titles take the row from 12em (`.ed-block__titles`, 1140),
+     its aside at most half of it (1143);
+   - `container-shell-search`: the search in the desktop's top bar, 400 (1492);
+   - `spacing-shell-search-h`: its height, 36 (1492; not `shell-search`, which `w-` would read before the container);
+   - `spacing-shell-bar-touch`: the phone's top bar, 60 (1493);
+   - `spacing-palette-max`, `spacing-palette-max-tv`: the search's panel, at most 560 (TV 720)
+     tall (1190, 1215). */
+@theme static {
+  --container-block-title: 12em;
+  --container-block-aside: 50%;
+  --container-shell-search: 400px;
+  --spacing-shell-search-h: 36px;
+  --spacing-shell-bar-touch: 60px;
+  /* The desktop's top bar, 52 (the Kit's `--d-shell-bar`, 1171: one value, so a plain token). */
+  --spacing-shell-bar: 52px;
+  --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-12)));
+  --spacing-palette-top: var(--spacing-12);
+  /* The phone's full-screen search keeps clear of the system's bar on top. */
+  --spacing-safe-top-touch: env(safe-area-inset-top, 0px);
+}
+/* Ridisegno 11: the AppShell's grid (bundle.css 1165, 1173, 1180, 1369, 1182): the desktop's
+   side bar beside the top bar and the page; the phone's and TV's rows (bar, page, section bar or
+   keys); the phone on its side; a top bar's three columns, its middle one centred. */
+@theme inline reference {
+  --grid-template-columns-shell: auto minmax(0, 1fr);
+  --grid-template-columns-shell-one: minmax(0, 1fr);
+  --grid-template-rows-shell: var(--spacing-shell-bar) minmax(0, 1fr);
+  --grid-template-rows-shell-stack: auto minmax(0, 1fr) auto;
+  --grid-template-rows-shell-rail: auto minmax(0, 1fr);
+  --grid-template-columns-shell-bar: 1fr auto 1fr;
+  /* The search's TV panel, at most 720 tall (1215): inline, so the TV frame's scale holds. */
+  --spacing-palette-max-tv: min(
+    calc(720px * var(--tv-scale)),
+    calc(100dvh - 2 * var(--layout-margin-y-tv))
+  );
+}
+/* Ridisegno 10: the grids that fill themselves from a density variable (inline, so the variable is
+   read where the grid is): slots (`ed-slots`, bundle.css 1039) and tools (`ed-tools`, 1068). */
+@theme inline reference {
+  --grid-template-columns-slots: repeat(auto-fill, minmax(var(--d-slot-w), 1fr));
+  --grid-template-columns-tools: repeat(auto-fit, minmax(min(100%, var(--d-tool-w)), 1fr));
+  /* Quick settings (`ed-qset`, 1085); in TV a tile is its text and a stepper of 400 (1101); the
+     stepper is ‹ value › (`ed-stepper`, 1088). */
+  --grid-template-columns-qset: repeat(auto-fill, minmax(var(--d-qset-w), 1fr));
+  --grid-template-columns-qset-item-tv: minmax(0, 1fr) calc(400px * var(--tv-scale));
+  --grid-template-columns-stepper: auto minmax(0, 1fr) auto;
+  /* A save conflict's facts: the labels' column 7.5em wide (`.ed-conflict .ed-facts`, 1123). */
+  --grid-template-columns-conflict-facts: 7.5em minmax(0, 1fr);
+}
+/* Ridisegno 10: a phone's quick-menu strip slot is 120 wide (bundle.css 1063); the quick menu's
+   bottom panel 1040 (`ed-qm--bottom`, 1351) and its wide TV panel up to 1600 (`ed-qm--wide`, 1906);
+   the wide panel's saves: the slots and a column of 480 for Carica and Salva (`ed-qm__saves`, 1907);
+   in TV the side panel keeps the ButtonBar's room at its foot (1259). Names not in the Kit. */
+@theme static {
+  --spacing-slot-strip: 120px;
+  /* The phone sheet's handle, 36 wide (1558). */
+  --spacing-qm-handle: 36px;
+  --container-qm-bottom: 1040px;
+}
+@theme inline reference {
+  --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);
+  --grid-template-columns-qm-saves-tv: minmax(0, 1fr) calc(480px * var(--tv-scale));
+  /* Its value is density.css's `--d-qm-side-room` (Ridisegno 25f: the foot's ground reads it too). */
+  --spacing-qm-side-tv: var(--d-qm-side-room);
+}
+/* Ridisegno 20: the screens editor's panel in TV (no TV frame: the desk's 384 of r07-c09-…-d,
+   scaled as the TV density scales the quick menu's side panel; its foot keeps the ButtonBar's room
+   with `qm-side-tv`). Name not in the Kit. */
+@theme inline reference {
+  --container-editor-panel-tv: min(calc(640px * var(--tv-scale)), 100%);
+}
+/* Ridisegno 13: the phone on its side keeps its page clear of a notch on the right (the column
+   is always on the left, its own inset `safe-left-touch`). */
+@theme inline reference {
+  --spacing-safe-right-touch: env(safe-area-inset-right, 0px);
+}
+/* Ridisegno 15: the Library's page as its frames draw it (r02, inline there, no Kit name): the
+   desktop's empty library 560 wide (L02), the phone on its side with «Continua a giocare» a 300
+   column beside the games (L01 `-l`). Names not in the Kit. */
+@theme static {
+  --container-library-empty: 560px;
+  --grid-template-columns-library-side: 300px minmax(0, 1fr);
+}
+/* Ridisegno 24: the Settings' categories beside their page (r11 «Impostazioni», inline there, no
+   Kit name): a SideNav of 240 on the desktop, 480 in TV (inline, so the TV frame's scale holds),
+   and TV's gap between them, the frame's `spacing-12` drawn for 1080p, scaled the same way. */
+@theme inline reference {
+  --grid-template-columns-sidenav: 240px minmax(0, 1fr);
+  --grid-template-columns-sidenav-tv: calc(480px * var(--tv-scale)) minmax(0, 1fr);
+  --spacing-sidenav-gap-tv: calc(var(--spacing-12) * var(--tv-scale));
+}
+/* Ridisegno 27: X06's Banner on TV stands over the TV Snackbar's line (its bottom, the bar's
+   height and 16), so a Snackbar arriving meanwhile never lands on it. Not a Kit name. */
+@theme inline reference {
+  --spacing-update-tv-bottom: calc(
+    var(--size-snackbar-tv-bottom) + var(--d-snack-h) + var(--spacing-4)
+  );
 }

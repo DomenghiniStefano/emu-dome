@@ -77,7 +77,7 @@ describe('useGameEvents', () => {
     events.onEmuEvent({ type: 'stateLoaded', slot: 2 } as never)
     expect(state.undoLoadSlot.value).toBe(2)
     const [, options] = toasts.notify.mock.calls[0]!
-    expect(options).toMatchObject({ ms: 5000, action: { label: expect.any(String) } })
+    expect(options).toMatchObject({ action: { label: expect.any(String) } })
   })
 
   it('G17 without «Annulla» when undo is off, with a note on a controller', async () => {
@@ -128,7 +128,9 @@ describe('useGameEvents', () => {
   it('L3 + R3 under the touch layout says why the layout stays', () => {
     const { toasts, events } = setup()
     events.onHotkey({ kind: 'layoutHeld' })
-    expect(toasts.notify).toHaveBeenCalledWith('The screens are where you put them in Edit layout.')
+    expect(toasts.notify).toHaveBeenCalledWith(
+      'The screens are where you put them in “Edit the layout”.',
+    )
   })
 
   it('the core started gives the frame size; stopped is passed on', () => {

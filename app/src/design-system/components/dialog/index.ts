@@ -1,14 +1,8 @@
 export { default as Dialog } from './Dialog.vue'
-export { default as DialogClose } from './DialogClose.vue'
-export { default as DialogContent } from './DialogContent.vue'
-export { default as DialogDescription } from './DialogDescription.vue'
-export { default as DialogFooter } from './DialogFooter.vue'
-export { default as DialogTitle } from './DialogTitle.vue'
-export { default as DialogTrigger } from './DialogTrigger.vue'
-export {
-  DialogDescriptionSize,
-  DialogFooterLayout,
-  DialogSize,
-  DialogTitleSize,
-  DialogTone,
-} from './variants'
+export { default as DialogPanel } from './DialogPanel.vue'
+export { default as ImagePick } from './ImagePick.vue'
+export { default as ImagePickAdd } from './ImagePickAdd.vue'
+export { default as ImagePickOption } from './ImagePickOption.vue'
+export { DialogSize, DialogTone } from './variants'
+export type { DialogVariants } from './variants'
+export type { DialogAction } from './dialog'

@@ -11,7 +11,7 @@ use super::{
     entry, CommitTarget, ConsoleId, DefaultValue, GameKey, Kind, Level, Scope, Settings, Value,
 };
 use crate::core_profile::CoreId;
-use crate::settings::schema::{Device, Platform};
+use crate::settings::schema::{ChoiceStyle, Device, Platform};
 use crate::ErrorCode;
 
 fn settings(dir: &TestDir) -> Settings {
@@ -246,6 +246,96 @@ fn a_per_device_switch_set_back_to_its_default_leaves_the_level() {
         .find(|r| r.key == "touch.tvib")
         .unwrap();
     assert_eq!((row.source, row.changed), (Level::Default, false));
+}
+
+/// The two rows went from segments to a list: the form only, what a file already holds is read.
+#[test]
+fn the_slots_and_the_resume_choice_saved_as_segments_are_read_as_a_list() {
+    let dir = TestDir::new("segments-to-list");
+    dir.write(
+        "synced/global.json",
+        r#"{ "$schema": 5, "saves.slots": "5", "saves.resume": "ask" }"#,
+    );
+    let mut s = settings(&dir);
+    for (key, stored, options, default) in [
+        ("saves.slots", "5", ["3", "5", "10"], "10"),
+        ("saves.resume", "ask", ["ask", "always", "ingame"], "always"),
+    ] {
+        assert_eq!(
+            value_of(&mut s, key, &Scope::Global),
+            (Some(Value::Text(stored.to_owned())), Level::Global)
+        );
+        let e = entry(key).unwrap();
+        assert_eq!(
+            e.default_for(Device::Desktop, None),
+            Some(Value::Text(default.to_owned()))
+        );
+        let Kind::Choice {
+            style,
+            options: offered,
+            ..
+        } = e.kind
+        else {
+            panic!("{key} is a choice");
+        };
+        assert_eq!((style, offered), (ChoiceStyle::List, options.as_slice()));
+    }
+}
+
+/// Ridisegno 25g: the speeds became a slider with marks and «Interfaccia» cards: the form only,
+/// the same options, defaults and stored values.
+#[test]
+fn the_speeds_and_the_interface_keep_their_options_in_their_new_form() {
+    let dir = TestDir::new("speeds-to-marks");
+    dir.write(
+        "synced/global.json",
+        r#"{ "$schema": 5, "speed.ffval": "max", "speed.slow": "0.25" }"#,
+    );
+    let mut s = settings(&dir);
+    s.set("general.ui", &Scope::Global, Value::Text("tv".to_owned()))
+        .unwrap();
+    for (key, stored, style, options, default) in [
+        (
+            "speed.ffval",
+            "max",
+            ChoiceStyle::Marks,
+            &["2", "3", "4", "max"][..],
+            "4",
+        ),
+        (
+            "speed.slow",
+            "0.25",
+            ChoiceStyle::Marks,
+            &["0.25", "0.5", "0.75"][..],
+            "0.5",
+        ),
+        (
+            "general.ui",
+            "tv",
+            ChoiceStyle::Cards,
+            &["auto", "desktop", "tv"][..],
+            "auto",
+        ),
+    ] {
+        assert_eq!(
+            value_of(&mut s, key, &Scope::Global),
+            (Some(Value::Text(stored.to_owned())), Level::Global)
+        );
+        let e = entry(key).unwrap();
+        assert_eq!(
+            e.default_for(Device::Desktop, None),
+            Some(Value::Text(default.to_owned()))
+        );
+        let Kind::Choice {
+            style: shown,
+            options: offered,
+            ..
+        } = e.kind
+        else {
+            panic!("{key} is a choice");
+        };
+        assert_eq!((shown, offered), (style, options));
+    }
 }
 
 #[test]
@@ -567,7 +657,7 @@ fn sync_rule_portable_values_are_in_the_synced_files_at_every_level_and_never_in
             file[PORTABLE]
         );
         // Each synced file says its layout and when its values changed.
-        assert_eq!(file["$schema"], json!(4));
+        assert_eq!(file["$schema"], json!(6));
         assert!(file["$changed"][PORTABLE].is_u64());
     }
     assert!(!dir.read("local/device.json").contains(PORTABLE));
@@ -787,7 +877,7 @@ fn values_saved_before_layout_4_are_read_back_on_this_device_and_the_synced_file
     );
     // Moved into device.json at the same levels, with their change times; its own value kept.
     let device = json_file(&dir, "local/device.json");
-    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["$schema"], json!(6));
     assert_eq!(device["global"]["video.vsync"], json!(false));
     assert_eq!(device["global"]["video.scale"], json!("fill"));
     assert_eq!(device["global"]["$changed"]["video.scale"], json!(1111));
@@ -844,7 +934,7 @@ fn the_move_happens_once_and_never_overrides_this_devices_values() {
         value_of(&mut fresh, "video.scale", &Scope::Global).1,
         Level::Default
     );
-    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(4));
+    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(6));
 }
 
 #[test]
@@ -856,7 +946,7 @@ fn a_new_device_never_takes_the_values_another_device_syncs() {
         value_of(&mut s, "video.scale", &Scope::Global).1,
         Level::Default
     );
-    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(4));
+    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(6));
     // Drive then brings another device's files, an older version's (layout 3) and this one's.
     write_layout_3_files(&dir);
     for mut s in [settings(&dir), s] {
@@ -918,7 +1008,7 @@ fn an_unreadable_synced_file_moves_nothing_and_is_tried_again() {
         (Some(Value::Int(90)), Level::Console)
     );
     let device = json_file(&dir, "local/device.json");
-    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["$schema"], json!(6));
     assert_eq!(device["global"]["video.vsync"], json!(false));
 }
 
@@ -1009,7 +1099,7 @@ fn sync_rule_per_device_values_keep_their_change_times_on_this_device() {
         .unwrap();
     let device: serde_json::Value = serde_json::from_str(&dir.read("local/device.json")).unwrap();
     assert!(device["console"]["gba"]["$changed"][PER_DEVICE].is_u64());
-    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["$schema"], json!(6));
     assert!(!dir.path("synced/console/gba.json").exists());
 }
 
@@ -1432,14 +1522,15 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // the game clock's offset and date rows (Trello #102), and `library.versions` in place of
     // `library.region` (owner, 2026-11-22, #102), plus «Se il controller si scollega»
     // (`touch.tlost`, E14, owner 2026-11-22, #29), plus the library's Lista / Griglia
-    // (`library.view`, owner 2026-11-22, #29), plus «Gestisci lo spazio» (`saves.space`, #29),
+    // (`library.view`, owner 2026-11-22, #29), plus «Libera spazio» (`saves.space`, #29),
     // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`, plus
     // «Dimensione dell’interfaccia» (`general.uiscale`, #240), plus «Modalità streamer»
     // (`general.streamer`, #243), plus the input display's switch and place (`pad.inputdisp`,
     // `pad.idplace`, #242), plus the toolbar's three rows (`pad.toolbar`, `pad.tbedge`,
     // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`), plus the touchpad's
-    // `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353: `pad.inputdisp` is the input display).
-    assert_eq!(ENTRIES.len(), 187);
+    // `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353: `pad.inputdisp` is the input display),
+    // less the touchpad's two again (dropped by the redesign, settings layout 6).
+    assert_eq!(ENTRIES.len(), 185);
 }
 
 #[test]
@@ -1657,7 +1748,7 @@ fn option_platforms_name_real_options_and_spare_the_default() {
 
 #[test]
 fn keyboard_rows_are_left_out_of_the_phones_schema() {
-    // «Avanti veloce con la tastiera» (#118): the keyboard's Tab, nothing on a phone. A «solo
+    // «Veloce con la tastiera» (#118): the keyboard's Tab, nothing on a phone. A «solo
     // PC» row stays in the phone's schema (shown disabled with the reason); a keyboard row does
     // not reach it at all.
     let keyboard: Vec<&str> = ENTRIES
@@ -1797,6 +1888,8 @@ fn synonyms_point_at_entries_and_reach_the_schema() {
     }
     assert!(super::synonyms("bios.bds7").contains(&"firmware"));
     assert!(super::synonyms("video.vsync").contains(&"tearing"));
+    // Its name lost «(V-Sync)» (Ridisegno 25b): the search still finds it by that word.
+    assert!(super::synonyms("video.vsync").contains(&"vsync"));
     assert!(super::synonyms("video.fps").is_empty());
     let schema = super::schema(Device::Desktop);
     let vsync = schema.entries.iter().find(|e| e.key == "video.vsync");
@@ -1820,7 +1913,7 @@ fn avanzate_holds_performance_engines_and_tools_with_their_keys() {
         .filter(|s| s.page == "advanced")
         .map(|s| s.id)
         .collect();
-    assert_eq!(sections, ["perf", "mgba", "melonds", "azahar", "tools"]);
+    assert_eq!(sections, ["mgba", "perf", "melonds", "azahar", "tools"]);
     let system = GROUPS.iter().find(|g| g.id == "system").map(|g| g.pages);
     assert_eq!(
         system,
@@ -3121,8 +3214,8 @@ fn the_entries_not_wired_yet_are_these() {
             "cloud.sgames",
             "presets.preset",
             "about.ver",
-            "about.news",
             "about.upd",
+            "about.news",
             "about.emgba",
             "about.emds",
             "about.emaz",
@@ -3193,21 +3286,6 @@ fn set_many_writes_every_value_or_none() {
             ]
         )
         .is_err());
-}
-
-#[test]
-fn the_bottom_screen_as_touchpad_is_offered_to_every_touch_screen_console() {
-    // #244: the DS and the 3DS both have a touch screen that reaches the core (the stylus), so
-    // both can give the bottom screen to the touchpad instead; the others have no such screen.
-    let e = entry("touch.tbpad").expect("the bottom screen touchpad");
-    let touch: Vec<ConsoleId> = ConsoleId::ALL
-        .into_iter()
-        .filter(|c| crate::screens::console_screens(*c).len() == 2)
-        .collect();
-    assert_eq!(e.applies_to(), touch);
-    assert_eq!(e.applies_to(), vec![ConsoleId::Nds, ConsoleId::N3ds]);
-    let free = entry("touch.tfree").expect("the free space touchpad");
-    assert!(!free.applies_to().contains(&ConsoleId::N3ds));
 }
 
 #[test]

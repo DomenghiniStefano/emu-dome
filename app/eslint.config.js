@@ -111,10 +111,10 @@ export default withVueTs(
     },
   },
   {
-    // The design system's boundary (src/design-system/README.md): it imports nothing of the app but
-    // nav.ts (the primitives' controller keys) and src/generated (the Rust contract's types and
-    // the settings catalogue), so it can be read, and one day moved, on its own. The Kit is the
-    // declared exception: it shows the feature components too. Repeats the import-style pattern
+    // The design system's boundary (its README.md): it imports nothing of the app but nav.ts (the
+    // primitives' controller keys) and src/generated (the Rust contract's types and the settings
+    // catalogue), so it can be read, and one day moved, on its own. The Kit page is the declared
+    // exception: it shows the feature components too. The block repeats the import-style pattern
     // above (a later block replaces a rule's options). Seen failing on its fixture in
     // src/lib/lintRules.lint.test.ts. Blind spot: `import()` and `vi.mock` paths.
     files: ['src/design-system/**/*.{ts,vue}'],
