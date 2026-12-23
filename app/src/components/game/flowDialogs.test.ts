@@ -149,7 +149,7 @@ describe('the game flow’s Dialogs', () => {
     expect(wrapper?.emitted('answer')).toEqual([['resume']])
     wrapper?.unmount()
     await open(ResumeDialog, pocketQuest)
-    press('Start from the game’s own save')
+    press('Start from the in-game save')
     expect(wrapper?.emitted('answer')).toEqual([['gameSave']])
   })
 

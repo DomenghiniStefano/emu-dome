@@ -54,9 +54,7 @@ describe('CloseUnsavedDialog', () => {
   })
 
   it('says there is no save and the game starts from its own save', async () => {
-    expect(await bodyFor('none')).toBe(
-      'You have no saves: you will start from the game’s own save.',
-    )
+    expect(await bodyFor('none')).toBe('You have no saves: you will start from the in-game save.')
   })
 
   it('says the progress will not be saved when the saves could not be read', async () => {
