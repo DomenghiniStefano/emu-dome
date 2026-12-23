@@ -16,8 +16,9 @@
 
 use emudome_core::screens::Split;
 use emudome_core::settings::{keys, ConsoleId, Scope};
-use emudome_platform::WindowMode;
+use emudome_platform::{WindowMode, WindowRoom};
 use parking_lot::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager};
 
 pub use emudome_platform::{create_window as create, WindowOptions as Options};
@@ -168,32 +169,45 @@ fn read_remembered(app: &AppHandle) -> Option<Remembered> {
         .ok()
 }
 
-/// The window is closing or the app quitting: with «Free» (for the open game's scope) and a
-/// plain window (not maximized nor fullscreen), its inside is remembered for the next start.
-/// A failure is logged only: the next start opens at the default size.
+/// The inside to remember for the next start: `inner` when «Free» in a window (`free`) left it
+/// plain (not maximized, fullscreen nor minimized) and no smaller than its smallest size.
+pub fn size_to_store(free: bool, room: &WindowRoom, inner: (u32, u32)) -> Option<(u32, u32)> {
+    let plain = free && !room.maximized && !room.fullscreen && !room.minimized;
+    (plain && inner.0 >= room.min_inner.0 && inner.1 >= room.min_inner.1).then_some(inner)
+}
+
+/// Set by the first [`remember_size`] of the run.
+static SIZE_ASKED: AtomicBool = AtomicBool::new(false);
+
+/// The window is closing or the app quitting: with «Free» (for the open game's scope) its
+/// inside is remembered for the next start ([`size_to_store`]). Only the first request of the
+/// run decides: by a later one (the exit after the close flow) the game is closed and the
+/// window still has the game's size, which «Free» for the library must not take. A close the
+/// user cancels still counts. A failure is logged only: the next start opens at the default size.
 pub fn remember_size(app: &AppHandle) {
+    if SIZE_ASKED.swap(true, Ordering::Relaxed) {
+        return;
+    }
     let Some(window) = app.get_window("main") else {
         return;
     };
     let (_, scope) = scope_now(app);
     let settings = keys::Reader::new(crate::settings::resolver(app, &scope));
-    if size_from_id(&settings.text(keys::VIDEO_WINDOW_SIZE)) != SizeChoice::Free
-        || mode_from_id(&settings.text(keys::VIDEO_WINDOW)) != WindowMode::Windowed
-    {
-        return;
-    }
-    let Some(room) = emudome_platform::window_room(&window) else {
+    let free = size_from_id(&settings.text(keys::VIDEO_WINDOW_SIZE)) == SizeChoice::Free
+        && mode_from_id(&settings.text(keys::VIDEO_WINDOW)) == WindowMode::Windowed;
+    let (Some(room), Ok(inner), Some(path)) = (
+        emudome_platform::window_room(&window),
+        window.inner_size(),
+        remembered_file(app),
+    ) else {
         return;
     };
-    if room.maximized || room.fullscreen {
-        return;
-    }
-    let (Ok(size), Some(path)) = (window.inner_size(), remembered_file(app)) else {
+    let Some((width, height)) = size_to_store(free, &room, (inner.width, inner.height)) else {
         return;
     };
     let logical = Remembered {
-        width: f64::from(size.width) / room.scale,
-        height: f64::from(size.height) / room.scale,
+        width: f64::from(width) / room.scale,
+        height: f64::from(height) / room.scale,
     };
     let written = serde_json::to_vec(&logical)
         .map_err(std::io::Error::other)
@@ -325,10 +339,46 @@ pub fn apply(app: &AppHandle, why: Why) {
 mod tests {
     use super::{
         console_frame, inner_size, mode_from_id, remembered_size, size_from_id, size_target,
-        SizeChoice, SizeTarget, Why,
+        size_to_store, SizeChoice, SizeTarget, Why,
     };
     use emudome_core::settings::ConsoleId;
-    use emudome_platform::WindowMode;
+    use emudome_platform::{WindowMode, WindowRoom};
+
+    #[test]
+    fn only_a_plain_free_window_is_remembered() {
+        let plain = WindowRoom {
+            max_inner: (1920, 1040),
+            min_inner: (640, 480),
+            scale: 1.0,
+            maximized: false,
+            minimized: false,
+            fullscreen: false,
+        };
+        let size = (1000, 700);
+        assert_eq!(size_to_store(true, &plain, size), Some(size));
+        // Another size or mode chosen.
+        assert_eq!(size_to_store(false, &plain, size), None);
+        for room in [
+            WindowRoom {
+                maximized: true,
+                ..plain
+            },
+            WindowRoom {
+                minimized: true,
+                ..plain
+            },
+            WindowRoom {
+                fullscreen: true,
+                ..plain
+            },
+        ] {
+            assert_eq!(size_to_store(true, &room, size), None, "{room:?}");
+        }
+        // A minimized window's inside (0 x 0), or anything under the smallest size.
+        assert_eq!(size_to_store(true, &plain, (0, 0)), None);
+        assert_eq!(size_to_store(true, &plain, (1000, 479)), None);
+        assert_eq!(size_to_store(true, &plain, (640, 480)), Some((640, 480)));
+    }
 
     #[test]
     fn the_size_follows_a_game_only() {

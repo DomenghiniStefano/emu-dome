@@ -329,6 +329,7 @@ pub fn window_room(window: &tauri::Window) -> Option<WindowRoom> {
         min_inner: (physical(WINDOW_MIN_SIZE.0), physical(WINDOW_MIN_SIZE.1)),
         scale,
         maximized: window.is_maximized().unwrap_or(false),
+        minimized: window.is_minimized().unwrap_or(false),
         fullscreen: window.is_fullscreen().unwrap_or(false),
     })
 }
