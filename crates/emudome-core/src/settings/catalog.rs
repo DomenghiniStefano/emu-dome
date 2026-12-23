@@ -1084,7 +1084,7 @@ pub static ENTRIES: &[Entry] = &[
 /// description: `(key, words)`, where a key `<page>.*` covers every entry of the page
 /// (design, Trello #41). Matched without case and accents, like the names.
 pub static SYNONYMS: &[(&str, &[&str])] = &[
-    ("video.vsync", &["tearing", "strappo"]),
+    ("video.vsync", &["tearing", "strappo", "vsync", "v-sync"]),
     ("touch.tvib", &["haptic", "aptico", "vibra"]),
     ("touch.tfree", &["touchpad", "trackpad", "stick", "d-pad"]),
     (
