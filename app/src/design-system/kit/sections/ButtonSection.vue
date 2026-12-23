@@ -4,7 +4,7 @@
 // be drawn at rest: move the pointer over a button. The focus is drawn with the ring nav.ts shows
 // (`data-nav-focus`, `?nav` on the page's URL).
 import { Bell, Camera, Ellipsis, Heart, History, Play, Plus, Save, Search } from '@lucide/vue'
-import { Settings, SlidersHorizontal, Trash2, Undo2, VolumeX } from '@lucide/vue'
+import { File, Settings, SlidersHorizontal, Trash2, Undo2, VolumeX } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
 import { ACCENT_IDS } from '@/design-system/lib/accent'
@@ -127,6 +127,19 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
         </div>
         <span :class="cap"
           >High lg 56 block (a tutta larghezza) · md 48 · sola icona sm 40 con area 48</span
+        >
+      </div>
+      <div :class="ex">
+        <div
+          class="flex w-full max-w-sm items-start gap-3 rounded-lg border border-outline-variant bg-surface p-4"
+        >
+          <span class="flex-1 text-body">Aggiungi un effetto da file</span>
+          <Button :size="ButtonSize.Small" :icon="File" shrink>
+            <span class="truncate">crt-royale-kurozumi-scanlines.slangp</span>
+          </Button>
+        </div>
+        <span :class="cap"
+          >shrink: il nome del file scelto, tagliato alla larghezza del bottone</span
         >
       </div>
     </div>

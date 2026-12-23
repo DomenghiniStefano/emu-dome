@@ -64,6 +64,12 @@ export const buttonVariants = cva(
         true: 'flex w-full',
         false: '',
       },
+      // Narrower than its words when its container is: a `truncate` span in the slot cuts them
+      // (a chosen file's name on a settings row, Screens r11 «Effetti schermo» -p).
+      shrink: {
+        true: 'max-w-full min-w-0 flex-initial',
+        false: '',
+      },
     },
     compoundVariants: [
       {
