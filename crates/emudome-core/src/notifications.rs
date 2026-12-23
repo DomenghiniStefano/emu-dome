@@ -177,13 +177,14 @@ struct File {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    dismissed_update: Option<String>,
+    dismissed_update: Option<Json>,
+    // As values: a part a newer build knows is kept as it is, never failing the whole file.
     #[serde(
         rename = "reportedProblems",
         default,
-        skip_serializing_if = "BTreeSet::is_empty"
+        skip_serializing_if = "Vec::is_empty"
     )]
-    reported_problems: BTreeSet<ProblemPart>,
+    reported_problems: Vec<Json>,
 }
 
 /// The notifications in memory, newest first.
@@ -196,6 +197,8 @@ pub struct Notifications {
     /// The parts whose problem was reported and has not recovered since
     /// ([`Self::report_problem`]).
     reported_problems: BTreeSet<ProblemPart>,
+    /// The reported parts this build does not know (written by a newer one), kept as they are.
+    reported_other: Vec<Json>,
 }
 
 impl Notifications {
@@ -206,11 +209,20 @@ impl Notifications {
             return Err(format!("layout {} is newer than {SCHEMA}", file.schema));
         }
         let highest = file.items.iter().filter_map(Item::id).max();
+        let (known, other): (Vec<_>, Vec<_>) = file
+            .reported_problems
+            .into_iter()
+            .map(|v| serde_json::from_value::<ProblemPart>(v.clone()).map_err(|_| v))
+            .partition(Result::is_ok);
         Ok(Self {
             next_id: file.next_id.max(highest.map_or(0, |h| h + 1)),
             items: file.items,
-            dismissed_update: file.dismissed_update,
-            reported_problems: file.reported_problems,
+            // Anything but a version (a newer build's form) is read as nothing removed.
+            dismissed_update: file
+                .dismissed_update
+                .and_then(|v| v.as_str().map(str::to_owned)),
+            reported_problems: known.into_iter().filter_map(Result::ok).collect(),
+            reported_other: other.into_iter().filter_map(Result::err).collect(),
         })
     }
 
@@ -220,8 +232,13 @@ impl Notifications {
             schema: SCHEMA,
             next_id: self.next_id,
             items: self.items.clone(),
-            dismissed_update: self.dismissed_update.clone(),
-            reported_problems: self.reported_problems.clone(),
+            dismissed_update: self.dismissed_update.clone().map(Json::String),
+            reported_problems: self
+                .reported_problems
+                .iter()
+                .filter_map(|p| serde_json::to_value(p).ok())
+                .chain(self.reported_other.iter().cloned())
+                .collect(),
         };
         let mut bytes = serde_json::to_vec_pretty(&file).unwrap_or_default();
         bytes.push(b'\n');
@@ -306,24 +323,27 @@ impl Notifications {
         true
     }
 
-    /// The matter is settled: its notifications go. Returns whether one went.
+    /// The matter is settled: its notifications go, and a problem's part is no longer reported.
+    /// Returns whether anything changed (to be written).
     pub fn resolve(&mut self, matter: &Matter) -> bool {
-        if let Matter::Problem(part) = matter {
-            self.reported_problems.remove(part);
-        }
+        let forgot = match matter {
+            Matter::Problem(part) => self.reported_problems.remove(part),
+            Matter::SavesNotUploaded(_) | Matter::SavesConflict(_) => false,
+        };
         let before = self.items.len();
         self.items.retain(|i| i.matter().as_ref() != Some(matter));
-        self.items.len() != before
+        forgot || self.items.len() != before
     }
 
     /// Every open matter `open` says is no longer open is settled: for a list that says which are
-    /// (the sync's pending games and conflicts). Returns whether one went.
+    /// (the sync's pending games and conflicts). Returns whether anything changed (to be written).
     pub fn settle(&mut self, open: impl Fn(&Matter) -> bool) -> bool {
+        let reported = self.reported_problems.len();
         self.reported_problems
             .retain(|part| open(&Matter::Problem(*part)));
         let before = self.items.len();
         self.items.retain(|i| i.matter().is_none_or(|m| open(&m)));
-        self.items.len() != before
+        self.items.len() != before || self.reported_problems.len() != reported
     }
 
     /// Removes the ones whose id is in `ids` (the user's ×). Returns whether one went.
@@ -1003,6 +1023,51 @@ mod tests {
         n.clear_all();
         n.settle(|_| true);
         assert!(!n.report_problem(ProblemPart::Audio, 6));
+    }
+
+    #[test]
+    fn a_recovery_is_written_even_when_no_notice_goes() {
+        // #470 review: removed by the user, then recovered (in the run, or at a start where it
+        // works): the next failure, after a restart, is a new notice.
+        type Recover = fn(&mut Store) -> Result<bool, ErrorCode>;
+        let recoveries: [Recover; 2] = [
+            |s| s.resolve(&Matter::Problem(ProblemPart::Audio)),
+            |s| s.settle(|_| false),
+        ];
+        for recover in recoveries {
+            let dir = scratch();
+            let path = dir.path("notifications.json");
+            let mut store = Store::open(path.clone());
+            assert!(store.report_problem(ProblemPart::Audio, 1).unwrap());
+            assert!(store.clear_all().unwrap());
+            drop(store);
+            let mut run2 = Store::open(path.clone());
+            assert!(recover(&mut run2).unwrap(), "the recovery is a change");
+            drop(run2);
+            let mut run3 = Store::open(path);
+            assert!(run3.report_problem(ProblemPart::Audio, 3).unwrap());
+            assert_eq!(run3.list().unwrap().len(), 1);
+        }
+    }
+
+    #[test]
+    fn a_reported_part_or_removed_update_of_a_newer_build_does_not_spoil_the_file() {
+        let bytes = br#"{ "$schema": 1, "nextId": 1, "items": [
+            { "id": 0, "at": 1, "read": false, "notice": { "kind": "gamesFound", "count": 2 } }
+        ], "reportedProblems": ["audio", "camera"], "dismissedUpdate": { "version": "9" } }"#;
+        let mut n = Notifications::parse(bytes).unwrap();
+        assert_eq!(n.list().len(), 1);
+        assert!(
+            !n.report_problem(ProblemPart::Audio, 2),
+            "the known part is read"
+        );
+        assert!(
+            n.offer_update("9.0.0", 3),
+            "an unreadable dismissal removes nothing"
+        );
+        let written = String::from_utf8(n.to_bytes()).unwrap();
+        assert!(written.contains("\"camera\""), "{written}");
+        assert!(Notifications::parse(written.as_bytes()).is_ok());
     }
 
     #[test]
