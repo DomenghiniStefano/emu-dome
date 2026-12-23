@@ -7,7 +7,8 @@ import { QM_FOOT } from './variants'
 </script>
 
 <template>
-  <div data-slot="ed-qm__foot" :class="QM_FOOT">
+  <!-- `data-nav-sticky-foot`: the rows scroll under it, and ↓ still reaches them (nav.ts). -->
+  <div data-slot="ed-qm__foot" data-nav-sticky-foot :class="QM_FOOT">
     <slot />
   </div>
 </template>

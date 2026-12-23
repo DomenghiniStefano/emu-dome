@@ -39,7 +39,10 @@ export function fullCatalog() {
       .split("pub static SECTIONS")[1]
       .matchAll(/page: "(\w+)",\s*id: "(\w+)",\s*keys: &\[([^\]]*)\],(\s*untitled: true)?/g),
   ].map((m) => ({ page: m[1], id: m[2], keys: strings(m[3]), untitled: !!m[4] }));
+  // Ridisegno 25f: the choices drawn as cards (`cards(...)` in catalog.rs; the fixture has no style).
+  const cards = [...rs.matchAll(/\bcards\(\s*"([\w.]+)"/g)].map((m) => m[1]);
   return {
+    cards,
     entries: fixture.entries,
     pages: fixture.pages,
     groups,
@@ -77,19 +80,23 @@ const SIZES = {
 
 /** Ridisegno 24: a category by its Italian name, in the SideNav (desk, TV) or the phone's list
  * (a page with no row on a device, `touch` on the desk, is not there: the step fails). */
-const it = JSON.parse(
-  fs.readFileSync(path.join(root, "app/src/i18n/it.json"), "utf8"),
+// Ridisegno 25f: by its words in Italian or English (the scenarios of drive.mjs and phone-shell.mjs
+// run in either language), exported for them.
+const messages = ["it", "en"].map((lang) =>
+  JSON.parse(fs.readFileSync(path.join(root, `app/src/i18n/${lang}.json`), "utf8")),
 );
-const pageName = (page) =>
-  page === "space"
-    ? it.storage.page.title
-    : page === "overview"
-      ? it.settingsUi.overview.name
-      : it.settings.pages[page].name;
-const openPage = (page) =>
-  `(() => { const b = [...document.querySelectorAll('[data-slot="ed-sidenav__item"], main [data-slot="ed-item"]')].find(b => b.textContent.trim().startsWith(${JSON.stringify(pageName(page))})); b && b.click(); return !!b })()`;
+const pageNames = (page) =>
+  messages.map((m) =>
+    page === "space"
+      ? m.storage.page.title
+      : page === "overview"
+        ? m.settingsUi.overview.name
+        : m.settings.pages[page].name,
+  );
+export const openPage = (page) =>
+  `(() => { const names = ${JSON.stringify(pageNames(page))}; const b = [...document.querySelectorAll('[data-slot="ed-sidenav__item"], main [data-slot="ed-item"]')].find(b => names.some(n => b.textContent.trim().startsWith(n))); b && b.click(); return !!b })()`;
 // The shell's Navigation item «Impostazioni» (its words or its name), at every density.
-const rail = `(() => { const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (b.textContent.trim() === 'Impostazioni' || b.getAttribute('aria-label') === 'Impostazioni')); b && b.click(); return !!b })()`;
+export const rail = `(() => { const names = ['Impostazioni', 'Settings']; const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (names.includes(b.textContent.trim()) || names.includes(b.getAttribute('aria-label')))); b && b.click(); return !!b })()`;
 
 const toTv = `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Passa alla modalità TV')); b && b.click(); return !!b })()`;
 
@@ -148,7 +155,7 @@ const search = (q) =>
 // The console's level: its option's own hit area (the console's Select sits in it too).
 const consoleLevel = `(() => { const o = [...document.querySelectorAll('[data-slot="ed-scope__opt"]')].find(o => /Game Boy Advance|GBA/.test(o.textContent)); const h = o && o.querySelector('[data-slot="ed-scope__hit"]'); h && h.click(); return !!h })()`;
 const openSelect = (key) =>
-  `(() => { const b = document.querySelector('[data-setting-key="${key}"] [role=combobox], [data-setting-key="${key}"] button'); b && b.click(); return !!b })()`;
+  `(() => { const b = document.querySelector('[data-setting-key="${key}"] [role=combobox], [data-setting-key="${key}"] button, [data-setting-key="${key}"] [role=button], [data-setting-key="${key}"][role=button]'); b && b.click(); return !!b })()`;
 const pad = (action) => `(window.__emit('emu://nav', { action: '${action}' }), true)`;
 // A pause for what lands a moment after the page opens (its own first focus).
 const settle = (ms) => `new Promise((ok) => setTimeout(() => ok(true), ${ms}))`;
@@ -189,6 +196,141 @@ for (const [frame, [kind, page, steps]] of Object.entries(FRAMES))
       ...(page && (phone || page !== "overview") ? [openPage(page)] : []),
       ...steps,
     ];
+    // Ridisegno 25f: TV is played with the controller; without focus emulation headless Chrome moves
+    // the focus but sends no focus event, and the keys' bar (which follows `focusin`) stays on the
+    // page's keys while the ring is on a category.
+    if (kind === "tv") s.focus = true;
     delete settingsPageScenarios[`setfull-frame-${frame}-${theme}`];
     settingsPageScenarios[`setframe-${frame}-${theme}`] = s;
   }
+
+// Ridisegno 25f: the controller's walk over a page, `setwalk-<page>-<size>[-<n>]`. The focus is put
+// on the page's category, then each action is sent and where the focus lands is recorded with
+// the TV keys' bar's words: `PROBE='JSON.stringify(window.__walk)'` prints the path; the shot is the
+// last step. `-<n>`: the walk cut after its n-th action (a shot of each place on the way).
+const walkStep = (a) =>
+  `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 350)); const e = document.activeElement; const key = e?.closest('[data-setting-key]')?.dataset.settingKey; const bar = document.querySelector('[data-slot="ed-hints"]')?.textContent?.replace(/\\s+/g, ' ').trim(); (window.__walk ??= []).push('${a}>' + (key ? key + ' / ' : '') + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName) + (bar ? ' [' + bar + ']' : '')); return true })()`;
+export const walkScenario = (page, size, actions, theme = "dark") => {
+  const s = add(`walk-${page}-${size}`, page, SIZES[size], SIZE_KIND[size], theme);
+  delete settingsPageScenarios[`setfull-walk-${page}-${size}`];
+  s.steps = [...s.steps, settle(1200), focusNav, ...actions.map(walkStep)];
+  // Off TV no controller is listed (a connected one asks the TV question first): `emu://nav` still
+  // plays its steps.
+  s.focus = true;
+  s.stepMs = 300;
+  return s;
+};
+const WALKS = {
+  // Point 7: ▶ from «Online e integrazioni» goes to the page's rows.
+  "online-d1280": ["right"],
+  // Point 3: the bar in the categories, then on the page.
+  "general-t1920": ["down", "up", "right"],
+  // Point 4: the last choice cards of a page («Modalità dell'interfaccia», the presets).
+  "general-t1920b": ["right", ...Array(16).fill("down")],
+  "presets-t1920": ["right", "down", "down", "down", "down"],
+  // Group 4: ↓ from the presets' cards at the desk went into the SideNav.
+  "presets-d1280": ["right", "down", "down", "down", "down"],
+  // Points 4 and 5: down the choice cards of «Effetti schermo» to the bottom of the page.
+  "fx-t1920": ["right", "down", "down", "down", "right", "down", "down"],
+  "video-t1920": ["right", ...Array(14).fill("down")],
+};
+for (const [name, actions] of Object.entries(WALKS)) {
+  const [page, sized] = name.split("-");
+  const size = sized.replace(/[a-z]$/, "");
+  settingsPageScenarios[`setwalk-${name}`] = walkScenario(page, size, actions);
+  for (let n = 1; n < actions.length; n++)
+    settingsPageScenarios[`setwalk-${name}-${n}`] = walkScenario(page, size, actions.slice(0, n));
+}
+// Ridisegno 25f, group 4: the controller down every page, at the desk, the phone upright and on its
+// side, and TV (`setpwalk-<page>-<size>`): ▶ into the page off the phone, then 40 × ↓. Each step
+// adds `inView` (the focused element inside the window) to `window.__walk`; PROBE
+// `window.__walkSummary()` gives the keys reached and the steps out of view.
+const gwalkStep = `(async () => { const note = () => { const e = document.activeElement; const r = e?.getBoundingClientRect(); const key = e?.closest('[data-setting-key]')?.dataset.settingKey ?? (e?.getAttribute('aria-label') || e?.textContent?.trim().slice(0, 24) || e?.tagName); (window.__gwalk ??= []).push({ key, inView: !!r && r.top >= 0 && r.bottom <= innerHeight + 1, body: e === document.body }) }; if (!window.__gwalk) note(); window.__emit('emu://nav', { action: 'down' }); await new Promise(r => setTimeout(r, 250)); note(); window.__walkSummary = () => { const w = window.__gwalk; const keys = [...new Set(w.map(s => s.key))]; const rows = [...new Set([...document.querySelectorAll('[data-setting-key]')].filter(el => [...el.querySelectorAll('button, input, [tabindex="0"], [role=slider]')].some(c => !c.matches(':disabled, [aria-disabled="true"]') && !c.closest('[inert]') && c.getClientRects().length)).map(el => el.dataset.settingKey))]; const missed = rows.filter(k => !keys.includes(k)); const out = w.filter(s => !s.inView).map(s => s.key); return keys.length + ' reached: ' + keys.join(', ') + ' | missed: ' + (missed.join(', ') || 'none') + ' | out of view: ' + (out.join(', ') || 'none') + ' | body: ' + w.filter(s => s.body).length }; return true })()`;
+const firstRow = `(() => { document.documentElement.setAttribute('data-nav', ''); const c = [...document.querySelectorAll('main [data-setting-key] :is(button, input, [tabindex="0"], [role=slider])')].find(c => !c.matches(':disabled, [aria-disabled="true"]') && c.getClientRects().length); c?.focus(); return !!c })()`;
+for (const page of PAGES)
+  for (const size of ["d1280", "p360", "l780", "t1920"]) {
+    const kind = SIZE_KIND[size];
+    const s = add(`pwalk-${page}-${size}`, page, SIZES[size], kind);
+    delete settingsPageScenarios[`setfull-pwalk-${page}-${size}`];
+    // The page's own steps at their usual pace (a pause after each), the walk's steps quick (each
+    // waits for its own step).
+    s.steps = [
+      settle(1500),
+      ...s.steps.flatMap((step) => [step, settle(700)]),
+      settle(800),
+      focusNav,
+      // Off the phone the walk starts on the page's first row (where ▶ from its category enters).
+      ...(kind === "phone" ? [] : [firstRow]),
+      ...Array(40).fill(gwalkStep),
+    ];
+    s.focus = true;
+    s.stepMs = 50;
+    settingsPageScenarios[`setpwalk-${page}-${size}`] = s;
+  }
+// Ridisegno 25f, group 4: the phone on its side, the walk's first steps only (`setpstep-<page>-l780`),
+// to see where the first card lands.
+for (const page of ["fx", "presets"]) {
+  const w = settingsPageScenarios[`setpwalk-${page}-l780`];
+  settingsPageScenarios[`setpstep-${page}-l780`] = { ...w, steps: w.steps.slice(0, -40).concat(Array(3).fill(gwalkStep)) };
+}
+// Ridisegno 25f, group 4: the controller rows the Controls tabs left out, found by the search
+// (`setsearch-<word>-d1280`): «Giroscopio», «coperchio», «turbo».
+for (const q of ["Giroscopio", "coperchio", "turbo"]) {
+  const s = add(`search-${q}-d1280`, "overview", SIZES.d1280, "desk");
+  delete settingsPageScenarios[`setfull-search-${q}-d1280`];
+  s.steps = [...s.steps, search(q), settle(600)];
+  settingsPageScenarios[`setsearch-${q}-d1280`] = s;
+}
+// Ridisegno 25f, group 4: «Scorciatoie» of «Controller e tastiera», where «Chiudi e apri il
+// coperchio» (`pad.lid`) is back as a row (`setshortcuts-d1280`, `-t1920`).
+for (const size of ["d1280", "t1920"]) {
+  const s = add(`shortcuts-${size}`, "pad", SIZES[size], SIZE_KIND[size]);
+  delete settingsPageScenarios[`setfull-shortcuts-${size}`];
+  s.steps = [...s.steps, settle(800), clickIn("button", "/^Modifica le scorciatoie$/"), settle(800)];
+  settingsPageScenarios[`setshortcuts-${size}`] = s;
+}
+// Ridisegno 25f, review: a choice row at the page column's edge with the focus (its ring): the
+// scope bar's «Solo le modificate» on «Audio» (`setchoicering-audio-d1280`).
+{
+  const s = add("choicering-audio-d1280", "audio", SIZES.d1280, "desk");
+  delete settingsPageScenarios["setfull-choicering-audio-d1280"];
+  s.steps = [
+    ...s.steps,
+    settle(800),
+    `(() => { document.documentElement.setAttribute('data-nav', ''); const c = document.querySelector('[data-slot="ed-scope__filter"] :is(button, input, [role=switch])'); c?.focus(); return !!c })()`,
+  ];
+  s.focus = true;
+  settingsPageScenarios["setchoicering-audio-d1280"] = s;
+  // TV draws no filter: the scope bar's line with its room on the right, nothing else changed.
+  const tv = add("choicering-audio-t1920", "audio", SIZES.t1920, "tv");
+  delete settingsPageScenarios["setfull-choicering-audio-t1920"];
+  settingsPageScenarios["setchoicering-audio-t1920"] = tv;
+}
+// Point 6: the phone's sheet of a list («Filtro delle texture», six options), opened by its row,
+// the controller's focus one option down (the ring of a choice row inside the sheet's body).
+for (const size of ["p360", "l780"])
+  for (const theme of ["dark", "light", "black"]) {
+    const s = add(`sheet-${size}-${theme}`, "video", SIZES[size], "phone", theme);
+    delete settingsPageScenarios[`setfull-sheet-${size}-${theme}`];
+    s.steps = [...s.steps, openSelect("video.texf"), settle(600), pad("down"), pad("down")];
+    s.focus = true;
+    settingsPageScenarios[`setsheet-${size}-${theme}`] = s;
+  }
+// Ridisegno 25f, review: the same list's sheet in TV (`setsheet-t1920-<theme>`), the Dialog at
+// the TV density.
+for (const theme of ["dark", "light", "black"]) {
+  const s = add(`sheet-t1920-${theme}`, "video", SIZES.t1920, "tv", theme);
+  delete settingsPageScenarios[`setfull-sheet-t1920-${theme}`];
+  // Opened as the controller does: its control focused, A.
+  s.steps = [
+    ...s.steps,
+    settle(800),
+    `(() => { document.documentElement.setAttribute('data-nav', ''); const c = document.querySelector('[data-setting-key="video.texf"] [role=combobox]'); c?.focus(); return !!c })()`,
+    pad("confirm"),
+    settle(600),
+    pad("down"),
+    pad("down"),
+  ];
+  s.focus = true;
+  settingsPageScenarios[`setsheet-t1920-${theme}`] = s;
+}

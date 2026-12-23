@@ -11,7 +11,7 @@ export interface SettingsKeys {
   inNav: boolean
   /** The focus is on the scope bar's console (its Select): A changes the console. */
   atConsole?: boolean
-  /** ◀ ▶ change a setting row's value in place. */
+  /** ◀ ▶ change a setting row's value in place (not on choice cards, where they move the focus). */
   change: boolean
   /** X resets a row changed at this level. */
   reset: boolean

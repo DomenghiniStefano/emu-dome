@@ -106,6 +106,19 @@ describe('noticeView', () => {
     expect(part('audio').tone).toBe(NoticeTone.Danger)
   })
 
+  it('no audio on a phone: no output to choose, its words and button say the audio settings', () => {
+    const audio = (device: 'desktop' | 'phone') =>
+      noticeView(note({ kind: 'problem', part: 'audio' }), i18n, device)
+    expect(audio('desktop').action).toBe('audioSettings')
+    expect(audio('desktop').text).toBe('<notifications.kind.problem.audio.text>')
+    expect(audio('phone').action).toBe('audioLatency')
+    expect(audio('phone').text).toBe('<notifications.kind.problem.audio.textPhone>')
+    expect(audio('phone').title).toBe('<notifications.kind.problem.audio.title>')
+    // The video notice is the same on both.
+    const video = noticeView(note({ kind: 'problem', part: 'video' }), i18n, 'phone')
+    expect(video.action).toBe('videoSettings')
+  })
+
   it('a controller connected, kept from an older build, still reads', () => {
     const v = noticeView(note({ kind: 'controllerConnected', name: '' }), i18n)
     expect(v.text).toBe('<toast.gamepadUnnamed>')

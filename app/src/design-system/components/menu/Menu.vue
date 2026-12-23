@@ -12,7 +12,7 @@
 //   its ButtonBar shows; with the remote, A held. `label` names the menu («Azioni sul gioco»).
 // The first available item takes the focus on opening. The place is read each time it opens, so
 // a screen that stays mounted while TV mode comes on opens the TV form.
-import { computed, provide, ref, useTemplateRef, watch } from 'vue'
+import { provide, ref, useTemplateRef, watch } from 'vue'
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, Primitive } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Dialog } from '@/design-system/components/dialog'
@@ -49,10 +49,20 @@ function closed() {
 }
 
 const trigger = () => anchor.value?.firstElementChild
-const reference = computed(() => {
-  const el = open.value ? trigger() : null
-  return el instanceof HTMLElement ? zoomedReference(el) : undefined
-})
+// Ridisegno 25f: the anchor is always set, the «…» read when it is measured. Reka's MenuContent
+// forwards a prop to the panel only if it had a value when it was first drawn (`useForwardProps`
+// lists the keys once, and the content is drawn while the menu is still closed): an anchor that
+// arrived on opening never reached Floating UI, and the menu stayed unplaced above the window.
+const reference = {
+  get contextElement() {
+    const el = trigger()
+    return el instanceof HTMLElement ? el : undefined
+  },
+  getBoundingClientRect(): DOMRect {
+    const el = trigger()
+    return el instanceof HTMLElement ? zoomedReference(el).getBoundingClientRect() : new DOMRect()
+  },
+}
 const boundary = zoomedBoundary()
 
 const panel = useTemplateRef<InstanceType<typeof MenuPanel>>('panel')

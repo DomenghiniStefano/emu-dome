@@ -6,6 +6,8 @@
 // upright, `l892` 892 × 412, `l915` 915 × 412, `l844`
 // 844 × 390, `l780` 780 × 360 and `l740` 740 × 360 on the side, camera left (`-left`) or right (`-right`).
 
+import { openPage, rail as toSettings } from "./settings-pages.mjs";
+
 /** The phone's tab bar or side column: the n-th section. */
 const section = (n) =>
   `(() => { const b = document.querySelectorAll('nav[aria-label] button')[${n}]; b && b.click(); return !!b })()`;
@@ -15,6 +17,11 @@ const back = `window.__emit('emu://nav', { action: 'back' })`;
 const click = (re) =>
   `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
 
+/** Any control (a button, a chip, a checkbox…) whose words match `re`. */
+const clickAny = (re) =>
+  `(() => { const b = [...document.querySelectorAll('button, [role=button], [role=checkbox], [role=switch], [role=option], [role=radio]')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
+/** Settings › Libreria's «Giochi nascosti» row, its own jump to the library. */
+const hiddenRow = `(() => { const r = document.querySelector('[data-setting-key="library.hidden"]'); const b = r && (r.matches('button, [role=button]') ? r : r.querySelector('button, [role=button]')); b && b.click(); return !!b })()`;
 /** A button of the page (not the tab bar's or the side column's) whose words match `re`. */
 const clickMain = (re) =>
   `(() => { const b = [...document.querySelectorAll('main button')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
@@ -105,27 +112,23 @@ const SHELL = {
     ],
   },
   // Settings › Libreria (#132): «Copertine generate» locked, its list faded with the row; its
-  // «Mostra i giochi nascosti» opens the library with the hidden game and L03's chip on; a tap
-  // on the chip turns it off.
+  // «Giochi nascosti» (the row itself is its jump, Ridisegno 25) opens the library with the hidden
+  // game and L03's chip on; a tap on the chip turns it off.
   "settings-library": {
     mock: { richSettings: true, hiddenGame: true },
-    steps: [section(4), clickMain("^(Libreria)"), scrollEnd],
+    steps: [toSettings, openPage("library"), scrollEnd],
   },
   "library-hidden": {
     mock: { richSettings: true, hiddenGame: true },
-    steps: [
-      section(4),
-      clickMain("^(Libreria)"),
-      click("^Mostra i giochi nascosti$"),
-    ],
+    steps: [toSettings, openPage("library"), hiddenRow],
   },
   "library-hidden-off": {
     mock: { richSettings: true, hiddenGame: true },
     steps: [
-      section(4),
-      clickMain("^(Libreria)"),
-      click("^Mostra i giochi nascosti$"),
-      click("^Anche i giochi nascosti$"),
+      toSettings,
+      openPage("library"),
+      hiddenRow,
+      clickAny("^Anche i giochi nascosti$"),
     ],
   },
   cloud: { mock: {}, steps: [section(3)] },
@@ -139,31 +142,31 @@ const SHELL = {
     steps: [section(3), clickMain("^Come funziona$")],
   },
   // Every row kind of the test schema (#124): still the phone's one column and its tab bar.
-  "settings-rich": { mock: { richSettings: true }, steps: [section(4)] },
+  "settings-rich": { mock: { richSettings: true }, steps: [toSettings] },
   "settings-rich-page": {
     mock: { richSettings: true },
-    steps: [section(4), click("^(Video)")],
+    steps: [toSettings, openPage("video")],
   },
-  settings: { mock: {}, steps: [section(4)] },
+  settings: { mock: {}, steps: [toSettings] },
   // «Mostra i fotogrammi al secondo» names no key on a touch-only phone, the controller's with
   // one connected (#148).
   "settings-keys": {
     mock: { richSettings: true },
-    steps: [section(4), click("^(Video)"), fpsRow],
+    steps: [toSettings, openPage("video"), fpsRow],
   },
   "settings-keys-pad": {
     mock: { richSettings: true, pads: true },
-    steps: [section(4), click("^(Video)"), fpsRow],
+    steps: [toSettings, openPage("video"), fpsRow],
   },
   // Upright: a page over the list, and a search's results under the field (#29).
   "settings-page": {
     mock: {},
-    steps: [section(4), click("^(General|Generale)")],
+    steps: [toSettings, openPage("general")],
   },
   "settings-search": {
     mock: {},
     steps: [
-      section(4),
+      toSettings,
       `(() => { const i = document.querySelector('main input[type=search], input[type=search]'); i.value = 'tema'; i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`,
     ],
   },
@@ -209,7 +212,7 @@ const SHELL = {
   },
   "back-settings": {
     mock: {},
-    steps: [section(4), click("^(General|Generale)"), back],
+    steps: [toSettings, openPage("general"), back],
   },
 };
 const GAME = {

@@ -211,27 +211,9 @@ export const LEGACY_FREE = new Map([
   ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
   ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
   ["components/closing/", "G14, the close strip and its questions (Trello «Ridisegno 17»)"],
-  // Ridisegno 24: the Settings host, its rows and levels, file by file (the folders, file / action
-  // rows and the preset confirmation are «Ridisegno 25»'s; LayoutConsoleChooser.vue «Ridisegno 20»'s).
-  ...[
-    "SettingsView.vue",
-    "SettingsList.vue",
-    "SettingsOverview.vue",
-    "SettingsScope.vue",
-    "SettingRow.vue",
-    "SettingCards.vue",
-    "settingsNav.",
-    "tvStep.",
-    "rowJumps.ts",
-    "rowActionIcon.",
-  ].map((f) => [`components/settings/${f}`, "the Settings host and rows (Trello «Ridisegno 24»)"]),
-  // Ridisegno 20: the layout editors (C06 touch controls, C09 screens) and «Scegli la console».
+  // Ridisegno 20: the layout editors (C06 touch controls, C09 screens; «Scegli la console» is in
+  // components/settings/, below).
   ["components/screen-editor/", "C09 and the editors' shared parts (Trello «Ridisegno 20»)"],
-  [
-    "components/settings/LayoutConsoleChooser.",
-    "«Scegli la console» before an editor (Trello «Ridisegno 20»)",
-  ],
-  ["components/settings/layoutEditors.", "«Scegli la console» before an editor (Trello «Ridisegno 20»)"],
   ...[
     "editor",
     "orientationDrafts.",
@@ -249,6 +231,10 @@ export const LEGACY_FREE = new Map([
   ["components/search/", "the search everywhere, on CommandPalette (Trello «Ridisegno 27»)"],
   ["components/notifications/", "the notification centre and the arriving ones (Trello «Ridisegno 27»)"],
   ["components/updates/", "«Aggiornamento pronto», X06 (Trello «Ridisegno 27»)"],
+  // Ridisegno 25f: the whole Settings folder (rows and host of 24, «Scegli la console» of 20, the
+  // pages of 25) and «Informazioni» (licences, Novità).
+  ["components/settings/", "Settings, every page and row (Trello «Ridisegno 25»)"],
+  ["components/about/", "«Informazioni»: licences and Novità (Trello «Ridisegno 25»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

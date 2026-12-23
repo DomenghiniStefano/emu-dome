@@ -1,12 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import type { SettingEntry, SettingsSchema } from '@/emu'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
-import { dispatchNav } from '@/nav'
+import { dispatchNav, useNavScope } from '@/nav'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import SettingsView from './SettingsView.vue'
 import { tvSettingsKeys } from './tvSettingsKeys'
@@ -40,7 +40,7 @@ const SCHEMA = {
     { id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'] },
   ],
   sections: [
-    { page: 'video', id: 'image', keys: ['video.fps'], untitled: false },
+    { page: 'video', id: 'image', keys: ['video.fps', 'video.surround'], untitled: false },
     // `audio.out`: a computer's row, left out on the phone.
     { page: 'audio', id: 'audio', keys: ['audio.ff', 'audio.out'], untitled: true },
     { page: 'saves', id: 'folder', keys: ['saves.savedir'], untitled: false },
@@ -57,6 +57,12 @@ const SCHEMA = {
   ],
   entries: [
     entry('video.fps', 'video'),
+    // Choice cards: ◀ ▶ move between them (TV's keys' bar does not say «Cambia» there).
+    {
+      ...entry('video.surround', 'video'),
+      kind: { type: 'choice', style: 'cards', options: ['black', 'cover', 'blur'] },
+      default: 'black',
+    },
     entry('audio.ff', 'audio'),
     { ...entry('audio.out', 'audio'), platform: 'desktop' },
     // Still to come: its Badge alone, nothing to press.
@@ -142,6 +148,40 @@ function show(props: Record<string, unknown> = {}) {
   )
   return w
 }
+
+/** As the shell holds it: one nav scope around the section and `outside` (a control of the shell,
+ * as the top bar's search), so a step searching that scope can land on it. */
+function showInShell(outside: HTMLElement) {
+  return mount(
+    defineComponent(() => {
+      provideToasts(createToasts())
+      const shell = ref<HTMLElement | null>(null)
+      useNavScope(shell)
+      return () =>
+        h('div', { ref: shell }, [
+          h('div', { ref: (el: unknown) => el instanceof HTMLElement && el.append(outside) }),
+          h(SettingsView, { game: null }),
+        ])
+    }),
+    {
+      attachTo: document.body,
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+    },
+  )
+}
+
+const rect = (x: number, y: number) =>
+  ({
+    left: x,
+    right: x + 40,
+    top: y,
+    bottom: y + 20,
+    width: 40,
+    height: 20,
+    x,
+    y,
+    toJSON: () => ({}),
+  }) as DOMRect
 
 beforeEach(() => {
   i18n.global.locale.value = 'en'
@@ -320,6 +360,176 @@ describe('SettingsView', () => {
     dispatchNav('right')
     await flushPromises()
     expect(bridge.set).toHaveBeenCalledTimes(1)
+    w.unmount()
+  })
+
+  it('in TV, the keys’ bar follows the focus: categories, a switch, a choice card', async () => {
+    layout.phone = false
+    layout.tv = true
+    document.documentElement.dataset.layout = 'tv'
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    const at = async (el: HTMLElement) => {
+      el.focus()
+      await nextTick()
+      return tvSettingsKeys.value
+    }
+    const category = document.querySelector<HTMLElement>('[data-slot="ed-sidenav__item"]')!
+    expect(await at(category)).toMatchObject({ inNav: true })
+    const sw = document.querySelector<HTMLElement>('[data-setting-key="video.fps"] input')!
+    expect(await at(sw)).toMatchObject({ inNav: false, change: true })
+    const card = document.querySelector<HTMLElement>(
+      '[data-setting-key="video.surround"] [data-slot="ed-card"]',
+    )!
+    expect(await at(card)).toMatchObject({ inNav: false, change: false })
+    // Back to the categories with the controller: the bar names theirs again.
+    expect(await at(category)).toMatchObject({ inNav: true })
+    w.unmount()
+  })
+
+  it('desk: ▶ from a category enters the page, never a control outside Settings', async () => {
+    layout.phone = false
+    // A control of the shell above the page, as the top bar's search.
+    const outside = document.createElement('button')
+    outside.textContent = 'Shell search'
+    const w = showInShell(outside)
+    await flushPromises()
+    await nextTick()
+    const online = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
+    ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
+    online.click()
+    await flushPromises()
+    // The geometry of the real layout (the shell's search nearer than the page's rows) is the
+    // headless walk's (`setwalk-online-d1280`); here the step lands in the page, the row's control.
+    online.focus()
+    const wfc = document.querySelector<HTMLElement>('[data-setting-key="online.wfc"] input')!
+    expect(document.body.contains(outside)).toBe(true)
+    // The shell's control nearer the category than any of the page's (as on a short page).
+    online.getBoundingClientRect = () => rect(100, 700)
+    outside.getBoundingClientRect = () => rect(160, 690)
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      if (el !== online && !el.closest('[data-slot="ed-sidenav"]'))
+        el.getBoundingClientRect = () => rect(900, 300)
+    wfc.getBoundingClientRect = () => rect(600, 300)
+    dispatchNav('right')
+    await nextTick()
+    expect(document.activeElement).toBe(wfc)
+    w.unmount()
+  })
+
+  // Ridisegno 25f (PM's decision): ▶ enters at the page's first row, not the row nearest a low
+  // category.
+  it('desk: ▶ from a low category enters the page at its first row', async () => {
+    layout.phone = false
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    const online = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
+    ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
+    online.click()
+    await flushPromises()
+    online.focus()
+    // The category low on the left; the page's last row level with it, its first far up.
+    online.getBoundingClientRect = () => rect(100, 700)
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      if (!el.closest('[data-slot="ed-sidenav"]'))
+        el.getBoundingClientRect = () =>
+          el.closest('[data-setting-key="online.discord"]') ? rect(600, 700) : rect(600, 100)
+    dispatchNav('right')
+    await nextTick()
+    const first = document.querySelector('[data-setting-key]')!
+    expect(first.getAttribute('data-setting-key')).toBe('online.wfc')
+    expect(first.contains(document.activeElement)).toBe(true)
+    w.unmount()
+  })
+
+  // Ridisegno 25f: the controller's walk down «Audio» went on from its last row into the SideNav.
+  it('desk: ↓ at the end of a page stays on its last row', async () => {
+    layout.phone = false
+    const w = showInShell(document.createElement('div'))
+    await flushPromises()
+    await nextTick()
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
+      .click()
+    await flushPromises()
+    const control = document.querySelector<HTMLElement>('[data-setting-key="online.wfc"] input')!
+    // Every element of the page above the last row's control, the SideNav's categories below it.
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      el.getBoundingClientRect = () =>
+        el.closest('[data-slot="ed-sidenav"]') ? rect(100, 900) : rect(600, 100)
+    control.getBoundingClientRect = () => rect(600, 500)
+    control.focus()
+    dispatchNav('down')
+    await nextTick()
+    expect(document.activeElement).toBe(control)
+    w.unmount()
+  })
+
+  // Review of 25f: the ↓ kept in the page left out what Settings puts beside the page's column.
+  it('desk: ↓ from the last row reaches a foot moved out of the page column', async () => {
+    layout.phone = false
+    const w = showInShell(document.createElement('div'))
+    await flushPromises()
+    await nextTick()
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
+      .click()
+    await flushPromises()
+    // What StorageDeleteBar teleports into the foot under the page («Elimina N»).
+    const foot = document.querySelector('main')!.nextElementSibling as HTMLElement
+    const action = document.createElement('button')
+    action.textContent = 'Delete 2'
+    foot.append(action)
+    const control = document.querySelector<HTMLElement>('[data-setting-key="online.wfc"] input')!
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      el.getBoundingClientRect = () =>
+        el.closest('[data-slot="ed-sidenav"]') ? rect(100, 600) : rect(600, 100)
+    control.getBoundingClientRect = () => rect(600, 500)
+    action.getBoundingClientRect = () => rect(600, 700)
+    control.focus()
+    dispatchNav('down')
+    await nextTick()
+    expect(document.activeElement).toBe(action)
+    w.unmount()
+  })
+
+  it('desk: ↓ then ↑ on «Licences» steps through its column and comes back', async () => {
+    layout.phone = false
+    // In the shell's scope, as in the app: the section is consulted before the grid there.
+    const w = showInShell(document.createElement('div'))
+    await flushPromises()
+    await nextTick()
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.about.name')))!
+      .click()
+    await flushPromises()
+    document
+      .querySelector<HTMLElement>('[data-setting-key="about.lic"] :is(button, a, [role=link])')!
+      .click()
+    await flushPromises()
+    await nextTick()
+    const texts = [...document.querySelectorAll<HTMLElement>('main [tabindex="0"][data-ring]')]
+    expect(texts.length).toBeGreaterThanOrEqual(3)
+    const [first, second, third] = texts as [HTMLElement, HTMLElement, HTMLElement]
+    // Laid out (the column's order counts only what is drawn), the third text nearer the first
+    // than the second is: a spatial step would skip the second.
+    for (const el of texts) el.getClientRects = () => [rect(0, 0)] as unknown as DOMRectList
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      el.getBoundingClientRect = () => rect(100, 900)
+    first.getBoundingClientRect = () => rect(600, 100)
+    second.getBoundingClientRect = () => rect(900, 300)
+    third.getBoundingClientRect = () => rect(600, 200)
+    first.focus()
+    dispatchNav('down')
+    await nextTick()
+    expect(document.activeElement).toBe(second)
+    dispatchNav('up')
+    await nextTick()
+    expect(document.activeElement).toBe(first)
     w.unmount()
   })
 
