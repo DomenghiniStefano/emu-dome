@@ -745,8 +745,7 @@
       "discard": "Leave without saving",
       "save": "Save",
       "hint": {
-        "pick": "Choose the control",
-        "fold": "Collapse or show the tools"
+        "pick": "Choose the control"
       },
       "none": "Tap a control"
     }
@@ -3381,7 +3380,6 @@
     "width": "{n}% wide",
     "hint": {
       "pick": "Choose the screen",
-      "fold": "Collapse or show the options",
       "move": "Move",
       "resize": "Resize",
       "save": "Save",
