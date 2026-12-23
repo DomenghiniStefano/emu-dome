@@ -174,8 +174,26 @@ function focus(el: HTMLElement | null | undefined) {
   if (!el) return
   el.focus({ preventScroll: true })
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  fitTall(el)
   uncover(el)
   uncoverFoot(el)
+}
+
+/**
+ * Ridisegno 25f: an element taller than the room its box's scroll padding leaves (a choice card
+ * on the phone on its side) but no taller than the box: `scrollIntoView` puts its top under the
+ * padding and cuts its end. Brought up to the box's end, its top still in the box.
+ */
+function fitTall(el: HTMLElement) {
+  const box = scrollBox(el, document.body)
+  if (!box) return
+  const b = box.getBoundingClientRect()
+  const r = el.getBoundingClientRect()
+  if (r.height > b.height) return
+  const by = Math.min(r.bottom - b.bottom, r.top - b.top)
+  if (by < 1) return
+  // The box's own pixels (the interface's zoom).
+  box.scrollTop += by * (box.clientHeight / b.height)
 }
 
 /**
