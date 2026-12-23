@@ -3,6 +3,9 @@
 export const CHECK_BOX =
   'grid place-items-center rounded-xs text-ink-inverse motion-ok:transition-colors motion-ok:duration-fast motion-ok:ease-out'
 
+// CheckboxGroup: a column with no gap, the rows touching as RadioGroup's (RADIO_GROUP).
+export const CHECK_GROUP = 'flex flex-col'
+
 // Ridisegno 26: CheckboxMark's fill when chosen, from its own `data-state` (Checkbox's comes from
 // its row's, `choice-on:`): `surface-inverse`, as CHOICE_ON.
 export const CHECK_MARK_ON =

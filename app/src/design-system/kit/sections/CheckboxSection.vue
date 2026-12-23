@@ -3,7 +3,7 @@
 // its reason, per density.
 // Each sample only at its own density, the one chosen at the top of the page.
 import { reactive } from 'vue'
-import { Checkbox } from '@/design-system/components/checkbox'
+import { Checkbox, CheckboxGroup } from '@/design-system/components/checkbox'
 // Ridisegno 26: the box alone, drawn by a row that is the control.
 import { CheckboxMark } from '@/design-system/components/checkbox'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
@@ -33,11 +33,11 @@ const on = reactive({
     <h3 :class="head">Scrivania</h3>
     <div :class="row">
       <div :class="ex">
-        <div :class="col">
+        <CheckboxGroup label="Mostra">
           <Checkbox v-model="on.fav">Solo i preferiti</Checkbox>
           <Checkbox v-model="on.never">Mai giocati</Checkbox>
           <Checkbox v-model="on.hidden">Anche i giochi nascosti</Checkbox>
-        </div>
+        </CheckboxGroup>
         <span :class="cap">Più voci di un elenco (Mostra, nella libreria)</span>
       </div>
       <div :class="ex">
@@ -63,10 +63,10 @@ const on = reactive({
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="row">
       <div :class="ex">
-        <div :class="col">
+        <CheckboxGroup label="Mostra">
           <Checkbox v-model="on.fav">Solo i preferiti</Checkbox>
           <Checkbox v-model="on.never">Mai giocati</Checkbox>
-        </div>
+        </CheckboxGroup>
         <span :class="cap">Riga alta 48: si tocca tutta</span>
       </div>
     </div>
@@ -75,10 +75,10 @@ const on = reactive({
     <h3 :class="head">TV · data-layout="tv"</h3>
     <div :class="row">
       <div :class="ex">
-        <div :class="col">
+        <CheckboxGroup label="Mostra">
           <Checkbox v-model="on.fav" data-nav-focus>Solo i preferiti</Checkbox>
           <Checkbox v-model="on.never">Mai giocati</Checkbox>
-        </div>
+        </CheckboxGroup>
         <span :class="cap">Riga alta 64</span>
       </div>
     </div>
