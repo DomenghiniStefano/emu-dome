@@ -6,7 +6,7 @@
 // «Ripristina» puts them back. Off the phone the two groups side by side (r02-l03-ordina-e-filtra-d).
 import { computed, type FunctionalComponent } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Checkbox } from '@/design-system/components/checkbox'
+import { Checkbox, CheckboxGroup } from '@/design-system/components/checkbox'
 import { GroupLabel } from '@/design-system/components/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
@@ -59,13 +59,15 @@ const viewModel = computed({
     </component>
     <component :is="phone ? Flat : 'div'" :class="phone ? undefined : FILTERS_SIDE_COLUMN">
       <GroupLabel>{{ t('library.filters.show') }}</GroupLabel>
-      <Checkbox
-        v-for="k in SHOW_KEYS"
-        :key="k"
-        :model-value="show[k]"
-        @update:model-value="emit('toggle', k)"
-        >{{ t(showLabelKey(k, phone)) }}</Checkbox
-      >
+      <CheckboxGroup :label="t('library.filters.show')">
+        <Checkbox
+          v-for="k in SHOW_KEYS"
+          :key="k"
+          :model-value="show[k]"
+          @update:model-value="emit('toggle', k)"
+          >{{ t(showLabelKey(k, phone)) }}</Checkbox
+        >
+      </CheckboxGroup>
     </component>
   </component>
 </template>
