@@ -74,9 +74,9 @@ pub enum ExitSave {
     /// No state at all, `saves.autoexit` on included: «Chiudi senza salvare». The next open
     /// resumes from the newest save there is.
     Skip,
-    /// Nothing at all, not the in-game save either, `saves.autoexit` on included: «Riprendere da
-    /// dove eri?» answered with «Torna alla libreria», before anything was played, so the files
-    /// stay as they were.
+    /// EmuDome writes nothing, not the in-game save either, `saves.autoexit` on included:
+    /// «Riprendere da dove eri?» answered with «Torna alla libreria», before anything was played.
+    /// The core still unloads, and a core that keeps files of its own may write them then.
     Nothing,
 }
 
@@ -297,6 +297,10 @@ pub enum Resume {
     /// This quick save, picked by the user to start from (the library's «Riprendi», V03 «Apri
     /// il gioco e carica»): it wins over `saves.resume`.
     Slot(u8),
+    /// None yet: the interface asks «Riprendere da dove eri?» (`saves.resume` = ask). Until the
+    /// first unpause the game is only its start, so no exit or flush writes an automatic save
+    /// (one would rotate over the user's progress); the in-game save is written as always.
+    Ask,
 }
 
 pub struct SessionOptions {
