@@ -413,10 +413,11 @@ mod tests {
     }
 
     #[test]
-    fn an_old_2_3_cover_still_reads_as_it_is() {
-        // A cover written before the 4:5 frame: 600 × 900, EmuDome's own JPEG. Nothing rewrites
-        // it; it still decodes whole (the interface shows it centre-cropped to 4:5) and can be the
-        // source of a new 4:5 cover.
+    fn an_old_2_3_cover_decodes_and_frames_a_new_4_5_cover() {
+        // A cover written before the 4:5 frame: 600 × 900, EmuDome's own JPEG. This proves the
+        // Rust side only: such a file still decodes at its own size, and framed 4:5 it can be the
+        // source of a new 720 × 900 cover. How the interface shows it (centre-cropped to 4:5, the
+        // cover's `object-cover`) is not tested here; nothing in Rust rewrites the old file.
         let old = encode(&image::DynamicImage::ImageRgba8(halves(600, 900)).into_rgb8()).unwrap();
         assert_eq!(dimensions(&old).unwrap(), (600, 900));
         let middle = CoverView {
