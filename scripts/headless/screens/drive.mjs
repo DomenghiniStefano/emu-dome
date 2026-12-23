@@ -1292,6 +1292,16 @@ SCENARIOS["notice-clear-all-ask-side"] = { ...NOTICE_PHONE, width: 780, height: 
 SCENARIOS["notice-clear-all-side"] = { ...NOTICE_PHONE, width: 780, height: 360, steps: [openBell, toClearAll] };
 const NOTICE_TV = { mock: { lang: "it", notifications: true, ui: "tv", pads: true, theme: "dark" }, tv: true, width: 1920, height: 1080 };
 SCENARIOS["notice-tv-head"] = { ...NOTICE_TV, steps: [] };
+// #470 fix round: real pointer presses. `-press-ask`: the question over the panel, still open;
+// `-press-done`: confirmed, the list empty and the focus on the filters (PROBE the focus).
+const byText = (t, last) =>
+  `[...document.querySelectorAll('button')].filter(b => b.textContent.trim() === '${t}')${last ? '.at(-1)' : '[0]'}`;
+const pressAsk = [openBell, toClearAll, { press: byText("Elimina tutte") }];
+for (const [name, base] of [["desk", NOTICE_DESK], ["phone", NOTICE_PHONE], ["side", { ...NOTICE_PHONE, width: 780, height: 360 }]]) {
+  SCENARIOS[`notice-press-ask-${name}`] = { ...base, steps: pressAsk };
+  SCENARIOS[`notice-press-done-${name}`] = { ...base, steps: [...pressAsk, { press: byText("Elimina tutte", true) }] };
+  SCENARIOS[`notice-press-cancel-${name}`] = { ...base, steps: [...pressAsk, { press: byText("Annulla", true) }] };
+}
 SCENARIOS["notice-tv-open"] = { ...NOTICE_TV, steps: [openBell] };
 SCENARIOS["notice-banner"] = { ...NOTICE_DESK, steps: [arriving] };
 SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
@@ -1660,6 +1670,20 @@ SCENARIOS["notice-tv-walk"] = {
   width: 1920,
   height: 1080,
 };
+// #470 fix round: TV, the bell walked to and opened, «Elimina tutte» reached by focus and asked with
+// A, B in the question: only the question closes, the sheet stays (`__walk` says where the focus is).
+SCENARIOS["notice-tv-ask-back"] = {
+  mock: { lang: "it", notifications: true, ui: "tv", pads: true, theme: "dark" },
+  steps: [
+    ...["up", "up", "right", "right", "right", "right", "right", "confirm"].map(walkStep),
+    `([...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elimina tutte').focus(), true)`,
+    ...["confirm", "back"].map(walkStep),
+  ],
+  stepMs: 200,
+  tv: true,
+  width: 1920,
+  height: 1080,
+};
 // Streamer mode (#243): Cloud, its «Cosa sincronizzare» (the Drive folder) and details › Informazioni,
 // off and on, on the desktop and on the phone (360 × 780). The details' file path and the Drive
 // folder are what show.
@@ -1922,6 +1946,19 @@ async function act(p, step) {
       await sleep(16);
     }
     await p.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    return;
+  }
+  // #470: a real pointer press (down and up at its middle, so the focus moves as a mouse moves it)
+  // on the element `press` (an expression) gives.
+  if (step.press) {
+    const r = await p.send("Runtime.evaluate", {
+      expression: `(() => { const r = (${step.press}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`,
+      returnByValue: true,
+    });
+    const [x, y] = r.result.result.value;
+    await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    for (const type of ["mousePressed", "mouseReleased"])
+      await p.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
     return;
   }
   if (step.key) {
