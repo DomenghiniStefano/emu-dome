@@ -2,8 +2,9 @@
 // One option from a list too long for a Segmented, or whose names are long (Kit «Select»): the
 // language, the audio device, the core. On Reka's Select: the field (`role="combobox"`) shows the
 // chosen option's name; A or Enter opens the list (nav.ts sends A as Enter to it), which owns every
-// arrow while open; A chooses and closes, B closes it without choosing (SelectNavScope), the focus
-// back on the field. `form`: a field of its own (`Field`, named by its Field's label through
+// arrow while open; closed, the keyboard's up / down are nav.ts's steps as the d-pad's (taken here
+// before Reka, which would open it on them); A chooses and closes, B closes it without choosing
+// (SelectNavScope), the focus back on the field. `form`: a field of its own (`Field`, named by its Field's label through
 // `labelledby`) or a choice inside a sentence or a title (`Inline`).
 // `sheet` (Ridisegno 25g, Kit Select «Telefono»): the field opens the phone's sheet of radios
 // (SelectSheet, named by `title`, required with it) instead of the list; the caller says where
@@ -26,6 +27,7 @@ import {
 } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
 import { zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
+import { dispatchNav, keyToNav } from '@/nav'
 import SelectNavScope from './SelectNavScope.vue'
 import SelectSheet from './SelectSheet.vue'
 import SelectValue from './SelectValue.vue'
@@ -81,6 +83,16 @@ const boundary = zoomedBoundary()
 const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger')
 const reference = computed(() => (trigger.value ? zoomedReference(trigger.value.$el) : undefined))
 
+// Closed, the keyboard's up / down: a step of nav.ts (keyToNav read before preventDefault).
+function upDown(e: KeyboardEvent) {
+  if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return
+  if ((e.currentTarget as HTMLElement).getAttribute('aria-expanded') === 'true') return
+  const action = keyToNav(e)
+  e.preventDefault()
+  e.stopPropagation()
+  if (action) dispatchNav(action)
+}
+
 const sheetOpen = ref(false)
 // Unavailable: a press stops here, before any listener of the caller's (Button's guard).
 function openSheet(e: MouseEvent) {
@@ -123,6 +135,7 @@ function openSheet(e: MouseEvent) {
       :aria-labelledby="labelledby"
       :title="inline ? undefined : chosen"
       :class="cn(selectVariants({ form }), props.class)"
+      @keydown.capture="upDown"
     >
       <SelectValue :option="chosenOption" :inline />
     </SelectTrigger>

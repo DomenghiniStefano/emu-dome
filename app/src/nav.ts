@@ -638,8 +638,9 @@ export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: 
 //   nav.ts moves spatially as everywhere else; a slider and an open list have no ends;
 // - Enter on a tab, an option, a select field, a switch or a menu item is the element's:
 //   `confirm` sends it Enter instead of a click.
-// - any other arrow a control already handled (`defaultPrevented`: a slider thumb's Up / Down, a
-//   closed select's Up / Down, which open it) is not a keyboard step too; the app's listeners are
+// - any other arrow a control already handled (`defaultPrevented`; a slider thumb's and a closed
+//   select's up / down are not among them: Slider.vue and Select.vue take them from Reka first and
+//   send them here as steps) is not a keyboard step too; the app's listeners are
 //   on the window, bubbling, so they read it after the control's. The controller is untouched: its
 //   steps never pass through `keyToNav`. Exceptions: `STOPS_UNMOVED`.
 // An open DropdownMenu's arrows are nav.ts's: its scope holds the focus and the items are moved

@@ -110,19 +110,26 @@ describe('Select', () => {
     expect(screenBack).toHaveBeenCalledTimes(1)
   })
 
-  it("closed, the keyboard's Down opens it and moves nothing else (#456)", async () => {
+  it("closed, the keyboard's down moves on as the d-pad's and does not open it; Enter does (#456)", async () => {
     const root = await scope(() => [
       h(Select, { options, modelValue: 'it' }),
       h('button', { id: 'below' }, 'Below'),
     ])
     const field = root.querySelector<HTMLElement>('[data-slot="ed-select"]')!
+    const below = root.querySelector<HTMLElement>('#below')!
     place(field, 0, 0)
-    place(root.querySelector('#below')!, 0, 40)
+    place(below, 0, 40)
+    const focused: Element[] = []
+    root.addEventListener('focusin', e => focused.push(e.target as Element))
     field.focus()
     key('ArrowDown')
     await settle()
+    expect(list()).toBeNull()
+    expect(focused).toEqual([below])
+    field.focus()
+    key('Enter')
+    await settle()
     expect(list()).not.toBeNull()
-    expect(document.activeElement).not.toBe(root.querySelector('#below'))
   })
 
   it('inline: the same choice inside a sentence', async () => {

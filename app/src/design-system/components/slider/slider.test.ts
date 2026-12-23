@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { h, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import Slider from './Slider.vue'
@@ -46,19 +46,28 @@ describe('Slider', () => {
     expect(document.activeElement).toBe(root.querySelector('#below'))
   })
 
-  it("the keyboard: Up / Down are the thumb's (Reka steps on them), the focus stays (#456)", async () => {
+  // The value's step on left / right is Reka's: checked in kit-nav.mjs (see the note above).
+  it("the keyboard: left / right stay on it, down leaves it as the d-pad's, the value kept (#456)", async () => {
     const root = await scope(() => [
       h(Slider, { modelValue: 50, valueText: '50 %' }),
       h('button', { id: 'below' }, 'Below'),
     ])
     const thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+    const below = root.querySelector<HTMLElement>('#below')!
     place(thumb, 0, 0)
-    place(root.querySelector('#below')!, 0, 40)
+    place(below, 0, 40)
     thumb.focus()
+    const focused: Element[] = []
+    root.addEventListener('focusin', e => focused.push(e.target as Element))
+    key('ArrowRight')
+    key('ArrowLeft')
+    await nextTick()
+    expect(focused).toEqual([])
+    expect(document.activeElement).toBe(thumb)
     key('ArrowDown')
-    expect(document.activeElement).toBe(thumb)
-    key('ArrowUp')
-    expect(document.activeElement).toBe(thumb)
+    await nextTick()
+    expect(thumb.getAttribute('aria-valuenow')).toBe('50')
+    expect(focused).toEqual([below])
   })
 
   it('marks: one per step, from end to end', async () => {
