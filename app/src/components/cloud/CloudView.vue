@@ -27,6 +27,7 @@ import {
   TabsTrigger,
 } from '@/design-system/components/tabs'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { useFocusWhenLoaded } from '@/composables/useFocusWhenLoaded'
 import { uiMode } from '@/composables/useUiMode'
 import CloudAccount from './CloudAccount.vue'
 import CloudActivity from './CloudActivity.vue'
@@ -85,6 +86,12 @@ function pick(v: string | number) {
 const changingFolder = ref(false)
 
 const root = ref<HTMLElement | null>(null)
+// Once the sign-in is known, the section's first control takes the focus: «Accedi con Google», or
+// the status card's marked action («Sincronizza ora»).
+useFocusWhenLoaded(
+  root,
+  computed(() => status.value !== null && signIn.value !== 'unknown'),
+)
 /** The account line and the status card. */
 const top = ref<HTMLElement | null>(null)
 useNavSection(root, {
