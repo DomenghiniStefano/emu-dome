@@ -2,8 +2,9 @@
 // «Account Google collegato» and «Esci» (frames r10-y02): in the page's head on the desktop, a row
 // across the page on the phone, beside the tabs in TV (CloudView places it). Under the frame's
 // words, which account it is: its name and email (not in the frames; the old «Gestisci» showed
-// them), none of it in streamer mode (`accountLine`). «Esci» forgets the sign-in on this device
-// and turns while it runs.
+// them), none of it in streamer mode (`accountLine`) nor in TV, where the line keeps the frame's
+// words only so the third tab beside it is not cut (UX decision 58). «Esci» forgets the sign-in on
+// this device and turns while it runs.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { LogOut } from '@lucide/vue'
@@ -24,7 +25,7 @@ const emit = defineEmits<{ signOut: [] }>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
 const place = computed(() => (props.row ? ACCOUNT_ROW : ACCOUNT))
-const who = computed(() => accountLine(props.account, streamer.on.value))
+const who = computed(() => (uiMode.tv ? null : accountLine(props.account, streamer.on.value)))
 </script>
 
 <template>
