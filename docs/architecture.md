@@ -709,8 +709,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          toolbar (#245: ToolbarLayer, per game on a computer: GameToolbar, a slim glass bar over the
                          game (`glass-bar`) with one toggle per overlay panel (key table, input display) and the game's
                          tools, each a Low icon Button whose Tooltip says its name and its key read from
-                         `KEYBOARD_SHORTCUTS`, «Altro» holding what is not pinned (its list, the right-click menu and
-                         the panels still on the legacy parts); the list
+                         `KEYBOARD_SHORTCUTS`, «Altro» holding what is not pinned (the design system's Menu; the
+                         right-click options and the panels its Popover; on the left or the right edge «Altro» and
+                         the panels open beside the bar, toward the window's centre); the list
                          is `toolbarTools.ts` (its ids are `pad.tbtools`' options, held by a test); a tool calls what
                          its shortcut or the quick menu's entry calls (useToolbarTools: the session's methods, the
                          screens' commands, F2 / F3 / Backspace sent with `emu.key`), «Salvataggi» and «Velocità» hang

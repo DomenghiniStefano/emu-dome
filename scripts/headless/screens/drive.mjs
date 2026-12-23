@@ -2043,6 +2043,17 @@ for (const [part, steps, edge, width, height, zoom] of [
     width,
     height,
   };
+// Ridisegno 29 (stream C): «Altro» and the speed panel on each edge, one shot each
+// (`tb29-edge-<more|speed>-<edge>`): on the left and the right edge they open beside the bar, toward
+// the window's centre. PROBE `window.__tbBeside()`: each open panel and menu, its side and whether
+// it covers the bar.
+const tbBeside = `window.__tbBeside = () => { const b = document.querySelector('[data-toolbar]').getBoundingClientRect(); return JSON.stringify([...document.querySelectorAll('[data-side]')].map(e => { const r = e.getBoundingClientRect(); return { side: e.dataset.side, overBar: r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top } })) }`;
+for (const edge of ["top", "bottom", "left", "right"])
+  for (const [part, tool] of [["more", "more"], ["speed", "speed"]])
+    SCENARIOS[`tb29-edge-${part}-${edge}`] = {
+      mock: { ...tbMock("gba", { mode: "always", edge }), lang: "it" },
+      steps: [clickTool(tool), tbBeside],
+    };
 const tbWalk = (a) =>
   `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; (window.__walk ??= []).push('${a}>' + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
 SCENARIOS["tb29-walk-options-1280x800"] = {

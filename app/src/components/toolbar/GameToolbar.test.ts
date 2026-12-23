@@ -9,6 +9,7 @@ import { Gauge, RefreshCw } from '@lucide/vue'
 import { i18n } from '@/i18n'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import GameToolbar from './GameToolbar.vue'
+import type { Edge } from './toolbarGeometry'
 import { ToolId } from './toolbarTools'
 import type { ToolView } from './useToolbarTools'
 
@@ -39,7 +40,7 @@ function tool(id: ToolId, name: string, more: Partial<ToolView> = {}): ToolView 
 
 /** The bar with «Velocità» and «Riavvia il gioco» in «Altro»; `overlay` keeps every value the
  * bar sent, in order. */
-async function toolbar(restart: () => void = () => {}) {
+async function toolbar(restart: () => void = () => {}, edge: Edge = 'bottom') {
   const overlay: boolean[] = []
   const quickMenu = vi.fn()
   const wrapper = track(
@@ -52,7 +53,7 @@ async function toolbar(restart: () => void = () => {}) {
           tool(ToolId.Speed, 'Velocità', { panel: true }),
           tool(ToolId.Restart, 'Riavvia il gioco', { run: restart }),
         ],
-        edge: 'bottom',
+        edge,
         mode: 'always',
         locked: true,
         pins: [],
@@ -102,5 +103,24 @@ describe('GameToolbar', () => {
     expect(quickMenu).toHaveBeenCalledOnce()
     expect(document.querySelector('[data-test="panel"]')).toBeNull()
     expect(overlay).toEqual([true, false])
+  })
+
+  // The side Reka placed each one on (`data-side` on the open content): beside a bar on a side edge,
+  // toward the window's centre; under the «…» on the top and the bottom edge, as before.
+  it.each([
+    ['left', 'right'],
+    ['right', 'left'],
+    ['top', 'bottom'],
+    ['bottom', 'bottom'],
+  ] as const)('on the %s edge «Altro» and its panel open on the %s', async (edge, side) => {
+    await toolbar(undefined, edge)
+    document.querySelector<HTMLElement>('[data-tool="more"]')!.click()
+    await settle()
+    expect(document.querySelector('[data-slot="ed-menu"]')?.getAttribute('data-side')).toBe(side)
+    document.querySelector<HTMLElement>('[data-slot="ed-menu__item"]')!.click()
+    await settle()
+    await vi.waitFor(() => expect(document.querySelector('[data-test="panel"]')).not.toBeNull())
+    const content = document.querySelector('[data-test="panel"]')!.closest('[data-side]')
+    expect(content?.getAttribute('data-side')).toBe(side)
   })
 })

@@ -65,6 +65,16 @@ const PLACE: Record<Edge, string> = {
   right: 'right-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
 }
 
+/** Where «Altro» and the panels open: on a side edge beside the bar, toward the window's centre,
+ * never over its buttons; on the top and the bottom edge as the Menu and the Popover place them. */
+const POPUP: Record<Edge, { side?: 'left' | 'right'; align?: 'start' }> = {
+  top: {},
+  bottom: {},
+  left: { side: 'right', align: 'start' },
+  right: { side: 'left', align: 'start' },
+}
+const popup = computed(() => POPUP[props.edge])
+
 // ---- Dragging to another edge (unlocked) ----
 let drag: { pointer: number } | null = null
 function press(e: PointerEvent) {
@@ -201,6 +211,7 @@ watch(
         :return-focus="false"
         :label="t('toolbar.more')"
         :title="t('toolbar.more')"
+        v-bind="popup"
         @closed="moreHeld = false"
       >
         <template #trigger>
@@ -238,6 +249,7 @@ watch(
       :title="panelTitle"
       :action="panelAction"
       :wide="panel !== null && WIDE.includes(panel)"
+      v-bind="popup"
     >
       <slot v-if="panel" name="panel" :id="panel" :close="closePanel" />
     </Popover>
