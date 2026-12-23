@@ -1,6 +1,7 @@
 // The typographic form of every text in both message files (the design system Kit's «Testi»
-// rules): typographic apostrophes, the language's own quotes («» in Italian, “ ” in English), no
-// exclamation marks, and no «+» between two key names (a shortcut is written with «insieme» /
+// rules): typographic apostrophes, the language's own quotes («» in Italian, “ ” in English, never
+// a straight `"`), the ellipsis «…» (never three dots), no exclamation marks, and no «+» between
+// two key names (a shortcut is written with «insieme» /
 // "together", or drawn as Kbd by the interface). Each rule is shown failing on its fixture below.
 // Blind spots: final full stops (they depend on where a text is shown, held by review), a key
 // name the pattern does not know (a plain word such as «su»), and texts built outside these files.
@@ -19,6 +20,8 @@ const PLUS_BETWEEN_KEYS = new RegExp(String.raw`(?<![\w{])${KEY}\s*\+\s*(?:${KEY
 function formProblems(lang: Lang, text: string): string[] {
   const out: string[] = []
   if (text.includes("'")) out.push('straightApostrophe')
+  if (text.includes('"')) out.push('straightQuote')
+  if (text.includes('...')) out.push('threeDots')
   if (text.includes('!')) out.push('exclamation')
   if (lang === 'en' && /[«»]/.test(text)) out.push('italianQuotes')
   if (lang === 'it' && /[“”]/.test(text)) out.push('englishQuotes')
@@ -38,6 +41,8 @@ function flatten(messages: Messages, prefix = '', out = new Map<string, string>(
 describe('the form of the texts', () => {
   it('sees each rule broken on its fixture', () => {
     expect(formProblems('it', "L'emulatore")).toEqual(['straightApostrophe'])
+    expect(formProblems('en', 'Press "Sync now"')).toEqual(['straightQuote'])
+    expect(formProblems('it', 'Importa un salvataggio...')).toEqual(['threeDots'])
     expect(formProblems('en', 'Fatto!')).toEqual(['exclamation'])
     expect(formProblems('en', 'Press «Sync now»')).toEqual(['italianQuotes'])
     expect(formProblems('it', 'Premi “Sincronizza ora”')).toEqual(['englishQuotes'])
@@ -49,6 +54,7 @@ describe('the form of the texts', () => {
 
   it('lets the right form through', () => {
     expect(formProblems('it', 'L’emulatore di «Pocket Quest»')).toEqual([])
+    expect(formProblems('it', 'Importa un salvataggio…')).toEqual([])
     expect(formProblems('en', 'The emulator of “Pocket Quest” isn’t there')).toEqual([])
     expect(formProblems('it', 'Sul controller: L3 e X insieme.')).toEqual([])
     expect(formProblems('it', 'Gioco + 1 rapido · {size}')).toEqual([])
