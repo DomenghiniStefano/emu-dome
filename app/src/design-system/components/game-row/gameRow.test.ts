@@ -78,6 +78,15 @@ describe('GameRow', () => {
     expect(row.tagName).toBe('BUTTON')
     expect(row.getAttribute('aria-current')).toBe('true')
     expect(row.textContent).toContain('Set aside')
+    // «Set aside» at the row's end on the desktop, under the sub line on the phone and in TV.
+    const under = row.querySelector('[data-slot="ed-item__text"] [data-slot="ed-gamerow__aside"]')!
+    const end = row.querySelector('[data-slot="ed-item__trail"] [data-slot="ed-gamerow__aside"]')!
+    expect([...under.classList]).toEqual(
+      expect.arrayContaining(['hidden', 'touch:flex', 'tv:flex']),
+    )
+    expect([...end.classList]).toEqual(
+      expect.arrayContaining(['flex', 'touch:hidden', 'tv:hidden']),
+    )
     dispatchNav('confirm')
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
