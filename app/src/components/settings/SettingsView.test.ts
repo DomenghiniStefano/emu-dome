@@ -124,14 +124,28 @@ vi.mock('@/composables/useUiMode', async importOriginal => ({
     confirm: 'right',
   },
 }))
-// «Controller e tastiera»: a page that draws a row of its own, as ControlsSticks does.
+// «Controller e tastiera»: a page that draws a row of its own, as ControlsSticks does, and on the
+// phone its way back (`settingsBack`, ControlsView's hero link) that says `leave`.
 vi.mock('@/components/controls/ControlsView.vue', async () => {
   const { defineComponent, h } = await import('vue')
   return {
-    default: defineComponent(
-      () => () =>
-        h('div', { 'data-setting-key': 'video.fps' }, [h('button', { id: 'hosted' }, 'Own row')]),
-    ),
+    default: defineComponent({
+      props: { settingsBack: { type: String, default: undefined }, arrival: { default: null } },
+      emits: ['leave'],
+      setup:
+        (props, { emit }) =>
+        () =>
+          h('div', { 'data-setting-key': 'video.fps' }, [
+            props.settingsBack
+              ? h(
+                  'button',
+                  { id: 'controls-back', onClick: () => emit('leave') },
+                  props.settingsBack,
+                )
+              : null,
+            h('button', { id: 'hosted' }, 'Own row'),
+          ]),
+    }),
   }
 })
 
@@ -213,6 +227,34 @@ describe('SettingsView', () => {
     await nextTick()
     expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-hero__back')
     expect(document.activeElement?.textContent).toContain(i18n.global.t('settingsUi.title'))
+    w.unmount()
+  })
+
+  it('on the phone, Controls’ way back and B both return to the Settings list', async () => {
+    const w = show({ inControls: true })
+    await flushPromises()
+    const back = document.getElementById('controls-back')!
+    expect(back.textContent).toBe(i18n.global.t('settingsUi.title'))
+    back.click()
+    expect(w.findComponent(SettingsView).emitted('leaveControls')).toHaveLength(1)
+    document.getElementById('hosted')!.focus()
+    dispatchNav('back')
+    await flushPromises()
+    await nextTick()
+    expect(w.findComponent(SettingsView).emitted('leaveControls')).toHaveLength(2)
+    // The list is back: its rows, the pages' names.
+    const rows = [...document.querySelectorAll('[data-slot="ed-item"]')].map(e => e.textContent)
+    expect(rows.some(r => r?.includes(i18n.global.t('settings.pages.audio.name')))).toBe(true)
+    expect(document.getElementById('hosted')).toBeNull()
+    w.unmount()
+  })
+
+  it('desk and TV: Controls draws no way back of its own', async () => {
+    layout.phone = false
+    const w = show({ inControls: true })
+    await flushPromises()
+    expect(document.getElementById('hosted')).not.toBeNull()
+    expect(document.getElementById('controls-back')).toBeNull()
     w.unmount()
   })
 
