@@ -84,6 +84,31 @@ beforeEach(() => {
   i18n.global.locale.value = 'en'
 })
 
+describe('CoverCrop’s controller steps', () => {
+  it('reach the crop inside its Dialog: R1 zooms, X switches the mode, A on the frame uses it', async () => {
+    const w = show()
+    await flushPromises()
+    const frame = document.querySelector<HTMLElement>('[role="dialog"] [role="img"]')!
+    frame.focus()
+    const dialog = () => document.querySelector('[role="dialog"]')!.textContent
+    expect(dialog()).toContain('Zoom100%')
+    dispatchNav('next')
+    await flushPromises()
+    expect(dialog()).not.toContain('Zoom100%')
+    dispatchNav('more')
+    await flushPromises()
+    expect(
+      document.querySelector(
+        '[role="dialog"] [data-state="on"], [role="dialog"] [aria-checked="true"]',
+      )!.textContent,
+    ).toContain('Fill')
+    dispatchNav('confirm')
+    await flushPromises()
+    expect(bridge.setCoverImage).toHaveBeenCalledTimes(1)
+    expect(w.emitted('done')).toHaveLength(1)
+  })
+})
+
 describe('CoverCrop’s ways out', () => {
   it('a press on the scrim keeps the framing; B goes back', async () => {
     const w = show()
