@@ -4,7 +4,7 @@
 // small tiles of the quick menu and «Continua a giocare»). The caller gives its shape (aspect
 // ratio, width, radius), and may swap the black for a surface or the game's colour.
 import type { HTMLAttributes } from 'vue'
-import { cn } from '@/design-system-legacy/lib/cn'
+import { cn } from '@/design-system/lib/cn'
 
 const props = defineProps<{
   src?: string | null
@@ -14,12 +14,12 @@ const props = defineProps<{
 </script>
 
 <template>
-  <span :class="cn('block overflow-hidden bg-legacy-letterbox', props.class)" aria-hidden="true">
+  <span :class="cn('block overflow-hidden bg-letterbox', props.class)" aria-hidden="true">
     <img
       v-if="src"
       :src="src"
       alt=""
-      class="legacy-pixelated block size-full"
+      class="block size-full pixelated"
       :class="crop ? 'object-cover' : 'object-contain'"
     />
   </span>
