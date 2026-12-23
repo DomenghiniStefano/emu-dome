@@ -39,14 +39,15 @@ export const SCOPE_TICK = 'mr-0.5 size-(--d-icon) flex-none stroke-3 text-select
 // A level's whole name and its short one (the phone's «Tutti», «Gioco»).
 export const SCOPE_LONG = 'truncate touch:hidden'
 export const SCOPE_SHORT = 'hidden truncate touch:inline'
-// The level's line: what it covers, cut with the ellipsis; not on the phone.
+// The level's line: what it covers, cut with the ellipsis; not on the phone. 400 in TV too, as the
+// note below: bundle.css 707 / 713 set no weight, neither is in the TV 500 list (1640).
 export const SCOPE_HINT =
-  'pointer-events-none relative self-stretch truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted touch:hidden'
+  'pointer-events-none relative self-stretch truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted touch:hidden'
 
 // The note under the levels: what changes at this level (`role="status"`); with no levels, the row
 // that takes the bar's place, after the `info` icon.
 export const SCOPE_NOTE =
-  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 export const SCOPE_NONE_NOTE =
-  'm-0 flex items-start gap-2 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'm-0 flex items-start gap-2 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 export const SCOPE_NONE_ICON = 'icon mt-(--d-scope-icon-top) size-(--d-scope-icon) flex-none'

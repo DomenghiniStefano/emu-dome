@@ -3,6 +3,7 @@
 // the quick menu (a value inherited, one in trial at the list's end, one locked), the trial Banner
 // (one change, three, the desktop's one-line bar), the phone, TV and TV's side panel. Fake data;
 // each sample only at its own density. In TV ◀ ▶ step the focused tile's value.
+import { Save, Undo2 } from '@lucide/vue'
 import { reactive } from 'vue'
 import { Banner, BannerLayout } from '@/design-system/components/banner'
 import { Button, ButtonSize } from '@/design-system/components/button'
@@ -22,7 +23,6 @@ const cap = 'mt-1 max-w-xl font-mono text-caption text-ink-faint'
 const stage = 'relative overflow-hidden rounded-lg p-7'
 const scrim = 'absolute inset-0 bg-scrim-game'
 const over = 'relative'
-const link = 'mt-1'
 const w = (px: number) => ({ width: `${px}px` })
 const game = {
   background: 'linear-gradient(135deg, var(--cover-1), var(--cover-3) 55%, var(--cover-2))',
@@ -103,20 +103,40 @@ const locked = 'Su questo sistema il metodo Accelerato non è disponibile.'
         <Banner title="1 modifica in prova: Morbida">
           Le vedi già nel gioco. Se chiudi il gioco senza salvarle, tornano come prima.
           <template #actions>
-            <Button :size="ButtonSize.Small">Annulla le modifiche</Button>
-            <Button :size="ButtonSize.Small">Salva per questo gioco</Button>
+            <Button :size="ButtonSize.Small" :icon="Undo2">Annulla le modifiche</Button>
+            <Button :size="ButtonSize.Small" :icon="Save">Salva per questo gioco</Button>
+          </template>
+          <template #foot>
+            <Link :placement="LinkPlacement.Standalone"
+              >Salva invece per tutti i giochi Game Boy Advance</Link
+            >
           </template>
         </Banner>
-        <Link :placement="LinkPlacement.Standalone" :class="link"
-          >Salva invece per tutti i giochi Game Boy Advance</Link
+        <span :class="cap"
+          >Una modifica: Banner neutro con le due risposte e, sotto, il Link per salvarle per tutta
+          la console</span
         >
-        <span :class="cap">Una modifica: Banner neutro con le due risposte e, sotto, il Link</span>
+      </div>
+      <div v-if="is(KitDensity.Desktop)" :class="ex" :style="w(560)">
+        <Banner title="3 modifiche in prova: Riempi lo schermo, Morbida, TV curva">
+          Le vedi già nel gioco. Se chiudi il gioco senza salvarle, tornano come prima.
+          <template #actions>
+            <Button :size="ButtonSize.Small" :icon="Undo2">Annulla le modifiche</Button>
+            <Button :size="ButtonSize.Small" :icon="Save">Salva per questo gioco</Button>
+          </template>
+          <template #foot>
+            <Link :placement="LinkPlacement.Standalone"
+              >Salva invece per tutti i giochi Nintendo DS</Link
+            >
+          </template>
+        </Banner>
+        <span :class="cap">Tre modifiche, nomi lunghi</span>
       </div>
       <div v-if="!is(KitDensity.Touch)" :class="ex" :style="w(720)">
         <Banner title="1 modifica in prova: Morbida" :layout="BannerLayout.Inline">
           <template #actions>
-            <Button :size="ButtonSize.Small">Annulla le modifiche</Button>
-            <Button :size="ButtonSize.Small">Salva per questo gioco</Button>
+            <Button :size="ButtonSize.Small" :icon="Undo2">Annulla le modifiche</Button>
+            <Button :size="ButtonSize.Small" :icon="Save">Salva per questo gioco</Button>
           </template>
         </Banner>
         <span :class="cap">Barra: il titolo e le due risposte in una riga</span>

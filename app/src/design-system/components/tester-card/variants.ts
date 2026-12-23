@@ -19,9 +19,11 @@ export const TESTER_KEYS = 'grid grid-cols-4 justify-items-center gap-2 tv:gap-3
 
 // A key: a Kbd in its shape, `--d-tag-h` tall (it points, it is not touched; the Kbd reads the
 // keys' own value), its name in `label`; a shoulder at least 1.75 times as wide. Held: the
-// `selected` veil with `on-selected` text (DS v2.1), never the accent.
+// `selected` veil with `on-selected` text (DS v2.1), never the accent. The size is the label's, the
+// line the Kbd's own `leading-none` (bundle.css 195: 764 changes the size only), written again here
+// because tailwind-merge drops a line height before a font size.
 export const testerKeyVariants = cva(
-  'text-(length:--d-label-fs) leading-(--d-label-lh) font-medium motion-ok:transition-[background-color,color] motion-ok:duration-fast motion-ok:ease-out',
+  'text-(length:--d-label-fs) leading-none font-medium motion-ok:transition-[background-color,color] motion-ok:duration-fast motion-ok:ease-out',
   {
     variants: {
       shape: {
@@ -41,9 +43,10 @@ export const testerKeyVariants = cva(
 // The d-pad's arrow, the density's small icon (`--d-icon`, 16 · 20 · 24).
 export const TESTER_ICON = 'icon size-(--d-icon)'
 
-// The last press, in `caption`; the names in `ink`, at the label's weight.
+// The last press, in `caption`; the names in `ink`, at the label's weight. 400 in TV too: bundle.css
+// 768 sets no weight and `.ed-tester__status` is not in the TV 500 list (1640).
 export const TESTER_STATUS =
-  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 export const TESTER_NAME = 'font-medium text-ink'
 // The press told to a screen reader, half a second after the last one.
 export const TESTER_ANNOUNCE = 'sr-only'
