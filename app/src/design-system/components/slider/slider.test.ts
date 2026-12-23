@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { h, ref } from 'vue'
 import { dispatchNav } from '@/nav'
-import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import Slider from './Slider.vue'
 
 useNavHarness()
@@ -44,6 +44,21 @@ describe('Slider', () => {
     expect(document.activeElement).toBe(thumb)
     dispatchNav('down')
     expect(document.activeElement).toBe(root.querySelector('#below'))
+  })
+
+  it("the keyboard: Up / Down are the thumb's (Reka steps on them), the focus stays (#456)", async () => {
+    const root = await scope(() => [
+      h(Slider, { modelValue: 50, valueText: '50 %' }),
+      h('button', { id: 'below' }, 'Below'),
+    ])
+    const thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+    place(thumb, 0, 0)
+    place(root.querySelector('#below')!, 0, 40)
+    thumb.focus()
+    key('ArrowDown')
+    expect(document.activeElement).toBe(thumb)
+    key('ArrowUp')
+    expect(document.activeElement).toBe(thumb)
   })
 
   it('marks: one per step, from end to end', async () => {

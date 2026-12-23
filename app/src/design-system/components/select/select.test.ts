@@ -2,7 +2,14 @@ import { mount } from '@vue/test-utils'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
+import {
+  key,
+  nextMillisecond,
+  place,
+  scope,
+  track,
+  useNavHarness,
+} from '@/design-system/components/navHarness'
 import Select from './Select.vue'
 import { SelectForm } from './variants'
 
@@ -101,6 +108,21 @@ describe('Select', () => {
     const { screenBack } = await language()
     dispatchNav('back')
     expect(screenBack).toHaveBeenCalledTimes(1)
+  })
+
+  it("closed, the keyboard's Down opens it and moves nothing else (#456)", async () => {
+    const root = await scope(() => [
+      h(Select, { options, modelValue: 'it' }),
+      h('button', { id: 'below' }, 'Below'),
+    ])
+    const field = root.querySelector<HTMLElement>('[data-slot="ed-select"]')!
+    place(field, 0, 0)
+    place(root.querySelector('#below')!, 0, 40)
+    field.focus()
+    key('ArrowDown')
+    await settle()
+    expect(list()).not.toBeNull()
+    expect(document.activeElement).not.toBe(root.querySelector('#below'))
   })
 
   it('inline: the same choice inside a sentence', async () => {
