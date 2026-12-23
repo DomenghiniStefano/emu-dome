@@ -46,7 +46,7 @@ export interface DsTexts {
   bindMove: string
   bindSwap: string
   bindCancel: string
-  /** A row not there yet («Prossimamente»), one for the Nintendo DS only («Solo Nintendo DS»). */
+  /** A row not there yet («Prossimamente»), one for DS and 3DS only («Solo DS e 3DS»). */
   bindSoon: string
   bindDsOnly: string
   /** A key the keyboard alone has, read and never changed: «solo da tastiera». */
@@ -154,6 +154,8 @@ export interface DsTexts {
   paletteSuggestions: string
   /** Under «Nessun risultato per «…»» (now its own bold line, frame r13-x02): what can be searched. */
   paletteEmptyHint: string
+  // UX stream 4: a two-screen shortcut that acts on the Nintendo DS alone (the microphone): «Solo DS».
+  bindNdsOnly: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

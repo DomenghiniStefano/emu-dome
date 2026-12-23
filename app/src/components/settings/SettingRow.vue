@@ -119,8 +119,14 @@ const badge = computed(() =>
 )
 
 const KEEP_FILES: ReadonlySet<string> = new Set(['fx.fxfile', 'video.surroundImg'])
+/** Still to come, drawn as its «Prossimamente» Badge alone, no faded button (r11 «Salvataggi»:
+ * «Cartella dei salvataggi»). */
+const BADGE_ONLY: ReadonlySet<string> = new Set(['saves.savedir'])
+const badgeOnly = computed(() => state.value.notYet && BADGE_ONLY.has(props.entry.key))
 const layout = computed(() => {
   const k = kind.value
+  // Nothing in the control's place: no band for it under the name on the phone.
+  if (badgeOnly.value) return SettingLayout.Keep
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
   if (k.type === 'multi' || k.type === 'folders') return SettingLayout.Under
   // «Informazioni» (r11): the value and the buttons beside the name on the phone too.
@@ -406,7 +412,7 @@ function setSwatch(id: string) {
     >
     <SettingFileAction
       v-else-if="kind.type === 'file' || kind.type === 'action'"
-      :text="buttonText"
+      :text="badgeOnly ? '' : buttonText"
       :icon="actionIcon"
       :file-state="fileState"
       :in-button="KEEP_FILES.has(key) ? (fileState === noFile ? '' : fileState) : undefined"

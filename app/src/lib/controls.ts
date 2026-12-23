@@ -60,13 +60,17 @@ export function keyName(code: string): string {
 export const buttonName = (b: Button) =>
   b === 'l3' || b === 'r3' ? t(`controls.pos.common.${b}`) : t(`controls.button.${b}`)
 
-/** The long name of a shortcut (C03, G10: «Salvataggio rapido nello slot attuale»). */
+/** A two-screen shortcut (`dualScreen`) that acts on DS games alone: the microphone (the 3DS core
+ * hears its microphone without a button, `hotkeys.rs` `Microphone`): «Solo DS». */
+export const dsAlone = (h: KeyAction): boolean => h === 'mic'
+
+/** The long name of a shortcut (C03, G10: «Salva nello slot rapido»). */
 export const hotkeyName = (h: KeyAction) =>
   h === 'fullscreen' || h === 'keytable' || h === 'inputdisplay'
     ? t(`controls.keys.${h}`)
     : t(`controls.hotkey.${h}`)
 
-/** The short name of a line of «Scorciatoie da ricordare» (C01: «Salvataggio rapido»). */
+/** The short name of a line of «Scorciatoie da ricordare» (C01: «Salva nello slot rapido»). */
 export const shortName = (a: KeyAction | 'slot') =>
   a === 'next_slot' || a === 'prev_slot' || a === 'layout'
     ? t(`controls.hotkey.${a}`)

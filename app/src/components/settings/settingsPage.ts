@@ -23,6 +23,9 @@ export const CONSOLES: ConsoleId[] = ['gb', 'gbc', 'gba', 'nds', '3ds']
 /** T01 «In primo piano»: not a page of the schema, the section's first screen. */
 export const OVERVIEW = 'overview'
 
+/** Pages too short for «Solo le modificate»: «Online e integrazioni» (r11 frames draw none). */
+export const NO_FILTER: ReadonlySet<string> = new Set(['online'])
+
 /** Pages that open with an explanation of their own (`settingsUi.intro.<page>`). */
 export const INTROS: ReadonlyMap<string, MessageKey> = new Map([['bios', 'settingsUi.intro.bios']])
 
