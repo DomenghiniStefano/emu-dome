@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use emudome_core::notifications::{Matter, Notice, Notification, Store};
+use emudome_core::notifications::{Matter, Notice, Notification, ProblemPart, Store};
 use emudome_core::ErrorCode;
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -186,6 +186,22 @@ pub fn offer_update(app: &AppHandle, version: String) {
     });
 }
 
+/// A part stopped working (`Notifications::report_problem`: not again while it was reported and
+/// has not recovered), on the notifications' thread; the interface is told when it was recorded.
+pub fn report_problem(app: &AppHandle, part: ProblemPart) {
+    let app = app.clone();
+    in_order(move || {
+        let Some(state) = app.try_state::<Notifications>().map(|s| s.inner().clone()) else {
+            return;
+        };
+        match state.with(false, |s| s.report_problem(part, now_ms())) {
+            Ok(true) => changed(&app, &state),
+            Ok(false) => {}
+            Err(e) => log::warn!("problem notice not recorded: {e:?}"),
+        }
+    });
+}
+
 /// Every notification, newest first.
 #[tauri::command]
 pub async fn notifications_list(app: AppHandle) -> Result<Vec<Notification>, ErrorCode> {
@@ -237,6 +253,19 @@ pub async fn notifications_clear_read(app: AppHandle) -> Result<(), ErrorCode> {
     crate::blocking(app, |app| {
         let state: State<Notifications> = app.state();
         if state.with(false, Store::clear_read)? {
+            changed(app, &state);
+        }
+        Ok(())
+    })
+    .await?
+}
+
+/// «Elimina tutte».
+#[tauri::command]
+pub async fn notifications_clear_all(app: AppHandle) -> Result<(), ErrorCode> {
+    crate::blocking(app, |app| {
+        let state: State<Notifications> = app.state();
+        if state.with(false, Store::clear_all)? {
             changed(app, &state);
         }
         Ok(())
