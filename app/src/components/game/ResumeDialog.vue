@@ -18,7 +18,7 @@ import { uiMode } from '@/composables/useUiMode'
 import TvButtonBar from '@/components/shell/TvButtonBar.vue'
 import type { TvHint } from '@/components/shell/tvHints'
 import { ignore } from '@/lib/errors'
-import { saveWhenLabel, stateLoadBlockText } from '@/i18n/labels'
+import { saveOfWhenLabel, stateLoadBlockText } from '@/i18n/labels'
 import { ResumeAnswer } from './gameFlow'
 
 const props = defineProps<{
@@ -48,7 +48,7 @@ if (slot !== null)
   )
 const text = computed(() => {
   if (at.value === null || slot === null) return undefined
-  const when = saveWhenLabel(at.value)
+  const when = saveOfWhenLabel(at.value)
   return isAutoSlot(slot)
     ? t('flow.resumeWhenAuto', { when })
     : t('flow.resumeWhenLatest', { when })

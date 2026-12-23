@@ -2668,8 +2668,8 @@
     "stepInGame": "In-game save",
     "resumeTitle": "Resume where you left off?",
     "resumeMeta": "{title} · {console}",
-    "resumeWhenAuto": "The automatic save is from {when}.",
-    "resumeWhenLatest": "The latest save is from {when}.",
+    "resumeWhenAuto": "The automatic save is {when}.",
+    "resumeWhenLatest": "The latest save is {when}.",
     "resume": "Resume",
     "restart": "Start from the game’s own save",
     "loadBlock": {
@@ -2677,14 +2677,14 @@
     },
     "crashTitle": "The game stopped",
     "crashText": "The {console} emulator stopped responding.",
-    "crashSaved": "The automatic save from {when} is safe.",
+    "crashSaved": "The automatic save {when} is safe.",
     "crashNoSave": "This game has no automatic save yet.",
     "copyDetails": "Copy the details for a report",
     "detailsCopied": "Details copied",
     "backToLibrary": "Back to the library",
     "resumeAuto": "Resume from the automatic save",
     "brokenTitle": "The save of “{title}” can’t be read",
-    "brokenText": "It was set aside. The latest backup is from {date}.",
+    "brokenText": "It was set aside. The latest backup is {date}.",
     "brokenNoBackup": "It was set aside. Without a save the game starts from the beginning.",
     "brokenUse": "Use the backup",
     "brokenPlay": "Play without a save",
@@ -3078,6 +3078,14 @@
       "today": "today at {time}",
       "yesterday": "yesterday at {time}",
       "date": "{date} at {time}"
+    },
+    "whenOf": {
+      "today": "from today at {time}",
+      "yesterday": "from yesterday at {time}",
+      "date": "from {date} at {time}"
+    },
+    "whenOn": {
+      "date": "on {date} at {time}"
     },
     "quick": {
       "load": "Play from here",

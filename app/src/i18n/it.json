@@ -2668,8 +2668,8 @@
     "stepInGame": "Salvataggio del gioco",
     "resumeTitle": "Riprendere da dove eri?",
     "resumeMeta": "{title} · {console}",
-    "resumeWhenAuto": "Il salvataggio automatico è di {when}.",
-    "resumeWhenLatest": "L’ultimo salvataggio è di {when}.",
+    "resumeWhenAuto": "Il salvataggio automatico è {when}.",
+    "resumeWhenLatest": "L’ultimo salvataggio è {when}.",
     "resume": "Riprendi",
     "restart": "Parti dal salvataggio del gioco",
     "loadBlock": {
@@ -2677,14 +2677,14 @@
     },
     "crashTitle": "Il gioco si è fermato",
     "crashText": "L’emulatore del {console} ha smesso di rispondere.",
-    "crashSaved": "Il salvataggio automatico di {when} è al sicuro.",
+    "crashSaved": "Il salvataggio automatico {when} è al sicuro.",
     "crashNoSave": "Questa partita non ha ancora un salvataggio automatico.",
     "copyDetails": "Copia i dettagli per una segnalazione",
     "detailsCopied": "Dettagli copiati",
     "backToLibrary": "Torna alla libreria",
     "resumeAuto": "Riprendi dal salvataggio automatico",
     "brokenTitle": "Il salvataggio di «{title}» non si legge",
-    "brokenText": "È stato messo da parte. L’ultimo backup è di {date}.",
+    "brokenText": "È stato messo da parte. L’ultimo backup è {date}.",
     "brokenNoBackup": "È stato messo da parte. Senza un salvataggio il gioco riparte da capo.",
     "brokenUse": "Usa il backup",
     "brokenPlay": "Gioca senza salvataggio",
@@ -3078,6 +3078,14 @@
       "today": "oggi alle {time}",
       "yesterday": "ieri alle {time}",
       "date": "{date} alle {time}"
+    },
+    "whenOf": {
+      "today": "di oggi alle {time}",
+      "yesterday": "di ieri alle {time}",
+      "date": "del {date} alle {time}"
+    },
+    "whenOn": {
+      "date": "il {date} alle {time}"
     },
     "quick": {
       "load": "Gioca da qui",

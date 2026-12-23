@@ -208,6 +208,28 @@ export function saveWhenLabel(ms: number, now = Date.now()): string {
   return t('saves.when.date', { date: shortDateText(ms, ctx), time })
 }
 
+/** When a save was written, in a sentence that names the save by its time («Il salvataggio
+ * automatico è {when}»): «di oggi alle 08:12», «del 12 nov alle 19:02» (item 116). */
+export function saveOfWhenLabel(ms: number, now = Date.now()): string {
+  const ctx = dateContext(now)
+  const time = timeText(ms, ctx)
+  const days = daysBefore(ms, ctx)
+  if (days <= 0) return t('saves.whenOf.today', { time })
+  if (days === 1) return t('saves.whenOf.yesterday', { time })
+  return t('saves.whenOf.date', { date: shortDateText(ms, ctx), time })
+}
+
+/** When a save was written, after a verb («fatto {when}», «ha chiuso il gioco {when}»): «oggi alle
+ * 08:12», «il 12 nov alle 19:02» (item 116). */
+export function saveOnWhenLabel(ms: number, now = Date.now()): string {
+  const ctx = dateContext(now)
+  const time = timeText(ms, ctx)
+  const days = daysBefore(ms, ctx)
+  if (days <= 0) return t('saves.when.today', { time })
+  if (days === 1) return t('saves.when.yesterday', { time })
+  return t('saves.whenOn.date', { date: shortDateText(ms, ctx), time })
+}
+
 /** A quick save slot's date on the quick menu's tiles (G07, G08): short date and time
  * ("11/18/26, 9:30 AM"), as the board's tiles have room for. Saves writes the same save with
  * `saveWhenLabel`: two boards, two formats (still to be brought together (design)). */
