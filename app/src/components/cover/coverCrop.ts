@@ -1,4 +1,4 @@
-// «Adatta la copertina» (Trello #85): the geometry of framing an image in the library's 2:3
+// «Adatta la copertina» (Trello #85): the geometry of framing an image in the library's 4:5
 // cover. Pure, tested (coverCrop.test.ts). The interface decides only the view, the part of the
 // image the cover shows, in source pixels (`CoverView`); Rust makes the cover from it
 // (`emudome_core::cover`) and draws the spare space the same way the preview does: the image
@@ -11,11 +11,9 @@
 //   leaves the image, so the frame is always the image's own pixels.
 import type { CoverView } from '@/emu'
 
-/** The cover's shape, width : height (Rust's 600 × 900). */
-const SHAPE_W = 2
-const SHAPE_H = 3
-/** The cover's shape, width over height. */
-export const COVER_ASPECT = SHAPE_W / SHAPE_H
+/** The cover's shape, width : height (Rust's 720 × 900). */
+const SHAPE_W = 4
+const SHAPE_H = 5
 
 export const CropMode = {
   Whole: 'whole',
@@ -47,7 +45,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** The view's size at zoom 1 for `mode`. */
 export function baseSize(img: ImageSize, mode: CropMode): ImageSize {
-  // Compared and scaled in integers' terms, so a 2:3 image gives exact numbers.
+  // Compared and scaled in integers' terms, so a 4:5 image gives exact numbers.
   const wider = img.width * SHAPE_H > img.height * SHAPE_W
   // Whole: the image's long side (for the frame) fits; fill: its short side does.
   const byWidth = mode === CropMode.Whole ? wider : !wider

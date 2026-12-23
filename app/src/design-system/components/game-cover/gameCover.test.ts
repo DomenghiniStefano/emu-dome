@@ -48,37 +48,46 @@ describe('the game colour at a fixed lightness', () => {
 })
 
 describe('GameCover', () => {
-  it('writes two initials and one letter', () => {
-    expect(monogram('Pocket Quest Advance')).toEqual({ one: 'P', two: 'PQ' })
-    expect(monogram('dual-screen tales')).toEqual({ one: 'D', two: 'DS' })
-    expect(monogram('Zephyr')).toEqual({ one: 'Z', two: 'ZE' })
-    expect(monogram('')).toEqual({ one: '', two: '' })
+  it('writes the first letter', () => {
+    expect(monogram('Pocket Quest Advance')).toBe('P')
+    expect(monogram('-dual screen')).toBe('D')
+    expect(monogram('')).toBe('')
   })
 
-  it('draws the generated cover, and the name only where asked', () => {
-    const w = mount(GameCover, { props: { title: 'Pocket Quest', color: '#ff0000' } })
-    expect(w.findAll('[data-slot="ed-cover__mono"]').map(m => m.text())).toEqual(['P', 'PQ'])
-    expect(w.find('[data-slot="ed-cover__title"]').exists()).toBe(false)
+  it('draws the generated cover with its name and its console', () => {
+    const w = mount(GameCover, {
+      props: { title: 'Pocket Quest', color: '#ff0000', console: 'GBA' },
+      slots: { badges: () => 'New' },
+    })
+    expect(w.find('[data-slot="ed-cover__title"]').text()).toBe('Pocket Quest')
+    expect(w.find('[data-slot="ed-cover__mono"]').text()).toBe('P')
+    expect(w.find('[data-slot="ed-cover__badges"]').text()).toBe('GBANew')
     expect(w.attributes('style')).toContain('--cover-field: oklch(0.5 0.1 29.23)')
     expect(w.attributes('aria-hidden')).toBe('true')
     w.unmount()
-    const named = mount(GameCover, {
-      props: { title: 'Pocket Quest', color: '#ff0000', named: true },
-    })
-    expect(named.find('[data-slot="ed-cover__title"]').text()).toBe('Pocket Quest')
-    expect(named.find('[data-slot="ed-cover__mono"]').exists()).toBe(false)
-    named.unmount()
   })
 
-  it("a ROM's icon takes the mark's place; the badges slot sits on the cover", () => {
+  it("a ROM's icon or a picture carries no name and no console unless asked", () => {
     const w = mount(GameCover, {
-      props: { title: 'Dual Screen Tales', color: '#5b3c6b', icon: 'icon.png' },
+      props: { title: 'Dual Screen Tales', color: '#5b3c6b', icon: 'icon.png', console: 'DS' },
       slots: { badges: () => 'New' },
     })
     expect(w.find('[data-slot="ed-cover__icon"]').attributes('src')).toBe('icon.png')
     expect(w.find('[data-slot="ed-cover__mono"]').exists()).toBe(false)
+    expect(w.find('[data-slot="ed-cover__title"]').exists()).toBe(false)
     expect(w.find('[data-slot="ed-cover__badges"]').text()).toBe('New')
     w.unmount()
+    const named = mount(GameCover, {
+      props: { title: 'Dual Screen Tales', color: '#5b3c6b', icon: 'icon.png', named: true },
+    })
+    expect(named.find('[data-slot="ed-cover__title"]').text()).toBe('Dual Screen Tales')
+    named.unmount()
+    const picture = mount(GameCover, {
+      props: { title: 'Pocket Quest', color: '#123456', src: 'a.png', console: 'GBA' },
+    })
+    expect(picture.find('[data-slot="ed-cover__title"]').exists()).toBe(false)
+    expect(picture.find('[data-slot="ed-cover__badges"]').exists()).toBe(false)
+    picture.unmount()
   })
 
   it('goes back to the generated cover when the picture does not load', async () => {

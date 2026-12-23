@@ -2,12 +2,12 @@
 //! copertina»). Never downloaded: the source is a file the user picked or a screenshot taken on
 //! this device (docs/decisions.md, «Covers»).
 //!
-//! Every such cover is one normalized copy: the library's 2:3 portrait, [`COVER_WIDTH`] ×
+//! Every such cover is one normalized copy: the library's 4:5 portrait, [`COVER_WIDTH`] ×
 //! [`COVER_HEIGHT`], written again as a JPEG (quality [`JPEG_QUALITY`]), so nothing of the
 //! source file survives but its pixels (no EXIF, no GPS, no colour profile, no comment).
 //!
 //! The interface decides what the cover shows, as a [`CoverView`]: the rectangle of the source,
-//! in source pixels, that the 2:3 frame shows. It may reach past the image (the whole image
+//! in source pixels, that the 4:5 frame shows. It may reach past the image (the whole image
 //! «Intera», smaller than the frame); there, the frame shows the same image filling it,
 //! enlarged, blurred and dimmed ([`backdrop`]), as the interface's preview does.
 //!
@@ -25,8 +25,9 @@ use ts_rs::TS;
 use crate::{ErrorCode, ImageProblem};
 
 /// Width of every cover EmuDome writes.
-pub const COVER_WIDTH: u32 = 600;
-/// Height of every cover EmuDome writes (2:3 with [`COVER_WIDTH`]).
+pub const COVER_WIDTH: u32 = 720;
+/// Height of every cover EmuDome writes (4:5 with [`COVER_WIDTH`]). Covers written before at
+/// 600 × 900 (2:3) stay on disk as they are: the interface shows them centre-cropped to 4:5.
 pub const COVER_HEIGHT: u32 = 900;
 /// Largest source file accepted.
 pub const MAX_SOURCE_BYTES: u64 = 16 * 1024 * 1024;
@@ -38,17 +39,17 @@ pub const JPEG_QUALITY: u8 = 90;
 /// app/src/design-system-legacy/tokens/colors.css) over the blurred image leaves 40%.
 const BACKDROP_BRIGHTNESS: f32 = 0.4;
 /// The backdrop is blurred at this size, then enlarged.
-const BACKDROP_SMALL: (u32, u32) = (60, 90);
+const BACKDROP_SMALL: (u32, u32) = (60, 75);
 /// The backdrop's blur at [`BACKDROP_SMALL`], in its pixels: about the preview's `blur-dim`
 /// (8 px on a 168 px wide cover, `cover-hero`), 5% of the width.
 const BACKDROP_SIGMA: f32 = 3.0;
-/// How far a view's shape may be from 2:3 (rounding in the interface).
+/// How far a view's shape may be from 4:5 (rounding in the interface).
 const SHAPE_TOLERANCE: f64 = 0.01;
 /// How much larger than the image a view may be (the interface's smallest zoom is far above).
 const MAX_VIEW_SCALE: f64 = 16.0;
 
 /// The part of the source the cover shows, in source pixels: `x`, `y` its top left corner,
-/// `width` × `height` 2:3. It may start before 0 or end past the image. TypeScript: `CoverView`
+/// `width` × `height` 4:5. It may start before 0 or end past the image. TypeScript: `CoverView`
 /// (generated).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
 pub struct CoverView {
@@ -123,7 +124,7 @@ fn check_view(view: &CoverView, width: u32, height: u32) -> Result<(), ErrorCode
     if (shape - wanted).abs() > wanted * SHAPE_TOLERANCE {
         return Err(invalid(
             ImageProblem::Other,
-            format!("view {view:?} is not 2:3"),
+            format!("view {view:?} is not 4:5"),
         ));
     }
     let largest = f64::from(width.max(height)) * MAX_VIEW_SCALE;
@@ -136,7 +137,7 @@ fn check_view(view: &CoverView, width: u32, height: u32) -> Result<(), ErrorCode
     Ok(())
 }
 
-/// The image filling the 2:3 frame (its middle, cropped), enlarged, blurred and dimmed: what
+/// The image filling the 4:5 frame (its middle, cropped), enlarged, blurred and dimmed: what
 /// shows where the view reaches past the image.
 fn backdrop(source: &RgbaImage) -> RgbaImage {
     let (w, h) = source.dimensions();
@@ -252,7 +253,7 @@ mod tests {
 
     use image::{ImageFormat, Rgba, RgbaImage};
 
-    use super::{decode, dimensions, make, CoverView, COVER_HEIGHT, COVER_WIDTH, MAX_SIDE};
+    use super::{decode, dimensions, encode, make, CoverView, COVER_HEIGHT, COVER_WIDTH, MAX_SIDE};
     use crate::{ErrorCode, ImageProblem};
 
     /// `w` × `h`, red on the left half and blue on the right.
@@ -300,19 +301,19 @@ mod tests {
 
     #[test]
     fn the_whole_image_sits_on_its_own_blurred_backdrop() {
-        // A 3:2 screenshot, whole: 300 wide, the 2:3 view 450 high around it.
+        // A 3:2 screenshot, whole: 300 wide, the 4:5 view 375 high around it.
         let png = encoded(&halves(300, 200), ImageFormat::Png);
         let view = CoverView {
             x: 0.0,
-            y: -125.0,
+            y: -87.5,
             width: 300.0,
-            height: 450.0,
+            height: 375.0,
         };
         let cover = make(&png, view).unwrap();
         assert!(cover.starts_with(&[0xFF, 0xD8, 0xFF]), "a JPEG");
-        // The image fills the middle band, 600 × 400 from y 250.
-        assert!(is_red(pixel(&cover, 150, 450)));
-        assert!(is_blue(pixel(&cover, 450, 450)));
+        // The image fills the middle band, 720 × 480 from y 210.
+        assert!(is_red(pixel(&cover, 180, 450)));
+        assert!(is_blue(pixel(&cover, 540, 450)));
         // Above it, the backdrop: the same colours, dimmed.
         let above = pixel(&cover, 100, 60);
         assert!(above[0] < 160 && above[0] > 30, "{above:?}");
@@ -321,27 +322,27 @@ mod tests {
 
     #[test]
     fn a_view_inside_the_image_crops_it() {
-        let png = encoded(&halves(300, 200), ImageFormat::Png);
-        // The left 2:3 part: only red.
+        let png = encoded(&halves(400, 200), ImageFormat::Png);
+        // The left 4:5 part: only red.
         let view = CoverView {
             x: 0.0,
             y: 0.0,
-            width: 400.0 / 3.0,
+            width: 160.0,
             height: 200.0,
         };
         let cover = make(&png, view).unwrap();
-        for (x, y) in [(5, 5), (300, 450), (594, 894)] {
+        for (x, y) in [(5, 5), (360, 450), (714, 894)] {
             assert!(is_red(pixel(&cover, x, y)), "{x},{y}");
         }
     }
 
     #[test]
     fn jpeg_and_webp_sources_are_read_and_no_metadata_is_written() {
-        let image = halves(200, 300);
+        let image = halves(240, 300);
         let view = CoverView {
             x: 0.0,
             y: 0.0,
-            width: 200.0,
+            width: 240.0,
             height: 300.0,
         };
         for format in [ImageFormat::Jpeg, ImageFormat::WebP] {
@@ -353,10 +354,10 @@ mod tests {
             } else {
                 encoded(&image, format)
             };
-            assert_eq!(dimensions(&source).unwrap(), (200, 300), "{format:?}");
+            assert_eq!(dimensions(&source).unwrap(), (240, 300), "{format:?}");
             let cover = make(&source, view).unwrap();
-            assert!(is_red(pixel(&cover, 100, 450)), "{format:?}");
-            assert!(is_blue(pixel(&cover, 500, 450)), "{format:?}");
+            assert!(is_red(pixel(&cover, 180, 450)), "{format:?}");
+            assert!(is_blue(pixel(&cover, 540, 450)), "{format:?}");
             for marker in [&b"Exif"[..], b"ICC_PROFILE", b"http://ns.adobe.com"] {
                 assert!(
                     !cover.windows(marker.len()).any(|w| w == marker),
@@ -397,16 +398,37 @@ mod tests {
         for bad in [
             view(0.0, 0.0, 20.0, 20.0),
             view(0.0, 0.0, 0.0, 0.0),
-            view(f64::NAN, 0.0, 20.0, 30.0),
+            // The old 2:3 frame is no cover's shape any more.
+            view(0.0, 0.0, 20.0, 30.0),
+            view(f64::NAN, 0.0, 24.0, 30.0),
             view(0.0, 0.0, f64::INFINITY, 30.0),
-            view(0.0, 0.0, 2000.0, 3000.0),
-            view(1.0e6, 0.0, 20.0, 30.0),
+            view(0.0, 0.0, 2400.0, 3000.0),
+            view(1.0e6, 0.0, 24.0, 30.0),
         ] {
             assert!(invalid(make(&png, bad)), "{bad:?}");
         }
         // A view past the image is the backdrop alone, not an error.
-        let cover = make(&png, view(40.0, 0.0, 20.0, 30.0)).unwrap();
-        assert!(!is_red(pixel(&cover, 300, 450)));
+        let cover = make(&png, view(40.0, 0.0, 24.0, 30.0)).unwrap();
+        assert!(!is_red(pixel(&cover, 360, 450)));
+    }
+
+    #[test]
+    fn an_old_2_3_cover_decodes_and_frames_a_new_4_5_cover() {
+        // A cover written before the 4:5 frame: 600 × 900, EmuDome's own JPEG. This proves the
+        // Rust side only: such a file still decodes at its own size, and framed 4:5 it can be the
+        // source of a new 720 × 900 cover. How the interface shows it (centre-cropped to 4:5, the
+        // cover's `object-cover`) is not tested here; nothing in Rust rewrites the old file.
+        let old = encode(&image::DynamicImage::ImageRgba8(halves(600, 900)).into_rgb8()).unwrap();
+        assert_eq!(dimensions(&old).unwrap(), (600, 900));
+        let middle = CoverView {
+            x: 0.0,
+            y: 75.0,
+            width: 600.0,
+            height: 750.0,
+        };
+        let cover = make(&old, middle).unwrap();
+        assert!(is_red(pixel(&cover, 180, 450)));
+        assert!(is_blue(pixel(&cover, 540, 450)));
     }
 }
 

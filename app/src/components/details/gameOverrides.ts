@@ -1,7 +1,14 @@
 // The game details' «Impostazioni» tab (#120): the settings a game has a value of its own for,
 // each with what the game gets without it (resolved by Rust, `without` / `withoutLevel`). Pure:
 // the translations come in as a `Translator`.
-import type { GameOverride, SettingEntry, SettingKey, SettingsSchema, SettingValue } from '@/emu'
+import type {
+  ConsoleId,
+  GameOverride,
+  SettingEntry,
+  SettingKey,
+  SettingsSchema,
+  SettingValue,
+} from '@/emu'
 import { isShown, msg } from '@/lib/settingsModel'
 import { backendKey } from '@/i18n/typed'
 import type { Translator } from '@/i18n/message'
@@ -89,6 +96,25 @@ function withoutValue(e: SettingEntry, o: GameOverride, i18n: Translator): strin
   const standard = backendKey(`settings.${e.key}.value.default`)
   if (o.withoutLevel === 'default' && i18n.te(standard)) return i18n.t(standard)
   return settingValueText(e, o.without, i18n)
+}
+
+/** The pointer setting: its row is in a DS or 3DS game's «Controlli» (UX item 48). */
+export const POINTER_KEY: SettingKey = 'pad.pointer'
+
+/** The consoles `pad.pointer` acts on: the DS and the 3DS, whose bottom screen takes touches. */
+export const pointerConsole = (c: ConsoleId): boolean => c === 'nds' || c === '3ds'
+
+/** That row, named, with the game's value (`value`, null before the page answered: the schema's
+ * default); null where the schema does not show the setting. */
+export function pointerRow(
+  value: SettingValue | null,
+  schema: SettingsSchema | null,
+  i18n: Translator,
+): { name: string; value: string } | null {
+  const e = schema?.entries.find(x => x.key === POINTER_KEY)
+  const v = value ?? e?.default ?? null
+  if (!schema || !e || !isShown(e, schema) || v === null) return null
+  return { name: i18n.t(msg.name(POINTER_KEY)), value: settingValueText(e, v, i18n) }
 }
 
 /** The overrides the schema knows and shows now, in their order. */

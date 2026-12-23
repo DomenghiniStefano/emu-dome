@@ -113,7 +113,8 @@
       "text": "The folder {path} can't be reached: maybe the drive is disconnected. | The folder {path} can't be reached: maybe the drive is disconnected. The game it holds won't start. | The folder {path} can't be reached: maybe the drive is disconnected. The {count} games it holds won't start.",
       "textPhone": "The folder {path} can't be reached: maybe the SD card was removed. | The folder {path} can't be reached: maybe the SD card was removed. The game it holds won't start. | The folder {path} can't be reached: maybe the SD card was removed. The {count} games it holds won't start.",
       "choose": "Choose another folder…",
-      "hint": "Reconnect the drive and the library updates by itself."
+      "hint": "Reconnect the drive and the library updates by itself.",
+      "hintPhone": "Put the SD card back in and open EmuDome again."
     },
     "permissionLost": {
       "text": "EmuDome no longer has permission to read the folder {path}. Choose it again: your games and saves stay as they are.",
@@ -3423,6 +3424,7 @@
       },
       "games": "Games, largest first",
       "gameLine": "{console} · {where}",
+      "gameLineSize": "{console} · {where} · {size}",
       "onDrive": "On Drive",
       "inFolder": "In {folder}",
       "inYourFolder": "In one of your folders",

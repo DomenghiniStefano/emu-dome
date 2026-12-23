@@ -63,14 +63,8 @@ export const GAME_FALLBACK = 'var(--cover-1)'
 export const gameColour = (hex: string, rule: FixedLight, fallback = GAME_FALLBACK): string =>
   fixedLight(hex, rule) ?? fallback
 
-/** A generated cover's mark: two initials (the first two words', or a lone word's first two
- * letters) and one letter, upper case. */
-export function monogram(title: string): { one: string; two: string } {
-  const initials = title
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-    .map(word => [...word])
-  const [first = [], second] = initials
-  const two = second ? [first[0], second[0]].join('') : first.slice(0, 2).join('')
-  return { one: (first[0] ?? '').toLocaleUpperCase(), two: two.toLocaleUpperCase() }
+/** A generated cover's mark: the title's first letter or digit, upper case. */
+export function monogram(title: string): string {
+  const first = /[\p{L}\p{N}]/u.exec(title)?.[0] ?? ''
+  return first.toLocaleUpperCase()
 }

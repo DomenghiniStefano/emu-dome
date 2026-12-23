@@ -52,6 +52,8 @@ const props = withDefaults(
     icon?: string
     /** The console's full name: «Game Boy Advance». */
     consoleName: string
+    /** The console's short name, the generated cover's Badge: «GBA». */
+    console?: string
     meta: string
     resume?: boolean
     favourite?: boolean
@@ -102,6 +104,7 @@ const band = computed(() => props.form === HeroForm.Game)
         :color
         :src
         :icon
+        :console="props.console"
         :size="compact ? CoverSize.HeroCompact : CoverSize.Hero"
         :missing
         :class="HERO_COVER"

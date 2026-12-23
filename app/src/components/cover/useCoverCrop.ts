@@ -96,10 +96,12 @@ export function useCoverCrop(o: CoverCropOptions, frame: Ref<HTMLElement | null>
     }
   }
 
-  /** The steps of nav.ts, seen first (`useNavScope` `own`). */
+  /** The steps of nav.ts, seen first (CropNav's section). The arrows move the image only while
+   * the frame has the focus: on the zoom Slider or «Intera / Riempi» they are that control's. */
   function own(action: NavAction): boolean {
     const arrow = ARROWS[action]
     if (arrow) {
+      if (document.activeElement !== frame.value) return false
       change((img, c) => panStep(img, c, arrow))
       return true
     }
