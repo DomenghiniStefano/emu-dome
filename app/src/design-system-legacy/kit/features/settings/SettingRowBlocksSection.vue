@@ -111,8 +111,8 @@ const CYCLE = ['Verticale', 'Affiancati', 'Grande e piccolo', 'Solo lo schermo s
           </div>
         </template>
         <template #solution>
-          il punto finale in `settings.video.surround.optionDesc.blur` (it.json e en.json), e le
-          descrizioni delle opzioni scritte sempre come frasi complete.
+          superata: «Gioco sfocato» non ha più una descrizione sua (Ridisegno 25b), e le descrizioni
+          delle opzioni restano scritte come frasi complete.
         </template>
       </KitIssue>
       <KitIssue
