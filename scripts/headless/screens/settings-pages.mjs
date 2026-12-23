@@ -301,6 +301,10 @@ for (const size of ["d1280", "t1920"]) {
   ];
   s.focus = true;
   settingsPageScenarios["setchoicering-audio-d1280"] = s;
+  // TV draws no filter: the scope bar's line with its room on the right, nothing else changed.
+  const tv = add("choicering-audio-t1920", "audio", SIZES.t1920, "tv");
+  delete settingsPageScenarios["setfull-choicering-audio-t1920"];
+  settingsPageScenarios["setchoicering-audio-t1920"] = tv;
 }
 // Point 6: the phone's sheet of a list («Filtro delle texture», six options), opened by its row,
 // the controller's focus one option down (the ring of a choice row inside the sheet's body).
