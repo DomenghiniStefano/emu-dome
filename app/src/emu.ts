@@ -327,6 +327,9 @@ export const emu = {
    * document's display name, never its URI); null when a document's name cannot be read. */
   gameFileTitle: (path: string) => invoke<string | null>('game_file_title', { path }),
   videoMode: () => invoke<[VideoMode, boolean]>('video_mode'),
+  /** The graphics API the GPU runs on, as `video.api`'s option id; null before the GPU is in
+   * use (the webview path) or on one the setting does not offer. */
+  graphicsApi: () => invoke<string | null>('video_graphics_api'),
   setVideoMode: (mode: VideoMode) => invoke<void>('set_video_mode', { mode }),
   openGame: (path: string) => invoke<GameInfo>('open_game', { path }),
   /** Closes the open game through the close flow. `exitSave` decides the auto quick save: `write`

@@ -5,19 +5,22 @@ import type { SettingEntry, SettingKey, SettingRow, SettingsSchema } from '@/emu
 import { i18n } from '@/i18n'
 import { refreshBiosStatus } from '@/lib/biosStatus'
 import { cloud } from '@/components/cloud/cloudState'
-import { useSettingRow, type SettingRowInput } from './useSettingRow'
+import { RUNTIME_OPTIONS_POLL_MS, useSettingRow, type SettingRowInput } from './useSettingRow'
 
 const bridge = vi.hoisted(() => ({
   appVersion: vi.fn(),
   biosStatus: vi.fn(),
   backgroundName: vi.fn<(name: string) => Promise<string | null>>(async () => null),
+  runtimeOptions: vi.fn<(key: string) => Promise<string[]>>(async () => []),
+  graphicsApi: vi.fn<() => Promise<string | null>>(async () => null),
 }))
 vi.mock('@/emu', () => ({
   backgroundThumbUrl: (name: string) => `thumb:${name}`,
   emu: {
     appVersion: bridge.appVersion,
+    graphicsApi: bridge.graphicsApi,
     bios: { status: bridge.biosStatus },
-    settings: { backgroundName: bridge.backgroundName },
+    settings: { backgroundName: bridge.backgroundName, runtimeOptions: bridge.runtimeOptions },
   },
 }))
 
@@ -63,7 +66,7 @@ function setup(e: SettingEntry, over: Partial<SettingRowInput> = {}) {
     ...over,
   })
   let row!: ReturnType<typeof useSettingRow>
-  mount(
+  const wrapper = mount(
     defineComponent({
       setup() {
         row = useSettingRow(props)
@@ -72,7 +75,7 @@ function setup(e: SettingEntry, over: Partial<SettingRowInput> = {}) {
     }),
     { global: { plugins: [i18n] } },
   )
-  return { row, props }
+  return { row, props, wrapper }
 }
 
 beforeEach(async () => {
@@ -369,5 +372,52 @@ describe('useSettingRow', () => {
       kind: { type: 'choice', style: 'segments', options: ['dark'], moreAtRuntime: false },
     })
     expect(setup(theme).row.options.value[0]?.desc).toBe('')
+  })
+
+  it('names the API the GPU runs on in «Automatic», when it is known', async () => {
+    const api = entry('video.api', {
+      kind: {
+        type: 'choice',
+        style: 'list',
+        options: ['auto', 'vulkan', 'd3d12', 'opengl'],
+        moreAtRuntime: false,
+      },
+      default: 'auto',
+    })
+    const auto = (row: ReturnType<typeof setup>['row']) =>
+      row.options.value.find(o => o.id === 'auto')?.text
+    bridge.graphicsApi.mockResolvedValueOnce(null)
+    const before = setup(api).row
+    await flush()
+    expect(auto(before)).toBe('Automatic')
+    bridge.graphicsApi.mockResolvedValueOnce('vulkan')
+    const row = setup(api).row
+    await flush()
+    expect(auto(row)).toBe('Automatic (Vulkan)')
+    expect(row.options.value.find(o => o.id === 'vulkan')?.text).toBe('Vulkan')
+  })
+
+  it('asks for the devices again while the row is shown, and stops when it goes', async () => {
+    vi.useFakeTimers()
+    try {
+      const out = entry('audio.out', {
+        kind: { type: 'choice', style: 'list', options: ['system'], moreAtRuntime: true },
+        default: 'system',
+      })
+      bridge.runtimeOptions.mockResolvedValue(['Speakers'])
+      const { row, wrapper } = setup(out)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(row.options.value.map(o => o.id)).toEqual(['system', 'Speakers'])
+      // Headphones plugged in.
+      bridge.runtimeOptions.mockResolvedValue(['Speakers', 'Headphones'])
+      await vi.advanceTimersByTimeAsync(RUNTIME_OPTIONS_POLL_MS)
+      expect(row.options.value.map(o => o.id)).toEqual(['system', 'Speakers', 'Headphones'])
+      wrapper.unmount()
+      const asked = bridge.runtimeOptions.mock.calls.length
+      await vi.advanceTimersByTimeAsync(RUNTIME_OPTIONS_POLL_MS * 3)
+      expect(bridge.runtimeOptions.mock.calls.length).toBe(asked)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

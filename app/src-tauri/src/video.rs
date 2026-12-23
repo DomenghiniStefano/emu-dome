@@ -846,6 +846,17 @@ impl GraphicsApi {
         }
     }
 
+    /// The option naming the backend a device runs on; `None` for one the setting does not
+    /// offer (Metal, a browser's WebGPU, no GPU).
+    pub fn of_backend(backend: wgpu::Backend) -> Option<Self> {
+        match backend {
+            wgpu::Backend::Vulkan => Some(GraphicsApi::Vulkan),
+            wgpu::Backend::Dx12 => Some(GraphicsApi::D3d12),
+            wgpu::Backend::Gl => Some(GraphicsApi::OpenGl),
+            wgpu::Backend::Noop | wgpu::Backend::Metal | wgpu::Backend::BrowserWebGpu => None,
+        }
+    }
+
     /// The wgpu backends; `None`: wgpu's own choice.
     pub fn backends(self) -> Option<wgpu::Backends> {
         match self {
@@ -942,6 +953,12 @@ impl GpuService {
             games: AtomicUsize::new(0),
         });
         (service, problem)
+    }
+
+    /// The graphics API the GPU device runs on; `None` before a device is made (the webview
+    /// path before a game renders on the GPU) or on a backend `video.api` does not offer.
+    pub fn api_in_use(&self) -> Option<GraphicsApi> {
+        GraphicsApi::of_backend(self.device()?.adapter.get_info().backend)
     }
 
     /// The device on `adapter`: on Vulkan, opened with what a 3DS core renders with
@@ -1839,6 +1856,15 @@ mod tests {
             assert_eq!(api.backends(), backends, "{id}");
         }
         assert_eq!(GraphicsApi::from_id("metal"), GraphicsApi::Auto);
+        // The backend a device runs on, back to the option that names it.
+        for (backend, api) in [
+            (wgpu::Backend::Vulkan, Some(GraphicsApi::Vulkan)),
+            (wgpu::Backend::Dx12, Some(GraphicsApi::D3d12)),
+            (wgpu::Backend::Gl, Some(GraphicsApi::OpenGl)),
+            (wgpu::Backend::Metal, None),
+        ] {
+            assert_eq!(GraphicsApi::of_backend(backend), api, "{backend:?}");
+        }
     }
     use emudome_core::screens::{
         compose, Area, Arrangement, Inset, Layout, Rect, Rotation, Scale, ScreenId, Split,

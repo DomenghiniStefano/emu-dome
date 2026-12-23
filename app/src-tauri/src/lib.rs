@@ -611,6 +611,7 @@ pub fn run() {
             screens::screens_set_phone,
             commands::stats,
             commands::video_mode,
+            commands::video_graphics_api,
             commands::set_video_mode,
             commands::set_video_inset,
             startup::startup_game,
