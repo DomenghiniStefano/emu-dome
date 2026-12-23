@@ -53,9 +53,9 @@ describe('CloseUnsavedDialog', () => {
     expect(text).toContain('2020')
   })
 
-  it('says there is no save and the game’s own save is what is resumed', async () => {
+  it('says there is no save and the game starts from its own save', async () => {
     expect(await bodyFor('none')).toBe(
-      'You have no saves: you will resume from the game’s own save.',
+      'You have no saves: you will start from the game’s own save.',
     )
   })
 
@@ -65,7 +65,7 @@ describe('CloseUnsavedDialog', () => {
 
   it('is in Italian too', async () => {
     i18n.global.locale.value = 'it'
-    expect(await bodyFor('none')).toBe('Non hai salvataggi: riprenderai dal salvataggio del gioco.')
+    expect(await bodyFor('none')).toBe('Non hai salvataggi: partirai dal salvataggio del gioco.')
   })
 
   it('answers with its two actions, the High taking the first focus', async () => {

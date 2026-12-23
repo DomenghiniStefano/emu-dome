@@ -1528,7 +1528,7 @@
         "option": {
           "ask": "Ask",
           "always": "Resume",
-          "ingame": "From the in-game save"
+          "ingame": "Start from the game’s own save"
         }
       },
       "undo": {
@@ -2671,7 +2671,7 @@
     "resumeWhenAuto": "The automatic save is from {when}.",
     "resumeWhenLatest": "The latest save is from {when}.",
     "resume": "Resume",
-    "restart": "Start from the in-game save",
+    "restart": "Start from the game’s own save",
     "loadBlock": {
       "vulkanNoTitleId": "Loading is off for this game: with Vulkan, the 3DS emulator crashes when it loads a homebrew state. You can still save."
     },
@@ -2691,7 +2691,7 @@
     "unsaved": {
       "title": "Close without saving?",
       "textResume": "You will resume from your most recent save, made {when}.",
-      "textNone": "You have no saves: you will resume from the game’s own save.",
+      "textNone": "You have no saves: you will start from the game’s own save.",
       "textUnknown": "Your latest progress will not be saved.",
       "save": "Save and close",
       "discard": "Close without saving"
