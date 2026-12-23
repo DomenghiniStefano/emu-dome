@@ -10,7 +10,8 @@
 // - `bar`: what the top bar holds besides the title and the bell. Desktop: the search everywhere
 //   (InputTrigger, «Cerca giochi, azioni e impostazioni», Ctrl K), centred, 400 × 36 on `tonal`.
 //   Phone: at most one page action (an icon Button) and the lens, in this order.
-// - `end`: the bell (Button with its count), at the far right on the desktop and the phone.
+// - `end`: the bell (Button with its count), at the far right in every density (in TV after
+//   the controller's name).
 // - default: the page (SectionPage), which scrolls by itself.
 // - `hints`: TV's ButtonBar, at the bottom.
 // Props:
@@ -86,10 +87,13 @@ const navClass = computed(() => shellNavVariants({ rail: props.rail }))
         <slot name="nav" />
       </div>
       <slot name="bar" />
-      <span v-if="slots.end" data-slot="ed-shell__end" :class="SHELL_END"><slot name="end" /></span>
-      <span v-if="device" data-slot="ed-shell__device" :class="SHELL_DEVICE">
-        <Gamepad2 :class="SHELL_DEVICE_ICON" aria-hidden="true" />
-        <span>{{ device }}</span>
+      <!-- TV: the controller's name, then the bell at the far right (one cell of the head). -->
+      <span v-if="slots.end || device" data-slot="ed-shell__end" :class="SHELL_END">
+        <span v-if="device" data-slot="ed-shell__device" :class="SHELL_DEVICE">
+          <Gamepad2 :class="SHELL_DEVICE_ICON" aria-hidden="true" />
+          <span>{{ device }}</span>
+        </span>
+        <slot name="end" />
       </span>
     </div>
     <div data-slot="ed-shell__main" :class="SHELL_MAIN">

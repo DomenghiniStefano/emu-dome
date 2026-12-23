@@ -59,11 +59,11 @@ export const SHELL_TITLE =
   'm-0 hidden min-w-0 flex-1 truncate text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title touch:block'
 // The phone's back on its side (`ed-shell__back`), pulled to 4 from the edge.
 export const SHELL_BACK = 'flex-none touch:-ml-3'
-// The bell and what goes with it, at the far right.
-export const SHELL_END = 'col-start-3 flex items-center justify-self-end'
+// The bell and what goes with it, at the far right; in TV the controller's name before the bell.
+export const SHELL_END = 'col-start-3 flex items-center justify-self-end tv:gap-(--d-shell-bar-gap)'
 // TV: the controller connected, its icon and name (`ed-shell__device`, caption at 500).
 export const SHELL_DEVICE =
-  'col-start-3 hidden items-center gap-(--d-shell-device-gap) justify-self-end text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium whitespace-nowrap text-ink-muted tv:inline-flex'
+  'hidden items-center gap-(--d-shell-device-gap) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium whitespace-nowrap text-ink-muted tv:inline-flex'
 export const SHELL_DEVICE_ICON = 'icon size-(--d-icon)'
 
 // The content (`ed-shell__main`): it scrolls the page; the stacking context of the haze on the
