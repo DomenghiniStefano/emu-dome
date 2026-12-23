@@ -144,6 +144,17 @@ describe('isShown', () => {
     const entry = { phase: 1, kind: { type: 'keyTable' } }
     expect(isShown(entry as never, { currentPhase: 1 } as never)).toBe(false)
   })
+
+  it('a phone leaves out the interface and audio device rows; other computer rows stay, locked', async () => {
+    const { isShown } = await import('./settingsModel')
+    const pc = (key: string) => ({ key, phase: 1, platform: 'desktop', kind: { type: 'toggle' } })
+    const on = (device: string) => ({ currentPhase: 1, device }) as never
+    for (const key of ['general.ui', 'general.uiscale', 'audio.out']) {
+      expect(isShown(pc(key) as never, on('phone'))).toBe(false)
+      expect(isShown(pc(key) as never, on('desktop'))).toBe(true)
+    }
+    expect(isShown(pc('video.winsize') as never, on('phone'))).toBe(true)
+  })
 })
 
 describe('descWithKeys (#148)', () => {
