@@ -40,7 +40,7 @@ const SCHEMA = {
     { id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'] },
   ],
   sections: [
-    { page: 'video', id: 'image', keys: ['video.fps'], untitled: false },
+    { page: 'video', id: 'image', keys: ['video.fps', 'video.surround'], untitled: false },
     // `audio.out`: a computer's row, left out on the phone.
     { page: 'audio', id: 'audio', keys: ['audio.ff', 'audio.out'], untitled: true },
     { page: 'saves', id: 'folder', keys: ['saves.savedir'], untitled: false },
@@ -57,6 +57,12 @@ const SCHEMA = {
   ],
   entries: [
     entry('video.fps', 'video'),
+    // Choice cards: ◀ ▶ move between them (TV's keys' bar does not say «Cambia» there).
+    {
+      ...entry('video.surround', 'video'),
+      kind: { type: 'choice', style: 'cards', options: ['black', 'cover', 'blur'] },
+      default: 'black',
+    },
     entry('audio.ff', 'audio'),
     { ...entry('audio.out', 'audio'), platform: 'desktop' },
     // Still to come: its Badge alone, nothing to press.
@@ -321,6 +327,74 @@ describe('SettingsView', () => {
     await flushPromises()
     expect(bridge.set).toHaveBeenCalledTimes(1)
     w.unmount()
+  })
+
+  it('in TV, the keys’ bar follows the focus: categories, a switch, a choice card', async () => {
+    layout.phone = false
+    layout.tv = true
+    document.documentElement.dataset.layout = 'tv'
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    const at = async (el: HTMLElement) => {
+      el.focus()
+      await nextTick()
+      return tvSettingsKeys.value
+    }
+    const category = document.querySelector<HTMLElement>('[data-slot="ed-sidenav__item"]')!
+    expect(await at(category)).toMatchObject({ inNav: true })
+    const sw = document.querySelector<HTMLElement>('[data-setting-key="video.fps"] input')!
+    expect(await at(sw)).toMatchObject({ inNav: false, change: true })
+    const card = document.querySelector<HTMLElement>(
+      '[data-setting-key="video.surround"] [data-slot="ed-card"]',
+    )!
+    expect(await at(card)).toMatchObject({ inNav: false, change: false })
+    // Back to the categories with the controller: the bar names theirs again.
+    expect(await at(category)).toMatchObject({ inNav: true })
+    w.unmount()
+  })
+
+  it('desk: ▶ from a category enters the page, never a control outside Settings', async () => {
+    layout.phone = false
+    // A control of the shell above the page, as the top bar's search.
+    const outside = document.createElement('button')
+    outside.textContent = 'Shell search'
+    document.body.append(outside)
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    const online = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
+    ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
+    online.click()
+    await flushPromises()
+    // The geometry of the real layout (the shell's search nearer than the page's rows) is the
+    // headless walk's (`setwalk-online-d1280`); here the step lands in the page, the row's control.
+    online.focus()
+    const wfc = document.querySelector<HTMLElement>('[data-setting-key="online.wfc"] input')!
+    const rect = (x: number, y: number) =>
+      ({
+        left: x,
+        right: x + 40,
+        top: y,
+        bottom: y + 20,
+        width: 40,
+        height: 20,
+        x,
+        y,
+        toJSON: () => ({}),
+      }) as DOMRect
+    online.getBoundingClientRect = () => rect(100, 700)
+    outside.getBoundingClientRect = () => rect(150, 0)
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      if (el !== online && !el.closest('[data-slot="ed-sidenav"]'))
+        el.getBoundingClientRect = () => rect(900, 300)
+    wfc.getBoundingClientRect = () => rect(600, 300)
+    dispatchNav('right')
+    await nextTick()
+    expect(document.activeElement).toBe(wfc)
+    w.unmount()
+    outside.remove()
   })
 
   // The game folders and a switch, both changed: only the switch can be put back.

@@ -36,6 +36,39 @@ export function stepOption(options: StepOption[], current: string, dir: -1 | 1):
   return null
 }
 
+/**
+ * Whether ◀ ▶ change `entry`'s value in place in TV (the keys' bar says «Cambia» only there): a
+ * switch, a slider, the colour circles, a Segmented or marks (the row steps its radios), a short
+ * list (`tvStep`). Elsewhere (choice cards, presets, buttons, files, long lists) they only move.
+ */
+export function stepsInPlace(entry: SettingEntry): boolean {
+  const kind = entry.kind
+  switch (kind.type) {
+    case 'toggle':
+    case 'slider':
+    case 'colour':
+      return true
+    case 'choice':
+      if (kind.style === 'segments' || kind.style === 'marks') return true
+      return (
+        kind.style === 'list' && !kind.moreAtRuntime && offeredOptions(entry).length <= MAX_IN_PLACE
+      )
+    case 'multi':
+    case 'file':
+    case 'folders':
+    case 'text':
+    case 'action':
+    case 'apply':
+    case 'bindings':
+    case 'screenLayout':
+    case 'touchLayout':
+    case 'touchScreens':
+    case 'keyTable':
+    case 'dateTime':
+      return false
+  }
+}
+
 /** The value a toggle switches to. */
 export const toggled = (value: SettingValue | null): boolean => value !== true
 

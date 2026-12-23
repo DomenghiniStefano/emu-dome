@@ -439,6 +439,19 @@ export function focusBelow(from: HTMLElement, within: HTMLElement) {
   focus(entering(nearest(from, rect, 'down', within) ?? nearest(from, rect, 'up', within), from))
 }
 
+/**
+ * Focuses the nearest element of `within` a step towards `dir` from `from`, as a step would if
+ * `within` were all there is; false when `within` has none that way (the step is left to nav.ts).
+ * For a column beside a page whose rows may lie far above or below (Settings' SideNav: ▶ enters the
+ * page, never the shell's bar above it).
+ */
+export function focusToward(from: HTMLElement, dir: Direction, within: HTMLElement): boolean {
+  const to = nearest(from, from.getBoundingClientRect(), dir, within)
+  if (!to) return false
+  focus(entering(to, from))
+  return true
+}
+
 /** Root the focus moves in now: the deepest scope receiving the steps (not a section). */
 export function activeScopeRoot(): HTMLElement | null {
   return movementScope(activePath())?.root.value ?? null

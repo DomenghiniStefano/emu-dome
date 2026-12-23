@@ -43,7 +43,7 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import type { GameFocus } from '@/lib/gameDetails'
 import { keyboardSeen, showNavKeys } from '@/lib/inputMode'
 import { keyWords, loadSchema, lockReason, msg, notYetWired } from '@/lib/settingsModel'
-import { focusInitial, useNavSection } from '@/nav'
+import { focusInitial, focusToward, useNavSection } from '@/nav'
 import LayoutConsoleChooser from './LayoutConsoleChooser.vue'
 import {
   chosenTarget,
@@ -71,7 +71,7 @@ import {
 import { neverReset, rowValue } from './settingRowModel'
 import { listShown, settingsPane, SettingsPane } from './settingsPane'
 import { tvSettingsKeys } from './tvSettingsKeys'
-import { tvStep } from './tvStep'
+import { stepsInPlace, tvStep } from './tvStep'
 import { useSettingsScope } from './useSettingsScope'
 import { useSettingsValues } from './useSettingsValues'
 
@@ -261,6 +261,16 @@ const scopeRef = ref<InstanceType<typeof SettingsScope> | null>(null)
 
 /** TV: ◀ ▶ on a switch or a short list change it in place, as on the TV's rows before (#30). */
 function own(action: string): boolean {
+  // ▶ from a category enters the page, its row nearest that way: on a short page the shell's
+  // search above scores nearer than rows far up the column («Online e integrazioni»).
+  const active = document.activeElement
+  if (
+    action === 'right' &&
+    active instanceof HTMLElement &&
+    active.closest('[data-slot="ed-sidenav"]') &&
+    pageColumn.value
+  )
+    return focusToward(active, 'right', pageColumn.value)
   if (!uiMode.tv || (action !== 'left' && action !== 'right')) return false
   // Only this section's own rows: a hosted page («Controller e tastiera», «Spazio») writes its rows
   // itself, at its own level.
@@ -449,12 +459,17 @@ const inNav = ref(false)
 const atConsole = ref(false)
 /** The focus is on a row X does not reset (the game folders): the bar does not name X there. */
 const atNeverReset = ref(false)
+/** The focus is on a row whose value ◀ ▶ change in place (tvStep.ts `stepsInPlace`); elsewhere
+ * (choice cards, a button, the scope bar) they only move, and the bar does not say «Cambia». */
+const atStepped = ref(false)
 function trackFocus(e: FocusEvent) {
   const el = e.target instanceof Element ? e.target : null
   inNav.value = !!el?.closest('[data-slot="ed-sidenav"]')
   atConsole.value = !!el?.closest('[data-slot="ed-scope__name"]')
   const key = el?.closest<HTMLElement>('[data-setting-key]')?.dataset.settingKey
-  atNeverReset.value = !!schema.value?.entries.some(e => e.key === key && neverReset(e))
+  const entry = schema.value?.entries.find(e => e.key === key)
+  atNeverReset.value = !!entry && neverReset(entry)
+  atStepped.value = !!entry && stepsInPlace(entry)
 }
 watchEffect(() => {
   const rowsPage = !aside.value && (searching.value || schemaPage.value)
@@ -462,7 +477,7 @@ watchEffect(() => {
   tvSettingsKeys.value = {
     inNav: inNav.value,
     atConsole: atConsole.value,
-    change: rowsPage || overview,
+    change: (rowsPage || overview) && atStepped.value,
     // «In primo piano»: its recent changes at «Tutti i giochi» are full rows, reset with X.
     reset:
       !atNeverReset.value &&
