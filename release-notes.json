@@ -1,4 +1,18 @@
 {
+  "0.0.35": {
+    "en": [
+      "A new look everywhere: every screen redrawn for computer, phone and TV.",
+      "Resuming a game, the second choice is «Start from the beginning».",
+      "On a computer, with the game bar on the left or right, its menu and panels open beside it.",
+      "Library: covers draw correctly when the interface is enlarged."
+    ],
+    "it": [
+      "Un aspetto nuovo ovunque: ogni schermata ridisegnata per computer, telefono e TV.",
+      "Quando riprendi un gioco, la seconda scelta è «Avvia dall’inizio».",
+      "Sul computer, con la barra di gioco a sinistra o a destra, il menu e i pannelli si aprono accanto alla barra.",
+      "Libreria: le copertine si disegnano bene con l’interfaccia ingrandita."
+    ]
+  },
   "0.0.34": {
     "en": [
       "DS games hear you blow while you hold Microphone (M on the keyboard).",
