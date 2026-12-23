@@ -595,6 +595,23 @@ describe('where a step lands', () => {
     expect(document.activeElement).toBe(control2)
   })
 
+  // Ridisegno 25b: «Effetti schermo», ↓ from the chosen card skipped the next rows' controls.
+  it('↓ from a card with nothing in line under it takes the next line (Effetto schermo)', async () => {
+    const { control1, control2, jump, reset1, reset2 } = await settingRows()
+    // A card in the middle of its row; under it the next row's slider far right, its «Ripristina»
+    // at the left, and a left-aligned element further down that wins on score alone.
+    rects.set(control1, new DOMRect(300, 40, 120, 50))
+    rects.set(reset1, new DOMRect(0, 40, 80, 18))
+    rects.set(control2, new DOMRect(900, 172, 14, 14))
+    rects.set(reset2, new DOMRect(0, 200, 80, 18))
+    rects.set(jump, new DOMRect(0, 240, 200, 40))
+    control1.focus()
+    dispatchNav('down')
+    expect(document.activeElement).toBe(control2)
+    dispatchNav('down')
+    expect(document.activeElement).toBe(reset2)
+  })
+
   /** A column that scrolls: a bar 100 tall marked data-nav-sticky, row 1 scrolled under it (from
    * 40 to 80), row 2 clear of it. */
   async function underBar(position: string) {
