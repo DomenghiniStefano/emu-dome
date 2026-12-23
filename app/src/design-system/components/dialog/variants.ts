@@ -128,7 +128,7 @@ export const dialogBodyVariants = cva(
 export const dialogScrollVariants = cva('contents', {
   variants: {
     landscape: {
-      true: 'touch:-m-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-y-auto touch:overscroll-contain touch:p-(--d-ring-room) touch:touch-pan-y',
+      true: 'touch:-m-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-x-hidden touch:overflow-y-auto touch:overscroll-contain touch:p-(--d-ring-room) touch:touch-pan-y',
       false: '',
     },
   },
