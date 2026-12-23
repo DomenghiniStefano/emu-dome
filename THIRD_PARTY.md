@@ -147,12 +147,12 @@ loaded by `app/src/main.ts` from the two packages and named first in `--font-san
 never merged into its code nor modified: an aggregate under GPL-3.0 section 5, allowed by the owner on
 2026-12-14 (CLAUDE.md licence rule 2). The build puts them in `assets/fonts/` with their licence beside them,
 `assets/fonts/OFL.txt` (`app/public/assets/fonts/OFL.txt`: the two packages' copyright lines and their identical licence text; `app/vite.config.ts`).
-`scripts/npm-licenses.mjs` accepts OFL-1.1 for font packages only. The document's font (`app/src/styles.css`) and the old design system's (`--font-legacy-sans`) are
-`--font-sans`, so the old screens show the same Geist, one family everywhere.
+`scripts/npm-licenses.mjs` accepts OFL-1.1 for font packages only. The document's font (`app/src/styles.css`) is
+`--font-sans`: one family everywhere.
 
 ### Icons and images
 
-- **App icon and mark** (`app/src/design-system-legacy/brand/emudome-mark.svg` and `emudome-mark-small.svg`, the two
+- **App icon and mark** (`app/src/design-system/brand/emudome-mark.svg` and `emudome-mark-small.svg`, the two
   masters; `app/src-tauri/icons/`, every size, `app-icon.png` and `icon.ico`; the Android launcher icons
   `app/src-tauri/gen/android/app/src/main/res/mipmap-*/` with the adaptive background in
   `values/ic_launcher_background.xml`): EmuDome's own work, part of EmuDome under GPL-3.0-or-later

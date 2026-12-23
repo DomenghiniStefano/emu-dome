@@ -183,7 +183,7 @@ pnpm lint                                     # ESLint (app/eslint.config.js)
 pnpm format                                   # Prettier writes; format:check only checks
 pnpm typecheck                                # vue-tsc
 pnpm test                                     # Vitest (pure functions, primitives, the nav.ts rule)
-pnpm dev, then http://localhost:<port>/#kit   # Kit page of the design system (development only; #kit-legacy: the old one)
+pnpm dev, then http://localhost:<port>/#kit   # Kit page of the design system (development only)
 node scripts/headless/compare-design.mjs <cdp> --design <Kit card or Screens frame> --app <url> --out <png>
                                               # the design beside the app at one size (its header: the options)
 node scripts/scan-conventions.mjs             # design system conventions (--self-test: each rule on its fixture)
@@ -281,7 +281,7 @@ crates/emudome-sync      Google Drive sync, no OS code: OAuth, Drive REST, index
                          CloudService
 app/src-tauri            Tauri shell: wiring, GameSession, commands, events, video (wgpu), audio (cpal), pads,
                          settings / library / cloud / notifications / updates commands, closing, health
-app/src                  Vue interface: components/<feature>/, design-system-legacy/, composables/, lib/, i18n/,
+app/src                  Vue interface: components/<feature>/, design-system/, composables/, lib/, i18n/,
                          generated/ (from the Rust contract), nav.ts, emu.ts
 ```
 
@@ -533,7 +533,7 @@ checked; `te()` and `<I18nT keypath>` take any string.
   strip, a progress line. Never a wait with nothing on screen (#188, audit #194).
 - Every menu is fully usable with the controller: a new screen registers `useNavScope` (`app/src/nav.ts`)
   and marks its first element; the routing itself is unit-tested (`hotkeys.rs`), the scope tree and the primitives'
-  keys too (`nav.test.ts`, `design-system-legacy/components/nav.test.ts`), the screens are not.
+  keys too (`nav.test.ts`, each component's test through `design-system/components/navHarness.ts`), the screens are not.
 - Texts follow the Kit's writing rules (PATTERNS «Testi», summed up in «Interface and tone»).
 - The design system's look as the Kit draws it (tonal levels, one Emphasis High per decision context, the four
   signals, glass only on the functional layer, Lucide icons), and the 1:1 port of its values (tokens.json is the source).
@@ -588,17 +588,13 @@ review-only list above. A rule in neither place is the thing this section exists
 Cleanliness, components and tokens, so that changing anything later happens **in one place**,
 written as clean code. `docs/frontend-conventions.md` is the full reference.
 
-- **Two design systems for the time of the redesign** (Trello «Ridisegno», epic #422): `app/src/design-system/` is the
-  Kit's, under the Kit's names (tokens, named looks, the Kit page; its components arrive card by card), and
-  `app/src/design-system-legacy/` the one the screens not moved yet use, every token of it renamed `legacy-…`
-  (`p-legacy-12`, `text-legacy-ink`, `--legacy-ink`) so the two never share a name. New work is written only on the
-  new one. `design-system/` never imports the old one (ESLint); a screen moved onto it joins `LEGACY_FREE`
-  (`scripts/scan-conventions.mjs`), which refuses any `design-system-legacy` import and `legacy-` token there. The
-  old folder goes when the last screen has moved («Ridisegno 29»). Its own rules (radius roles, `p-legacy-12` = 12 px)
-  are in `design-system-legacy/README.md` and hold only inside it.
+- **One design system**, `app/src/design-system/`: the Kit's (DS v2.1), under the Kit's names (tokens, named looks,
+  components, the Kit page). Every screen is written on it; the design system the screens used before it is gone,
+  and `scripts/scan-conventions.mjs` (`legacy-free`) refuses its import path and any `legacy-` name anywhere in
+  `app/src`.
 - **Tokens** in `app/src/design-system/tokens/`, one file per family: `colors.css`, `typography.css`, `spacing.css`,
-  `radius.css`, `border.css`, `shadow.css`, `opacity.css`, `motion.css`, `layers.css`; imported by
-  `design-system/index.css`, the interface's one Tailwind entry (it imports the old design system's after its own).
+  `radius.css`, `border.css`, `shadow.css`, `opacity.css`, `motion.css`, `layers.css`, and the Kit's density variables
+  (`--d-*`) in `density.css`; imported by `design-system/index.css`, the interface's one Tailwind entry.
   - Every value is the Kit's `tokens.json`'s, under the Kit's name (`--surface`, `--size-control`, `--radius-lg`), never
     invented and never synced back from the repository. Tailwind v4 reads them with its default scales **reset**: a
     colour, size, radius, shadow or duration that is not a token generates no class at all (`p-13`, `rounded-[5px]`).
@@ -635,8 +631,8 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
 - **Densities**: one `data-density="touch"` on `<html>` for the phone, upright and on its side (#29;
   `composables/useDensity.ts`, called by `App.vue`), and the `touch:` variant; components never take a
   `phone` / `touch` / `tv` prop just to change their look. The phone's shell keeps clear of the system's bars and the
-  notch with `env(safe-area-inset-*)` (`viewport-fit=cover` in `index.html`; the old design system's `safe-*` /
-  `camera-*` tokens).
+  notch with `env(safe-area-inset-*)` (`viewport-fit=cover` in `index.html`; the Kit's `--safe-t` / `--safe-r` /
+  `--safe-b` / `--safe-l` and the `safe-*-touch` spacing tokens).
 - **Interface size on a computer** (Trello #240): the interface is drawn at the page's CSS `zoom` on `<html>`
   (`lib/appearance.ts`: `a11y.textsize` times `layoutScale`, the product kept in `uiZoom`, which the game's layers and the
   popovers divide by). `layoutScale` is `lib/interfaceScale.ts`'s (pure, tested), set by `useUiMode`: `general.uiscale`
@@ -658,38 +654,34 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   `lib/padGlyphs.ts`), the library's shelves (`components/library/tv/`), Settings (the desk's `SettingsView` on
   the Kit's rows, drawn with the TV sizes: the pages on the left, the rows on the right; ◀ ▶ change a short
   choice / switch / slider / colour in place (`components/settings/tvStep.ts`, pure), A opens the others, X resets,
-  L2 / R2 change the level); Saves, Controls, Cloud and a game's details at the TV sizes too; a screen with
-  no TV layout of its own keeps the desk's scaled up (`zoom-tv`, `components/old-screens/OldScreen.vue`).
+  L2 / R2 change the level); Saves, Controls, Cloud and a game's details at the TV sizes too.
 - **`cn()`** (`app/src/design-system/lib/cn.ts`) merges classes and learns the token names from the token CSS
-  (`design-system/lib/themeKeys.ts`); the old design system's components use its own `cn()`, reading its `legacy-` tokens.
+  (`design-system/lib/themeKeys.ts`).
 - **Controller**: one generic rule in `nav.ts`. An element that owns its keys (by the attributes Reka renders, never
   by component name) takes the arrows along its axis and Enter; a controller step is sent to it as that key; at its
   ends nav.ts moves spatially. Select, Dialog, Popover and DropdownMenu take B while open; a menu item owns Enter
   (its arrows stay nav.ts's, inside the menu's scope); entering a radio group lands on its chosen radio, a row of tabs on its selected tab.
-  Tested in Vitest (`design-system-legacy/components/nav.test.ts`; the tab rule in
-  `design-system/components/tabs/tabs.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
+  Tested in Vitest (`nav.test.ts`, and each component's test through `design-system/components/navHarness.ts`: the
+  tab rule in `tabs/tabs.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
 - **Kit page** (`app/src/design-system/kit/`, `#kit`, development only, not in the build): the foundations and every
-  component of the new design system in the theme, accent and density chosen at its top, to compare with the Kit's
+  component of the design system in the theme, accent and density chosen at its top, to compare with the Kit's
   cards (`scripts/headless/compare-design.mjs` puts a card or a Screens frame beside it at one size). Each section is
   `kit/sections/<Name>Section.vue`, found by its file name (`import.meta.glob`): a card adds its file and touches no
   list. It opens in a plain browser (`pnpm dev`, then `#kit`): `emu.ts` stands in for Tauri there (development and the
-  Kit pages only). The old design system's page, with its review board (`KitIssue`s), is `#kit-legacy`.
-- A folder with classes must be listed as an `@source` (`design-system/index.css` for the new design system,
-  `design-system-legacy/index.css` for the screens), or the classes only it uses are never generated (the closing strip
-  once lost its padding that way).
+  Kit page only). It is also the review board: `KitIssue`s under a section, counted by `KitIndex`.
+- Tailwind reads classes from the whole of `app/src` (`@source '..'` in `design-system/index.css`, the message files and
+  `generated/` left out), so a new folder needs no line there.
 - **Where a file goes** (`app/src/`), by what owns it:
   - `design-system/`: the design system, all of it (tokens, named looks, primitives in `components/<name>/`, their
-    helpers, the Kit); `design-system/README.md` is its map. It imports nothing of the app but `nav.ts` and
-    `generated/`, and never `design-system-legacy/` (ESLint, `app/eslint.config.js`; `kit/` may import the feature
-    components, never the old design system). `design-system-legacy/` is the old one (its README), until the last
-    screen has moved; the app's mark is still there (`brand/`).
+    helpers, the app's mark in `brand/`, the Kit); `design-system/README.md` is its map. It imports nothing of the app
+    but `nav.ts` and `generated/` (ESLint, `app/eslint.config.js`; `kit/` may import the feature components).
   - `components/<feature>/`: everything one feature is: its screen root (`LibraryView.vue`, `QuickMenu.vue`…), its
     parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their tests. A component another feature reuses
     stays with the feature it belongs to and is imported from there (`settings/SettingRow.vue`, `cover/GameCover.vue`).
   - `composables/` (`useX`) and `lib/` (plain modules and helpers) only for what 2+ features, or the root for the
     whole app, use. A module only one feature uses moves into that feature's folder.
   - The root holds the app's wiring only: `main.ts`, `App.vue`, `emu.ts`, `nav.ts`, `styles.css`, `i18n/`,
-    `design-system/` (and `design-system-legacy/` for now).
+    `design-system/`.
 - **Imports**: `./name` for a file in the same folder, `@/path` for anything else (never `../`, never `./sub/x`),
   so a path reads the same in every file and a move changes only the moved file's importers. `vi.mock` names the
   module as it is imported. Checked by ESLint (`no-restricted-imports` and `no-restricted-syntax`,

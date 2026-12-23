@@ -285,50 +285,14 @@ const SCENARIOS = {
     height: 640,
   },
   "first-run": { mock: { firstRun: true }, steps: [] },
-  "kit-dark": { mock: {}, steps: [], hash: "#kit-legacy", height: 1500 },
-  "kit-black": {
-    mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[6].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-light": {
-    mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-select-open": {
-    mock: {},
-    steps: [
-      `(() => { const t = document.querySelector('[data-slot=select-trigger]'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
+  // The Kit page (`#kit`) in each theme, and one other accent; the page reads them from the query.
+  "kit-dark": { mock: {}, steps: [], hash: "#kit", height: 1500 },
+  "kit-black": { mock: {}, steps: [], hash: "?theme=black#kit", height: 1500 },
+  "kit-light": { mock: {}, steps: [], hash: "?theme=light#kit", height: 1500 },
   "kit-light-accent": {
     mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
-      `document.querySelectorAll('[data-slot=segmented-item]')[3].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-datetime-open": {
-    mock: {},
-    steps: [`document.querySelector('[data-slot=date-time-field]').click()`],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-dialog-open": {
-    mock: {},
-    steps: [`document.querySelector('[data-slot=dialog-trigger]').click()`],
-    hash: "#kit-legacy",
+    steps: [],
+    hash: "?theme=light&accent=cobalt#kit",
     height: 1500,
   },
   ...quickMenuScenarios,

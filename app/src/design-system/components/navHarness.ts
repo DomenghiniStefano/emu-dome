@@ -1,4 +1,4 @@
-// The new design system's components with the app's navigation (nav.ts), for their tests: the
+// The design system's components with the app's navigation (nav.ts), for their tests: the
 // controller's steps (`dispatchNav`, what `emu://nav` calls) and the keyboard (a window listener
 // doing what App.vue's does). Layout is stubbed: happy-dom computes none and nav.ts moves by
 // bounding rects, so each test places the elements it moves between. A test file calls
