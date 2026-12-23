@@ -164,4 +164,20 @@ describe('NewsPage', () => {
     expect(failed.text()).not.toContain(t('about.noNews'))
     expect(failed.text()).not.toContain(t('about.reading'))
   })
+
+  it('notes that cannot be read: it says so, and the note takes the focus nothing holds (TV)', async () => {
+    let fail: (e: unknown) => void = () => {}
+    bridge.news.mockImplementation(() => new Promise((_, no) => (fail = no)))
+    const w = show(NewsPage)
+    await flushPromises()
+    // In TV the way back is not drawn: nothing in the page holds the focus while it reads.
+    const way = document.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!
+    way.style.visibility = 'hidden'
+    way.blur()
+    fail('unreadable')
+    await flushPromises()
+    expect(bridge.failWith).toHaveBeenCalledExactlyOnceWith('unreadable')
+    expect(w.text()).toContain(t('about.newsFailed'))
+    expect(document.activeElement?.textContent?.trim()).toBe(t('about.newsFailed'))
+  })
 })

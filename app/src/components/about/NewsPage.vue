@@ -30,8 +30,9 @@ useNavSection(root, {
 })
 useColumnNav(root)
 onMounted(() => root.value && focusInitial(root.value))
-// In TV the way back is not drawn (B is), so until the notes are there nothing can take the focus.
-watch(notes, async () => {
+// In TV the way back is not drawn (B is), so until the notes, or the note that they could not be
+// read, are there nothing can take the focus.
+watch(reading, async () => {
   await nextTick()
   if (root.value && !root.value.contains(document.activeElement)) focusInitial(root.value)
 })
@@ -48,9 +49,9 @@ watch(notes, async () => {
     >
       <FieldNote v-if="reading">{{ t('about.reading') }}</FieldNote>
       <EmptyState
-        v-else-if="notes?.length === 0"
+        v-else-if="!notes?.length"
         :shape="EmptyStateShape.Compact"
-        :title="t('about.noNews')"
+        :title="notes ? t('about.noNews') : t('about.newsFailed')"
         tabindex="0"
         data-ring
       />
@@ -63,14 +64,14 @@ watch(notes, async () => {
         <Card>
           <!-- Not a flex column: a flex item loses its bullet. -->
           <ul
-            class="m-0 list-disc pl-5 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book"
+            class="m-0 list-disc pl-(--d-bullets-indent) text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book"
           >
             <li
               v-for="(line, i) in newsLines(n, locale)"
               :key="i"
               tabindex="0"
               data-ring
-              class="py-1"
+              class="py-(--d-bullets-line-y)"
             >
               {{ line }}
             </li>

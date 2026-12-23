@@ -3493,6 +3493,7 @@
   "about": {
     "reading": "Reading…",
     "noNews": "There is nothing new to show",
+    "newsFailed": "The release notes could not be read",
     "licences": {
       "title": "Open source licences",
       "intro": "EmuDome is free software under the GNU GPL, version 3 or later. The emulation engines and the other components keep their own licences.",
