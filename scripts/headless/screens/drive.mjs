@@ -1275,6 +1275,24 @@ SCENARIOS["notice-bell-todo"] = {
   steps: [openBell, `[...document.querySelectorAll('button')].find(b => /^Da fare/.test(b.textContent.trim())).click()`],
 };
 SCENARIOS["notice-phone"] = { ...NOTICE_PHONE, steps: [openBell] };
+// #386: «Elimina tutte» and its confirm, on the computer and the phone (upright and on its side);
+// TV's head with the bell, and its panel.
+const toClearAll = `([...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elimina tutte').scrollIntoView(), true)`;
+const askClearAll = `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elimina tutte').click()`;
+SCENARIOS["notice-clear-all"] = { ...NOTICE_DESK, steps: [openBell, toClearAll] };
+SCENARIOS["notice-clear-all-ask"] = { ...NOTICE_DESK, steps: [openBell, askClearAll] };
+// Confirmed: `notifications_clear_all` among the calls printed (the mock keeps its list).
+SCENARIOS["notice-clear-all-done"] = {
+  ...NOTICE_DESK,
+  steps: [openBell, askClearAll, `[...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Elimina tutte').at(-1).click()`],
+};
+SCENARIOS["notice-clear-all-phone"] = { ...NOTICE_PHONE, steps: [openBell, toClearAll] };
+SCENARIOS["notice-clear-all-ask-phone"] = { ...NOTICE_PHONE, steps: [openBell, askClearAll] };
+SCENARIOS["notice-clear-all-ask-side"] = { ...NOTICE_PHONE, width: 780, height: 360, steps: [openBell, askClearAll] };
+SCENARIOS["notice-clear-all-side"] = { ...NOTICE_PHONE, width: 780, height: 360, steps: [openBell, toClearAll] };
+const NOTICE_TV = { mock: { lang: "it", notifications: true, ui: "tv", pads: true, theme: "dark" }, tv: true, width: 1920, height: 1080 };
+SCENARIOS["notice-tv-head"] = { ...NOTICE_TV, steps: [] };
+SCENARIOS["notice-tv-open"] = { ...NOTICE_TV, steps: [openBell] };
 SCENARIOS["notice-banner"] = { ...NOTICE_DESK, steps: [arriving] };
 SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
 // Ridisegno 27: X06 on the phone, its Dialog (the desk's Banner is `desk-update`, TV `tv-update`).
@@ -1329,7 +1347,7 @@ SCENARIOS["r27-swipe-up-phone"] = {
 };
 // Ridisegno 27: every frame of the card (X01, X02, X03, X06) in the three themes, desk and phone:
 // `r27-<screen>-<theme>-<desk|phone>`; TV: `r27-<screen>-tv` (the search opened by Y, its nav
-// action; TV has no bell in its bar).
+// action; the bell at the head's end, #386).
 const R27 = {
   results: { mock: { search: true }, steps: [openSearch, typeQuery("schermi")] },
   none: { mock: { search: true }, steps: [openSearch, typeQuery("qwxz")] },
@@ -1353,7 +1371,6 @@ for (const [screen, s] of Object.entries(R27)) {
       height: 780,
     };
   }
-  if (screen === "bell") continue;
   SCENARIOS[`r27-${screen}-tv`] = {
     steps: s.steps.map((step) => (step === openSearch ? nav("search") : step)),
     mock: { ...s.mock, ui: "tv", pads: true, theme: "dark", lang: "it" },
@@ -1624,8 +1641,7 @@ for (const [density, mock, width, height] of [
     width,
     height,
   };
-  // TV has no bell in its bar: no bell walk there.
-  if (density !== "tv") SCENARIOS[`r27-walk-bell-${density}`] = {
+  SCENARIOS[`r27-walk-bell-${density}`] = {
     mock: { notifications: true, lang: "it", ...mock },
     steps: [openBell, ...["down", "down", "right", "right", "down", "down", "down", "down", "up", "back"].map(rowStep)],
     stepMs: 200,
@@ -1634,6 +1650,16 @@ for (const [density, mock, width, height] of [
     height,
   };
 }
+// #386: TV, the bell reached with the d-pad from the page (up to the head, right to its end), opened
+// with A, a step into the list, B back to the bell.
+SCENARIOS["notice-tv-walk"] = {
+  mock: { lang: "it", notifications: true, ui: "tv", pads: true, theme: "dark" },
+  steps: ["up", "up", "right", "right", "right", "right", "right", "confirm", "down", "back"].map(walkStep),
+  stepMs: 200,
+  tv: true,
+  width: 1920,
+  height: 1080,
+};
 // Streamer mode (#243): Cloud, its «Cosa sincronizzare» (the Drive folder) and details › Informazioni,
 // off and on, on the desktop and on the phone (360 × 780). The details' file path and the Drive
 // folder are what show.
