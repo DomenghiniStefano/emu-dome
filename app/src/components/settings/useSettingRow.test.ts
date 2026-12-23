@@ -87,9 +87,9 @@ describe('useSettingRow', () => {
   it('shows the count Rust gives a row in its plural form', () => {
     const link = { type: 'action', style: 'link' } as const
     const many = setup(entry('cores.mgbaall', { kind: link, default: null, count: 17 })).row
-    expect(many.desc.value).toMatch(/^17 options,/)
+    expect(many.desc.value).toMatch(/^17 mGBA options,/)
     const one = setup(entry('cores.mdsall', { kind: link, default: null, count: 1 })).row
-    expect(one.desc.value).toMatch(/^1 option\./)
+    expect(one.desc.value).toMatch(/^1 melonDS DS option\./)
   })
 
   it('describes a row whose count is unknown without a number (#266)', () => {

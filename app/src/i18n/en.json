@@ -966,11 +966,11 @@
       },
       "audio": {
         "name": "Audio",
-        "summary": "Volume, output, latency, microphone"
+        "summary": "What you hear and with what delay"
       },
       "speed": {
         "name": "Game speed",
-        "summary": "Fast forward, slow motion, rewind"
+        "summary": "Fast, Slow and rewind"
       },
       "saves": {
         "name": "Saves",
@@ -1010,15 +1010,15 @@
       },
       "consoles": {
         "name": "Console options",
-        "summary": "Models, colours, DS user"
+        "summary": "Game Boy, Game Boy Advance, DS and 3DS"
       },
       "advanced": {
         "name": "Advanced",
-        "summary": "Performance, emulation engines, speedruns"
+        "summary": "Frame skip and engine options"
       },
       "online": {
         "name": "Online and integrations",
-        "summary": "DS Wi-Fi, RetroAchievements, Discord"
+        "summary": "Online play with DS games"
       },
       "about": {
         "name": "About",
@@ -1041,13 +1041,10 @@
         "other": "Other"
       },
       "audio": {
-        "audio": "Audio",
-        "device": "This device"
+        "audio": "Audio"
       },
       "speed": {
-        "speed": "Speed",
-        "ff": "Fast forward and slow motion",
-        "rewind": "Rewind"
+        "speed": "Game speed"
       },
       "saves": {
         "quick": "Quick saves",
@@ -1079,8 +1076,7 @@
         "when": "When"
       },
       "a11y": {
-        "ui": "Interface",
-        "game": "Game"
+        "a11y": "Accessibility"
       },
       "presets": {
         "ready": "Ready-made presets",
@@ -1093,16 +1089,16 @@
         "3ds": "Nintendo 3DS"
       },
       "consoles": {
-        "gb": "Game Boy and Game Boy Color",
         "gba": "Game Boy Advance",
+        "gb": "Game Boy",
         "nds": "Nintendo DS",
         "3ds": "Nintendo 3DS"
       },
       "advanced": {
+        "mgba": "mGBA",
         "perf": "Performance",
-        "mgba": "mGBA · Game Boy and Game Boy Advance",
-        "melonds": "melonDS DS · Nintendo DS",
-        "azahar": "Azahar · Nintendo 3DS",
+        "melonds": "melonDS DS",
+        "azahar": "Azahar",
         "tools": "Advanced tools"
       },
       "online": {
@@ -1395,10 +1391,10 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Game volume, separate from the system volume."
+        "desc": "Separate from the system volume."
       },
       "ff": {
-        "name": "Sound in fast forward",
+        "name": "Sound in “Fast”",
         "desc": "What you hear while the game runs faster.",
         "option": {
           "mute": "Muted",
@@ -1425,7 +1421,7 @@
         "name": "Audio output",
         "desc": "Where the game sound plays.",
         "option": {
-          "system": "System default"
+          "system": "Same as the system"
         }
       },
       "lat": {
@@ -1449,8 +1445,8 @@
         }
       },
       "ffmode": {
-        "name": "Fast forward on the keyboard",
-        "desc": "How the Tab key works.",
+        "name": "Fast on the keyboard",
+        "desc": "How the Tab key, fast forward, works.",
         "keys": {
           "controller": "On the controller: hold L3 + R2, or L3 + up to turn it on and off."
         },
@@ -1460,7 +1456,7 @@
         }
       },
       "ffval": {
-        "name": "Fast-forward speed",
+        "name": "Fast",
         "desc": "“Maximum” goes as fast as the device can.",
         "option": {
           "2": "2×",
@@ -1470,8 +1466,8 @@
         }
       },
       "slow": {
-        "name": "Slow motion",
-        "desc": "Speed when slow motion is on.",
+        "name": "Slow",
+        "desc": "The game’s speed in slow motion.",
         "option": {
           "0_25": "0.25×",
           "0_5": "0.5×",
@@ -1855,7 +1851,7 @@
     "general": {
       "lang": {
         "name": "Language",
-        "desc": "EmuDome’s language. Games keep their own language.",
+        "desc": "Games keep their own language.",
         "option": {
           "system": "Same as the system ({language})",
           "it": "Italiano",
@@ -1874,7 +1870,7 @@
       },
       "accent": {
         "name": "Accent colour",
-        "desc": "The colour of main buttons and of the selection.",
+        "desc": "The colour of “Play” and “Resume” and of the marks that show where you are.",
         "option": {
           "violet": "Violet",
           "blue": "Blue",
@@ -1892,7 +1888,7 @@
       },
       "ui": {
         "name": "Interface",
-        "desc": "TV mode uses large text and is driven with the controller. Automatic asks when you connect a controller.",
+        "desc": "TV mode has larger menus, to use with the controller. Automatic asks when you connect a controller.",
         "option": {
           "auto": "Automatic",
           "desktop": "Desktop mode",
@@ -1922,7 +1918,7 @@
         "desc": "The game stops if you switch to another window or app."
       },
       "confirmdel": {
-        "name": "Ask before deleting",
+        "name": "Confirm before deleting",
         "desc": "For saves, slots and games on Google Drive."
       },
       "updates": {
@@ -2101,7 +2097,7 @@
       },
       "toggle": {
         "name": "Toggle instead of hold",
-        "desc": "For fast forward, rewind and repeated press."
+        "desc": "For rewind: press once to start it, once more to stop it."
       },
       "cblind": {
         "name": "Colour-blind filter on the game",
@@ -2387,11 +2383,11 @@
     "cores": {
       "mgbabios": {
         "name": "Use the BIOS if present",
-        "desc": "At the next start. Otherwise the built-in replacement is used."
+        "desc": "Otherwise the built-in replacement is used. It applies when you reopen the game."
       },
       "mgbaskip": {
         "name": "Skip the start-up animation",
-        "desc": "At the next start."
+        "desc": "It applies when you reopen the game."
       },
       "mgbalp": {
         "name": "Audio low-pass filter",
@@ -2402,10 +2398,10 @@
         "desc": "Left and right together: some games freeze."
       },
       "mgbaall": {
-        "name": "All mGBA options",
-        "desc": "The engine’s options, grouped as in the engine.",
+        "name": "All options",
+        "desc": "mGBA’s options, grouped as in the engine.",
         "value": {
-          "count": "{n} option, grouped as in the engine. | {n} options, grouped as in the engine."
+          "count": "{n} mGBA option, grouped as in the engine. | {n} mGBA options, grouped as in the engine."
         },
         "button": "Show"
       },
@@ -2419,33 +2415,33 @@
       },
       "mdsboot": {
         "name": "Start",
-        "desc": "Direct skips the console menu.",
+        "desc": "Direct skips the console menu. It applies when you reopen the game.",
         "option": {
           "direct": "Direct",
           "menu": "From the DS menu"
         }
       },
       "mdsall": {
-        "name": "All melonDS DS options",
-        "desc": "The engine’s options.",
+        "name": "All options",
+        "desc": "melonDS DS’s options.",
         "value": {
-          "count": "{n} option. | {n} options."
+          "count": "{n} melonDS DS option. | {n} melonDS DS options."
         },
         "button": "Show"
       },
       "azaudio": {
         "name": "Audio emulation",
-        "desc": "Accurate is more faithful but heavier.",
+        "desc": "Accurate is more faithful but heavier. It applies when you reopen the game.",
         "option": {
           "hle": "Fast (HLE)",
           "lle": "Accurate (LLE)"
         }
       },
       "azall": {
-        "name": "All Azahar options",
-        "desc": "The engine’s options.",
+        "name": "All options",
+        "desc": "Azahar’s options.",
         "value": {
-          "count": "{n} option. | {n} options."
+          "count": "{n} Azahar option. | {n} Azahar options."
         },
         "button": "Show"
       }
@@ -2465,15 +2461,15 @@
       },
       "jit": {
         "name": "Fast compilation (JIT)",
-        "desc": "Much faster; turn it off only if a game freezes."
+        "desc": "Much faster; turn it off only if a game freezes. It applies when you reopen the game."
       },
       "shcache": {
         "name": "Keep compiled shaders",
-        "desc": "Reduces stutter in 3DS games after the first time."
+        "desc": "Reduces stutter in 3DS games after the first time. It applies when you reopen the game."
       },
       "cpuclock": {
         "name": "Emulated processor speed",
-        "desc": "Higher removes slowdowns in some games, but costs more."
+        "desc": "Higher removes slowdowns in some games, but costs more. It applies when you reopen the game."
       }
     },
     "online": {
@@ -2617,8 +2613,7 @@
     "resultsTitle": "Results for “{query}”",
     "hint": "With keyboard and controller: arrows or D-pad to move, A to confirm, B to go back. On a controller, L2 and R2 change level.",
     "intro": {
-      "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility.",
-      "advanced": "For those who want to go further. Change the engine options only if you know what they do: the ones marked “at the next start” apply when you reopen the game."
+      "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility."
     },
     "unit": {
       "percent": "{v}%",
@@ -3342,6 +3337,7 @@
   "search": {
     "field": "Search games, actions and settings",
     "settingWhere": "Settings › {page}",
+    "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Open a game to use it",
     "heldInGame": "Hold its shortcut while you play",
