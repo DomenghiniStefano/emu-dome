@@ -2,7 +2,7 @@
 // Kit «GameRow» (project/components/GameRow/preview.html): the phone's Library list (edge to edge,
 // «Gioca» a Low icon, «Riprendi» on the game played last, a folder not reachable, a game only on Google Drive) and the Saves' column on
 // the desktop, the phone and TV (the open game «where you are», «Messo da parte», the console in
-// «Scegli il gioco»). Fake games; each sample only at its own density; the Library list is the
+// «Scegli il gioco», `pick`: no chevron, the phone's check). Fake games; each sample only at its own density; the Library list is the
 // phone's, the other densities show it as any list of games.
 import { ref } from 'vue'
 import { GameMissing } from '@/design-system/components/game-cover'
@@ -22,6 +22,7 @@ const cap = 'mt-1 max-w-xl font-mono text-caption text-ink-faint'
 const w = (px: number) => ({ width: `${px}px` })
 const [pocket, dual, mountain, pixel, colour, starlight] = GAMES
 const open = ref(pocket!.title)
+const picked = ref(dual!.title)
 const last = ref('—')
 const { Saves } = GameRowKind
 </script>
@@ -105,18 +106,27 @@ const { Saves } = GameRowKind
             : 'Il gioco aperto è «dove sei», col segno della Navigation; «Messo da parte» quando il salvataggio del gioco non si leggeva'
         }}</span>
       </div>
-      <div v-if="is(KitDensity.Desktop)" :class="ex">
+      <div v-if="!is(KitDensity.Tv)" :class="ex">
         <div :style="w(360)">
           <List>
             <GameRow
+              v-for="g in [colour!, dual!, pocket!]"
+              :key="g.title"
               :kind="Saves"
-              :title="dual!.title"
-              :color="dual!.color"
-              :meta="dual!.console"
+              :title="g.title"
+              :color="g.color"
+              :meta="g.console"
+              pick
+              :current="picked === g.title"
+              @open="picked = g.title"
             />
           </List>
         </div>
-        <span :class="cap">Nella finestra «Scegli il gioco»: sotto il nome, la console</span>
+        <span :class="cap">{{
+          is(KitDensity.Touch)
+            ? '«Scegli il gioco» (pick): una scelta, non una pagina: niente freccia, la spunta sul gioco scelto'
+            : 'Nella finestra «Scegli il gioco» (pick): sotto il nome, la console; il gioco scelto è «dove sei»'
+        }}</span>
       </div>
     </div>
   </section>

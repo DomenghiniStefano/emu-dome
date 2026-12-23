@@ -46,3 +46,7 @@ export const GAMEROW_ASIDE_END = 'flex touch:hidden tv:hidden'
 export const GAMEROW_ASIDE_UNDER = 'hidden touch:flex touch:mt-1 tv:flex tv:mt-2'
 /** The phone's chevron of a Saves row (it opens a page there). */
 export const GAMEROW_CHEVRON = 'icon hidden size-(--d-icon) touch:block'
+/** «Scegli il gioco» (`pick`, frame r08-v05-p-2): on the phone the chosen game has no mark on the
+ * left; its check at the row's end, as the chevron is drawn. */
+export const GAMEROW_PICK = 'touch:after:hidden'
+export const GAMEROW_PICKED = GAMEROW_CHEVRON

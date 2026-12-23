@@ -90,4 +90,37 @@ describe('GameRow', () => {
     dispatchNav('confirm')
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
+
+  it('«Scegli il gioco» (pick): no chevron; the chosen game ends with a check, without the mark on the phone', async () => {
+    const root = await scope(() => [
+      h(GameRow, {
+        ...game,
+        kind: GameRowKind.Saves,
+        meta: 'Game Boy Advance',
+        pick: true,
+        current: true,
+      }),
+      h(GameRow, {
+        ...game,
+        title: 'Star Pilot',
+        kind: GameRowKind.Saves,
+        meta: 'Game Boy Advance',
+        pick: true,
+      }),
+    ])
+    const [chosen, other] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+    expect(root.querySelector('[class*="lucide-chevron-right"]')).toBeNull()
+    expect(
+      chosen!.querySelector('[data-slot="ed-item__trail"] [class*="lucide-check"]'),
+    ).not.toBeNull()
+    expect(other!.querySelector('[class*="lucide-check"]')).toBeNull()
+    expect(chosen!.classList).toContain('touch:after:hidden')
+  })
+
+  it("a Saves row that opens a page keeps the phone's chevron", async () => {
+    const root = await scope(() => [
+      h(GameRow, { ...game, kind: GameRowKind.Saves, meta: 'Game · 32 kB' }),
+    ])
+    expect(root.querySelector('[class*="lucide-chevron-right"]')).not.toBeNull()
+  })
 })

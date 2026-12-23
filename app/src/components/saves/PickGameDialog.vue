@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // V05 «Scegli il gioco» (r08-v05): every library game in title order as GameRows (its console
-// under the title), the current target «where you are» and focused first; a choice closes it.
+// under the title), the current target «where you are» (the phone: its check, no chevrons, frame
+// r08-v05-p-2) and focused first; a choice closes it.
 // Controller / keyboard: the Dialog's own nav scope; B / Esc close it.
 import { useI18n } from '@/i18n/typed'
 import type { LibraryGame } from '@/emu'
@@ -24,6 +25,7 @@ const { t } = useI18n()
         :key="g.id"
         v-bind="coverOf(g)"
         :kind="GameRowKind.Saves"
+        pick
         :meta="t(`console.${g.console}`)"
         :current="g.id === chosen?.id"
         :data-nav-initial="(chosen ? g.id === chosen.id : i === 0) ? '' : undefined"
