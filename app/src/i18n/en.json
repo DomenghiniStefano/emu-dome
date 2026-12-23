@@ -2995,8 +2995,8 @@
     },
     "hotkey": {
       "menu": "Open or close the quick menu",
-      "save": "Quick save to the current slot",
-      "load": "Load from the current slot",
+      "save": "Save to the quick slot",
+      "load": "Load from the quick slot",
       "next_slot": "Next slot",
       "prev_slot": "Previous slot",
       "ff_hold": "Fast forward while you hold it",
@@ -3013,8 +3013,8 @@
     },
     "short": {
       "menu": "Open the quick menu",
-      "save": "Quick save",
-      "load": "Load the quick save",
+      "save": "Save to the quick slot",
+      "load": "Load from the quick slot",
       "slot": "Change slot",
       "ff_hold": "Fast forward (hold)",
       "ff_toggle": "Fast forward on/off",

@@ -2995,8 +2995,8 @@
     },
     "hotkey": {
       "menu": "Apri o chiudi il menu rapido",
-      "save": "Salvataggio rapido nello slot attuale",
-      "load": "Carica dallo slot attuale",
+      "save": "Salva nello slot rapido",
+      "load": "Carica dallo slot rapido",
       "next_slot": "Slot successivo",
       "prev_slot": "Slot precedente",
       "ff_hold": "Avanti veloce finché tieni premuto",
@@ -3013,8 +3013,8 @@
     },
     "short": {
       "menu": "Apri il menu rapido",
-      "save": "Salvataggio rapido",
-      "load": "Carica il salvataggio rapido",
+      "save": "Salva nello slot rapido",
+      "load": "Carica dallo slot rapido",
       "slot": "Cambia slot",
       "ff_hold": "Avanti veloce (tieni premuto)",
       "ff_toggle": "Avanti veloce sì/no",
