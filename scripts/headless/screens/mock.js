@@ -450,7 +450,7 @@
       },
       {
         page: "a11y",
-        id: "look",
+        id: "a11y",
         keys: ["a11y.textsize", "a11y.motion", "a11y.cblind"],
       },
     ],

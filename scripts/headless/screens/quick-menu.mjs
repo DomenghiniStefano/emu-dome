@@ -184,6 +184,33 @@ for (const game of ["gba", "nds"])
         width,
         height,
       };
+// Ridisegno 25f: TV's side panel («Schermi e immagine»), opened with the controller and walked
+// to its end (`-end`): its last control clear of the panel's foot and of the keys' bar. PROBE
+// `window.__sideFoot()` gives the last control's bottom, the panel's bottom and the bar's top.
+const sideFoot = `(window.__sideFoot = () => { const p = document.querySelector('[data-slot=ed-qm]'); const all = [...p.querySelectorAll('button, input, [tabindex="0"]')].filter(e => e.getClientRects().length); const last = all.at(-1); const bar = document.querySelector('[data-slot="ed-hints"]'); const r = (e) => e ? Math.round(e.getBoundingClientRect().top) + '-' + Math.round(e.getBoundingClientRect().bottom) : '-'; return 'focus ' + r(document.activeElement) + ' last ' + r(last) + ' panel ' + r(p) + ' bar ' + r(bar) + ' scroll ' + p.scrollTop + '/' + (p.scrollHeight - p.clientHeight) }, true)`;
+for (const game of ["gba", "nds"])
+  for (const [name, downs] of [
+    ["", 0],
+    ["-end", 16],
+  ])
+    quickMenuScenarios[`qm-g09-${game}${name}-tv`] = {
+      mock: { game, lang: "it", theme: "dark", ui: "tv", pads: true },
+      steps: [
+        controllerMenu,
+        page("^(Screens and picture|Schermi e immagine)"),
+        sideFoot,
+        ...Array(downs)
+          .fill([
+            `(window.__emit('emu://nav', { action: 'down' }), true)`,
+            `((window.__trail ??= []).push((document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent).trim().slice(0, 24) + '@' + Math.round(document.activeElement.getBoundingClientRect().top)), true)`,
+          ])
+          .flat(),
+      ],
+      focus: true,
+      stepMs: 250,
+      width: 1920,
+      height: 1080,
+    };
 quickMenuScenarios["qm-s23-gba-home-en-p780"] = {
   mock: { game: "gba", phone: true, frame: true, lang: "en", slots: "some", rewind: true },
   steps: [escape],
