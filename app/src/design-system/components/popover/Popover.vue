@@ -78,6 +78,11 @@ function outside(e: CustomEvent<{ originalEvent: Event }>) {
   if (target instanceof Node && trigger()?.contains(target)) return e.preventDefault()
   if (e.detail.originalEvent.type !== 'focusin') return
   e.preventDefault()
+  // A Dialog opened from the panel («Elimina tutte»'s question) takes the focus over it: the
+  // panel stays, the Dialog gives the focus back to it on closing.
+  const layer = target instanceof Element ? target.closest('[role="dialog"]') : null
+  const btn = trigger()
+  if (layer && btn && !layer.contains(btn)) return
   open.value = false
 }
 // Tab on its last control: Reka's focus scope would loop back to the first; the Kit closes it

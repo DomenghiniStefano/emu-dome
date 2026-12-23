@@ -3245,6 +3245,9 @@
     "emptyText": "Qui ritrovi i salvataggi da caricare, gli aggiornamenti e i controller collegati.",
     "remove": "Elimina",
     "clearRead": "Elimina le lette",
+    "clearAll": "Elimina tutte",
+    "clearAllTitle": "Eliminare tutte le notifiche?",
+    "clearAllText": "Anche quelle da fare. Tornano solo se succede qualcosa di nuovo.",
     "filters": "Mostra",
     "filter": {
       "all": "Tutte {n}",

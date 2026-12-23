@@ -42,6 +42,9 @@ function fakeRows(ids: number[], read: number[] = []) {
   })
   const remove = vi.fn(async () => {})
   const open = vi.fn(async () => {})
+  const clearAll = vi.fn(async () => {
+    list.value = []
+  })
   const rows = {
     sections: computed(() =>
       list.value.length ? [{ key: 'today' as const, rows: list.value.map(row) }] : [],
@@ -57,8 +60,9 @@ function fakeRows(ids: number[], read: number[] = []) {
     clearRead: vi.fn(async () => {
       list.value = list.value.filter(n => !n.read)
     }),
+    clearAll,
   } as unknown as ReturnType<typeof useNoticeRows>
-  return { rows, list, remove, open }
+  return { rows, list, remove, open, clearAll }
 }
 
 function mountList(ids: number[], read: number[] = []) {
@@ -161,6 +165,43 @@ describe('NoticeList', () => {
     await flushPromises()
     expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
     expect(document.activeElement?.textContent).toContain('All')
+    w.unmount()
+  })
+
+  const pageButton = (text: string) =>
+    [...document.querySelectorAll('button')].filter(b => b.textContent?.trim() === text)
+
+  it('«Delete all» asks first; confirmed, every row goes and the focus goes to the filters', async () => {
+    const { w, clearAll } = mountList([1, 2], [2])
+    const focused: string[] = []
+    const log = (e: FocusEvent) => focused.push((e.target as HTMLElement).textContent?.trim() ?? '')
+    document.addEventListener('focusin', log)
+    const ask = pageButton('Delete all')[0]
+    ask?.focus()
+    ask?.click()
+    await flushPromises()
+    expect(document.body.textContent).toContain('Delete all notifications?')
+    expect(clearAll).not.toHaveBeenCalled()
+    // The Dialog's own «Delete all» (the list's is the first).
+    pageButton('Delete all').at(-1)?.click()
+    await flushPromises()
+    await nextTick()
+    expect(clearAll).toHaveBeenCalledTimes(1)
+    expect(document.body.textContent).not.toContain('Delete all notifications?')
+    expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
+    expect(focused.at(-1)).toContain('All')
+    document.removeEventListener('focusin', log)
+    w.unmount()
+  })
+
+  it('«Delete all» cancelled: nothing goes', async () => {
+    const { w, clearAll } = mountList([1])
+    pageButton('Delete all')[0]?.click()
+    await flushPromises()
+    pageButton('Cancel').at(-1)?.click()
+    await flushPromises()
+    expect(clearAll).not.toHaveBeenCalled()
+    expect(document.body.textContent).not.toContain('Delete all notifications?')
     w.unmount()
   })
 

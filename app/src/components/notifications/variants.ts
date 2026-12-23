@@ -40,8 +40,9 @@ export const NOTICE_TIMER_BAR = 'flex-1'
 export const NOTICE_FILTERS = 'flex flex-none overflow-x-auto touch-pan-x'
 /** One section's rows: as tall as they are (the body scrolls, never the lists squeezed). */
 export const NOTICE_LIST = 'flex-none'
-/** «Elimina le lette»: a Low in line with the text, as the Popover's foot action. */
-export const NOTICE_CLEAR = '-ml-(--d-pad-x-sm) self-start'
+/** «Elimina le lette» and «Elimina tutte»: Lows in line with the text, as the Popover's foot
+ * action, side by side (one under the other where they do not fit). */
+export const NOTICE_CLEAR = '-ml-(--d-pad-x-sm) flex flex-wrap self-start'
 
 /** The arriving ones, placed as X06's floating Banner (frame r13-x06: `container-sm` wide, 12 from
  * the edge, `z-toast`), top right under the desktop's bar; the phone's whole width under the

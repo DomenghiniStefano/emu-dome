@@ -150,6 +150,21 @@ describe('Popover on the desktop', () => {
     expect(open.value).toBe(false)
     expect(document.activeElement).toBe(trigger)
   })
+
+  it('the focus going to a Dialog opened over it keeps it open', async () => {
+    const { open } = await screen()
+    dispatchNav('confirm')
+    await settle()
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    const inside = document.createElement('button')
+    dialog.append(inside)
+    document.body.append(dialog)
+    inside.focus()
+    await settle()
+    expect(open.value).toBe(true)
+    dialog.remove()
+  })
 })
 
 describe('Popover, focus', () => {

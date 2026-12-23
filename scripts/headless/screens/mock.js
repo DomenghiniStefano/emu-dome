@@ -1596,6 +1596,7 @@
     notifications_list: notifications,
     notifications_remove: null,
     notifications_clear_read: null,
+    notifications_clear_all: null,
     // A build that cannot update itself (#44), as a dev build: no update card, no failure.
     updates_status: {
       state: { state: "unavailable" },

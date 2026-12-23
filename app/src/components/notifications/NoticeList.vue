@@ -3,10 +3,10 @@
 // the filters Tutte / Da fare / Non lette with their counts, then the sections («Da fare» on top
 // until each matter is settled, then Oggi, Ieri, Prima), each a group label and its rows
 // (NoticeRow, a List) in a `section` named by it, «Da fare» with its count at the end of its
-// label, and «Elimina le lette» at the end. A filter with nothing in it says so
+// label, and «Elimina le lette» and «Elimina tutte» (asked first, StorageConfirm) at the end. A filter with nothing in it says so
 // (EmptyState compact, r13-x03-p f2).
 // Controller: the Popover's (the sheet's) nav scope; the first row's first control takes the focus.
-import { nextTick, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { Trash2 } from '@lucide/vue'
 import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
@@ -15,6 +15,7 @@ import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-st
 import { List } from '@/design-system/components/list'
 import { FOCUSABLE } from '@/design-system/components/overlay'
 import { GroupLabel } from '@/design-system/components/popover'
+import StorageConfirm from '@/components/storage/StorageConfirm.vue'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import NoticeRow from './NoticeRow.vue'
 import type { NoticeAction, NoticeFilter } from './notifications'
@@ -81,6 +82,32 @@ async function clearRead() {
   const rows = rowsIn(box)
   focusAfter(box, rows, rows.length - 1)
 }
+
+/** «Elimina tutte»: asked first; its button turns while the list is emptied. The focus then goes
+ * to the panel's first control, as after «Elimina le lette». */
+const askAll = ref(false)
+const clearing = ref(false)
+let clearBox: Element | null = null
+function askClearAll() {
+  clearBox = document.activeElement?.closest('[role="dialog"]') ?? null
+  askAll.value = true
+}
+async function clearAll() {
+  clearing.value = true
+  try {
+    await props.rows.clearAll()
+  } finally {
+    clearing.value = false
+    askAll.value = false
+  }
+}
+function afterAsk() {
+  const box = clearBox
+  clearBox = null
+  if (!box?.isConnected || box.contains(document.activeElement)) return
+  const rows = rowsIn(box)
+  focusAfter(box, rows, rows.length - 1)
+}
 </script>
 
 <template>
@@ -130,13 +157,33 @@ async function clearRead() {
     :text="rows.filter.value === 'all' ? t('notifications.emptyText') : undefined"
   />
 
-  <Button
-    v-if="rows.hasRead.value"
-    :emphasis="ButtonEmphasis.Low"
-    :size="ButtonSize.Small"
+  <div v-if="rows.counts.value.all > 0" :class="NOTICE_CLEAR">
+    <Button
+      v-if="rows.hasRead.value"
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
+      :icon="Trash2"
+      @click="clearRead"
+      >{{ t('notifications.clearRead') }}</Button
+    >
+    <Button
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
+      :icon="Trash2"
+      aria-haspopup="dialog"
+      @click="askClearAll"
+      >{{ t('notifications.clearAll') }}</Button
+    >
+  </div>
+  <StorageConfirm
+    v-model:open="askAll"
+    :title="t('notifications.clearAllTitle')"
+    :text="t('notifications.clearAllText')"
+    :confirm="t('notifications.clearAll')"
     :icon="Trash2"
-    :class="NOTICE_CLEAR"
-    @click="clearRead"
-    >{{ t('notifications.clearRead') }}</Button
-  >
+    :busy="clearing"
+    @confirm="clearAll"
+    @cancel="askAll = false"
+    @closed="afterAsk"
+  />
 </template>
