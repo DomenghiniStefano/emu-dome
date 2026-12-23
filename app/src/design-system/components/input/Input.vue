@@ -21,6 +21,7 @@ import { Search, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { FIELD_ICON, FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
+import { followInput } from './follow'
 import InputAction from './InputAction.vue'
 import { INPUT_DISABLED, INPUT_EL, INPUT_PALETTE, INPUT_PALETTE_ICON, InputType } from './variants'
 
@@ -47,6 +48,14 @@ const clearable = computed(
 )
 const input = ref<HTMLInputElement | null>(null)
 const texts = useDsTexts()
+
+// The text is read here, not by Vue's `v-model` directive (#169): that one ignores every `input`
+// between a `compositionstart` and its `compositionend`. Android's keyboards compose the word at
+// the caret, a word typed earlier included, and a search's «Cancella» (or the field emptied any
+// other way) is a plain `input` that ends the composition with no `compositionend`: the text stayed
+// behind the empty field. Here only the keyboard's own composing steps (`isComposing`) wait for
+// the end. TextArea reads its text the same way (`followInput`).
+const follow = (e: Event) => followInput(e, text => (model.value = text))
 
 function clear() {
   model.value = ''
@@ -85,7 +94,7 @@ function escape(e: KeyboardEvent) {
     <slot name="before" />
     <input
       ref="input"
-      v-model="model"
+      :value="model"
       v-bind="$attrs"
       data-slot="ed-input__el"
       data-ring="inner"
@@ -93,6 +102,8 @@ function escape(e: KeyboardEvent) {
       :disabled="disabled"
       :aria-invalid="invalid ? 'true' : undefined"
       :class="INPUT_EL"
+      @input="follow"
+      @compositionend="follow"
       @keydown.esc="escape"
     />
     <InputAction v-if="clearable" :icon="X" :label="texts.inputClear" @click="clear" />

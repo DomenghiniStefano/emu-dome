@@ -9,7 +9,6 @@ import {
   saveWhenLabel,
   errorText,
   settingDateTimeLabel,
-  slotDateLabel,
   stateLoadBlockText,
   timeAgoLabel,
   whenLabel,
@@ -129,12 +128,6 @@ describe('settingDateTimeLabel', () => {
   })
   it('shows a text that is not one as it is', () => {
     expect(settingDateTimeLabel('soon')).toBe('soon')
-  })
-})
-
-describe('slotDateLabel', () => {
-  it('writes the short date and time of the quick menu’s tiles', () => {
-    expect(slotDateLabel(at(2026, 11, 18, 9, 30))).toMatch(/11\/18\/26/)
   })
 })
 

@@ -235,6 +235,8 @@ function cursorOn(root: unknown) {
         title="Altro"
         meta="Nintendo DS, in verticale"
         note="Gli schermi si possono solo spostare e ridimensionare."
+        side="right"
+        align="start"
       >
         <template #trigger>
           <Button :emphasis="ButtonEmphasis.Low" :icon="Ellipsis" label="Altro" />
@@ -249,7 +251,8 @@ function cursorOn(root: unknown) {
       </Menu>
       <span :class="cap"
         >`note` (Ridisegno 20, «Altro» dell’editor dei controlli touch): perché mancano delle voci,
-        sotto di esse; nel Dialog la nota del Dialog</span
+        sotto di esse; nel Dialog la nota del Dialog. `side` / `align` (la barra del gioco su un
+        bordo laterale): sul desktop si apre accanto al «…», qui a destra</span
       >
     </div>
   </section>

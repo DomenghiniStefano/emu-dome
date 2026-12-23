@@ -88,7 +88,7 @@ const reset = computed(() => ({
         >{{ t(`${phone ? 'consoleShort' : 'console'}.${c.id}`) }}</Chip
       >
     </ChipRow>
-    <Popover :title="t('library.filters.label')" :action="reset">
+    <Popover :title="t('library.filters.label')" :action="reset" :wide="!phone">
       <template #trigger>
         <!-- no-action: the Popover's trigger, which opens it -->
         <Button

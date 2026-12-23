@@ -13,10 +13,6 @@ const TYPED_I18N = 'Import `useI18n` from `@/i18n/typed`: its `t` accepts only t
 const UNTYPED_USE_I18N = [{ name: 'vue-i18n', importNames: ['useI18n'], message: TYPED_I18N }]
 const DESIGN_SYSTEM_BOUNDARY =
   'The design system imports only @/design-system/…, @/nav and @/generated/… (src/design-system/README.md).'
-const LEGACY_BOUNDARY =
-  'The old design system imports only its own modules, @/design-system/…, @/nav and @/generated/… (src/design-system-legacy/README.md).'
-const NO_LEGACY =
-  'The new design system never imports the old one (src/design-system/README.md «The boundary»).'
 // A relative path that leaves the file's folder (`../x`, `./sub/x`), as an esquery attribute
 // (`\x2F` is `/`: esquery ends a regex at a bare slash).
 const RELATIVE_ELSEWHERE = '[value=/^\\.\\.\\x2F|^\\.\\x2F[^?]*\\x2F/]'
@@ -115,14 +111,12 @@ export default withVueTs(
     },
   },
   {
-    // The design systems' boundaries (their README.md): a design system imports nothing of the app but
-    // nav.ts (the primitives' controller keys) and src/generated (the Rust contract's types and the
-    // settings catalogue), so it can be read, and one day moved, on its own; the new one
-    // (src/design-system) never the old one (src/design-system-legacy), which may read the new one's
-    // helpers. The Kit pages are the declared exception: they show the feature components too, the new
-    // one never the old design system. Each block repeats the import-style pattern above (a later
-    // block replaces a rule's options). Seen failing on their fixtures in src/lib/lintRules.lint.test.ts.
-    // Blind spot: `import()` and `vi.mock` paths.
+    // The design system's boundary (its README.md): it imports nothing of the app but nav.ts (the
+    // primitives' controller keys) and src/generated (the Rust contract's types and the settings
+    // catalogue), so it can be read, and one day moved, on its own. The Kit page is the declared
+    // exception: it shows the feature components too. The block repeats the import-style pattern
+    // above (a later block replaces a rule's options). Seen failing on its fixture in
+    // src/lib/lintRules.lint.test.ts. Blind spot: `import()` and `vi.mock` paths.
     files: ['src/design-system/**/*.{ts,vue}'],
     ignores: ['src/design-system/kit/**'],
     rules: {
@@ -132,42 +126,7 @@ export default withVueTs(
           paths: UNTYPED_USE_I18N,
           patterns: [
             { regex: '^\\.\\./|^\\./[^?]*/', message: OTHER_FOLDER },
-            { regex: '^@/design-system-legacy(/|$)', message: NO_LEGACY },
             { regex: '^@/(?!design-system/|nav$|generated/)', message: DESIGN_SYSTEM_BOUNDARY },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['src/design-system/kit/**/*.{ts,vue}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: UNTYPED_USE_I18N,
-          patterns: [
-            { regex: '^\\.\\./|^\\./[^?]*/', message: OTHER_FOLDER },
-            { regex: '^@/design-system-legacy(/|$)', message: NO_LEGACY },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['src/design-system-legacy/**/*.{ts,vue}'],
-    ignores: ['src/design-system-legacy/kit/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: UNTYPED_USE_I18N,
-          patterns: [
-            { regex: '^\\.\\./|^\\./[^?]*/', message: OTHER_FOLDER },
-            {
-              regex: '^@/(?!design-system-legacy/|design-system/|nav$|generated/)',
-              message: LEGACY_BOUNDARY,
-            },
           ],
         },
       ],
@@ -181,11 +140,8 @@ export default withVueTs(
   {
     // The design system's primitives are one word each (Button.vue, Card.vue), as shadcn-vue names
     // them. The rule exists to avoid clashing with HTML elements; a folder of primitives imported
-    // by name (`import { Button } from '@/design-system-legacy/components/button'`) is where single words belong.
-    files: [
-      'src/design-system/components/**/*.vue',
-      'src/design-system-legacy/components/**/*.vue',
-    ],
+    // by name (`import { Button } from '@/design-system/components/button'`) is where single words belong.
+    files: ['src/design-system/components/**/*.vue'],
     rules: { 'vue/multi-word-component-names': 'off' },
   },
   prettier,
