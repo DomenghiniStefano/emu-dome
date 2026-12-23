@@ -63,6 +63,8 @@ async function turnOff(k: ShowKey) {
 const reset = computed(() => ({
   label: t('library.filters.reset'),
   icon: RotateCcw,
+  // Frame r02-l03-p: «Ripristina» Low in the phone's sheet too.
+  sheetEmphasis: ButtonEmphasis.Low,
   run: () => emit('reset'),
 }))
 </script>

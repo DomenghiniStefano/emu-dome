@@ -16,10 +16,8 @@
 //
 // Controller and keyboard: the palette's (the focus stays in the field, ↑ ↓ / the d-pad move the
 // active result, A / Enter open it, B / Esc close); TV's bar names the connected controller's keys.
-// The keys' line ends, on the desktop and in TV, with «Con il controller: Y apre la ricerca», as
-// the old palette's foot did.
+// The old foot «Con il controller: Y apre la ricerca» is dropped (ux-decisions 75): Y still opens it.
 import { computed, nextTick, ref, watch } from 'vue'
-import { useI18n } from '@/i18n/typed'
 import { CommandPalette, type PaletteItem } from '@/design-system/components/command-palette'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { coverOf } from '@/components/cover/coverOf'
@@ -30,7 +28,6 @@ import { searchHost, searchState } from './useSearch'
 import { useStartKey } from './useStartKey'
 import { useSearchSources, type SearchItem } from './useSearchSources'
 
-const { t } = useI18n()
 const open = computed({
   get: () => searchState.open,
   set: now => (searchState.open = now),
@@ -98,9 +95,6 @@ async function choose(chosen: PaletteItem) {
   >
     <template #confirm-key><TvGlyph action="confirm" /></template>
     <template #back-key><TvGlyph action="back" /></template>
-    <template #hint
-      ><span>{{ t('search.hint.controller') }}</span></template
-    >
     <template #lead="{ item }">
       <template v-for="(cover, i) in [coverFor(item)]" :key="i">
         <GameCover v-if="cover" v-bind="cover" :size="CoverSize.Thumb" aria-hidden="true" />

@@ -175,15 +175,6 @@ const q6 = ref('tearing')
         </div>
         <span :class="cap">Nessun risultato, con «Forse cercavi» sotto</span>
       </div>
-      <!-- Ridisegno 27: the `hint` slot, one more hint at the end of the keys. -->
-      <div :class="ex">
-        <div :class="veil" :style="size(680)">
-          <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
-            <template #hint><span>Con il controller: Y apre la ricerca</span></template>
-          </CommandPalettePanel>
-        </div>
-        <span :class="cap">Con un suggerimento in più in fondo ai tasti (slot `hint`)</span>
-      </div>
     </div>
   </section>
   <section v-if="kit.density === KitDensity.Touch" :class="block">

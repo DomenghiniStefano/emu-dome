@@ -4,7 +4,7 @@
 // device's `library.view`), then «Ordina per» (the `library.sort` setting) as a RadioGroup and the
 // view's own «Mostra» switches as Checkboxes. Each choice is worth at once; the Popover's
 // «Ripristina» puts them back. Off the phone the two groups side by side (r02-l03-ordina-e-filtra-d).
-import { computed, type FunctionalComponent } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Checkbox, CheckboxGroup } from '@/design-system/components/checkbox'
 import { GroupLabel } from '@/design-system/components/popover'
@@ -24,8 +24,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ sort: [Sort]; toggle: [ShowKey]; view: [GamesView] }>()
 const { t } = useI18n()
-/** No box: what it holds is its parent's children. */
-const Flat: FunctionalComponent = (_, { slots }) => slots.default?.()
 
 const sortModel = computed({
   get: () => props.sort,
@@ -46,18 +44,18 @@ const viewModel = computed({
       }}</SegmentedItem>
     </Segmented>
   </template>
-  <!-- The phone's sheet lays its body's children one under the other: the groups stay its
-  children there; elsewhere each group is a column. -->
-  <component :is="phone ? Flat : 'div'" :class="phone ? undefined : FILTERS_SIDE">
-    <component :is="phone ? Flat : 'div'" :class="phone ? undefined : FILTERS_SIDE_COLUMN">
+  <!-- The phone's sheet lays its body's children one under the other: the groups have no box
+  there (`contents`), so they stay its children; elsewhere each group is a column. -->
+  <div :class="phone ? 'contents' : FILTERS_SIDE">
+    <div :class="phone ? 'contents' : FILTERS_SIDE_COLUMN">
       <GroupLabel>{{ t('library.filters.sortBy') }}</GroupLabel>
       <RadioGroup v-model="sortModel" :label="t('library.filters.sortBy')">
         <RadioGroupItem v-for="s in SORTS" :key="s" :value="s">{{
           t(`library.sort.${s}`)
         }}</RadioGroupItem>
       </RadioGroup>
-    </component>
-    <component :is="phone ? Flat : 'div'" :class="phone ? undefined : FILTERS_SIDE_COLUMN">
+    </div>
+    <div :class="phone ? 'contents' : FILTERS_SIDE_COLUMN">
       <GroupLabel>{{ t('library.filters.show') }}</GroupLabel>
       <CheckboxGroup :label="t('library.filters.show')">
         <Checkbox
@@ -68,6 +66,6 @@ const viewModel = computed({
           >{{ t(showLabelKey(k, phone)) }}</Checkbox
         >
       </CheckboxGroup>
-    </component>
-  </component>
+    </div>
+  </div>
 </template>

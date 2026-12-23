@@ -670,6 +670,8 @@
       ]
     : [];
   const values = { "general.bgpause": true, "general.confirmdel": false };
+  // `confirmDelete`: «Chiedi prima di eliminare» on, so deleting a save asks first (X04).
+  if (scenario.confirmDelete) values["general.confirmdel"] = true;
   // `streamer: true` (#243): streamer mode on (`general.streamer`).
   if (scenario.streamer) values["general.streamer"] = true;
   // TV mode (#30): `ui` fixes `general.ui` ("tv" / "desktop"; Automatica otherwise).
@@ -936,14 +938,18 @@
       sections: c.sections,
       entries: all,
     };
+    // A value the scenario asked for (`ui`, `uiscale`, `libraryView`…) holds here too; the two every
+    // scenario sets (`general.bgpause`, `general.confirmdel`) stay at the catalogue's default.
+    const asked = (k) =>
+      k in values && k !== "general.bgpause" && k !== "general.confirmdel";
     const rowsAt = (page) =>
       all
         .filter((e) => e.page === page)
         .map((e) => ({
           key: e.key,
-          value: e.default,
-          source: "default",
-          changed: false,
+          value: asked(e.key) ? values[e.key] : e.default,
+          source: asked(e.key) ? "global" : "default",
+          changed: asked(e.key),
         }));
     return { schema: schema_, recent: [], rowsAt };
   }
@@ -1329,6 +1335,26 @@
     ],
     modifier: "l3",
   };
+  const KEYS = {
+    a: "KeyX",
+    b: "KeyZ",
+    x: "KeyS",
+    y: "KeyA",
+    l: "KeyQ",
+    r: "KeyW",
+    start: "Enter",
+    select: "Backspace",
+    up: "ArrowUp",
+    down: "ArrowDown",
+    left: "ArrowLeft",
+    right: "ArrowRight",
+  };
+  const keyboardRemap = remapButtons.map((b) => ({
+    button: b,
+    source: KEYS[b],
+    default: KEYS[b],
+    changed: false,
+  }));
   // Saves (scenario.saves): three games with saves, one with quick saves, backups and a broken
   // in-game save (V01–V05). The thumbnails are inline SVG, so no request leaves the page.
   const thumb = (a, b) =>
@@ -2337,6 +2363,9 @@
         return (
           window.__mockAllGames.find((g) => g.path === args.path)?.title ?? null
         );
+      // The keyboard's remap (E05, «Tastiera»): key codes, as Rust sends them, not a pad's positions.
+      if (cmd === "controls_bindings" && args.family === "keyboard")
+        return { ...JSON.parse(JSON.stringify(bindings)), remap: keyboardRemap };
       if (cmd in answers) return JSON.parse(JSON.stringify(answers[cmd]));
       return null;
     },

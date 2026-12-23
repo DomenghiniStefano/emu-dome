@@ -26,6 +26,7 @@ import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { uiMode } from '@/composables/useUiMode'
 import { library } from '@/lib/library'
 import { focusInitial, useNavSection } from '@/nav'
+import { useFocusWhenLoaded } from '@/composables/useFocusWhenLoaded'
 import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import { sectionPageVariants } from '@/design-system/components/section-page/variants'
 import { loadGameSaves } from '@/components/details/gameSaves'
@@ -37,8 +38,7 @@ import SavesGamePanel from './SavesGamePanel.vue'
 import SavesImport from './SavesImport.vue'
 import type { PanelForm } from './SavesPanel.vue'
 import { focusGameRow } from './savesFocus'
-import { filterByTitle, sortByTitle } from './savesModel'
-import { useFocusWhenLoaded } from './useFocusWhenLoaded'
+import { filterByTitle, panelShown as panelShownFor, sortByTitle } from './savesModel'
 import { useSaveImport } from './useSaveImport'
 import { useSavesOverview } from './useSavesOverview'
 import { useSaveShortcut } from './useSaveShortcut'
@@ -124,7 +124,9 @@ const form = computed<PanelForm>(() =>
 /** One column: the list shows, not the panel. Opened for a game, its panel first. */
 const listOpen = ref(arrival === null)
 const listShown = computed(() => !oneColumn.value || listOpen.value)
-const panelShown = computed(() => !oneColumn.value || !listOpen.value)
+const panelShown = computed(() =>
+  panelShownFor(oneColumn.value, listOpen.value, mode.value === 'import', rows.value.length),
+)
 
 /** One column: the panel in place of the list, its first control focused. */
 function openPanel() {

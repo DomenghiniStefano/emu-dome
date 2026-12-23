@@ -8,6 +8,7 @@ import { ref } from 'vue'
 import {
   ArrowDownUp,
   Camera,
+  Ellipsis,
   Gamepad2,
   History,
   LayoutGrid,
@@ -190,7 +191,7 @@ const speed = ref('fast')
               <ToolTile :icon="Camera" label="Cattura" />
               <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
               <ToolTile :icon="ArrowDownUp" label="Scambia" pressed />
-              <ToolTile :icon="LayoutGrid" label="Altro" />
+              <ToolTile :icon="Ellipsis" label="Altro" />
             </ToolTiles>
           </QuickMenu>
         </div>
@@ -281,7 +282,7 @@ const speed = ref('fast')
               <ToolTile :icon="Camera" label="Cattura" />
               <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
               <ToolTile :icon="ArrowDownUp" label="Scambia" pressed />
-              <ToolTile :icon="LayoutGrid" label="Altro" />
+              <ToolTile :icon="Ellipsis" label="Altro" />
             </ToolTiles>
             <QuickMenuActions tiles>
               <QuickMenuTile :icon="History" label="Carica" note="Slot 1" />

@@ -12,10 +12,12 @@
 // - `GameRowKind.Saves`: the whole row opens the game's saves (`open`): a thumbnail, the name on
 //   two lines, what is saved and its weight («Gioco + 3 rapidi · 2,4 MB», or the console in «Scegli
 //   il gioco»), «Messo da parte» (`setAside`); `current`, the open game, «where you are» (desktop
-//   and TV); the phone's chevron.
+//   and TV); the phone's chevron. `pick`, a row of «Scegli il gioco» (frame r08-v05-p-2): a choice,
+//   not a page, so no chevron; on the phone the chosen one (`current`) ends with a check in place
+//   of the mark.
 import type { HTMLAttributes } from 'vue'
 import { computed, useId } from 'vue'
-import { ChevronRight, Cloud, Play } from '@lucide/vue'
+import { Check, ChevronRight, Cloud, Play } from '@lucide/vue'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
@@ -29,6 +31,8 @@ import {
   GAMEROW_ASIDE_UNDER,
   GAMEROW_CHEVRON,
   GAMEROW_OPEN,
+  GAMEROW_PICK,
+  GAMEROW_PICKED,
   GAMEROW_PLAY,
   GAMEROW_SAVES,
   GAMEROW_SUB,
@@ -58,6 +62,8 @@ const props = withDefaults(
     setAside?: boolean
     /** Saves: the game open beside the list. */
     current?: boolean
+    /** Saves: a row of «Scegli il gioco», a choice among games (no chevron, the phone's check). */
+    pick?: boolean
     class?: HTMLAttributes['class']
   }>(),
   { kind: GameRowKind.Game },
@@ -127,7 +133,7 @@ const line = computed(() =>
     v-else
     :data-gamerow="kind"
     :aria-current="current ? 'true' : undefined"
-    :class="[GAMEROW_SAVES, props.class]"
+    :class="[GAMEROW_SAVES, pick && GAMEROW_PICK, props.class]"
     @click="emit('open')"
   >
     <template #lead>
@@ -142,7 +148,8 @@ const line = computed(() =>
       <span v-if="setAside" data-slot="ed-gamerow__aside" :class="GAMEROW_ASIDE_END"
         ><Badge :tone="BadgeTone.Warning">{{ texts.savesSetAside }}</Badge></span
       >
-      <ChevronRight :class="GAMEROW_CHEVRON" aria-hidden="true" />
+      <Check v-if="pick && current" :class="GAMEROW_PICKED" aria-hidden="true" />
+      <ChevronRight v-else-if="!pick" :class="GAMEROW_CHEVRON" aria-hidden="true" />
     </template>
   </ListItem>
 </template>

@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import { RotateCcw } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
 import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
-import { Button } from '@/design-system/components/button'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Switch } from '@/design-system/components/switch'
 import GroupLabel from './GroupLabel.vue'
@@ -25,7 +25,7 @@ afterEach(() => {
 
 // A screen (its nav scope, `back` spied) with «Ordina» and its Popover: «Ordina per» (Nome chosen)
 // and «Ripristina» in the foot; a button after it on the page.
-async function screen(body?: () => unknown) {
+async function screen(body?: () => unknown, sheetEmphasis?: ButtonEmphasis) {
   const open = ref(false)
   const sort = ref('name')
   const reset = vi.fn()
@@ -42,7 +42,7 @@ async function screen(body?: () => unknown) {
                 Popover,
                 {
                   title: 'Ordina e filtra',
-                  action: { label: 'Ripristina', icon: RotateCcw, run: reset },
+                  action: { label: 'Ripristina', icon: RotateCcw, sheetEmphasis, run: reset },
                   open: open.value,
                   'onUpdate:open': (v: boolean) => (open.value = v),
                 },
@@ -254,7 +254,7 @@ describe('Popover hung from an opener', () => {
 })
 
 describe('Popover on the phone', () => {
-  it('opens as a Dialog with the same body, its action Low; B closes it', async () => {
+  it('opens as a Dialog with the same body, its action Medium; B closes it', async () => {
     document.documentElement.dataset.density = 'touch'
     const { open, screenBack } = await screen()
     button('Ordina')!.click()
@@ -263,12 +263,21 @@ describe('Popover on the phone', () => {
     expect(dialog.textContent).toContain('Ordina per')
     const foot = dialog.querySelector('[data-slot="ed-dialog__foot"]')!
     expect(foot.textContent).toContain('Ripristina')
-    expect(foot.querySelector('[data-slot="ed-btn"]')?.getAttribute('data-emphasis')).toBe('low')
+    expect(foot.querySelector('[data-slot="ed-btn"]')?.getAttribute('data-emphasis')).toBe('medium')
     expect((document.activeElement as HTMLInputElement).value).toBe('name')
     dispatchNav('back')
     await settle()
     expect(open.value).toBe(false)
     expect(screenBack).not.toHaveBeenCalled()
+  })
+
+  it('the action asks for Low in the sheet (the library’s filters, r02-l03-p)', async () => {
+    document.documentElement.dataset.density = 'touch'
+    await screen(undefined, ButtonEmphasis.Low)
+    button('Ordina')!.click()
+    await settle()
+    const foot = document.querySelector('[role="dialog"] [data-slot="ed-dialog__foot"]')!
+    expect(foot.querySelector('[data-slot="ed-btn"]')?.getAttribute('data-emphasis')).toBe('low')
   })
 })
 

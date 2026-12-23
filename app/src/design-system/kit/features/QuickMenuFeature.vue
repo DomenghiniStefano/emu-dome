@@ -8,8 +8,8 @@ import { RadioGroupItem } from 'reka-ui'
 import {
   ArrowDownUp,
   Camera,
+  Ellipsis,
   History,
-  LayoutGrid,
   Maximize,
   Play,
   Power,
@@ -87,7 +87,7 @@ const speed = ref('normal')
           <ToolTile :icon="Camera" label="Cattura" />
           <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
           <ToolTile :icon="ArrowDownUp" label="Scambia" :pressed="false" />
-          <ToolTile :icon="LayoutGrid" label="Altro" />
+          <ToolTile :icon="Ellipsis" label="Altro" />
         </ToolTiles>
       </QuickMenu>
       <QuickMenu

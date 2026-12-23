@@ -10,9 +10,9 @@
 // - desktop: Reka's non-modal Popover under the button (its right edge on the button's, placed in
 //   the page's CSS px at any interface zoom, lib/zoomed.ts), the action Low; Esc, B, a press
 //   outside or Tab past its last control close it, and the focus goes back to the button (Kit);
-// - phone, TV: a Dialog (the sheet, the TV panel) with the same body, its action Low as on the
-//   desktop (frame r02-l03-p: `ed-dialog__foot` with `ed-btn--low`, the sheet's whole width, no fill;
-//   the Kit card's phone sample draws it Secondary); B is its safe exit.
+// - phone, TV: a Dialog (the sheet, the TV panel) with the same body, its action Medium (the Kit
+//   card's Secondary, the bell's r13-x03-p) unless it asks otherwise (`sheetEmphasis`: the
+//   library's filters are Low, r02-l03-p); B is its safe exit.
 // On opening the focus goes to the chosen value, else to the first control. The place is read
 // each time it opens, as Menu's.
 import { computed, ref, useTemplateRef, watch } from 'vue'
@@ -58,7 +58,9 @@ const reference = computed(() => {
 const boundary = zoomedBoundary()
 
 const actions = computed(() =>
-  props.action ? [{ ...props.action, emphasis: ButtonEmphasis.Low }] : [],
+  props.action
+    ? [{ ...props.action, emphasis: props.action.sheetEmphasis ?? ButtonEmphasis.Medium }]
+    : [],
 )
 
 function onOpen(e: Event) {

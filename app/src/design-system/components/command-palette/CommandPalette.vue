@@ -21,7 +21,6 @@ defineSlots<{
   // Ridisegno 27: TV's confirm / back keys of the connected controller (CommandPalettePanel).
   'confirm-key'?: () => unknown
   'back-key'?: () => unknown
-  hint?: () => unknown
 }>()
 
 const texts = useDsTexts()
@@ -80,7 +79,6 @@ function onOpen(e: Event) {
               ><slot name="confirm-key"
             /></template>
             <template v-if="$slots['back-key']" #back-key><slot name="back-key" /></template>
-            <template v-if="$slots.hint" #hint><slot name="hint" /></template>
           </CommandPalettePanel>
         </DialogContent>
       </DialogOverlay>

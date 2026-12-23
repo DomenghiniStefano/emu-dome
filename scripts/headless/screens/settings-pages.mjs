@@ -95,10 +95,17 @@ const pageNames = (page) =>
   );
 export const openPage = (page) =>
   `(() => { const names = ${JSON.stringify(pageNames(page))}; const b = [...document.querySelectorAll('[data-slot="ed-sidenav__item"], main [data-slot="ed-item"]')].find(b => names.some(n => b.textContent.trim().startsWith(n))); b && b.click(); return !!b })()`;
-// The shell's Navigation item «Impostazioni» (its words or its name), at every density.
-export const rail = `(() => { const names = ['Impostazioni', 'Settings']; const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (names.includes(b.textContent.trim()) || names.includes(b.getAttribute('aria-label')))); b && b.click(); return !!b })()`;
+/** The shell's Navigation item of a section (`library`, `saves`, `cloud`, `settings`), by its words
+ * or its name in Italian or English, at every density: the rail, the phone's tab bar, TV's tabs.
+ * Never by position: the sections' order changed when Controls moved into Settings. */
+export const shellSection = (id) =>
+  `(() => { const names = ${JSON.stringify(messages.map((m) => m.shell[id]))}; const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (names.includes(b.textContent.trim()) || names.includes(b.getAttribute('aria-label')))); b && b.click(); return !!b })()`;
+export const rail = shellSection("settings");
+/** Settings › «Controller e tastiera», where Controls (C01–C04, E05) live since Ridisegno 25. */
+export const toControls = [rail, openPage("pad")];
 
-const toTv = `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Passa alla modalità TV')); b && b.click(); return !!b })()`;
+// The TV question answered when it is asked (at `ui: "tv"` it is not: nothing to do).
+const toTv = `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Passa alla modalità TV')); b && b.click(); return true })()`;
 
 export const settingsPageScenarios = {};
 // Ridisegno 24: `t1920` is TV (1920 × 1080, a controller), `l780` the phone on its side; the
@@ -160,6 +167,17 @@ const pad = (action) => `(window.__emit('emu://nav', { action: '${action}' }), t
 // A pause for what lands a moment after the page opens (its own first focus).
 const settle = (ms) => `new Promise((ok) => setTimeout(() => ok(true), ${ms}))`;
 const focusNav = `(() => { const i = document.querySelector('[data-slot="ed-sidenav__item"][aria-current]'); i && i.focus(); return !!i })()`;
+// A game's own level: its details (a cover of the grid: `libraryView` set below), their
+// «Impostazioni» tab and its «Apri tutte le impostazioni di questo gioco»: Settings at «Questo gioco».
+const pressTab = (name) =>
+  `(() => { const t = [...document.querySelectorAll('[role=tab]')].find(t => t.textContent.trim() === ${JSON.stringify(name)}); if (!t) return false; t.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); t.click(); return true })()`;
+const gameLevel = [
+  shellSection("library"),
+  `(() => { const b = document.querySelector('[aria-label^="Apri i dettagli di"]'); b && b.click(); return !!b })()`,
+  settle(1200),
+  pressTab("Impostazioni"),
+  `(() => { const b = [...document.querySelectorAll('main button, main a')].find(b => b.textContent.trim() === 'Apri tutte le impostazioni di questo gioco'); b && b.click(); return !!b })()`,
+];
 const FRAMES = {
   "impostazioni-d-0": ["desk", "overview", []],
   "impostazioni-p-0": ["phone", null, []],
@@ -168,7 +186,8 @@ const FRAMES = {
   // category and step down and up, so it carries the controller's ring as the frame draws it.
   "impostazioni-t-0": ["tv", "general", [settle(1500), focusNav, pad("down"), pad("up"), settle(300)]],
   "livelli-d-0": ["desk", "video", [consoleLevel]],
-  "livelli-d-1": ["desk", "video", []],
+  // «Questo gioco» chosen: Settings opened from a game's details (the 4th item: steps before).
+  "livelli-d-1": ["desk", "video", [], gameLevel],
   "livelli-p-0": ["phone", "video", [consoleLevel]],
   "livelli-p-1": ["phone", "video", [consoleLevel, consoleLevel]],
   "livelli-p-2": ["phone", "video", [clickIn('[role=switch]', '/.*/')]],
@@ -179,20 +198,22 @@ const FRAMES = {
   "ricerca-p-1": ["phone", null, [search("zzzz")]],
   "controlli-di-riga-d-0": ["desk", "video", [openSelect("video.aspect")]],
   "controlli-di-riga-d-1": ["desk", "a11y", [openSelect("a11y.cblind")]],
-  "controlli-di-riga-p-0": ["phone", "video", [openSelect("video.aspect")]],
-  "controlli-di-riga-p-1": ["phone", "a11y", [openSelect("a11y.cblind")]],
+  // The phone draws these choices inline as radios (no sheet to open): the page as it is.
+  "controlli-di-riga-p-0": ["phone", "video", []],
+  "controlli-di-riga-p-1": ["phone", "a11y", []],
   "controlli-di-riga-t-0": ["tv", "a11y", [pad("right"), pad("down")]],
   "righe-che-aprono-gli-editor-d-0": ["desk", "screens", []],
   "righe-che-aprono-gli-editor-p-0": ["phone", "touch", []],
   "righe-che-aprono-gli-editor-p-1": ["phone", "screens", []],
 };
-for (const [frame, [kind, page, steps]] of Object.entries(FRAMES))
+for (const [frame, [kind, page, steps, first = []]] of Object.entries(FRAMES))
   for (const theme of ["dark", "light", "black"]) {
     const phone = kind === "phone" || kind === "side";
     const s = add(`frame-${frame}-${theme}`, page ?? "overview", FRAME_SIZE[kind], phone ? "phone" : kind, theme);
     s.steps = [
       ...(kind === "tv" ? [toTv] : []),
-      rail,
+      ...first,
+      ...(first.length ? [] : [rail]),
       ...(page && (phone || page !== "overview") ? [openPage(page)] : []),
       ...steps,
     ];
@@ -200,6 +221,7 @@ for (const [frame, [kind, page, steps]] of Object.entries(FRAMES))
     // the focus but sends no focus event, and the keys' bar (which follows `focusin`) stays on the
     // page's keys while the ring is on a category.
     if (kind === "tv") s.focus = true;
+    if (first.length) s.mock.libraryView = "grid";
     delete settingsPageScenarios[`setfull-frame-${frame}-${theme}`];
     settingsPageScenarios[`setframe-${frame}-${theme}`] = s;
   }

@@ -20,11 +20,12 @@ const escape = `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escap
 // rail / tab bar, Settings' SideNav or the phone's page list).
 const settings = click("^Impostazioni$", "nav button, nav a");
 const page = (name) => click(`^${name}`, "nav button, nav a, button");
-const consoleLevel = `(() => { const r = document.querySelectorAll('[role=region] [role=radio]')[1]; r && r.click(); return !!r })()`;
+const consoleLevel = `(() => { const r = document.querySelectorAll('[data-slot="ed-scope__hit"]')[1]; r && r.click(); return !!r })()`;
 const touchPage = [settings, page("Controlli touch")];
 const screensPage = [settings, page("Schermi di DS e 3DS")];
 const openTouch = click("^Apri l’editor$");
-const openScreens = click("^Personalizza gli schermi$");
+// Both rows open their editor with «Apri l’editor» (Ridisegno 25: one words for every editor row).
+const openScreens = openTouch;
 const choose = (name) => click(`^${name}$`, "[role=alertdialog] button, [role=dialog] button");
 
 const SCREENS = {
@@ -96,9 +97,9 @@ const add = (name, s, [width, height], phone) =>
   });
 for (const [screen, s] of Object.entries(SCREENS)) {
   for (const [size, wh] of Object.entries(PHONE)) add(`${screen}-${size}`, s, wh, true);
-  // The desktop: C09 works with the mouse; the touch row stays the phone's («Solo su questo
-  // telefono.»).
-  if (screen.includes("screens") || screen === "settings-touch")
+  // The desktop: C09 works with the mouse; the touch controls' page is the phone's only (no
+  // category on a computer).
+  if (screen.includes("screens"))
     for (const [size, wh] of Object.entries(DESK)) add(`${screen}-${size}`, s, wh, false);
 }
 for (const [screen, s] of Object.entries(PHONE_GAME))
