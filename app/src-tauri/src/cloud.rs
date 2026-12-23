@@ -639,6 +639,8 @@ async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
     } else {
         service.sync_start(&prefs, &records, open.as_ref()).await
     };
+    // Settings pulled before a failure or a stop count too.
+    settings::outside_changed(app);
     match result {
         Ok(moved) => record_sync_done(app, moved),
         Err(e) => log::info!("cloud: the sync at start did not finish: {e}"),
@@ -939,6 +941,7 @@ pub async fn cloud_sync_now(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
     let synced = service
         .sync_all(&prefs(&app, None), &records, open_game(&app).as_ref())
         .await;
+    settings::outside_changed(&app);
     record_sync_done(&app, unless_stopped(synced)?);
     Ok(cloud.status_now())
 }

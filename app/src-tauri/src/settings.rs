@@ -88,6 +88,19 @@ pub(crate) fn emit_changed(app: &AppHandle, keys: &[&str], level: Level) {
     }
 }
 
+/// The synced files may have changed behind the store (a Drive pull): the settings whose value
+/// changed are told as any other change (`settings://changed`, and the parts that follow them).
+pub(crate) fn outside_changed(app: &AppHandle) {
+    let Some(state) = app.try_state::<SettingsState>() else {
+        return;
+    };
+    let changes = state.0.lock().take_outside_changes();
+    for (level, keys) in changes {
+        log::info!("settings changed on disk ({level:?}): {keys:?}");
+        emit_changed(app, &keys, level);
+    }
+}
+
 /// A game opened: its session of changes «in prova» starts (the previous one is dropped).
 pub fn begin_session(app: &AppHandle, console: ConsoleId, game: GameKey) {
     if let Some(state) = app.try_state::<SettingsState>() {
