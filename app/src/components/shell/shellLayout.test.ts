@@ -47,7 +47,7 @@ describe('focusTabAfterStep', () => {
 })
 
 describe('isTvLaidOut', () => {
-  it('has a TV layout for the library, the settings, the saves, the controls and a game’s details, not for the others', () => {
+  it('has a TV layout for every section, the controls and a game’s details', () => {
     expect(isTvLaidOut('library', false)).toBe(true)
     // Ridisegno 16: the details from any section.
     expect(isTvLaidOut('library', true)).toBe(true)
@@ -55,7 +55,8 @@ describe('isTvLaidOut', () => {
     expect(isTvLaidOut('settings', false)).toBe(true)
     expect(isTvLaidOut('saves', false)).toBe(true)
     expect(isTvLaidOut('controls', false)).toBe(true)
-    expect(isTvLaidOut('cloud', false)).toBe(false)
+    // UX decision 58: Cloud at the TV frame's sizes (r10-y02 -t), no longer the desk's scaled up.
+    expect(isTvLaidOut('cloud', false)).toBe(true)
   })
 })
 
@@ -75,6 +76,7 @@ describe('tvHints', () => {
     expect(at('details')[0]).toEqual(['confirm', 'tv.hint.details'])
     expect(tvHints('library', true, 'resume').map(h => h.label)).toEqual([
       'tv.hint.choose',
+      'tv.hint.search',
       'tv.hint.back',
     ])
   })
@@ -115,11 +117,18 @@ describe('tvHints', () => {
     expect(on(false, false, false)).toEqual(['tv.hint.choose', 'tv.hint.back'])
   })
 
-  it('names choose and back elsewhere and in a game’s details', () => {
+  it('names choose and back elsewhere', () => {
     const elsewhere = ['tv.hint.choose', 'tv.hint.back']
     expect(tvHints('saves').map(h => h.label)).toEqual(elsewhere)
     expect(tvHints('controls').map(h => h.label)).toEqual(elsewhere)
-    expect(tvHints('library', true).map(h => h.label)).toEqual(elsewhere)
+  })
+
+  it('adds Y search in a game’s details, before B (r03 L04 `-t`)', () => {
+    expect(tvHints('library', true).map(h => [h.actions.join(' '), h.label])).toEqual([
+      ['confirm', 'tv.hint.choose'],
+      ['search', 'tv.hint.search'],
+      ['back', 'tv.hint.back'],
+    ])
   })
 
   it('names A to choose and B as the TV question’s way to keep things as they are', () => {

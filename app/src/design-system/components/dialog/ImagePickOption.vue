@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One image of an ImagePick: the cover 2:3 (default slot: the GameCover, no badge), the check on
+// One image of an ImagePick: the cover 4:5 (default slot: the GameCover, no badge), the check on
 // the chosen one, the caption and an optional `detail` under it (a screenshot's day and time).
 // Reka's RadioGroupItem gives it the role, `aria-checked` and `data-state`; the focus ring is drawn
 // on the cover (`data-ring="cover"`, styles/focus.css).

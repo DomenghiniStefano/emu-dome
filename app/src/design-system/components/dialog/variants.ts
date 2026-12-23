@@ -104,13 +104,36 @@ export const DIALOG_PATH =
   'm-0 line-clamp-2 text-(length:--d-body-fs) leading-(--d-body-lh) font-medium wrap-anywhere text-ink-muted'
 /** Ridisegno 17: a file's name as a text (G02, in `<strong>`): broken anywhere, like the path. */
 export const DIALOG_FILE = `${DIALOG_TEXT} wrap-anywhere`
-/** The phone's cover in the head (a Menu's game): as wide as a control, 2:3. */
-export const DIALOG_THUMB = 'aspect-2/3 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
+/** The phone's cover in the head (a Menu's game): as wide as a control, 4:5 like every cover
+ * (UX decision 45). */
+export const DIALOG_THUMB = 'aspect-4/5 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
 /** The ×: desktop only, pulled into the padding's corner. */
 export const DIALOG_CLOSE = '-mr-1 touch:hidden tv:hidden'
-/** The body scrolls; it keeps room for the focus ring of what is at its edges. */
-export const DIALOG_BODY =
-  '-m-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto p-(--d-ring-room)'
+/** The body scrolls; it keeps room for the focus ring of what is at its edges. In the phone's
+ * landscape window it grows to its content instead: the scroller around the head scrolls it. */
+export const dialogBodyVariants = cva(
+  '-m-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto p-(--d-ring-room)',
+  {
+    variants: {
+      landscape: { true: 'touch:shrink-0 touch:overflow-visible', false: '' },
+    },
+    defaultVariants: { landscape: false },
+  },
+)
+
+/** UX decision 57 (name not in the Kit, `ed-dialog__scroll`): around the head and the body. No box
+ * of its own (`contents`) except in the phone's landscape window, where the 360 px height left the
+ * body a sliver: there the title, the text and the body scroll together and only the actions stay
+ * fixed. It keeps the ring's room like the body. */
+export const dialogScrollVariants = cva('contents', {
+  variants: {
+    landscape: {
+      true: 'touch:-m-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-x-hidden touch:overflow-y-auto touch:overscroll-contain touch:p-(--d-ring-room) touch:touch-pan-y',
+      false: '',
+    },
+  },
+  defaultVariants: { landscape: false },
+})
 
 // The actions: on the right, the High last; on the phone one under the other, full width; in TV on
 // the left. Stacked (`ed-dialog__foot--stack`, two labels too long for one row): one column as wide
@@ -140,7 +163,7 @@ export const DIALOG_HANDLE =
   'absolute inset-x-0 top-0 hidden h-7 cursor-grab touch-none justify-center pt-2 touch:flex'
 export const DIALOG_HANDLE_BAR = 'h-1 w-8 rounded-full bg-outline'
 
-// The image choice (`ed-imagepick`, was CoverPicker): covers 2:3 with their caption, in a row that
+// The image choice (`ed-imagepick`, was CoverPicker): covers 4:5 with their caption, in a row that
 // wraps (96 a column, TV 128); on the phone three columns. After the group, the place for one's
 // own image.
 export const IMAGEPICK = 'flex flex-wrap gap-3 touch:grid touch:grid-cols-3 tv:pt-5'
@@ -150,7 +173,7 @@ export const IMAGEPICK_OPTION =
   'group/pick relative flex w-(--d-pick-w) min-w-0 cursor-pointer flex-col gap-1.5 border-0 bg-transparent p-0 text-left font-sans touch:w-auto'
 /** The cover: the ring around it while its option has the focus, and in TV it grows from its foot
  * (`data-ring="cover"`, styles/focus.css); lighter under the pointer. 4:5, the GameCover's (bundle.css
- * «GameCover (SPEC §8): 4:5» over `.ed-cover`'s 2:3); the add tile beside it stays 2:3. */
+ * «GameCover (SPEC §8): 4:5» over `.ed-cover`'s 2:3); the add tile beside it 4:5 too (UX decision 45). */
 export const IMAGEPICK_COVER =
   'block aspect-4/5 w-full overflow-hidden rounded-sm pointer-hover:brightness-108 tv:origin-bottom motion-ok:tv:transition-transform motion-ok:tv:duration-fast motion-ok:tv:ease-out'
 /** The check on the chosen one: `surface-inverse`, top right. */
@@ -162,5 +185,5 @@ export const IMAGEPICK_CAPTION =
 export const IMAGEPICK_DETAIL = 'text-ink-muted'
 /** The dashed place for one's own image: a button as tall as a cover. */
 export const IMAGEPICK_ADD =
-  'grid aspect-2/3 w-full cursor-pointer place-items-center content-center gap-1.5 rounded-sm border border-dashed border-outline bg-transparent p-2 text-center font-sans text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink pointer-hover:bg-tonal-hover'
+  'grid aspect-4/5 w-full cursor-pointer place-items-center content-center gap-1.5 rounded-sm border border-dashed border-outline bg-transparent p-2 text-center font-sans text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink pointer-hover:bg-tonal-hover'
 export const IMAGEPICK_ADD_ICON = 'icon size-(--d-icon-solo) text-ink-muted'

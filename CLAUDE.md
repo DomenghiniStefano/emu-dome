@@ -658,8 +658,8 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   `lib/padGlyphs.ts`), the library's shelves (`components/library/tv/`), Settings (the desk's `SettingsView` on
   the Kit's rows, drawn with the TV sizes: the pages on the left, the rows on the right; ◀ ▶ change a short
   choice / switch / slider / colour in place (`components/settings/tvStep.ts`, pure), A opens the others, X resets,
-  L2 / R2 change the level); the quick menu and the other
-  sections keep the desk's layout scaled up (`zoom-tv`, `components/old-screens/OldScreen.vue`).
+  L2 / R2 change the level); Saves, Controls, Cloud and a game's details at the TV sizes too; a screen with
+  no TV layout of its own keeps the desk's scaled up (`zoom-tv`, `components/old-screens/OldScreen.vue`).
 - **`cn()`** (`app/src/design-system/lib/cn.ts`) merges classes and learns the token names from the token CSS
   (`design-system/lib/themeKeys.ts`); the old design system's components use its own `cn()`, reading its `legacy-` tokens.
 - **Controller**: one generic rule in `nav.ts`. An element that owns its keys (by the attributes Reka renders, never

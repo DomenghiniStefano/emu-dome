@@ -36,6 +36,14 @@ const KEYS: TesterKey[] = [
   { id: 'l3', label: 'L3', shape: Shoulder },
   { id: 'r3', label: 'R3', shape: Shoulder },
 ]
+/** UX 68: a generic pad's faces, named by position, drawn with the positions' letters. */
+const FACE_NAMES: Record<string, Partial<TesterKey>> = {
+  a: { id: 'east', label: 'Destra', short: 'A' },
+  b: { id: 'south', label: 'Basso', short: 'B' },
+  x: { id: 'north', label: 'Alto', short: 'X' },
+  y: { id: 'west', label: 'Sinistra', short: 'Y' },
+}
+const GENERIC: TesterKey[] = KEYS.map(k => (k.shape === Face ? { ...k, ...FACE_NAMES[k.id] } : k))
 </script>
 
 <template>
@@ -66,6 +74,18 @@ const KEYS: TesterKey[] = [
           exit-key="Home"
         />
         <span :class="cap">Mentre un CaptureField ascolta</span>
+      </div>
+      <div :class="ex">
+        <TesterCard
+          :keys="GENERIC"
+          :held="['east']"
+          :last="{ button: 'Destra', action: 'A' }"
+          exit-key="Home"
+        />
+        <span :class="cap"
+          >UX 68: controller generico, nella cella la lettera (short), il nome intero nello
+          stato</span
+        >
       </div>
     </div>
   </section>

@@ -5,6 +5,7 @@ import { place, track, useNavHarness } from '@/design-system/components/navHarne
 import { mount } from '@vue/test-utils'
 import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import Dialog from './Dialog.vue'
+import DialogPanel from './DialogPanel.vue'
 import ImagePick from './ImagePick.vue'
 import ImagePickAdd from './ImagePickAdd.vue'
 import ImagePickOption from './ImagePickOption.vue'
@@ -331,6 +332,42 @@ describe('Dialog', () => {
       'Annulla',
       'Elimina lo slot',
     ])
+    expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('on the phone upright, the focus the dialog takes after its mount is not sent back behind it', async () => {
+    // Reka moves the focus in once the panel is mounted; a browser can do that after the panel's
+    // own first tick. The panel reading «phone» at its mount is no turn of the phone: it must not
+    // give the focus back to what had it then («Riprendi» behind the sheet).
+    phone()
+    const behind = document.createElement('button')
+    behind.textContent = 'Riprendi'
+    document.body.append(behind)
+    behind.focus()
+    track(
+      mount(
+        defineComponent({
+          setup: () => () => h(DialogPanel, { title: 'Adatta la copertina', actions: [cancel()] }),
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await Promise.resolve()
+    button('Annulla')!.focus()
+    await settle()
+    expect(document.activeElement).toBe(button('Annulla'))
+    behind.remove()
+  })
+
+  it('on its side the title, the text and the body scroll together, the actions stay out of it (UX 57)', async () => {
+    phone(true)
+    await screen({ actions: [cancel(), remove()] }, { default: () => [h('p', 'Corpo')] })
+    const scroll = document.querySelector('[data-slot="ed-dialog__scroll"]')!
+    expect(scroll.querySelector('[data-slot="ed-dialog__title"]')).not.toBeNull()
+    expect(scroll.querySelector('[data-slot="ed-dialog__body"]')?.textContent).toBe('Corpo')
+    expect(scroll.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__foot"]')).not.toBeNull()
+    // The first focus still lands on the safe action in the fixed foot.
     expect(document.activeElement).toBe(button('Annulla'))
   })
 
