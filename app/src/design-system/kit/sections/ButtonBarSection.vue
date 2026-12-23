@@ -4,15 +4,13 @@
 // add (over the game, over a veil, in a column) and the connected controller's glyphs, which
 // lib/padGlyphs.ts names and Kbd draws. Each sample only at its own density, the one chosen at the
 // top of the page. The stages' sizes are the card's.
-import type { Component } from 'vue'
-import { ChevronLeft, ChevronRight, Circle, MoveHorizontal, Play, Power } from '@lucide/vue'
-import { Square, Triangle, X } from '@lucide/vue'
+import { MoveHorizontal, Play, Power } from '@lucide/vue'
 import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { Kbd, KbdRow, KbdShape, KbdTone } from '@/design-system/components/kbd'
 import { useI18n } from '@/i18n/typed'
 import type { PadFamily } from '@/emu'
-import { actionPos, padGlyph, type PadAction, type PadShape } from '@/lib/padGlyphs'
+import { actionPos, PAD_SHAPE_ICONS, padGlyph, type PadAction } from '@/lib/padGlyphs'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -29,16 +27,8 @@ const wide = { width: '1392px' }
 
 const { t } = useI18n()
 
-// The connected controller's glyphs (what TvGlyph did): PlayStation's shapes as icons, the others'
+// The connected controller's glyphs (what TvGlyph does, from the same icon map): PlayStation's shapes as icons, the others'
 // letters and names as text.
-const SHAPES: Record<PadShape, Component> = {
-  cross: X,
-  circle: Circle,
-  square: Square,
-  triangle: Triangle,
-  left: ChevronLeft,
-  right: ChevronRight,
-}
 const FAMILIES: (PadFamily | null)[] = ['xbox', 'playstation', 'switch', null]
 const ACTIONS: { action: PadAction; label: string }[] = [
   { action: 'confirm', label: 'Gioca' },
@@ -49,7 +39,9 @@ const ACTIONS: { action: PadAction; label: string }[] = [
 /** A hint's key as Kbd takes it: an icon with its name, or the printed letter or name. */
 function key(family: PadFamily | null, action: PadAction) {
   const g = padGlyph(family, actionPos(action, 'right'))
-  return 'shape' in g ? { icon: SHAPES[g.shape], label: g.shape, text: '' } : { text: t(g.key) }
+  return 'shape' in g
+    ? { icon: PAD_SHAPE_ICONS[g.shape], label: g.shape, text: '' }
+    : { text: t(g.key) }
 }
 const rows = FAMILIES.map(family => ({
   family: family ?? 'nessun controller',
