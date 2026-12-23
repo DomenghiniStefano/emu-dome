@@ -26,9 +26,6 @@ defineProps<{
   /** The open game: the resume question names it, says when its save was made, and shows
    * «Riprendi» unavailable with its `stateLoadBlock`. */
   game: GameInfo | null
-  /** The close flow asks (ClosingAsk: the saves failed or are slow): the closing scene's bar
-   * stops moving meanwhile (#161). */
-  closingAsks?: boolean
 }>()
 const emit = defineEmits<{
   startErrorClose: []
@@ -87,12 +84,12 @@ const sceneStatus = computed(() =>
     @answer="a => emit('closeAnswer', a)"
   />
 
-  <!-- G14: the bar names what the close writes; Rust tells no step, only the phases. -->
+  <!-- G14: the bar names what the close writes; Rust tells no step, only the phases. It stays
+       behind ClosingAsk (slow or failed save) as the frames r04-g14 -p draw it. -->
   <GameScene
     v-if="flow.closing"
     :title="t('flow.closing', { title: flow.closing.title })"
     :label="closeSteps"
-    :held="closingAsks"
   />
   <p role="status" :class="SCENE_STATUS">{{ sceneStatus }}</p>
 

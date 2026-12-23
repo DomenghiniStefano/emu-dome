@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// «Adatta la copertina» (Trello #85; Screens r03 L12): the image in the library's 2:3 frame as the
+// «Adatta la copertina» (Trello #85; Screens r03 L12): the image in the library's 4:5 frame as the
 // cover will be, by default whole with the spare space filled by the same image enlarged, blurred
 // and dimmed; «Intera / Riempi», the zoom, and the image moved by dragging it. No title on the
 // cover. Its own Dialog (fit on the desktop, the sheet on the phone): «Indietro» and «Usa questa
 // copertina». For a screenshot and for the user's own image, from CoverPicker or alone
 // (CoverCropDialog, the game's screenshot toast). The state and the keys are useCoverCrop's, the
-// geometry coverCrop.ts's; Rust makes the 600 × 900 cover from the view.
-// Controller: the frame's own nav scope inside the dialog's: the d-pad moves the image, L1 / R1
+// geometry coverCrop.ts's; Rust makes the 720 × 900 cover from the view.
+// Controller: the crop's steps inside the dialog's nav scope (CropNav): the d-pad moves the image, L1 / R1
 // zoom, X switches the mode, A uses the cover (on a button, presses it); B, Esc, the × and
 // «Indietro» go back (`back`). A press on the scrim does nothing (the Dialog's `overGame`: no
 // Esc of Reka's either, so Esc is this scope's), so a stray tap never throws the framing away.
@@ -24,6 +24,7 @@ import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import type { GameId } from '@/emu'
 import { useNavScope } from '@/nav'
 import CropHints from './CropHints.vue'
+import { CropNav } from './cropNav'
 import { CropMode, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, zoomPercent } from './coverCrop'
 import { useCoverCrop, type CropSource } from './useCoverCrop'
 
@@ -43,7 +44,8 @@ const { place, mode, zoom, busy, error } = crop
 function back() {
   if (!busy.value) emit('back')
 }
-useNavScope(root, { back, own: crop.own, escape: true })
+// The crop's own steps go through CropNav, inside the Dialog's scope.
+useNavScope(root, { back, escape: true })
 
 /** Open until it goes back or the cover is made: every safe exit of the Dialog goes back. */
 const open = computed({
@@ -103,6 +105,8 @@ const imageStyle = computed(() =>
     over-game
   >
     <div ref="root" class="grid grid-cols-(--d-crop-cols) items-stretch gap-4 touch:items-start">
+      <CropNav :root :own="crop.own" />
+      <!-- self-start: stretched, the frame would take the controls' height over its 4:5 ratio. -->
       <!-- The cover as it will be: the backdrop (the image filling the frame, blurred, under the
            game's scrim), then the image where the view puts it. -->
       <div
@@ -111,7 +115,7 @@ const imageStyle = computed(() =>
         role="img"
         :aria-label="t('library.cover.crop.frame')"
         data-nav-initial
-        class="relative aspect-2/3 w-full cursor-grab touch-none overflow-hidden rounded-sm bg-letterbox select-none active:cursor-grabbing"
+        class="relative aspect-4/5 w-full self-start cursor-grab touch-none overflow-hidden rounded-sm bg-letterbox select-none active:cursor-grabbing"
         @pointerdown="crop.pointerDown"
         @pointermove="crop.pointerMove"
         @pointerup="crop.pointerUp"

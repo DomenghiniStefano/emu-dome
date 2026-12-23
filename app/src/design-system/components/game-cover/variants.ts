@@ -2,9 +2,10 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
 // Kit «GameCover» (DS v2, v2.1): a game's cover, 4:5, everywhere a game is shown. The picture
-// fills it; without one, the generated cover: the game's colour at a fixed lightness and its mark
-// in Geist Pixel at a whole cell (one letter from 45 px, two initials from 140 px, none under).
-// Decorative (`aria-hidden`): the name is always beside it, or in the link that holds it.
+// fills it; without one, the generated cover (as the Kit's preview renders it, UX item 46): the
+// game's colour at a fixed lightness, its name at the foot and its console's Badge at the top; under
+// 80 px, where name and badge do not fit, its initial in Geist Pixel at a whole cell (from 45 px).
+// Decorative (`aria-hidden`): the name is always beside it too, or in the link that holds it.
 
 // Its width (Kit «Misure»): a size of its own, or the column it sits in.
 export const CoverSize = {
@@ -66,25 +67,15 @@ export type CoverVariants = VariantProps<typeof coverVariants>
 export const COVER_IMAGE = 'absolute inset-0 size-full object-cover'
 /** A ROM's icon: whole pixels, a little above the middle. */
 export const COVER_ICON = 'cover-icon'
-/** The name, only where no name is beside the cover; gone under 80 px. */
-export const COVER_TITLE = 'cover-title cover-tiny:hidden'
-/** The state badges at the top, on the glass; gone under 80 px. */
+/** The name (a generated cover's, or an icon's where no name is beside it); gone under 80 px, and
+ * while a CoverTile shows its actions over the cover (bundle.css `.ed-tile:is(:hover,
+ * :focus-within) .ed-cover__title{opacity:0}`). */
+export const COVER_TITLE =
+  'cover-title cover-tiny:hidden group-hover/tile:opacity-0 group-focus-within/tile:opacity-0'
+/** The console's and the state badges at the top, on the glass; gone under 80 px. */
 export const COVER_BADGES = 'cover-badges cover-tiny:hidden'
 
-// The mark, tone on tone (`--cover-mark`), at a whole cell of Geist Pixel; TV's details a cell
-// larger. One letter (`--one`) from 45 to 139 px, two initials (`--two`) from 140.
-export const CoverMono = { One: 'one', Two: 'two' } as const
-export type CoverMono = (typeof CoverMono)[keyof typeof CoverMono]
-export const coverMonoVariants = cva(
-  'pointer-events-none absolute inset-0 hidden place-items-center font-pixel leading-none font-normal text-(--cover-mark) select-none',
-  {
-    variants: {
-      mono: { [CoverMono.One]: 'cover-one:grid', [CoverMono.Two]: 'cover-two:grid' },
-      hero: {
-        true: 'text-(length:--d-cover-mono-hero)',
-        false: 'text-(length:--d-cover-mono)',
-      },
-    },
-    defaultVariants: { mono: CoverMono.One, hero: false },
-  },
-)
+/** The mark, tone on tone (`--cover-mark`): the initial at a whole cell of Geist Pixel, only from 45
+ * to 79 px (`.ed-cover__mono--one`), where the name does not fit. */
+export const COVER_MONO =
+  'pointer-events-none absolute inset-0 hidden place-items-center font-pixel text-(length:--d-cover-mono) leading-none font-normal text-(--cover-mark) select-none cover-tiny:cover-one:grid'

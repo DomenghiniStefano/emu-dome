@@ -95,7 +95,7 @@ function focusOut(e: FocusEvent) {
         :class="testerKeyVariants({ shape: k.shape, down: down.has(k.id) })"
       >
         <component :is="k.icon" v-if="k.icon" :class="TESTER_ICON" />
-        <template v-else>{{ k.label }}</template>
+        <template v-else>{{ k.short ?? k.label }}</template>
       </Kbd>
     </div>
     <p data-slot="ed-tester__status" aria-hidden="true" :class="TESTER_STATUS">

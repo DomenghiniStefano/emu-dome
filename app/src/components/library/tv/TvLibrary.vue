@@ -163,6 +163,7 @@ onBeforeUnmount(() => {
       v-if="hero"
       v-bind="coverOf(hero)"
       :console-name="t(`console.${hero.console}`)"
+      :console="t(`consoleShort.${hero.console}`)"
       :meta="heroMeta"
       :missing="!hero.available"
       compact

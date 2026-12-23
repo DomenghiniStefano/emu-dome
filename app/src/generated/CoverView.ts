@@ -2,7 +2,7 @@
 
 /**
  * The part of the source the cover shows, in source pixels: `x`, `y` its top left corner,
- * `width` × `height` 2:3. It may start before 0 or end past the image. TypeScript: `CoverView`
+ * `width` × `height` 4:5. It may start before 0 or end past the image. TypeScript: `CoverView`
  * (generated).
  */
 export type CoverView = { x: number, y: number, width: number, height: number, };

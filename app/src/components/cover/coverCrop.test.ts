@@ -15,39 +15,41 @@ import {
   ZOOM_MAX,
 } from './coverCrop'
 
-// A GBA screenshot (3:2), a DS screenshot (both screens stacked: 256 × 384, exactly 2:3), a
-// tall phone photo.
+// A GBA screenshot (3:2), a DS screenshot (both screens stacked: 256 × 384, 2:3), a picture
+// already 4:5, a tall phone photo.
 const GBA = { width: 240, height: 160 }
 const DS = { width: 256, height: 384 }
+const PORTRAIT = { width: 720, height: 900 }
 const TALL = { width: 1000, height: 3000 }
 
 describe('coverCrop', () => {
-  it('starts with the whole image centred in the 2:3 frame', () => {
-    expect(viewOf(GBA, initialCrop(GBA))).toEqual({ x: 0, y: -100, width: 240, height: 360 })
-    // The DS is already 2:3: whole and fill are the same picture.
-    expect(viewOf(DS, initialCrop(DS))).toEqual({ x: 0, y: 0, width: 256, height: 384 })
-    expect(viewOf(DS, initialCrop(DS, CropMode.Fill))).toEqual({
-      x: 0,
-      y: 0,
-      width: 256,
-      height: 384,
-    })
+  it('starts with the whole image centred in the 4:5 frame', () => {
+    expect(viewOf(GBA, initialCrop(GBA))).toEqual({ x: 0, y: -70, width: 240, height: 300 })
+    // The DS is narrower than 4:5: whole, its height fits and the sides are the backdrop.
+    const ds = viewOf(DS, initialCrop(DS))
+    expect(ds.x).toBeCloseTo(-25.6)
+    expect(ds).toMatchObject({ y: 0, height: 384 })
+    expect(ds.width).toBeCloseTo(307.2)
+    // A 4:5 picture: whole and fill are the same picture.
+    const whole = { x: 0, y: 0, width: 720, height: 900 }
+    expect(viewOf(PORTRAIT, initialCrop(PORTRAIT))).toEqual(whole)
+    expect(viewOf(PORTRAIT, initialCrop(PORTRAIT, CropMode.Fill))).toEqual(whole)
     expect(viewOf(TALL, initialCrop(TALL))).toEqual({
-      x: -500,
+      x: -700,
       y: 0,
-      width: 2000,
+      width: 2400,
       height: 3000,
     })
   })
 
   it('fills the frame with the middle of the image', () => {
     const base = baseSize(GBA, CropMode.Fill)
-    expect(base.width).toBeCloseTo(320 / 3)
+    expect(base.width).toBe(128)
     expect(base.height).toBe(160)
     const v = viewOf(GBA, initialCrop(GBA, CropMode.Fill))
-    expect(v.x).toBeCloseTo(120 - 160 / 3)
+    expect(v.x).toBe(56)
     expect(v.y).toBe(0)
-    expect(v.width / v.height).toBeCloseTo(2 / 3)
+    expect(v.width / v.height).toBeCloseTo(4 / 5)
   })
 
   it('never lets a filled view leave the image', () => {
@@ -94,9 +96,9 @@ describe('coverCrop', () => {
     const v = viewOf(GBA, initialCrop(GBA))
     expect(placement(GBA, v)).toEqual({
       left: 0,
-      top: (100 / 360) * 100,
+      top: (70 / 300) * 100,
       width: 100,
-      height: (160 / 360) * 100,
+      height: (160 / 300) * 100,
     })
   })
 
