@@ -109,6 +109,42 @@ describe('CoverCrop’s controller steps', () => {
   })
 })
 
+describe('CoverCrop’s arrows off the frame', () => {
+  const image = () =>
+    document.querySelector('[role="dialog"] [role="img"] img[style]')!.getAttribute('style')
+
+  it('on the zoom Slider move the zoom, not the image', async () => {
+    show()
+    await flushPromises()
+    const slider = document.querySelector<HTMLElement>('[role="dialog"] [role="slider"]')!
+    slider.focus()
+    const before = Number(slider.getAttribute('aria-valuenow'))
+    dispatchNav('right')
+    await flushPromises()
+    expect(document.activeElement).toBe(slider)
+    expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThan(before)
+  })
+
+  it('on «Whole / Fill» are the control’s: the image does not pan', async () => {
+    show()
+    await flushPromises()
+    const items = [
+      ...document.querySelectorAll<HTMLElement>('[role="dialog"] [data-slot="ed-seg__opt"]'),
+    ]
+    items[0]!.focus()
+    const before = image()
+    dispatchNav('right')
+    await flushPromises()
+    expect(document.activeElement).toBe(items[1])
+    // The focus moves along the segments (A chooses); the image stays where it was.
+    expect(image()).toBe(before)
+    dispatchNav('left')
+    await flushPromises()
+    expect(document.activeElement).toBe(items[0])
+    expect(image()).toBe(before)
+  })
+})
+
 describe('CoverCrop’s ways out', () => {
   it('a press on the scrim keeps the framing; B goes back', async () => {
     const w = show()
