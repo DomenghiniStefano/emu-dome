@@ -3,9 +3,10 @@
 // «Tutti i giochi», a console with its Select, and «Questo gioco» when the page was opened for one;
 // under them what changes at this level (on the desk and in TV only at «Tutti i giochi»), and
 // «Solo le modificate» (on the desk and the phone on every page, app-wide ones included, r11
-// «Controlli di riga» -d / -p; never in TV, whose frames draw none). A page with one level shows
-// the bar's line «Valgono per tutta l'app.». The levels and their names are useSettingsScope's;
-// the bar's `step` is the controller's level keys, L2 / R2 (the host's `level`).
+// «Controlli di riga» -d / -p, but «Online e integrazioni»; never in TV, whose frames draw none).
+// A page with one level shows the bar's line «Valgono per tutta l'app.». The levels and their
+// names are useSettingsScope's; the bar's `step` is the controller's level keys, L2 / R2 (the
+// host's `level`).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
@@ -20,6 +21,8 @@ const props = defineProps<{
   /** The phone: the note says what a console or a game level changes too. Desk and TV write it
    * only at «Tutti i giochi» (r11 «Livelli delle impostazioni» -d / -t draw none at a console). */
   levelNotes: boolean
+  /** «Solo le modificate» on this page (not on the shortest ones, settingsPage's `NO_FILTER`). */
+  filter: boolean
 }>()
 const onlyChanged = defineModel<boolean>('onlyChanged', { required: true })
 const { t } = useI18n()
@@ -94,6 +97,6 @@ defineExpose({ step })
     v-model:changed-only="onlyChanged"
     :levels="levels"
     :note="levels.length ? note : undefined"
-    :filter="!uiMode.tv"
+    :filter="filter && !uiMode.tv"
   />
 </template>

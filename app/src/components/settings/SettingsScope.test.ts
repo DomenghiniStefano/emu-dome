@@ -35,6 +35,7 @@ const note = (at: EditLevel, levelNotes: boolean) => {
       scopeBar: scopeBar(at),
       gameFocus: null,
       levelNotes,
+      filter: true,
       onlyChanged: false,
     },
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },

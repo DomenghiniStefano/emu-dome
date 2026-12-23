@@ -59,6 +59,7 @@ import SettingsScope from './SettingsScope.vue'
 import { navGroups, PAD, SPACE, type NavPage } from './settingsNav'
 import {
   INTROS,
+  NO_FILTER,
   OVERVIEW,
   RESULTS,
   changedCount,
@@ -564,6 +565,7 @@ watchEffect(() => {
                   :scope-bar="scopeBar"
                   :game-focus="gameFocus"
                   :level-notes="oneColumn"
+                  :filter="!NO_FILTER.has(page)"
                 />
                 <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
                 <Banner v-if="intro">{{ t(intro) }}</Banner>

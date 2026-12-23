@@ -197,6 +197,24 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('«Solo le modificate» on every page but «Online e integrazioni»', async () => {
+    const w = show()
+    await flushPromises()
+    const filter = async (page: string) => {
+      ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+        .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
+        .click()
+      await flushPromises()
+      const there = !!document.querySelector('[data-slot="ed-scope__filter"]')
+      dispatchNav('back')
+      await flushPromises()
+      return there
+    }
+    expect(await filter('video')).toBe(true)
+    expect(await filter('online')).toBe(false)
+    w.unmount()
+  })
+
   it('«Informazioni»: one block with no title drawn; B from what a row opens goes back to it', async () => {
     const w = show()
     await flushPromises()
