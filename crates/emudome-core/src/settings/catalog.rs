@@ -821,22 +821,6 @@ pub static ENTRIES: &[Entry] = &[
     // Shown now: it is read (touchVisibility.ts), and a phone that takes a part of its own for a
     // controller needs the way out (Xiaomi's fingerprint sensor, before it was told apart).
     sw("touch.tpad", true, G).phone(),
-    // The touchpad (Trello #244): a free part of the screen moves the game like a stick, beside
-    // the drawn d-pad. A GB / GBC / GBA game held upright has the room the layout leaves above
-    // (and below) the game, on by default; per device, since it depends on this phone's screen.
-    sw("touch.tfree", true, G).device().phone().for_consoles(&[
-        ConsoleId::Gb,
-        ConsoleId::Gbc,
-        ConsoleId::Gba,
-    ]),
-    // A DS or 3DS game whose bottom screen does nothing can have it as the touchpad instead of the
-    // stylus: the game's own choice, off by default, set from the quick menu (a touch there is
-    // never the stylus while it is on; on the 3DS the pad is the Circle Pad). Per device like the
-    // touch layout it belongs to.
-    sw("touch.tbpad", false, GM)
-        .device()
-        .phone()
-        .for_consoles(TWO_SCREENS),
     // E14 (owner, 2026-11-22): the last controller gone while playing pauses and asks, or
     // brings the touch controls back without a pause. Phase 1 (#311): `controllerLoss.ts`.
     seg("touch.tlost", &["pause", "touch"], "pause", G)
@@ -1096,11 +1080,6 @@ pub static ENTRIES: &[Entry] = &[
 pub static SYNONYMS: &[(&str, &[&str])] = &[
     ("video.vsync", &["tearing", "strappo", "vsync", "v-sync"]),
     ("touch.tvib", &["haptic", "aptico", "vibra"]),
-    ("touch.tfree", &["touchpad", "trackpad", "stick", "d-pad"]),
-    (
-        "touch.tbpad",
-        &["touchpad", "trackpad", "stylus", "pennino"],
-    ),
     (
         "video.scale",
         &["zoom", "pixel perfect", "integer", "intero"],
@@ -1356,13 +1335,7 @@ pub static SECTIONS: &[Section] = &[
         untitled: false,
         page: "touch",
         id: "behaviour",
-        keys: &[
-            "touch.thide",
-            "touch.tpad",
-            "touch.tfree",
-            "touch.tbpad",
-            "touch.tlost",
-        ],
+        keys: &["touch.thide", "touch.tpad", "touch.tlost"],
     },
     Section {
         untitled: false,
@@ -1597,8 +1570,9 @@ mod tests {
         // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240), plus
         // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242), plus the
         // toolbar's `pad.toolbar`, `pad.tbedge` and `pad.tblock` and `pad.tbtools` (#245), plus
-        // the touchpad's `touch.tfree` and `touch.tbpad` (#244)., less `adv.inputs` (#353).
-        assert_eq!(ENTRIES.len(), 187);
+        // the touchpad's `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353), less the
+        // touchpad's two again (dropped by the redesign, settings layout 6).
+        assert_eq!(ENTRIES.len(), 185);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

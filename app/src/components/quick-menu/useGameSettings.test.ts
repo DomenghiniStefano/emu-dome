@@ -26,14 +26,14 @@ vi.mock('@/emu', () => ({
 }))
 
 const GAME = { level: 'game', console: 'nds', game: 'nds:abc' }
-const bpad = (over: Partial<SettingEntry> = {}) =>
+const vol = (over: Partial<SettingEntry> = {}) =>
   ({
-    key: 'touch.tbpad',
-    page: 'touch',
+    key: 'audio.vol',
+    page: 'audio',
     phase: 1,
-    platform: 'phone',
-    consoles: ['nds'],
-    kind: { type: 'toggle' },
+    platform: 'all',
+    consoles: ['gba', 'nds'],
+    kind: { type: 'slider' },
     ...over,
   }) as SettingEntry
 const schema = (device: 'phone' | 'desktop', entries: SettingEntry[]) =>
@@ -56,29 +56,21 @@ function setup() {
 }
 
 describe('gameEntries', () => {
-  it('lists «Schermo sotto come touchpad» in Controlli for a DS game on a phone only', () => {
-    const on = (device: 'phone' | 'desktop', console: 'nds' | 'gba') =>
-      gameEntries(QuickMenuView.Controls, schema(device, [bpad()]), console).map(e => e.key)
-    expect(on('phone', 'nds')).toEqual(['touch.tbpad'])
-    expect(on('desktop', 'nds')).toEqual([])
-    expect(on('phone', 'gba')).toEqual([])
-    expect(gameEntries(QuickMenuView.Speed, schema('phone', [bpad()]), 'nds')).toEqual([])
-    expect(gameEntries(QuickMenuView.Controls, null, 'nds')).toEqual([])
+  it('lists the game’s volume on «Audio» only, for the consoles the schema names', () => {
+    const on = (view: QuickMenuView, console: 'nds' | '3ds') =>
+      gameEntries(view, schema('phone', [vol()]), console).map(e => e.key)
+    expect(on(QuickMenuView.Audio, 'nds')).toEqual(['audio.vol'])
+    expect(on(QuickMenuView.Audio, '3ds')).toEqual([])
+    expect(on(QuickMenuView.Controls, 'nds')).toEqual([])
+    expect(gameEntries(QuickMenuView.Audio, null, 'nds')).toEqual([])
   })
 
-  it('follows the consoles the schema names: a 3DS game gets the row once Rust lists it', () => {
-    const on = (consoles: SettingEntry['consoles'], console: 'nds' | '3ds') =>
-      gameEntries(QuickMenuView.Controls, schema('phone', [bpad({ consoles })]), console).map(
-        e => e.key,
-      )
-    expect(on(['nds', '3ds'], '3ds')).toEqual(['touch.tbpad'])
-    expect(on(['nds', '3ds'], 'nds')).toEqual(['touch.tbpad'])
-    expect(on(['nds'], '3ds')).toEqual([])
-  })
-
-  it('leaves out a row of a later phase', () => {
+  it('leaves out a row of a later phase or of another device', () => {
+    expect(gameEntries(QuickMenuView.Audio, schema('phone', [vol({ phase: 4 })]), 'nds')).toEqual(
+      [],
+    )
     expect(
-      gameEntries(QuickMenuView.Controls, schema('phone', [bpad({ phase: 4 })]), 'nds'),
+      gameEntries(QuickMenuView.Audio, schema('desktop', [vol({ platform: 'phone' })]), 'nds'),
     ).toEqual([])
   })
 })
@@ -93,36 +85,36 @@ describe('useGameSettings', () => {
   })
 
   it('reads and sets the row at the open game’s Game level, never «in prova»', async () => {
-    bridge.page.mockResolvedValue([row('touch.tbpad', true), row('touch.topac', 50)])
+    bridge.page.mockResolvedValue([row('audio.vol', 80), row('audio.lat', 50)])
     const { game } = setup()
     await game.load()
-    expect(bridge.page).toHaveBeenCalledWith('touch', GAME)
-    expect(Object.keys(game.rows.value)).toEqual(['touch.tbpad'])
-    await game.set('touch.tbpad', false)
-    expect(bridge.set).toHaveBeenCalledWith('touch.tbpad', GAME, false)
+    expect(bridge.page).toHaveBeenCalledWith('audio', GAME)
+    expect(Object.keys(game.rows.value)).toEqual(['audio.vol'])
+    await game.set('audio.vol', 60)
+    expect(bridge.set).toHaveBeenCalledWith('audio.vol', GAME, 60)
   })
 
   it('reads nothing and sets nothing without an open game', async () => {
     bridge.gameScope.mockResolvedValue(null)
     const { game } = setup()
     await game.load()
-    await game.set('touch.tbpad', true)
+    await game.set('audio.vol', 60)
     expect(bridge.page).not.toHaveBeenCalled()
     expect(bridge.set).not.toHaveBeenCalled()
     expect(game.rows.value).toEqual({})
   })
 
-  it('reads again when the switch changes elsewhere, not for other settings', async () => {
-    bridge.page.mockResolvedValue([row('touch.tbpad', false)])
+  it('reads again when the row changes elsewhere, not for other settings', async () => {
+    bridge.page.mockResolvedValue([row('audio.vol', 80)])
     setup()
     await new Promise(r => setTimeout(r, 0))
     const calls = bridge.page.mock.calls.length
     bridge.changed.forEach(cb => cb({ key: 'touch.tvib', level: 'global' } as SettingsChanged))
     expect(bridge.page.mock.calls.length).toBe(calls)
-    bridge.changed.forEach(cb => cb({ key: 'touch.tbpad', level: 'game' } as SettingsChanged))
+    bridge.changed.forEach(cb => cb({ key: 'audio.vol', level: 'game' } as SettingsChanged))
     await new Promise(r => setTimeout(r, 0))
-    // One read of each page the game's rows are on: touch and audio.
-    expect(bridge.page.mock.calls.length).toBe(calls + 2)
+    // One read of the one page the game's rows are on: audio.
+    expect(bridge.page.mock.calls.length).toBe(calls + 1)
   })
 
   it('reports a failed read or write', async () => {
@@ -130,7 +122,7 @@ describe('useGameSettings', () => {
     bridge.set.mockRejectedValue(new Error('write'))
     const { game, onError } = setup()
     await game.load()
-    await game.set('touch.tbpad', true)
+    await game.set('audio.vol', 60)
     expect(onError).toHaveBeenCalledTimes(2)
   })
 })

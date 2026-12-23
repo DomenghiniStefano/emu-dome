@@ -807,11 +807,8 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         :touch="layout.coarse"
         :device-entries="deviceEntries(QuickMenuView.Controls, schema)"
         :device-rows="deviceRows"
-        :game-entries="gameEntries(QuickMenuView.Controls, schema, game.consoleId)"
-        :game-rows="gameRows"
         @set="setSession"
         @set-device="setDevice"
-        @set-game="setGame"
         @shortcuts="e => open(QuickMenuView.Shortcuts, e)"
         @touch-edit="e => open(QuickMenuView.TouchEditor, e)"
       />

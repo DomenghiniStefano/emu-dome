@@ -83,16 +83,13 @@ const screens = useScreenStatus(toast)
 // back here (a game opened from its details comes back to them).
 const route = ref<Route>(START)
 // Games with a touch screen (NDS, 3DS: what Rust's screen status says): the mouse or a finger on
-// the bottom screen is the stylus (no menu open), unless the game's bottom screen is the touchpad
-// (`touch.tbpad`, #244: TouchLayer says so).
-const stylusOff = ref(false)
+// the bottom screen is the stylus (no menu open).
 useScreenTouch(
   () =>
     stylusActive({
       game: !!game.value,
       screens: screens.status.value,
       menuOpen: menuOpen.value,
-      padOff: stylusOff.value,
     }),
   videoMode,
   () => videoInset.value,
@@ -105,7 +102,6 @@ const stickCursor = useStickCursor(
       game: !!game.value,
       screens: screens.status.value,
       menuOpen: menuOpen.value,
-      padOff: false,
     }),
   videoMode,
   () => videoInset.value,
@@ -216,12 +212,10 @@ onMounted(async () => {
       :key="session.launches.value"
       :console="game.consoleId"
       :menu-open="menuOpen"
-      :video-mode="videoMode"
       @menu="session.setMenu(true)"
       @placement="s => session.setPlacement('layer', s)"
       @inset="session.setInset"
       @paused="p => (session.paused.value = p)"
-      @stylus-off="off => (stylusOff = off)"
     />
     <KeyTable
       v-if="keyTable.visible.value && !flow.ending"

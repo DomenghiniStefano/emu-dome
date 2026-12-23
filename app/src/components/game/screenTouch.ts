@@ -48,17 +48,15 @@ export interface StylusInputs {
   screens: Pick<ScreenStatus, 'dualScreen'> | null
   /** The quick menu (or another overlay) has the input. */
   menuOpen: boolean
-  /** The game's bottom screen is the touchpad (`touch.tbpad`): never the stylus. */
-  padOff: boolean
 }
 
 /**
  * The mouse or a finger on the game is the stylus while a game with a touch screen runs (what
  * Rust says: `ScreenStatus.dualScreen`, the core profile's two screens, NDS and 3DS alike, never a
- * console list here), no menu has the input, and the bottom screen is not the touchpad.
+ * console list here) and no menu has the input.
  */
 export const stylusActive = (s: StylusInputs): boolean =>
-  s.game && s.screens?.dualScreen === true && !s.menuOpen && !s.padOff
+  s.game && s.screens?.dualScreen === true && !s.menuOpen
 
 /** A press on an interface element (on-screen buttons, the d-pad, the menu) is not a touch. */
 export function isInterfaceTarget(target: EventTarget | null): boolean {

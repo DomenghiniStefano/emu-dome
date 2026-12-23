@@ -101,11 +101,9 @@ export const DEVICE_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
 
 /**
  * The rows a page sets for the open game at once, at its Game level, not «in prova»
- * (useGameSettings): entries that exist only for one game. «Schermo sotto come touchpad» (#244)
- * on a phone, a DS game's; the game's volume on the «Audio» page.
+ * (useGameSettings): the game's volume on the «Audio» page.
  */
 export const GAME_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
-  [QuickMenuView.Controls]: ['touch.tbpad'],
   [QuickMenuView.Audio]: ['audio.vol'],
 }
 
