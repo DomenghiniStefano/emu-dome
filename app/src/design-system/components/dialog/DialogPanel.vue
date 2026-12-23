@@ -98,12 +98,15 @@ onMounted(() => {
   phone.value = onPhone(root.value)
 })
 // The sheet's order changes when the phone turns (Dialog follows it): the focused action keeps
-// the focus across the move (a moved element can lose it).
+// the focus across the move (a moved element can lose it). Only a focus inside the panel: the
+// mount on an upright phone changes `sheet` too, while the focus is still on the page behind and
+// about to move in (Reka's open focus), which must not be sent back there.
 const sheet = computed(() => !landscape.value && phone.value)
 watch(sheet, () => {
   const had = document.activeElement
+  if (!(had instanceof HTMLElement) || !root.value?.contains(had)) return
   void nextTick(() => {
-    if (had instanceof HTMLElement && had.isConnected && document.activeElement !== had) had.focus()
+    if (had.isConnected && document.activeElement !== had) had.focus()
   })
 })
 const ordered = computed(() => orderActions(props.actions, sheet.value))
