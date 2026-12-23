@@ -1529,7 +1529,7 @@
         "option": {
           "ask": "Chiedi",
           "always": "Riprendi",
-          "ingame": "Parti dal salvataggio del gioco"
+          "ingame": "Avvia dall’inizio"
         }
       },
       "undo": {
@@ -2672,7 +2672,7 @@
     "resumeWhenAuto": "Il salvataggio automatico è {when}.",
     "resumeWhenLatest": "L’ultimo salvataggio è {when}.",
     "resume": "Riprendi",
-    "restart": "Parti dal salvataggio del gioco",
+    "restart": "Avvia dall’inizio",
     "loadBlock": {
       "vulkanNoTitleId": "Il caricamento è disattivato per questo gioco: con Vulkan l’emulatore 3DS si blocca quando carica lo stato di un homebrew. Puoi comunque salvare."
     },
@@ -2692,7 +2692,7 @@
     "unsaved": {
       "title": "Chiudere senza salvare?",
       "textResume": "Riprenderai dal salvataggio più recente, fatto {when}.",
-      "textNone": "Non hai salvataggi: partirai dal salvataggio del gioco.",
+      "textNone": "Non hai salvataggi: il gioco si avvia dall’inizio.",
       "textUnknown": "Gli ultimi progressi non verranno salvati.",
       "save": "Salva e chiudi",
       "discard": "Chiudi senza salvare"

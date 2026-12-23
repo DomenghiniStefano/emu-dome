@@ -2,7 +2,7 @@
 // «Riprendere da dove eri?» (frames r04-g01-riprendere-da-dove-eri-d / -p / -t): `saves.resume` =
 // ask, the game paused until the answer. A Dialog over the game: the game and its console as the
 // meta, when the save it resumes from was made (read from the slots when it opens; the automatic
-// save's or the user's own, #197), «Parti dal salvataggio del gioco» (Medium) and «Riprendi»
+// save's or the user's own, #197), «Avvia dall’inizio» (Medium: the game boots as a console would, its own saves picked inside it) and «Riprendi»
 // (the High, the first focus). The way out (B, the ×) is «Torna alla libreria»: the game closes
 // writing nothing (useGameLaunch.answerResume); in TV the frame's keys bar names it. The quick
 // menu does not open while it is asked (`setMenu` refuses it: the question holds the game). A
@@ -10,7 +10,7 @@
 // the foot's note, and the focus on the other choice.
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Play, Save } from '@lucide/vue'
+import { Play, SkipBack } from '@lucide/vue'
 import { emu, isAutoSlot, LAST_SLOT, type GameInfo } from '@/emu'
 import { ButtonEmphasis } from '@/design-system/components/button'
 import { Dialog, type DialogAction } from '@/design-system/components/dialog'
@@ -58,7 +58,8 @@ const blocked = computed(() => props.game.stateLoadBlock !== null)
 const actions = computed<DialogAction[]>(() => [
   {
     label: t('flow.restart'),
-    icon: Save,
+    // To the beginning: the game boots as a console would (its own saves are picked inside it).
+    icon: SkipBack,
     emphasis: ButtonEmphasis.Medium,
     run: () => answer(ResumeAnswer.GameSave),
   },
