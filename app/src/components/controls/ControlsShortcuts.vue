@@ -25,7 +25,7 @@ import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { useSettingsChanged } from '@/composables/useSettingsChanged'
 import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
-import { combosList, hotkeyName, keyName, posName, useCapture } from '@/lib/controls'
+import { combosList, dsAlone, hotkeyName, keyName, posName, useCapture } from '@/lib/controls'
 import type { CaptureDevice } from '@/lib/controls'
 import { KEYBOARD_SHORTCUTS } from '@/lib/keyboard'
 import { GLOBAL } from '@/lib/settingsModel'
@@ -175,6 +175,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           :modified="r.pos !== r.default"
           :soon="r.status === 'later'"
           :ds-only="r.status === 'dualScreen'"
+          :nds-only="r.status === 'dualScreen' && dsAlone(r.hotkey)"
           :warning="refused === r.hotkey ? refusedText : undefined"
           :resolve="conflict && conflict.id === r.hotkey ? resolveText : undefined"
           @capture="change(r.hotkey)"
@@ -226,7 +227,13 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
         :title="hotkeyName(k.action)"
         :layout="SettingLayout.Keep"
         :soon="k.status === 'later'"
-        :badge="k.status === 'dualScreen' ? t('ds.bind.dsOnly') : undefined"
+        :badge="
+          k.status !== 'dualScreen'
+            ? undefined
+            : dsAlone(k.action)
+              ? t('ds.bind.ndsOnly')
+              : t('ds.bind.dsOnly')
+        "
       >
         <ShortcutKeys :keys="[[codeKey(k.code)]]" />
       </NewSettingRow>

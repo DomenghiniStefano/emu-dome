@@ -102,14 +102,20 @@ export function keyWords(
   return descWithKeys(key, '', { keyboard: true, controller: true }, has, text)
 }
 
-/** Shown at all: entries of a later roadmap phase stay hidden until then. */
+/** Computer rows a phone leaves out instead of showing them locked «Solo su questo computer»: the
+ * interface's look and size and the audio device have no meaning there (r11 phone frames). */
+const HIDDEN_OFF_DEVICE: readonly SettingKey[] = ['general.ui', 'general.uiscale', 'audio.out']
+
+/** Shown at all: entries of a later roadmap phase stay hidden until then, and on a phone the
+ * computer rows of `HIDDEN_OFF_DEVICE`. */
 export function isShown(entry: SettingEntry, schema: SettingsSchema): boolean {
   // `touch.tscreens` has no row: it is edited with the `touch.tedit` row's layouts. Nor has
   // `pad.ktplace`: the key table writes it itself when it is moved or resized.
   return (
     entry.phase <= schema.currentPhase &&
     entry.kind.type !== 'touchScreens' &&
-    entry.kind.type !== 'keyTable'
+    entry.kind.type !== 'keyTable' &&
+    !(HIDDEN_OFF_DEVICE.includes(entry.key) && !platformIncludes(entry.platform, schema.device))
   )
 }
 

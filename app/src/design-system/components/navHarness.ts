@@ -56,7 +56,7 @@ export const TEST_TEXTS: DsTexts = {
   bindSwap: 'Swap keys',
   bindCancel: 'Cancel',
   bindSoon: 'Coming soon',
-  bindDsOnly: 'Nintendo DS only',
+  bindDsOnly: 'DS and 3DS only',
   bindKeyboardOnly: 'keyboard only',
   testerTitle: 'Try the buttons',
   testerIdle: 'No button pressed',
@@ -125,6 +125,8 @@ export const TEST_TEXTS: DsTexts = {
   // Ridisegno 27
   paletteSuggestions: 'Did you mean',
   paletteEmptyHint: 'Search for the name of a game, a setting or an action.',
+  // UX stream 4
+  bindNdsOnly: 'DS only',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

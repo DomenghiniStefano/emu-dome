@@ -15,7 +15,7 @@
 //   shell's root goes back along it, then to the Library, then leaves to the background
 //   (`backFrom`, Trello #29). Kept while a game is open, like the rest.
 // Pure: every move is a function of the route before it.
-import type { GameId, LibraryGame, SettingKey } from '@/emu'
+import type { GameId, LibraryGame, SettingDevice, SettingKey } from '@/emu'
 import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
 import type { Place, Section } from './sections'
 
@@ -202,8 +202,8 @@ const EDITED_ROWS = {
   news: 'about.news',
 } as const satisfies Partial<Record<Jump, SettingKey>>
 
-/** The route a jump leads to. */
-export function jumpTo(r: Route, j: Jump): Route {
+/** The route a jump leads to. `device`: the schema's, for a row only one kind of device shows. */
+export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): Route {
   switch (j) {
     case 'cloudGames':
       return openSection(r, 'cloud')
@@ -241,7 +241,8 @@ export function jumpTo(r: Route, j: Jump): Route {
         arrival: {
           section: 'settings',
           game: null,
-          row: j === 'audioSettings' ? 'audio.out' : 'video.api',
+          // The phone has no output row (computer only): its latency, the audio row it shows.
+          row: j === 'videoSettings' ? 'video.api' : device === 'phone' ? 'audio.lat' : 'audio.out',
         },
       }
     case 'syncSettings':

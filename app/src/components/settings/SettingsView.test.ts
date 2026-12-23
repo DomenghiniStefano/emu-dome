@@ -35,11 +35,15 @@ const entry = (key: string, page: string): SettingEntry =>
 const SCHEMA = {
   device: 'phone',
   currentPhase: 1,
-  pages: ['video', 'audio', 'speed', 'online', 'about', 'library'],
-  groups: [{ id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about', 'library'] }],
+  pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'],
+  groups: [
+    { id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'] },
+  ],
   sections: [
     { page: 'video', id: 'image', keys: ['video.fps'], untitled: false },
-    { page: 'audio', id: 'audio', keys: ['audio.ff'], untitled: true },
+    // `audio.out`: a computer's row, left out on the phone.
+    { page: 'audio', id: 'audio', keys: ['audio.ff', 'audio.out'], untitled: true },
+    { page: 'saves', id: 'folder', keys: ['saves.savedir'], untitled: false },
     { page: 'speed', id: 'speed', keys: ['speed.spstart'], untitled: true },
     // Named like its page, and its title drawn: the catalogue's flag decides, not the names.
     { page: 'online', id: 'online', keys: ['online.wfc'], untitled: false },
@@ -54,6 +58,9 @@ const SCHEMA = {
   entries: [
     entry('video.fps', 'video'),
     entry('audio.ff', 'audio'),
+    { ...entry('audio.out', 'audio'), platform: 'desktop' },
+    // Still to come: its Badge alone, nothing to press.
+    { ...entry('saves.savedir', 'saves'), kind: { type: 'action', style: 'button' }, wired: false },
     entry('speed.spstart', 'speed'),
     entry('online.wfc', 'online'),
     ...['about.news', 'about.lic'].map(key => ({
@@ -194,6 +201,51 @@ describe('SettingsView', () => {
       dispatchNav('back')
       await flushPromises()
     }
+    w.unmount()
+  })
+
+  it('a jump to a row this device does not show opens its page with the page’s first focus', async () => {
+    const w = show({ row: 'audio.out' })
+    await flushPromises()
+    await nextTick()
+    expect(document.querySelector('h2')?.textContent).toContain(
+      i18n.global.t('settings.pages.audio.name'),
+    )
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-hero__back')
+    w.unmount()
+  })
+
+  it('a jump to a row with nothing to press focuses the row, named by it and by its Badge', async () => {
+    const w = show({ row: 'saves.savedir' })
+    await flushPromises()
+    await nextTick()
+    const row = document.querySelector<HTMLElement>('[data-setting-key="saves.savedir"]')!
+    expect(document.activeElement).toBe(row)
+    const said = (attr: string) =>
+      row
+        .getAttribute(attr)!
+        .split(' ')
+        .map(id => document.getElementById(id)!.textContent!.trim())
+    expect(said('aria-labelledby')).toEqual([i18n.global.t('settings.saves.savedir.name')])
+    expect(said('aria-describedby')).toContain(i18n.global.t('ds.bind.soon'))
+    w.unmount()
+  })
+
+  it('«Solo le modificate» on every page but «Online e integrazioni»', async () => {
+    const w = show()
+    await flushPromises()
+    const filter = async (page: string) => {
+      ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+        .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
+        .click()
+      await flushPromises()
+      const there = !!document.querySelector('[data-slot="ed-scope__filter"]')
+      dispatchNav('back')
+      await flushPromises()
+      return there
+    }
+    expect(await filter('video')).toBe(true)
+    expect(await filter('online')).toBe(false)
     w.unmount()
   })
 

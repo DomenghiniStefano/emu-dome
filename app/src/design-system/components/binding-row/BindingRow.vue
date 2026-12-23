@@ -13,7 +13,8 @@
 // - `resolve`: the key just pressed is another row's. A Banner under the row says so and takes the
 //   focus on «Sposta qui»; `move`, `swap`, `cancel`, and the focus goes back to the field.
 // - `soon`: not there yet («Prossimamente», the row faded, the field unavailable); `dsOnly`: it
-//   works on the Nintendo DS only («Solo Nintendo DS»).
+//   works on the two-screen consoles only («Solo DS e 3DS»); `ndsOnly`: on the Nintendo DS alone
+//   («Solo DS», the microphone).
 // - `fixed`: a keyboard-only key, read and never changed («F11 solo da tastiera»); not in TV.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Undo2 } from '@lucide/vue'
@@ -61,6 +62,8 @@ const props = defineProps<{
   resolve?: string
   soon?: boolean
   dsOnly?: boolean
+  /** It works on the Nintendo DS alone («Solo DS»): the microphone's shortcut. */
+  ndsOnly?: boolean
   /** A keyboard-only key: its name, read in place of the field. */
   fixed?: string
 }>()
@@ -85,7 +88,13 @@ const ids = {
   resolve: `${id}-resolve`,
 }
 const badge = computed(() =>
-  props.soon ? texts.value.bindSoon : props.dsOnly ? texts.value.bindDsOnly : undefined,
+  props.soon
+    ? texts.value.bindSoon
+    : props.ndsOnly
+      ? texts.value.bindNdsOnly
+      : props.dsOnly
+        ? texts.value.bindDsOnly
+        : undefined,
 )
 const cancelHint = computed(() =>
   props.controller

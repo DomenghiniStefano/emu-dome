@@ -99,4 +99,6 @@ export const dsTexts = (): DsTexts => ({
   // Ridisegno 27
   paletteSuggestions: t('ds.palette.suggestions'),
   paletteEmptyHint: t('ds.palette.emptyHint'),
+  // UX stream 4
+  bindNdsOnly: t('ds.bind.ndsOnly'),
 })
