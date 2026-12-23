@@ -25,6 +25,8 @@ import { ListItem } from '@/design-system/components/list'
 import { useDsTexts } from '@/design-system/lib/texts'
 import {
   GAMEROW,
+  GAMEROW_ASIDE_END,
+  GAMEROW_ASIDE_UNDER,
   GAMEROW_CHEVRON,
   GAMEROW_OPEN,
   GAMEROW_PLAY,
@@ -133,8 +135,13 @@ const line = computed(() =>
     </template>
     <span data-slot="ed-item__title" :class="GAMEROW_TITLE.saves">{{ title }}</span>
     <span data-slot="ed-item__sub" :class="GAMEROW_SUB">{{ meta }}</span>
+    <span v-if="setAside" data-slot="ed-gamerow__aside" :class="GAMEROW_ASIDE_UNDER"
+      ><Badge :tone="BadgeTone.Warning">{{ texts.savesSetAside }}</Badge></span
+    >
     <template #trail>
-      <Badge v-if="setAside" :tone="BadgeTone.Warning">{{ texts.savesSetAside }}</Badge>
+      <span v-if="setAside" data-slot="ed-gamerow__aside" :class="GAMEROW_ASIDE_END"
+        ><Badge :tone="BadgeTone.Warning">{{ texts.savesSetAside }}</Badge></span
+      >
       <ChevronRight :class="GAMEROW_CHEVRON" aria-hidden="true" />
     </template>
   </ListItem>

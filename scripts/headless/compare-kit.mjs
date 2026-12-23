@@ -4,8 +4,8 @@
 // the result is a list to read and not hundreds of pictures to look at.
 //
 // For each card (`<design-dir>/<Name>/preview.html`, the copy described in its READY file) and each
-// theme, the card is loaded with the theme on <html>; for each theme x density the app's Kit page is
-// loaded once (`?nav&theme=..&density=..#kit`) and each section (`#<name in lower case>`) read. An
+// theme, the card is loaded, then the theme set on <html> and on its `.ed-root`s (setTheme); for
+// each theme x density the app's Kit page is loaded once (`?nav&theme=..&density=..#kit`) and each section (`#<name in lower case>`) read. An
 // element is keyed by its Kit class: `data-slot` in the app, the first `ed-` class without `--` in
 // the card. Each one's context is its closest `[data-theme]` (else the theme asked for) and its
 // density (`[data-layout="tv"]` -> tv, else `[data-density="touch"]` -> touch, else desktop): the
@@ -90,17 +90,25 @@ const COLLECT = `(sel, theme, props, app) => {
   return out
 }`
 
-async function load(url, { theme, before } = {}) {
+async function load(url, { before } = {}) {
   const p = await openTab(cdpPort)
   await p.send('Page.enable')
   await p.send('Runtime.enable')
   await p.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: 900, deviceScaleFactor: 1, mobile: false })
   await p.send('Emulation.setFocusEmulationEnabled', { enabled: true })
   if (before) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: before })
-  if (theme) await p.send('Page.addScriptToEvaluateOnNewDocument', { source: `document.documentElement.setAttribute('data-theme', ${JSON.stringify(theme)})` })
   await p.send('Page.navigate', { url })
   return p
 }
+/** A card's theme, set once it has loaded: on <html> and on every `.ed-root` that does not force one
+ * of its own. A script run before the document exists found no <html> to set it on, so the black and
+ * light cards rendered dark; and a card's `.ed-root` takes the theme's tokens only from its own
+ * attribute (tokens.css's `[data-theme=…]` blocks). */
+const setTheme = theme => `(() => {
+  document.documentElement.setAttribute('data-theme', ${JSON.stringify(theme)})
+  for (const r of document.querySelectorAll('.ed-root:not([data-theme])')) r.setAttribute('data-theme', ${JSON.stringify(theme)})
+  return new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))
+})()`
 const evaluate = async (p, expression) => {
   // A page reloaded under it (the dev server's hot reload) never answers: give up after a minute.
   const r = await Promise.race([
@@ -244,8 +252,9 @@ fs.mkdirSync(path.join(out, 'raw'), { recursive: true })
 const design = {}
 for (const theme of themes) {
   for (const name of names) {
-    const p = await load(designUrl(name), { theme })
+    const p = await load(designUrl(name))
     await sleep(1200)
+    await evaluate(p, setTheme(theme))
     await evaluate(p, 'document.fonts.ready.then(() => true)')
     design[`${name}|${theme}`] = await evaluate(p, `(${COLLECT})(null, ${JSON.stringify(theme)}, ${JSON.stringify(PROPS)}, false)`)
     if (shots) await shoot(p, path.join(out, 'shots', `${name}-${theme}.png`))

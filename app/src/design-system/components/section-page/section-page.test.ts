@@ -32,6 +32,7 @@ describe('SectionPage', () => {
     expect(root.querySelector('main')).toBeNull()
     const link = root.querySelector('[data-slot="ed-hero__back"]')
     expect(link?.textContent).toContain('Impostazioni')
+    expect(link?.classList).toContain('no-underline')
     expect(document.activeElement).toBe(link)
     dispatchNav('confirm')
     expect(back).toHaveBeenCalledTimes(1)

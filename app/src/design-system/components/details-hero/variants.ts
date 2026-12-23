@@ -19,8 +19,10 @@ export const HeroForm = {
 } as const
 export type HeroForm = (typeof HeroForm)[keyof typeof HeroForm]
 
+// Never shrunk by a column that scrolls (the TV Library: a shelf made the page scroll and the head
+// fell to 108, cutting the cover and hiding the name).
 export const heroVariants = cva(
-  'relative isolate flex flex-col overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-(--d-hero-pb)',
+  'relative isolate flex shrink-0 flex-col overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-(--d-hero-pb)',
   {
     // cva does not merge: a property a form changes is written in each form, never in the base
     // (two classes of one variant and one property both apply, the stylesheet's order decides).
@@ -40,9 +42,10 @@ export const heroVariants = cva(
 
 /** The haze behind the head (`.ed-hero::before`): none on the phone. */
 export const HERO_HAZE = 'haze-hero touch:hidden'
-/** «Libreria» with the arrow, `caption` in `ink-muted` (`ink` in Chiaro); none in TV (B goes back). */
+/** «Libreria» with the arrow, `caption` in `ink-muted` (`ink` in Chiaro), not underlined (bundle.css
+ * 913); none in TV (B goes back). */
 export const HERO_BACK =
-  'self-start text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted light:text-ink tv:hidden'
+  'self-start no-underline text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted light:text-ink tv:hidden'
 /** Cover and text side by side, at their foot; on the phone the cover at the top beside the name,
  * the actions under both. */
 export const HERO_MAIN =

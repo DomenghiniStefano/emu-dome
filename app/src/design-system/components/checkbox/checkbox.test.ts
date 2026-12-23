@@ -3,6 +3,7 @@ import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import Checkbox from './Checkbox.vue'
+import CheckboxGroup from './CheckboxGroup.vue'
 
 useNavHarness()
 
@@ -53,5 +54,19 @@ describe('Checkbox', () => {
     ])
     expect(root.querySelector('input')!.disabled).toBe(true)
     expect(document.activeElement).toBe(root.querySelector('button'))
+  })
+
+  it("a group is one named column whose rows touch, the body's gap left outside it", async () => {
+    const root = await scope(() => [
+      h(CheckboxGroup, { label: 'Show' }, () => [
+        h(Checkbox, { modelValue: true }, () => 'Favourites'),
+        h(Checkbox, { modelValue: false }, () => 'Never played'),
+      ]),
+    ])
+    const group = root.querySelector('[data-slot="ed-check-group"]')!
+    expect(group.getAttribute('role')).toBe('group')
+    expect(group.getAttribute('aria-label')).toBe('Show')
+    expect(group.querySelectorAll('[data-slot="ed-choice"]')).toHaveLength(2)
+    expect([...group.classList]).toEqual(['flex', 'flex-col'])
   })
 })

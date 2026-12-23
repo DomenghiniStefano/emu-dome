@@ -58,9 +58,10 @@ export const PAGE_TITLE_TAB = 'tv:sr-only'
 export const PAGE_LEAD =
   'mt-(--d-page-lead-mt) mb-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-pretty text-ink-muted tv:font-book'
 // Ridisegno 26: a page under another one (`back`). Its way back, `ed-hero__back` (bundle.css 913,
-// 914, 1589): on its own at the start, `caption` in `ink-muted`; none in TV, where B goes back.
+// 914, 1589): on its own at the start, `caption` in `ink-muted`, not underlined; none in TV, where B
+// goes back.
 export const PAGE_BACK =
-  'self-start text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted tv:hidden'
+  'self-start no-underline text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted tv:hidden'
 // Its title shows on the phone too: the top bar holds the section's name, not the page's.
 export const PAGE_TITLE_SUB = 'touch:block'
 export const PAGE_ACTIONS = 'flex flex-none items-center gap-(--d-page-actions-gap)'

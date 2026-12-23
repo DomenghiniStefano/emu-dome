@@ -32,6 +32,7 @@ const paletteOwn = () => [...scopes].reverse().find(s => s.own)?.own
 useNavHarness()
 afterEach(() => {
   document.documentElement.removeAttribute('data-layout')
+  delete document.documentElement.dataset.density
   vi.useRealTimers()
 })
 
@@ -369,5 +370,14 @@ describe('CommandPalette', () => {
     )
     await settle()
     expect(open.value).toBe(false)
+  })
+
+  it('on the phone its way out is a chevron, as the frame draws it', async () => {
+    document.documentElement.dataset.density = 'touch'
+    palette()
+    await settle()
+    const out = document.querySelector('[data-slot="ed-palette__top"] [data-slot="ed-btn"]')!
+    expect(out.querySelector('.lucide-chevron-left')).not.toBeNull()
+    expect(out.querySelector('.lucide-arrow-left')).toBeNull()
   })
 })
