@@ -155,7 +155,7 @@ const search = (q) =>
 // The console's level: its option's own hit area (the console's Select sits in it too).
 const consoleLevel = `(() => { const o = [...document.querySelectorAll('[data-slot="ed-scope__opt"]')].find(o => /Game Boy Advance|GBA/.test(o.textContent)); const h = o && o.querySelector('[data-slot="ed-scope__hit"]'); h && h.click(); return !!h })()`;
 const openSelect = (key) =>
-  `(() => { const b = document.querySelector('[data-setting-key="${key}"] [role=combobox], [data-setting-key="${key}"] button'); b && b.click(); return !!b })()`;
+  `(() => { const b = document.querySelector('[data-setting-key="${key}"] [role=combobox], [data-setting-key="${key}"] button, [data-setting-key="${key}"] [role=button], [data-setting-key="${key}"][role=button]'); b && b.click(); return !!b })()`;
 const pad = (action) => `(window.__emit('emu://nav', { action: '${action}' }), true)`;
 // A pause for what lands a moment after the page opens (its own first focus).
 const settle = (ms) => `new Promise((ok) => setTimeout(() => ok(true), ${ms}))`;
@@ -239,3 +239,13 @@ for (const [name, actions] of Object.entries(WALKS)) {
   for (let n = 1; n < actions.length; n++)
     settingsPageScenarios[`setwalk-${name}-${n}`] = walkScenario(page, size, actions.slice(0, n));
 }
+// Point 6: the phone's sheet of a list («Filtro delle texture», six options), opened by its row,
+// the controller's focus one option down (the ring of a choice row inside the sheet's body).
+for (const size of ["p360", "l780"])
+  for (const theme of ["dark", "light", "black"]) {
+    const s = add(`sheet-${size}-${theme}`, "video", SIZES[size], "phone", theme);
+    delete settingsPageScenarios[`setfull-sheet-${size}-${theme}`];
+    s.steps = [...s.steps, openSelect("video.texf"), settle(600), pad("down"), pad("down")];
+    s.focus = true;
+    settingsPageScenarios[`setsheet-${size}-${theme}`] = s;
+  }
