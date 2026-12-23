@@ -157,15 +157,20 @@ const optionText = (id: SettingValue | null | undefined) =>
 const marks = computed(
   () => kind.value.type === 'choice' && kind.value.style === 'marks' && !props.compact,
 )
-const markAt = computed(() =>
-  Math.max(
-    0,
-    options.value.findIndex(o => o.id === value.value),
-  ),
+const storedMark = computed(() => options.value.findIndex(o => o.id === value.value))
+/** The mark under the thumb while it is dragged, until the change ends; then the stored value's,
+ * so a refused change goes back to it, as a Switch does. */
+const markDraft = ref<number | null>(null)
+const markAt = computed(() => markDraft.value ?? Math.max(0, storedMark.value))
+/** The words beside it: the mark's option, the stored value's own (a value outside the options
+ * shown as it is) while nothing is dragged. */
+const markText = computed(() =>
+  markDraft.value === null ? optionText(value.value) : (options.value[markDraft.value]?.text ?? ''),
 )
 function setMark(i: number) {
+  markDraft.value = null
   const o = options.value[i]
-  if (o) set(o.id)
+  if (o && o.id !== value.value) set(o.id)
 }
 /** A short choice: side by side, or one per line where the phone has no room (useSegmentsFit). */
 const segments = computed(
@@ -332,9 +337,10 @@ function setSwatch(id: string) {
       :max="Math.max(0, options.length - 1)"
       :step="1"
       marks
-      :value-text="options[markAt]?.text ?? ''"
+      :value-text="markText"
       :labelledby="p.labelledby"
       :disabled="p.disabled"
+      @update:model-value="(i: number) => (markDraft = i)"
       @commit="setMark"
     />
     <DateTimeField
