@@ -60,6 +60,10 @@ export function keyName(code: string): string {
 export const buttonName = (b: Button) =>
   b === 'l3' || b === 'r3' ? t(`controls.pos.common.${b}`) : t(`controls.button.${b}`)
 
+/** A two-screen shortcut (`dualScreen`) that acts on DS games alone: the microphone (the 3DS core
+ * hears its microphone without a button, `hotkeys.rs` `Microphone`): «Solo DS». */
+export const dsAlone = (h: KeyAction): boolean => h === 'mic'
+
 /** The long name of a shortcut (C03, G10: «Salva nello slot rapido»). */
 export const hotkeyName = (h: KeyAction) =>
   h === 'fullscreen' || h === 'keytable' || h === 'inputdisplay'

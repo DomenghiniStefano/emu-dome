@@ -3564,6 +3564,7 @@
       "cancel": "Cancel",
       "soon": "Coming soon",
       "dsOnly": "DS and 3DS only",
+      "ndsOnly": "DS only",
       "keyboardOnly": "keyboard only"
     },
     "tester": {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Kit «BindingRow» (project/components/BindingRow/preview.html): the game's keys and the shortcuts,
-// changed, in conflict, listening, the key already used with its Banner, «Solo DS e 3DS»,
+// changed, in conflict, listening, the key already used with its Banner, «Solo DS e 3DS», «Solo DS»,
 // «Prossimamente», the keyboard-only key, per density, and the Shortcuts on the phone with the key
 // under the name. Each sample only at its own density, the one chosen at the top of the page. The
 // first «Start» listens for real: a press starts it, Esc stops it.
@@ -111,6 +111,11 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
           <BindingRow title="Chiudi il coperchio" ds-only
             ><KbdRow
               ><Kbd :shape="Shoulder">L3</Kbd><Kbd :shape="Shoulder">Select</Kbd></KbdRow
+            ></BindingRow
+          >
+          <BindingRow title="Microfono finché tieni premuto" nds-only
+            ><KbdRow
+              ><Kbd :shape="Shoulder">L3</Kbd><Kbd :shape="Shoulder">R3</Kbd></KbdRow
             ></BindingRow
           >
           <BindingRow title="Riavvolgi" soon

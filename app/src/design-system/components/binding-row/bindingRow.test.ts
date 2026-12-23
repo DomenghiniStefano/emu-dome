@@ -179,14 +179,18 @@ describe('BindingRow', () => {
     expect(document.activeElement).toBe(field(root, 2))
   })
 
-  it('a keyboard-only key is read, with no field; «Nintendo DS only» is a badge', async () => {
+  it('a keyboard-only key is read, with no field; «DS and 3DS only» / «DS only» are badges', async () => {
     const root = await scope(() => [
       h(BindingRow, { title: 'Full screen', fixed: 'F11' }),
       h(BindingRow, { title: 'Close the lid', dsOnly: true }, () => h(Kbd, () => 'L3')),
+      h(BindingRow, { title: 'Microphone', dsOnly: true, ndsOnly: true }, () => h(Kbd, () => 'R3')),
     ])
-    expect(root.querySelectorAll('[data-slot="ed-capture"]')).toHaveLength(1)
+    expect(root.querySelectorAll('[data-slot="ed-capture"]')).toHaveLength(2)
     expect(root.querySelector('[data-slot="ed-bind-fixed"]')!.textContent).toBe('F11keyboard only')
-    expect(root.querySelector('[data-slot="ed-badge"]')!.textContent).toBe('Nintendo DS only')
+    expect([...root.querySelectorAll('[data-slot="ed-badge"]')].map(b => b.textContent)).toEqual([
+      'DS and 3DS only',
+      'DS only',
+    ])
   })
 })
 

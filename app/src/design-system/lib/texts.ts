@@ -154,6 +154,8 @@ export interface DsTexts {
   paletteSuggestions: string
   /** Under «Nessun risultato per «…»» (now its own bold line, frame r13-x02): what can be searched. */
   paletteEmptyHint: string
+  // UX stream 4: a two-screen shortcut that acts on the Nintendo DS alone (the microphone): «Solo DS».
+  bindNdsOnly: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')
