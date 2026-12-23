@@ -4,7 +4,7 @@ import { modeSpeeds } from '@/components/quick-menu/speedChoices'
 
 /** With no native video underneath, the webview paints the background itself. */
 export function pageBackground(mode: VideoMode): string {
-  return mode === 'native' ? 'transparent' : 'var(--legacy-bg)'
+  return mode === 'native' ? 'transparent' : 'var(--bg)'
 }
 
 /** The HUD's speed chip: shown while not at 1× (fast forward held, max, or another factor). */

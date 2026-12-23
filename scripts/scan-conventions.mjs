@@ -235,6 +235,25 @@ export const LEGACY_FREE = new Map([
   // pages of 25) and «Informazioni» (licences, Novità).
   ["components/settings/", "Settings, every page and row (Trello «Ridisegno 25»)"],
   ["components/about/", "«Informazioni»: licences and Novità (Trello «Ridisegno 25»)"],
+  // Ridisegno 29, stream B: everything outside the toolbar (FlowDialog.vue stays until its last
+  // user, the toolbar's restart question, has moved; lib/lintRules.lint.test.ts names the old
+  // design system on purpose, as the lint rule's fixture).
+  ...[
+    "components/key-table/",
+    "components/input-display/",
+    "components/saves/SaveThumb.vue",
+    "components/game/session.",
+    "components/touch/useTouchView.",
+    "composables/",
+    "lib/appearance.ts",
+    "lib/ambient.ts",
+    "lib/controls.ts",
+    "lib/devRoutes.ts",
+    "main.ts",
+    "emu.ts",
+    "nav.test.ts",
+    "styles.css",
+  ].map((f) => [f, "on the new design system (Trello «Ridisegno 29», stream B)"]),
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.
