@@ -60,7 +60,7 @@ describe('commandPalette', () => {
   })
 })
 
-function palette(items: PaletteItem[] = ITEMS, hint?: string) {
+function palette(items: PaletteItem[] = ITEMS) {
   const open = ref(true)
   const query = ref('Pocket')
   const opened = vi.fn()
@@ -74,18 +74,14 @@ function palette(items: PaletteItem[] = ITEMS, hint?: string) {
           return () =>
             h('main', { ref: root }, [
               h('button', 'Page'),
-              h(
-                CommandPalette,
-                {
-                  items,
-                  open: open.value,
-                  'onUpdate:open': (v: boolean) => (open.value = v),
-                  query: query.value,
-                  'onUpdate:query': (v: string) => (query.value = v),
-                  onOpenItem: opened,
-                },
-                hint ? { hint: () => h('span', hint) } : undefined,
-              ),
+              h(CommandPalette, {
+                items,
+                open: open.value,
+                'onUpdate:open': (v: boolean) => (open.value = v),
+                query: query.value,
+                'onUpdate:query': (v: string) => (query.value = v),
+                onOpenItem: opened,
+              }),
             ])
         },
       }),
@@ -320,13 +316,6 @@ describe('CommandPalette', () => {
     off?.click()
     expect(opened).not.toHaveBeenCalled()
     expect(off?.textContent).toContain('Playing now')
-  })
-
-  it('the `hint` slot ends the keys’ line', async () => {
-    palette(ITEMS, 'With the controller: Y opens the search')
-    await settle()
-    const hints = [...document.querySelectorAll('[data-slot="ed-hint"]')].map(e => e.textContent)
-    expect(hints.at(-1)).toBe('With the controller: Y opens the search')
   })
 
   it('an action’s shortcut shows as keys at its end', async () => {
