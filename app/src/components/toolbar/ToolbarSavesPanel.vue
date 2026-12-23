@@ -1,19 +1,25 @@
 <script setup lang="ts">
-// «Salvataggi» on the toolbar (#245): the quick menu's slots row (QuickSaves, with its slots, Carica,
-// Salva and «Salvato nello slot N · Annulla»), over the game, in a popover. The slots are the quick
-// menu's own (useQuickSlots): a pick chooses, Carica loads it and the panel closes, Salva writes it
-// and the line says so. «Altri slot e salvataggi» opens the quick menu.
+// «Salvataggi» on the toolbar (#245), the body of its Popover: the quick menu's slots row
+// (QuickSlots: the first five slots, Carica and Salva for the chosen one) and, after a save made
+// here, the quick menu's line «Salvato nello slot N» with its «Annulla» (QuickMenuStatus). The slots
+// are the quick menu's own (useQuickSlots): a pick chooses, Carica loads it and the panel closes,
+// Salva writes it and the line says so. «Altri slot e salvataggi» is the Popover's foot.
 import { computed, onMounted, ref } from 'vue'
+import { Undo2 } from '@lucide/vue'
 import { emu, type GameInfo } from '@/emu'
+import { useI18n } from '@/i18n/typed'
 import { useErrorSink } from '@/composables/useToasts'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { QuickMenuStatus } from '@/design-system/components/quick-menu'
 import { slotCount } from '@/components/details/gameSaves'
 import { flow } from '@/components/game/gameFlow'
-import QuickSaves from './QuickSaves.vue'
+import QuickSlots from '@/components/quick-menu/QuickSlots.vue'
 import { mainSlotCount } from '@/components/quick-menu/slots'
 import { useQuickSlots } from '@/components/quick-menu/useQuickSlots'
 
 const props = defineProps<{ game: GameInfo; currentSlot: number }>()
-const emit = defineEmits<{ save: [slot: number]; load: [slot: number]; more: [] }>()
+const emit = defineEmits<{ save: [slot: number]; load: [slot: number] }>()
+const { t } = useI18n()
 const failWith = useErrorSink()
 
 const count = ref(slotCount(undefined))
@@ -51,20 +57,26 @@ onMounted(async () => {
 </script>
 
 <template>
-  <QuickSaves
+  <QuickSlots
     :slots="shown"
     :chosen="chosen"
     :chosen-empty="chosenEmpty"
     :auto-chosen="autoChosen"
-    :saved-slot="savedSlot"
     :load-block="game.stateLoadBlock"
     :saving="saving"
     :loading="flow.menuAction === 'load'"
-    :undoing="undoing"
     @pick="pick"
-    @more="emit('more')"
     @load="loadChosen"
     @save="save()"
-    @undo-save="undoSave"
   />
+  <QuickMenuStatus v-if="savedSlot !== null" :text="t('qm.saved', { slot: savedSlot })">
+    <Button
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
+      :icon="Undo2"
+      :busy="undoing"
+      @click="undoSave"
+      >{{ t('qm.undoSave') }}</Button
+    >
+  </QuickMenuStatus>
 </template>

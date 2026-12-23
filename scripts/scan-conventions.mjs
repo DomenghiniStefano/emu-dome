@@ -253,14 +253,6 @@ const HAND_ROLES_PENDING = new Map([
     "the A/B layout choice: next to move onto RadioGroup",
   ],
   [
-    "components/toolbar/QuickSaves.vue",
-    "the toolbar's quick-save slots as a radio group (Ridisegno 19 moved it out of the quick menu): moves with the toolbar",
-  ],
-  [
-    "components/toolbar/QuickSlotTile.vue",
-    "one quick-save slot as a radio: moves with QuickSaves",
-  ],
-  [
     "components/settings/SettingCards.vue",
     "a setting's choice cards, a plain group in `apply` mode: next to move onto RadioGroup",
   ],
