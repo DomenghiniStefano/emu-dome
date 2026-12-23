@@ -289,6 +289,19 @@ for (const size of ["d1280", "t1920"]) {
   s.steps = [...s.steps, settle(800), clickIn("button", "/^Modifica le scorciatoie$/"), settle(800)];
   settingsPageScenarios[`setshortcuts-${size}`] = s;
 }
+// Ridisegno 25f, review: a choice row at the page column's edge with the focus (its ring): the
+// scope bar's «Solo le modificate» on «Audio» (`setchoicering-audio-d1280`).
+{
+  const s = add("choicering-audio-d1280", "audio", SIZES.d1280, "desk");
+  delete settingsPageScenarios["setfull-choicering-audio-d1280"];
+  s.steps = [
+    ...s.steps,
+    settle(800),
+    `(() => { document.documentElement.setAttribute('data-nav', ''); const c = document.querySelector('[data-slot="ed-scope__filter"] :is(button, input, [role=switch])'); c?.focus(); return !!c })()`,
+  ];
+  s.focus = true;
+  settingsPageScenarios["setchoicering-audio-d1280"] = s;
+}
 // Point 6: the phone's sheet of a list («Filtro delle texture», six options), opened by its row,
 // the controller's focus one option down (the ring of a choice row inside the sheet's body).
 for (const size of ["p360", "l780"])
