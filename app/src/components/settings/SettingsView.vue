@@ -184,10 +184,12 @@ const pageTitle = computed(() =>
 const pageLead = computed(() =>
   !searching.value && schemaPage.value ? t(msg.summary(page.value)) : undefined,
 )
-/** A block's title: the results' is their page's name. One that only repeats the page's title is
- * not drawn (r11 «Audio», «Velocità di gioco», «Accessibilità»). */
+/** A block's title: the results' is their page's name. */
 const blockTitle = (sec: ShownSection) =>
   sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
+/** A section named like its page (`audio.audio`, `speed.speed`, `about.about`) is the page's own
+ * block: its title is kept for screen readers only (r11 «Audio», «Velocità di gioco»). */
+const ownBlock = (sec: ShownSection) => sec.id === sec.page
 
 function pick(p: string) {
   page.value = p
@@ -559,7 +561,7 @@ watchEffect(() => {
                 v-for="sec in sections"
                 :key="`${sec.page}.${sec.id}`"
                 :title="blockTitle(sec)"
-                :hide-title="blockTitle(sec) === pageTitle"
+                :hide-title="ownBlock(sec)"
               >
                 <List>
                   <SettingRowView

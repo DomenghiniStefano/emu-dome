@@ -138,6 +138,26 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('a block named like its page draws no head; any other block draws its title', async () => {
+    const w = show()
+    await flushPromises()
+    const open = async (page: string) => {
+      ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+        .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
+        .click()
+      await flushPromises()
+    }
+    await open('video')
+    expect(document.querySelector('[data-slot="ed-block__head"]')?.textContent).toContain(
+      i18n.global.t('settings.sections.video.image'),
+    )
+    dispatchNav('back')
+    await flushPromises()
+    await open('audio')
+    expect(document.querySelector('[data-slot="ed-block__head"]')).toBeNull()
+    w.unmount()
+  })
+
   it('«Informazioni»: one block with no title drawn; B from what a row opens goes back to it', async () => {
     const w = show()
     await flushPromises()
