@@ -233,7 +233,7 @@ const pageAction = providePageAction()
 
 // A button of a section that leads to another (#112): the place mounts for its arrival.
 provideShellJump(j => {
-  const to = jumpTo(route.value, j)
+  const to = jumpTo(route.value, j, layout.device.value)
   if (to.section === section.value) visits.value++
   go(to)
 })

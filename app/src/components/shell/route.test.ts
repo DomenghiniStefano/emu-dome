@@ -121,6 +121,9 @@ describe('the shell route', () => {
       game: null,
       row: 'cloud.ssaves',
     })
+    // A notice of no audio: the output row on a computer, the latency on a phone (no output row).
+    expect(arrivalFor(jumpTo(START, 'audioSettings', 'desktop'), 'settings')?.row).toBe('audio.out')
+    expect(arrivalFor(jumpTo(START, 'audioSettings', 'phone'), 'settings')?.row).toBe('audio.lat')
   })
 
   it('«Controller e tastiera» is a page of Settings: lit as Settings, left by it, back to it', () => {
