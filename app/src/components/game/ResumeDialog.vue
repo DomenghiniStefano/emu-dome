@@ -2,32 +2,37 @@
 // «Riprendere da dove eri?» (frames r04-g01-riprendere-da-dove-eri-d / -p / -t): `saves.resume` =
 // ask, the game paused until the answer. A Dialog over the game: the game and its console as the
 // meta, when the save it resumes from was made (read from the slots when it opens; the automatic
-// save's or the user's own, #197), «Ricomincia dal salvataggio del gioco» (Medium) and «Riprendi»
-// (the High, the first focus). The way out (B, the ×) starts over, as before; the quick menu does
-// not open while it is asked (`setMenu` refuses it: the question holds the game). A game whose
-// core cannot load states (Trello #93) keeps «Riprendi» unavailable with the reason as the foot's
-// note, and the focus on «Ricomincia».
+// save's or the user's own, #197), «Parti dal salvataggio del gioco» (Medium) and «Riprendi»
+// (the High, the first focus). The way out (B, the ×) is «Torna alla libreria»: the game closes
+// writing nothing (useGameLaunch.answerResume); in TV the frame's keys bar names it. The quick
+// menu does not open while it is asked (`setMenu` refuses it: the question holds the game). A
+// game whose core cannot load states (Trello #93) keeps «Riprendi» unavailable with the reason as
+// the foot's note, and the focus on the other choice.
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Play, Save } from '@lucide/vue'
 import { emu, isAutoSlot, LAST_SLOT, type GameInfo } from '@/emu'
 import { ButtonEmphasis } from '@/design-system/components/button'
 import { Dialog, type DialogAction } from '@/design-system/components/dialog'
+import { uiMode } from '@/composables/useUiMode'
+import TvButtonBar from '@/components/shell/TvButtonBar.vue'
+import type { TvHint } from '@/components/shell/tvHints'
 import { ignore } from '@/lib/errors'
 import { saveWhenLabel, stateLoadBlockText } from '@/i18n/labels'
+import { ResumeAnswer } from './gameFlow'
 
 const props = defineProps<{
   game: Pick<GameInfo, 'title' | 'consoleId' | 'newestSave' | 'stateLoadBlock'>
 }>()
-const emit = defineEmits<{ answer: [resume: boolean] }>()
+const emit = defineEmits<{ answer: [answer: ResumeAnswer] }>()
 const { t } = useI18n()
 
 // One answer only: B reaches the Dialog's scope and the × too (as CloseUnsavedDialog).
 let answered = false
-function answer(resume: boolean) {
+function answer(a: ResumeAnswer) {
   if (answered) return
   answered = true
-  emit('answer', resume)
+  emit('answer', a)
 }
 
 /** When the save «Riprendi» loads was made; unknown until the slots are read (or if they cannot be:
@@ -55,16 +60,22 @@ const actions = computed<DialogAction[]>(() => [
     label: t('flow.restart'),
     icon: Save,
     emphasis: ButtonEmphasis.Medium,
-    run: () => answer(false),
+    run: () => answer(ResumeAnswer.GameSave),
   },
   {
     label: t('flow.resume'),
     icon: Play,
     emphasis: ButtonEmphasis.High,
     disabled: blocked.value,
-    run: () => answer(true),
+    run: () => answer(ResumeAnswer.Resume),
   },
 ])
+
+/** TV's keys (frame -t): «A Scegli · B Torna alla libreria». */
+const hints: TvHint[] = [
+  { actions: ['confirm'], label: 'tv.hint.choose' },
+  { actions: ['back'], label: 'flow.backToLibrary' },
+]
 </script>
 
 <template>
@@ -76,6 +87,10 @@ const actions = computed<DialogAction[]>(() => [
     :actions
     :note="game.stateLoadBlock !== null ? stateLoadBlockText(game.stateLoadBlock) : undefined"
     over-game
-    @update:open="open => !open && answer(false)"
+    @update:open="open => !open && answer(ResumeAnswer.Library)"
   />
+  <!-- Over the Dialog's veil, at the screen's foot (the game layer has no shell bar). -->
+  <Teleport v-if="uiMode.tv" to="body">
+    <TvButtonBar :hints on-scrim class="fixed inset-x-0 bottom-layout-margin-y-tv" />
+  </Teleport>
 </template>

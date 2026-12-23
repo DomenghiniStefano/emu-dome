@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
 import { report } from '@/lib/errors'
 import { clearToLaunch } from '@/components/cloud/cloudState'
-import { flow } from './gameFlow'
+import { flow, ResumeAnswer } from './gameFlow'
 import { launchFailure, startProblem, type Launch, type Opened } from './launch'
 import type { GameSession } from './useGameSession'
 import type { Toasts } from '@/composables/useToasts'
@@ -183,11 +183,18 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   }
   onUnmounted(() => stopArrived?.())
 
-  async function answerResume(resume: boolean) {
+  /** «Riprendere da dove eri?» answered. «Torna alla libreria» closes the game writing nothing
+   * at all (`nothing`: no state, no automatic save whatever `saves.autoexit` says, not the
+   * in-game save): nothing was played. */
+  async function answerResume(answer: ResumeAnswer) {
     flow.resumeAsk = false
+    if (answer === ResumeAnswer.Library) {
+      await session.close('nothing')
+      return
+    }
     try {
       const newest = session.game.value?.newestSave ?? null
-      if (resume && newest !== null) await session.resumeFromSave(newest)
+      if (answer === ResumeAnswer.Resume && newest !== null) await session.resumeFromSave(newest)
     } catch (e) {
       toasts.failWith(e)
     }
