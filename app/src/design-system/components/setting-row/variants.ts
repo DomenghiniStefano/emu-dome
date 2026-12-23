@@ -118,7 +118,7 @@ const FIELDS =
 // Locked or not there yet, the control fades as a whole: what inside it says it is unavailable
 // does not fade again, and every part of it says it cannot be pressed (bundle.css 672, 673).
 const NO_SECOND_FADE =
-  '[&_:is(:disabled,[aria-disabled=true],[data-slot=ed-slider])]:opacity-100 [&_*]:cursor-not-allowed'
+  '[&_:is(:disabled,[aria-disabled=true],[data-slot=ed-slider],[data-slot=ed-choice])]:opacity-100 [&_*]:cursor-not-allowed'
 
 // The control: never shrunk, at most 55 % of the row, as tall as a name and its line so it does not
 // move when «Modificato» and «Ripristina» come; under the name, the whole width.

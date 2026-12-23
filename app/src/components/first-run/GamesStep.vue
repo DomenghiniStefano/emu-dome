@@ -12,51 +12,23 @@ import { FieldNote } from '@/design-system/components/field'
 import { List, ListItem } from '@/design-system/components/list'
 import { Progress, ProgressOutcome } from '@/design-system/components/progress'
 import { StatTile, StatTiles } from '@/design-system/components/stat-tile'
-import { emu } from '@/emu'
-import { useErrorSink } from '@/composables/useToasts'
 import { useAddGames } from '@/composables/useAddGames'
-import { library } from '@/lib/library'
-import { focusAfterRemoval, gamesIn, showsSearch, stepTiles } from './library'
+import { useFolderRemoval } from '@/composables/useFolderRemoval'
+import { gamesIn, library } from '@/lib/library'
+import { showsSearch, stepTiles } from './library'
 
 const props = defineProps<{ phone: boolean }>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
-const failWith = useErrorSink()
 
 /** The picker open (a folder or files) and the folder being removed: their buttons turn. */
 const { busy, addFolder, addFiles } = useAddGames()
-const removing = ref<string | null>(null)
-/** The removed row's place, until the list without it is drawn: its X held the focus. */
-const refocus = ref<number | null>(null)
 const list = ref<{ $el: HTMLElement } | null>(null)
-const add = ref<{ $el: HTMLElement } | null>(null)
-
-async function removeFolder(path: string) {
-  if (removing.value !== null) return
-  removing.value = path
-  refocus.value = folders.value.findIndex(f => f.path === path)
-  try {
-    await emu.library.removeFolder(path)
-  } catch (e) {
-    refocus.value = null
-    failWith(e)
-  } finally {
-    removing.value = null
-  }
-}
-
-// The row goes with the focused X: the focus moves to the next row's X, else the previous one's,
-// else «Aggiungi una cartella…» (brief item 13), once the list without it is drawn.
-watch(
-  () => library.folders.length,
-  () => {
-    if (refocus.value === null) return
-    const xs = [...(list.value?.$el.querySelectorAll<HTMLElement>('[data-slot="ed-btn"]') ?? [])]
-    const at = focusAfterRemoval(refocus.value, xs.length)
-    refocus.value = null
-    ;(at < 0 ? add.value?.$el : xs[at])?.focus()
-  },
-  { flush: 'post' },
+const addButton = ref<{ $el: HTMLElement } | null>(null)
+const { removing, remove } = useFolderRemoval(
+  () => library.folders.map(f => f.path),
+  list,
+  addButton,
 )
 
 const folders = computed(() =>
@@ -97,7 +69,7 @@ const pick = computed(() => (props.phone ? ButtonSize.Medium : ButtonSize.Small)
   >
     {{ t('firstRun.games.lead') }}
   </p>
-  <List v-if="folders.length" ref="list" :aria-label="t('firstRun.games.folders')">
+  <List v-if="folders.length" ref="list" role="group" :aria-label="t('firstRun.games.folders')">
     <ListItem
       v-for="f in folders"
       :key="f.path"
@@ -113,14 +85,14 @@ const pick = computed(() => (props.phone ? ButtonSize.Medium : ButtonSize.Small)
           :icon="X"
           :label="t('firstRun.games.removeFolder', { path: f.name })"
           :busy="removing === f.path"
-          @click="removeFolder(f.path)"
+          @click="remove(f.path)"
         />
       </template>
     </ListItem>
   </List>
   <div class="flex flex-wrap gap-(--d-page-actions-gap)">
     <Button
-      ref="add"
+      ref="addButton"
       :size="pick"
       :icon="FolderPlus"
       :busy="busy?.kind === 'folder'"

@@ -11,7 +11,7 @@ use super::{
     entry, CommitTarget, ConsoleId, DefaultValue, GameKey, Kind, Level, Scope, Settings, Value,
 };
 use crate::core_profile::CoreId;
-use crate::settings::schema::{Device, Platform};
+use crate::settings::schema::{ChoiceStyle, Device, Platform};
 use crate::ErrorCode;
 
 fn settings(dir: &TestDir) -> Settings {
@@ -246,6 +246,40 @@ fn a_per_device_switch_set_back_to_its_default_leaves_the_level() {
         .find(|r| r.key == "touch.tvib")
         .unwrap();
     assert_eq!((row.source, row.changed), (Level::Default, false));
+}
+
+/// The two rows went from segments to a list: the form only, what a file already holds is read.
+#[test]
+fn the_slots_and_the_resume_choice_saved_as_segments_are_read_as_a_list() {
+    let dir = TestDir::new("segments-to-list");
+    dir.write(
+        "synced/global.json",
+        r#"{ "$schema": 5, "saves.slots": "5", "saves.resume": "ask" }"#,
+    );
+    let mut s = settings(&dir);
+    for (key, stored, options, default) in [
+        ("saves.slots", "5", ["3", "5", "10"], "10"),
+        ("saves.resume", "ask", ["ask", "always", "ingame"], "always"),
+    ] {
+        assert_eq!(
+            value_of(&mut s, key, &Scope::Global),
+            (Some(Value::Text(stored.to_owned())), Level::Global)
+        );
+        let e = entry(key).unwrap();
+        assert_eq!(
+            e.default_for(Device::Desktop, None),
+            Some(Value::Text(default.to_owned()))
+        );
+        let Kind::Choice {
+            style,
+            options: offered,
+            ..
+        } = e.kind
+        else {
+            panic!("{key} is a choice");
+        };
+        assert_eq!((style, offered), (ChoiceStyle::List, options.as_slice()));
+    }
 }
 
 #[test]

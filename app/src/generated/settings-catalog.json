@@ -877,6 +877,128 @@
         "nds",
         "3ds"
       ],
+      "key": "saves.rtc",
+      "kind": "choice",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [
+        "real",
+        "offset",
+        "fixed"
+      ],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtcdays",
+      "kind": "slider",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtchours",
+      "kind": "slider",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtcminutes",
+      "kind": "slider",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtcdate",
+      "kind": "dateTime",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.backups",
+      "kind": "slider",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.import",
+      "kind": "action",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "saves.slots",
       "kind": "choice",
       "levels": [
@@ -985,128 +1107,6 @@
       "kind": "toggle",
       "levels": [
         "global"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.backups",
-      "kind": "slider",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtc",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "real",
-        "offset",
-        "fixed"
-      ],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtcdays",
-      "kind": "slider",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtchours",
-      "kind": "slider",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtcminutes",
-      "kind": "slider",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtcdate",
-      "kind": "dateTime",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.import",
-      "kind": "action",
-      "levels": [
-        "game",
-        "session"
       ],
       "options": [],
       "page": "saves"
@@ -3571,11 +3571,11 @@
       "page": "speed"
     },
     {
-      "id": "quick",
+      "id": "ingame",
       "page": "saves"
     },
     {
-      "id": "ingame",
+      "id": "quick",
       "page": "saves"
     },
     {

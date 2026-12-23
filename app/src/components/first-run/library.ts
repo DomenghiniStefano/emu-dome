@@ -1,12 +1,8 @@
-// What the first run shows of the library: S02's search, its games per folder and per console
-// (counted by lib/consoleCounts.ts), S06's covers.
+// What the first run shows of the library: S02's search, its games per console (counted by
+// lib/consoleCounts.ts), S06's covers.
 import type { LibraryGame } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 import { consoleCounts, countByConsole } from '@/lib/consoleCounts'
-
-/** S02: how many games of the library come from the folder `path`. */
-export const gamesIn = (games: readonly Pick<LibraryGame, 'folder'>[], path: string): number =>
-  games.filter(g => g.folder === path).length
 
 /** S02's tiles in the frame's order and with its short names: GB e GBC, GBA, DS, 3DS. */
 const TILES: { id: string; label: MessageKey }[] = [
@@ -34,15 +30,6 @@ export function showsSearch(library: {
   games: readonly unknown[]
 }): boolean {
   return library.scanning || library.folders.length > 0 || library.games.length > 0
-}
-
-/**
- * S02, a folder removed from row `removed`: the row whose X takes the focus among the `left` rows
- * drawn after it (the next one, now at the same place, else the previous one), or -1 when none
- * is left (the add button takes it).
- */
-export function focusAfterRemoval(removed: number, left: number): number {
-  return left === 0 ? -1 : Math.min(Math.max(removed, 0), left - 1)
 }
 
 /** S06: up to `max` covers of games not hidden, by title. */

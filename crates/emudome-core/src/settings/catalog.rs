@@ -611,15 +611,6 @@ pub static ENTRIES: &[Entry] = &[
         .phase(5)
         .not_wired(),
     // ---- Salvataggi (saves) ----
-    seg("saves.slots", &["3", "5", "10"], "10", G),
-    seg("saves.autoq", &["1min", "5min", "never"], "5min", ALL).most_used(),
-    // The automatic saves kept in turn (#197): a backup to go back to, never written by a close
-    // unless `saves.autoexit` asks.
-    slider("saves.autokeep", 3, (1, 5, 1), Unit::Copies, ALL),
-    sw("saves.autoexit", false, ALL),
-    seg("saves.resume", &["ask", "always", "ingame"], "always", ALL),
-    sw("saves.undo", true, G),
-    slider("saves.backups", 5, (0, 10, 1), Unit::Copies, G),
     // The game's clock (Trello #102): melonDS DS only (`core_values/melondsds.rs`); mGBA and
     // Azahar declare no clock option (`CoreProfile::unsupported_settings`). «Shifted» is an
     // offset from the device's clock, «Fixed» a date and time; the core reads both at start.
@@ -640,9 +631,18 @@ pub static ENTRIES: &[Entry] = &[
         GM,
     )
     .show_if("saves.rtc", &["fixed"]),
-    // The rows below lead to where the feature lives (#112, the interface's `ROW_JUMPS`):
-    // Saves › import, Controls › C02, the library's hidden games, Cloud › its games.
+    slider("saves.backups", 5, (0, 10, 1), Unit::Copies, G),
+    // The rows carried out elsewhere lead to where the feature lives (#112, the interface's
+    // `ROW_JUMPS`): Saves › import, Controls › C02, the library's hidden games, Cloud › its games.
     act("saves.import", GM).carried_out(),
+    sel("saves.slots", &["3", "5", "10"], "10", G),
+    seg("saves.autoq", &["1min", "5min", "never"], "5min", ALL).most_used(),
+    // The automatic saves kept in turn (#197): a backup to go back to, never written by a close
+    // unless `saves.autoexit` asks.
+    slider("saves.autokeep", 3, (1, 5, 1), Unit::Copies, ALL),
+    sw("saves.autoexit", false, ALL),
+    sel("saves.resume", &["ask", "always", "ingame"], "always", ALL),
+    sw("saves.undo", true, G),
     act("saves.savedir", G).device(),
     // «Gestisci lo spazio» (#29): the page of what EmuDome's files weigh, in the page's place.
     link("saves.space", G).carried_out(),
@@ -1232,6 +1232,19 @@ pub static SECTIONS: &[Section] = &[
     },
     Section {
         page: "saves",
+        id: "ingame",
+        keys: &[
+            "saves.rtc",
+            "saves.rtcdays",
+            "saves.rtchours",
+            "saves.rtcminutes",
+            "saves.rtcdate",
+            "saves.backups",
+            "saves.import",
+        ],
+    },
+    Section {
+        page: "saves",
         id: "quick",
         keys: &[
             "saves.slots",
@@ -1240,19 +1253,6 @@ pub static SECTIONS: &[Section] = &[
             "saves.autoexit",
             "saves.resume",
             "saves.undo",
-        ],
-    },
-    Section {
-        page: "saves",
-        id: "ingame",
-        keys: &[
-            "saves.backups",
-            "saves.rtc",
-            "saves.rtcdays",
-            "saves.rtchours",
-            "saves.rtcminutes",
-            "saves.rtcdate",
-            "saves.import",
         ],
     },
     Section {
