@@ -18,10 +18,12 @@
 // This component wires the state (quick-menu/use*.ts) to the parts (quick-menu/*.vue).
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Rows2 } from '@lucide/vue'
+import { MoveHorizontal, Rows2 } from '@lucide/vue'
+import { Kbd, KbdShape } from '@/design-system/components/kbd'
 import { Button } from '@/design-system/components/button'
 import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import {
+  QM_AFTER_TOOLS,
   QuickMenu as Panel,
   QuickMenuForm,
   QuickMenuLevel,
@@ -363,9 +365,9 @@ useSavedSnackbar({
 })
 
 // ---- The phone's first level and «Altro» ----
-/** The phone's first level draws the changes «in prova» above its tools (the side panel keeps
- * «Riprendi», its last child, at the foot). */
-const trialFirst = computed(() => phone.value && view.value === QuickMenuView.Home)
+/** The phone's first level draws the changes «in prova» itself, below its tools (PhoneMain's slot:
+ * the side panel keeps «Riprendi», its last child, at the foot). */
+const trialInMain = computed(() => phone.value && view.value === QuickMenuView.Home)
 /** The quick slot: Rust's current slot, the controller shortcuts' («Salva / Carica rapido»). */
 const quickInfo = computed(() => slots.value.find(s => s.slot === props.currentSlot))
 const strip = computed(() =>
@@ -652,17 +654,6 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       <!-- E12 on the first level, above everything (a warning before the trial's neutral Banner). -->
       <SlowBanner v-if="flow.slow && view === QuickMenuView.Home" :phone="phone" />
 
-      <!-- The phone's first level: its changes «in prova» before it, so «Riprendi» stays the
-           panel's last child, at the side panel's foot. -->
-      <TrialPanel
-        v-if="trialTitle && trialFirst"
-        :title="trialTitle"
-        :console-name="consoleName"
-        phone
-        :tv="false"
-        @discard="discard"
-        @commit="commit"
-      />
       <PhoneMain
         v-if="phone && view === QuickMenuView.Home"
         :side="!sheet"
@@ -676,7 +667,21 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @quick-load="emit('load', currentSlot)"
         @resume="emit('resume')"
         @strip="runStrip"
-      />
+      >
+        <!-- Its changes «in prova» below the tools (frame r06-g07-menu-rapido-p, the tools' order:
+             the panel orders its children on the phone), inside it so «Riprendi» stays the
+             panel's last child, at the side panel's foot. -->
+        <TrialPanel
+          v-if="trialTitle"
+          :class="QM_AFTER_TOOLS"
+          :title="trialTitle"
+          :console-name="consoleName"
+          phone
+          :tv="false"
+          @discard="discard"
+          @commit="commit"
+        />
+      </PhoneMain>
 
       <!-- The desktop's and the TV's first level. -->
       <MainLevel
@@ -807,11 +812,8 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         :touch="layout.coarse"
         :device-entries="deviceEntries(QuickMenuView.Controls, schema)"
         :device-rows="deviceRows"
-        :game-entries="gameEntries(QuickMenuView.Controls, schema, game.consoleId)"
-        :game-rows="gameRows"
         @set="setSession"
         @set-device="setDevice"
-        @set-game="setGame"
         @shortcuts="e => open(QuickMenuView.Shortcuts, e)"
         @touch-edit="e => open(QuickMenuView.TouchEditor, e)"
       />
@@ -849,7 +851,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
       <!-- Changes «in prova» (G16, G10, G09). -->
       <TrialPanel
-        v-if="trialTitle && !trialFirst"
+        v-if="trialTitle && !trialInMain"
         :title="trialTitle"
         :console-name="consoleName"
         :phone="phone"
@@ -874,9 +876,11 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         ><TvGlyph action="back" /><span>{{ t('tv.hint.back') }}</span></ButtonHint
       >
       <ButtonHint
-        ><TvGlyph action="left" /><TvGlyph action="right" /><span>{{
-          t('tv.hint.change')
-        }}</span></ButtonHint
+        ><Kbd
+          :shape="KbdShape.Dpad"
+          :icon="MoveHorizontal"
+          :label="t('tv.hint.dpadSides')"
+        /><span>{{ t('tv.hint.change') }}</span></ButtonHint
       >
     </ButtonBar>
   </div>

@@ -11,7 +11,7 @@ import { Power, Save } from '@lucide/vue'
 import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
 import { CloseAnswer, type ResumePoint } from './closeAsk'
-import { saveWhenLabel } from '@/i18n/labels'
+import { saveOnWhenLabel } from '@/i18n/labels'
 
 const props = defineProps<{
   /** The auto quick save the next open resumes from if the game closes without saving. */
@@ -23,7 +23,7 @@ const { t } = useI18n()
 const text = computed(() => {
   if (props.resume === 'none') return t('flow.unsaved.textNone')
   if (props.resume === 'unknown') return t('flow.unsaved.textUnknown')
-  return t('flow.unsaved.textResume', { when: saveWhenLabel(props.resume.at) })
+  return t('flow.unsaved.textResume', { when: saveOnWhenLabel(props.resume.at) })
 })
 
 // One answer only: Esc reaches the Dialog twice (Reka closes on it, and the game keys send it as

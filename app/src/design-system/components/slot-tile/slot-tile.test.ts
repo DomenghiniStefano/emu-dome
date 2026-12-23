@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { TOOLTIP_DELAY_MS } from '@/design-system/components/tooltip/useTooltip'
 import { h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { RadioGroupItem } from 'reka-ui'
@@ -81,13 +82,87 @@ describe('SlotTile', () => {
     expect(choice.find('[data-slot="ed-slot__actions"]').exists()).toBe(false)
   })
 
-  it('a choice keeps only phrasing content: its warning is a span, a card’s a paragraph', () => {
-    const props = { name: 'Slot 2', warning: 'Potrebbe non caricarsi' }
+  it('a warning is the triangle after when, its text the name: a stop in a card, none in a choice', () => {
+    const props = { name: 'Slot 2', when: 'Oggi', warning: 'Potrebbe non caricarsi' }
     const choice = track(mount(SlotTile, { props: { ...props, use: SlotTileUse.Choice } }))
-    expect(choice.find('p').exists()).toBe(false)
-    expect(choice.find('[data-slot="ed-field__warning"]').element.tagName).toBe('SPAN')
+    const inChoice = choice.get('[data-slot="ed-slot__warning"]')
+    expect(inChoice.element.tagName).toBe('SPAN')
+    expect(inChoice.attributes('tabindex')).toBeUndefined()
+    // The choice's accessible name holds it (its content), and no focusable sits inside it.
+    expect(choice.text()).toContain('Potrebbe non caricarsi')
+    expect(choice.find('[tabindex]').exists()).toBe(false)
     const card = track(mount(SlotTile, { props }))
-    expect(card.find('[data-slot="ed-field__warning"]').element.tagName).toBe('P')
+    const inCard = card.get('[data-slot="ed-slot__warning"]')
+    expect(inCard.attributes('tabindex')).toBe('0')
+    expect(inCard.text()).toBe('Potrebbe non caricarsi')
+    // On the same line as when, after it.
+    expect(inCard.element.previousElementSibling?.getAttribute('data-slot')).toBe('ed-slot__when')
+  })
+
+  it('on the phone and in TV a card’s warning is no stop and no tap: no Tooltip shows there', async () => {
+    const props = { name: 'Slot 2', warning: 'Potrebbe non caricarsi' }
+    const html = document.documentElement
+    for (const [attr, value] of [
+      ['density', 'touch'],
+      ['layout', 'tv'],
+    ] as const) {
+      html.dataset[attr] = value
+      try {
+        const card = track(mount(SlotTile, { props, attachTo: document.body }))
+        await nextTick()
+        const warning = card.get('[data-slot="ed-slot__warning"]')
+        expect(warning.attributes('tabindex')).toBeUndefined()
+        expect(warning.attributes('data-ring')).toBeUndefined()
+        // Still named for a screen reader.
+        expect(warning.text()).toBe('Potrebbe non caricarsi')
+      } finally {
+        delete html.dataset[attr]
+      }
+    }
+  })
+
+  it('a card’s warning becomes a stop again when the desktop comes back', async () => {
+    const html = document.documentElement
+    html.dataset.layout = 'tv'
+    const card = track(
+      mount(SlotTile, {
+        props: { name: 'Slot 2', warning: 'Potrebbe non caricarsi' },
+        attachTo: document.body,
+      }),
+    )
+    await nextTick()
+    expect(card.get('[data-slot="ed-slot__warning"]').attributes('tabindex')).toBeUndefined()
+    delete html.dataset.layout
+    // The observer answers in a microtask.
+    await new Promise(r => setTimeout(r, 0))
+    await nextTick()
+    expect(card.get('[data-slot="ed-slot__warning"]').attributes('tabindex')).toBe('0')
+  })
+
+  it('a card’s warning shows its Tooltip to the keyboard and the controller, hides it on blur', async () => {
+    vi.useFakeTimers()
+    try {
+      document.documentElement.dataset.nav = ''
+      const card = track(
+        mount(SlotTile, {
+          props: { name: 'Slot 2', warning: 'Potrebbe non caricarsi' },
+          attachTo: document.body,
+        }),
+      )
+      const warning = card.get<HTMLElement>('[data-slot="ed-slot__warning"]')
+      warning.element.focus()
+      vi.advanceTimersByTime(TOOLTIP_DELAY_MS)
+      await nextTick()
+      expect(document.querySelector('[data-slot="ed-tooltip"]')?.textContent).toContain(
+        'Potrebbe non caricarsi',
+      )
+      warning.element.blur()
+      await nextTick()
+      expect(document.querySelector('[data-slot="ed-tooltip"]')).toBeNull()
+    } finally {
+      delete document.documentElement.dataset.nav
+      vi.useRealTimers()
+    }
   })
 
   it('with no picture it draws the save glyph; with one, the picture', () => {

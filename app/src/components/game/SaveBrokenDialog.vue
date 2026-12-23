@@ -13,7 +13,7 @@ import { FolderOpen, History, Library, Play } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
-import { saveWhenLabel } from '@/i18n/labels'
+import { saveOfWhenLabel } from '@/i18n/labels'
 import { canOpenSaveFolder } from './saveBroken'
 import { DIALOG_BODY_ACTION } from './scene'
 
@@ -45,7 +45,7 @@ function answer(a: 'use' | 'play' | 'close') {
 const backup = computed(() => props.backupAt !== null)
 const text = computed(() =>
   props.backupAt !== null
-    ? t('flow.brokenText', { date: saveWhenLabel(props.backupAt) })
+    ? t('flow.brokenText', { date: saveOfWhenLabel(props.backupAt) })
     : t('flow.brokenNoBackup'),
 )
 const actions = computed<DialogAction[]>(() =>

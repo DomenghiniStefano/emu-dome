@@ -119,10 +119,10 @@ export function useGameEnding(state: GameState) {
       // Only the bridge can fail (`close_game` answers nothing): back to the shell all the same.
       reportError(e)
     } finally {
-      // Long enough to read, never longer than the work.
-      await new Promise(r =>
-        window.setTimeout(r, Math.max(0, CLOSING_MIN_MS - (Date.now() - shown))),
-      )
+      // Long enough to read, never longer than the work; nothing to read when nothing is written
+      // («Torna alla libreria» from the resume question).
+      const least = exit === 'nothing' ? 0 : CLOSING_MIN_MS
+      await new Promise(r => window.setTimeout(r, Math.max(0, least - (Date.now() - shown))))
       closingNow = false
       flow.closing = null
       end()

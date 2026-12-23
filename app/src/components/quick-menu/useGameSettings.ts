@@ -1,7 +1,6 @@
-// The settings the quick menu sets for the open game at once, not «in prova» (#244,
-// `touch.tbpad`): they exist at the Game level only («Schermo sotto come touchpad» is about one
-// game's bottom screen), so there is nothing to try and nothing to commit. Read at the game's
-// scope (`emu.settings.gameScope`), set there, read again on change.
+// The settings the quick menu sets for the open game at once, not «in prova» (`GAME_ROWS`: the
+// game's volume), so there is nothing to try and nothing to commit. Read at the game's scope
+// (`emu.settings.gameScope`), set there, read again on change.
 import { emu, type ConsoleId, type SettingEntry, type SettingKey, type SettingsSchema } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
 import { isShown, platformIncludes } from '@/lib/settingsModel'

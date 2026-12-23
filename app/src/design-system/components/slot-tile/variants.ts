@@ -52,7 +52,14 @@ export const SLOT_BADGE = 'absolute top-1 left-1'
 export const SLOT_NAME =
   'm-0 truncate text-(length:--d-label-fs) leading-(--d-label-lh) font-medium'
 export const SLOT_WHEN =
-  'm-0 truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium tabular-nums text-ink-muted'
+  'm-0 min-w-0 truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium tabular-nums text-ink-muted'
+/** `when` and, after it, the warning's triangle (UX decision 36), on one line. */
+export const SLOT_META = 'flex min-w-0 items-center gap-1'
+/** The warning: the triangle alone, its text the accessible name (visually hidden) and Tooltip. */
+export const SLOT_WARNING = 'inline-flex flex-none rounded-xs'
+/** The triangle as the Field note's warning draws it: as tall as the caption's line, `warning`. */
+export const SLOT_WARNING_ICON = 'icon size-(--d-caption-lh) p-px text-warning'
+export const SLOT_WARNING_NAME = 'sr-only'
 export const SLOT_ACTIONS = 'mt-auto flex gap-1 pt-1'
 // The check of the chosen slot: 24 in `selected-mark`, 4 from the corner, concentric with the
 // slot's 16 (1833), its tick 16 (1835).

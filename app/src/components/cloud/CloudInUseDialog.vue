@@ -15,7 +15,7 @@ import { useI18n } from '@/i18n/typed'
 import { Hourglass, Play } from '@lucide/vue'
 import { ButtonEmphasis } from '@/design-system/components/button'
 import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
-import { saveWhenLabel } from '@/i18n/labels'
+import { saveOnWhenLabel } from '@/i18n/labels'
 import { minutesSince } from './cloud'
 import type { InUseAnswer, InUseAsk } from './cloudState'
 
@@ -34,7 +34,7 @@ const title = computed(() =>
 )
 const text = computed(() =>
   notUploaded.value
-    ? t('cloud.inUse.olderText', { device: props.ask.device, when: saveWhenLabel(props.ask.at) })
+    ? t('cloud.inUse.olderText', { device: props.ask.device, when: saveOnWhenLabel(props.ask.at) })
     : t('cloud.inUse.text', { n: minutes.value }, minutes.value),
 )
 

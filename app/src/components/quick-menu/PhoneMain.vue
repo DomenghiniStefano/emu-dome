@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The phone's first level (frames r06-g07-menu-rapido-p / -l): Carica · Salva on the quick slot
 // and «Riprendi» (the one High; on its side the panel puts it last, at the bottom), then the tools
-// («Riavvolgi», «Veloce», «Muto», «Chiudi», «Altro»). A save's or a load's outcome is a Snackbar
+// («Riavvolgi», «Veloce», «Muto», «Chiudi», «Altro») and below them the slot (the changes «in
+// prova»). A save's or a load's outcome is a Snackbar
 // (QuickMenu.vue). What each control does is QuickMenu.vue's.
 import { computed } from 'vue'
 import { History, Play, Save } from '@lucide/vue'
@@ -86,6 +87,8 @@ const resumeMarks = { 'data-nav-initial': '', [FocusMark.Resume]: '' }
       @click="emit('strip', b.id, $event)"
     />
   </ToolTiles>
+  <!-- Below the tools (frame r06-g07-menu-rapido-p): the changes «in prova», when there are any. -->
+  <slot />
   <!-- On its side «Riprendi» is the panel's last child: the Side form puts it at the bottom. -->
   <Button
     v-if="side"

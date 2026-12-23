@@ -76,19 +76,24 @@ export function quickTools(c: ToolContext): Tool[] {
     { id: ToolId.Screenshot, icon: Camera, label: 'qm.screenshot', available: true },
     { id: ToolId.Mute, icon: VolumeX, label: 'qm.mute', available: true, pressed: c.muted },
   ]
-  // TV keeps them too (an existing feature stays reachable; the TV frame draws neither).
+  // TV draws neither: full screen stays in Settings › Video and on its shortcut (D33); the key
+  // table is kept, the only way to it in TV.
+  if (!c.phone && !c.tv)
+    list.push({
+      id: ToolId.Fullscreen,
+      icon: Maximize,
+      label: 'qm.fullscreen',
+      available: true,
+      pressed: c.fullscreen,
+    })
+  // G12: resumes the game with the key table shown (its label is C03's «Tutti i tasti»).
   if (!c.phone)
-    list.push(
-      {
-        id: ToolId.Fullscreen,
-        icon: Maximize,
-        label: 'qm.fullscreen',
-        available: true,
-        pressed: c.fullscreen,
-      },
-      // G12: resumes the game with the key table shown (its label is C03's «Tutti i tasti»).
-      { id: ToolId.KeyTable, icon: Keyboard, label: 'controls.keys.keytable', available: true },
-    )
+    list.push({
+      id: ToolId.KeyTable,
+      icon: Keyboard,
+      label: 'controls.keys.keytable',
+      available: true,
+    })
   if (c.dualScreen) {
     // melonDS DS closes the lid, Azahar has none (`lidSupported`): disabled with the reason.
     const lid = c.screens?.lidSupported ?? true

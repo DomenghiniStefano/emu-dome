@@ -198,6 +198,19 @@ describe('the game ending', () => {
     wrapper.unmount()
   })
 
+  it('«Torna alla libreria» writes nothing, so the closing does not wait to be read', async () => {
+    bridge.closeGame.mockResolvedValue(undefined)
+    const { state, ending, wrapper } = setup(true)
+    const closing = ending.close('nothing')
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'nothing' })
+    expect(bridge.closeGame).toHaveBeenCalledWith('nothing')
+    await vi.advanceTimersByTimeAsync(0)
+    await closing
+    expect(flow.closing).toBeNull()
+    expect(state.game.value).toBeNull()
+    wrapper.unmount()
+  })
+
   it('a failed close is reported and still goes back to the shell', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     bridge.closeGame.mockRejectedValue(new Error('ipc'))

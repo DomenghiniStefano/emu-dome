@@ -1,16 +1,23 @@
 <script setup lang="ts">
-// The in-game toolbar (#245), on a computer: a slim glass bar over the game with one toggle per
-// overlay panel and the game's tools, «Altro» holding the tools that are not pinned. At the top or
-// the bottom it is centred and runs across; at the left or the right it runs up and down with the
-// icons alone. Unlocked, a press on its empty part or its grip drags it, and it snaps to the nearest
+// The in-game toolbar (#245), on a computer: a slim `glass-bar` over the game with one toggle per
+// overlay panel and the game's tools, «Altro» holding the tools that are not pinned; each a Low
+// icon Button, its name and key in its Tooltip (UX decision 34: the Kit's parts, no frame of its
+// own). At the top or the bottom it is centred and runs across; at the left or the right it runs
+// up and down. Unlocked, a press on its empty part or its grip drags it, and it snaps to the nearest
 // window edge on release (toolbarGeometry.ts). A right-click opens ToolbarMenu. It never takes the
 // focus nor a press meant for the game: its buttons are out of the tab order, a press on it stops
 // here, and the game goes on. A tool that opens a panel (saves, speed) hangs it from its button.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Ellipsis, GripHorizontal, GripVertical } from '@lucide/vue'
-import { uiZoom } from '@/lib/appearance'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+// «Altro»'s list, the right-click menu and the panels keep the old parts: the Kit's Menu has no
+// item that holds (rewind) or shows a key.
+import {
+  Button as LegacyButton,
+  ButtonSize as LegacyButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +25,7 @@ import {
 } from '@/design-system-legacy/components/dropdown-menu'
 import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
 import { Popover, PopoverContent } from '@/design-system-legacy/components/popover'
-import { isVertical, nearestEdge, wordsFit, type Edge, type Mode } from './toolbarGeometry'
+import { isVertical, nearestEdge, type Edge, type Mode } from './toolbarGeometry'
 import type { ToolId } from './toolbarTools'
 import type { ToolView } from './useToolbarTools'
 import ToolbarButton from './ToolbarButton.vue'
@@ -48,7 +55,7 @@ const emit = defineEmits<{
 defineSlots<{ panel(props: { id: ToolId; close: () => void }): unknown }>()
 const { t } = useI18n()
 
-// ---- Layout: where it sits and whether the words fit ----
+// ---- Layout: where it sits ----
 const screen = ref({ width: window.innerWidth, height: window.innerHeight })
 const measure = () => (screen.value = { width: window.innerWidth, height: window.innerHeight })
 onMounted(() => window.addEventListener('resize', measure))
@@ -59,18 +66,11 @@ const dragEdge = ref<Edge | null>(null)
 const shownEdge = computed(() => dragEdge.value ?? props.edge)
 const vertical = computed(() => isVertical(shownEdge.value))
 const all = computed(() => [...props.bar, ...props.more])
-const words = computed(() =>
-  wordsFit(
-    shownEdge.value,
-    { width: screen.value.width / uiZoom.value, height: screen.value.height / uiZoom.value },
-    props.bar.length + (props.more.length > 0 ? 1 : 0),
-  ),
-)
 const PLACE: Record<Edge, string> = {
-  top: 'top-legacy-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
-  bottom: 'bottom-legacy-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
-  left: 'left-legacy-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
-  right: 'right-legacy-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
+  top: 'top-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
+  bottom: 'bottom-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
+  left: 'left-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
+  right: 'right-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
 }
 
 // ---- Dragging to another edge (unlocked) ----
@@ -150,7 +150,7 @@ watch(
   <section
     data-toolbar
     :aria-label="t('toolbar.label')"
-    class="legacy-glass-thick fixed z-legacy-overlay flex items-center gap-legacy-2 overflow-auto p-legacy-2 select-none"
+    class="glass-bar fixed z-overlay flex items-center gap-1 overflow-auto rounded-full p-1 select-none"
     :class="[PLACE[shownEdge], !locked && 'cursor-grab active:cursor-grabbing']"
     @pointerdown.stop="press"
     @pointermove.stop="move"
@@ -164,26 +164,24 @@ watch(
     <component
       :is="vertical ? GripHorizontal : GripVertical"
       v-if="!locked"
-      class="flex-none text-legacy-ink-muted"
-      :size="14"
-      :stroke-width="1.75"
+      class="icon size-icon-sm text-ink-muted"
       aria-hidden="true"
     />
     <ToolbarButton
       v-for="tool in bar"
       :key="tool.id"
       :tool="tool"
-      :words="words"
       @panel="a => openPanel(tool.id, a)"
     />
 
     <template v-if="more.length">
       <Button
-        :variant="ButtonVariant.Toolbar"
-        :size="words ? ButtonSize.Small : ButtonSize.IconSmall"
+        :emphasis="ButtonEmphasis.Low"
+        :size="ButtonSize.Small"
         :icon="Ellipsis"
-        :label="words ? undefined : t('toolbar.more')"
-        :aria-pressed="moreOpen"
+        :label="t('toolbar.more')"
+        aria-haspopup="menu"
+        :aria-expanded="moreOpen"
         data-tool="more"
         tabindex="-1"
         @click="
@@ -192,9 +190,7 @@ watch(
             moreOpen = !moreOpen
           }
         "
-      >
-        {{ t('toolbar.more') }}
-      </Button>
+      />
       <DropdownMenu v-if="moreOpen" :open="true" @update:open="o => o || (moreOpen = false)">
         <DropdownMenuContent :anchor="moreButton" :aria-label="t('toolbar.more')">
           <DropdownMenuItem
@@ -203,9 +199,9 @@ watch(
             :disabled="tool.disabled"
             @select="runMore(tool)"
           >
-            <Button
+            <LegacyButton
               :variant="ButtonVariant.Menu"
-              :size="ButtonSize.MenuItem"
+              :size="LegacyButtonSize.MenuItem"
               :icon="tool.icon"
               :aria-pressed="tool.pressed"
               :title="tip(tool)"
@@ -219,7 +215,7 @@ watch(
               <span v-else-if="tool.why" class="ml-auto text-legacy-caption text-legacy-ink-muted">
                 {{ tool.why }}
               </span>
-            </Button>
+            </LegacyButton>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
+import { QM_AFTER_TOOLS } from '@/design-system/components/quick-menu'
 import ScreenCardView from './ScreenCard.vue'
 import ScreenPicks from './ScreenPicks.vue'
 import TrialPanel from './TrialPanel.vue'
@@ -109,6 +110,19 @@ describe('the changes in trial', () => {
     await w.find('[data-slot="ed-link"]').trigger('click')
     expect(w.emitted('discard')).toHaveLength(1)
     expect(w.emitted('commit')).toEqual([['game'], ['console']])
+  })
+  it('hands its place in the panel to the Banner (the phone draws it under the tools)', () => {
+    mounted = mount(TrialPanel, {
+      props: {
+        title: '1 modifica in prova: Morbido',
+        consoleName: 'Game Boy Advance',
+        phone: true,
+        tv: false,
+        class: QM_AFTER_TOOLS,
+      },
+      global,
+    })
+    expect(mounted.get('[data-slot="ed-banner"]').classes()).toContain(QM_AFTER_TOOLS)
   })
   it('puts the console Link under the bar on the desktop, inside the Banner elsewhere', () => {
     const desk = panel(false, false)

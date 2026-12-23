@@ -12,7 +12,7 @@ import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/b
 import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
 import type { ConsoleId } from '@/emu'
 import { uiMode } from '@/composables/useUiMode'
-import { saveWhenLabel } from '@/i18n/labels'
+import { saveOfWhenLabel } from '@/i18n/labels'
 import { DIALOG_BODY_ACTION } from './scene'
 
 const props = defineProps<{
@@ -26,7 +26,7 @@ const { t } = useI18n()
 const text = computed(() => {
   const stopped = t('flow.crashText', { console: t(`console.${props.consoleId}`) })
   const saved = props.savedAt
-    ? t('flow.crashSaved', { when: saveWhenLabel(props.savedAt) })
+    ? t('flow.crashSaved', { when: saveOfWhenLabel(props.savedAt) })
     : t('flow.crashNoSave')
   return `${stopped} ${saved}`
 })

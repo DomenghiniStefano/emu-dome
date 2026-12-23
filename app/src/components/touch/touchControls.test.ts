@@ -48,8 +48,6 @@ describe('touch controls', () => {
         row('touch.thapt', 0),
         row('touch.thide', '10s'),
         row('touch.tpad', false),
-        row('touch.tfree', false),
-        row('touch.tbpad', true),
         row('touch.tlost', 'touch'),
       ]),
     ).toEqual({
@@ -60,8 +58,6 @@ describe('touch controls', () => {
       haptics: 0,
       hide: '10s',
       hideWithPad: false,
-      freePad: false,
-      bottomPad: true,
       lost: 'touch',
     })
   })
@@ -70,13 +66,6 @@ describe('touch controls', () => {
     expect(prefsFrom([row('touch.tvib', false), row('touch.thapt', 60)]).haptics).toBe(0)
     expect(prefsFrom([row('touch.tvib', true), row('touch.thapt', 60)]).haptics).toBe(60)
     expect(prefsFrom([row('touch.thapt', 60)]).haptics).toBe(60)
-  })
-
-  it('has the free room as the touchpad and the bottom screen as the stylus unless told', () => {
-    const none = prefsFrom([])
-    expect(none.freePad).toBe(true)
-    expect(none.bottomPad).toBe(false)
-    expect(prefsFrom([row('touch.tbpad', 'yes')]).bottomPad).toBe(false)
   })
 
   it('reads a style it does not know as «Fumé»', () => {
