@@ -11,7 +11,12 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Link, LinkPlacement } from '@/design-system/components/link'
-import { PAGE_HEAD, PAGE_LEAD, PAGE_TITLE } from '@/design-system/components/section-page/variants'
+import {
+  PAGE_BACK,
+  PAGE_HEAD,
+  PAGE_LEAD,
+  PAGE_TITLE,
+} from '@/design-system/components/section-page/variants'
 import { cn } from '@/design-system/lib/cn'
 
 export type PanelForm = 'side' | 'page' | 'split'
@@ -38,6 +43,7 @@ const TITLE = cn(PAGE_TITLE, 'touch:block')
       <Link
         v-if="form !== 'side'"
         :placement="LinkPlacement.Back"
+        :class="PAGE_BACK"
         data-nav-initial
         @click="emit('back')"
       >

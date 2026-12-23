@@ -62,7 +62,16 @@ const why = computed(() =>
       ? t('saves.importer.whyGame')
       : null,
 )
-const stacked = computed(() => props.form !== 'side')
+// The phone upright stacks; on its side (r08-v05-l) the rows keep their button on the right and the
+// actions sit at the right end, «Annulla» before «Importa».
+const stacked = computed(() => props.form === 'page')
+const actions = computed(() =>
+  stacked.value
+    ? 'flex flex-col items-stretch gap-2'
+    : props.form === 'split'
+      ? 'flex flex-row-reverse flex-wrap items-center gap-2'
+      : 'flex flex-wrap items-center gap-2',
+)
 const row = computed(() =>
   stacked.value ? 'flex flex-col items-start gap-2' : 'flex items-center justify-between gap-4',
 )
@@ -112,9 +121,7 @@ const row = computed(() =>
         {{ replaceWarn }}
       </Banner>
       <div role="status" class="sr-only">{{ replaceWarn }}</div>
-      <div
-        :class="stacked ? 'flex flex-col items-stretch gap-2' : 'flex flex-wrap items-center gap-2'"
-      >
+      <div :class="actions">
         <Button
           :emphasis="ButtonEmphasis.High"
           :icon="Download"
@@ -130,7 +137,12 @@ const row = computed(() =>
         <Button :emphasis="ButtonEmphasis.Low" @click="emit('cancel')">
           {{ t('saves.importer.cancel') }}
         </Button>
-        <FieldNote v-if="why && !stacked" :id="whyId" class="basis-full">{{ why }}</FieldNote>
+        <FieldNote
+          v-if="why && !stacked"
+          :id="whyId"
+          :class="form === 'split' ? 'basis-full text-right' : 'basis-full'"
+          >{{ why }}</FieldNote
+        >
       </div>
     </Card>
     <FieldNote>{{ t('saves.importer.formats') }}</FieldNote>

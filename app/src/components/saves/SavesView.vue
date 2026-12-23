@@ -37,7 +37,7 @@ import SavesGamePanel from './SavesGamePanel.vue'
 import SavesImport from './SavesImport.vue'
 import type { PanelForm } from './SavesPanel.vue'
 import { focusGameRow } from './savesFocus'
-import { filterByTitle, sortByTitle } from './savesModel'
+import { filterByTitle, panelShown as panelShownFor, sortByTitle } from './savesModel'
 import { useFocusWhenLoaded } from './useFocusWhenLoaded'
 import { useSaveImport } from './useSaveImport'
 import { useSavesOverview } from './useSavesOverview'
@@ -124,7 +124,9 @@ const form = computed<PanelForm>(() =>
 /** One column: the list shows, not the panel. Opened for a game, its panel first. */
 const listOpen = ref(arrival === null)
 const listShown = computed(() => !oneColumn.value || listOpen.value)
-const panelShown = computed(() => !oneColumn.value || !listOpen.value)
+const panelShown = computed(() =>
+  panelShownFor(oneColumn.value, listOpen.value, mode.value === 'import', rows.value.length),
+)
 
 /** One column: the panel in place of the list, its first control focused. */
 function openPanel() {
