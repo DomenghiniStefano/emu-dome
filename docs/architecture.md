@@ -144,6 +144,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          rest of that tree's documents that need opening are not tried; progress is sent
                          before each document is opened; `location_rank` makes the same game found in
                          several places keep the device's own storage over a cloud provider's;
+                         a game belongs to the deepest chosen folder that holds it (#468: a chosen
+                         folder inside another is walked as its own, `holds`; removing a folder,
+                         `unlist_folder`, moves its games to the deepest remaining one that holds
+                         them, the rest unlisted; picked trees hold only their own documents);
                          store.rs library.json, games never deleted, the user's version pins, the
                          games the user separated from their group (`separatedGames`, by content
                          id, #192), the picked Android folders' names (`folderNames`), the user's

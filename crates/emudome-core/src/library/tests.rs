@@ -730,7 +730,7 @@ fn a_picked_folder_keeps_its_name_until_it_leaves() {
     let mut lib = lib;
     lib.remember_folder_name(tree, "Giochi").unwrap();
     assert_eq!(lib.folder_name(tree), Some("Giochi"));
-    lib.unlist_folder(tree).unwrap();
+    lib.unlist_folder(tree, &[]).unwrap();
     let lib = Library::open(&dir.path("db"));
     assert_eq!(lib.folder_name(tree), None);
     let text = fs::read_to_string(dir.path("db/library.json")).unwrap();
@@ -747,7 +747,7 @@ fn a_removed_folder_leaves_the_library_and_comes_back_with_its_data() {
     let id = lib.games().next().unwrap().id.clone();
     lib.set_flags(&id, Some(true), None).unwrap();
 
-    lib.unlist_folder(&roms.to_string_lossy()).unwrap();
+    lib.unlist_folder(&roms.to_string_lossy(), &[]).unwrap();
     assert_eq!(lib.games().count(), 0);
     assert!(matches!(
         lib.game(&id),
@@ -761,6 +761,84 @@ fn a_removed_folder_leaves_the_library_and_comes_back_with_its_data() {
     let report = run(&mut lib, &[&roms], 0);
     assert_eq!(report.added, 1);
     assert!(lib.game(&id).unwrap().favourite);
+}
+
+/// #468: with `A` and `A/B` both chosen, a game of `A/B` belongs to `A/B` (the deepest chosen
+/// folder that holds it), whatever the order of the folders, and stays there scan after scan.
+#[test]
+fn a_game_in_nested_folders_belongs_to_the_deepest_one_scan_after_scan() {
+    let dir = TestDir::new("lib-nested");
+    write(&dir, "a/one.gba", &gba_rom("ONE", 0));
+    write(&dir, "a/b/two.gba", &gba_rom("TWO", 1));
+    let (a, b) = (dir.path("a"), dir.path("a/b"));
+    let folder_of = |lib: &Library, title: &str| {
+        lib.games()
+            .find(|g| g.title == title)
+            .and_then(|g| g.folder.clone())
+    };
+    let (a_name, b_name) = (a.to_string_lossy(), b.to_string_lossy());
+    for order in [[&a, &b], [&b, &a]] {
+        let mut lib = Library::open(&dir.path(&format!("db-{}", order[0] == &a)));
+        for _ in 0..3 {
+            let order: Vec<&Path> = order.iter().map(|p| p.as_path()).collect();
+            assert_eq!(run(&mut lib, &order, 0).found, 2);
+            assert_eq!(folder_of(&lib, "one").as_deref(), Some(a_name.as_ref()));
+            assert_eq!(folder_of(&lib, "two").as_deref(), Some(b_name.as_ref()));
+        }
+    }
+}
+
+/// #468: removing `A/B` keeps the games `A` still holds (now `A`'s), at once, without a scan;
+/// removing `A` keeps `A/B`'s and drops only the games no chosen folder holds any more.
+#[test]
+fn removing_a_nested_folder_keeps_the_games_another_chosen_folder_holds() {
+    let dir = TestDir::new("lib-nested-remove");
+    write(&dir, "a/one.gba", &gba_rom("ONE", 0));
+    write(&dir, "a/b/two.gba", &gba_rom("TWO", 1));
+    let (a, b) = (dir.path("a"), dir.path("a/b"));
+    let (a_name, b_name) = (
+        a.to_string_lossy().into_owned(),
+        b.to_string_lossy().into_owned(),
+    );
+    let folder_of = |lib: &Library, title: &str| {
+        lib.games()
+            .find(|g| g.title == title)
+            .and_then(|g| g.folder.clone())
+    };
+
+    let mut lib = Library::open(&dir.path("db1"));
+    run(&mut lib, &[&a, &b], 0);
+    lib.unlist_folder(&b_name, std::slice::from_ref(&a_name))
+        .unwrap();
+    assert_eq!(lib.games().count(), 2);
+    assert_eq!(folder_of(&lib, "two"), Some(a_name.clone()));
+    // Kept in the file too.
+    let lib = Library::open(&dir.path("db1"));
+    assert_eq!(folder_of(&lib, "two"), Some(a_name.clone()));
+
+    let mut lib = Library::open(&dir.path("db2"));
+    run(&mut lib, &[&a, &b], 0);
+    lib.unlist_folder(&a_name, std::slice::from_ref(&b_name))
+        .unwrap();
+    assert_eq!(folder_of(&lib, "one"), None);
+    assert_eq!(lib.games().count(), 1);
+    assert_eq!(folder_of(&lib, "two"), Some(b_name.clone()));
+}
+
+/// #468 on Android: a picked tree holds its own documents only; a tree picked inside another
+/// lists the same file under its own URI, so nesting between trees is not guessed.
+#[test]
+fn a_picked_tree_holds_only_its_own_documents() {
+    use super::scan::holds;
+    let outer = "content://com.android.externalstorage.documents/tree/primary%3ARoms";
+    let inner = "content://com.android.externalstorage.documents/tree/primary%3ARoms%2FGba";
+    let doc = |tree: &str| format!("{tree}/document/primary%3ARoms%2FGba%2Fa.gba");
+    assert!(holds(outer, &doc(outer)));
+    assert!(holds(inner, &doc(inner)));
+    assert!(!holds(outer, &doc(inner)));
+    assert!(!holds(inner, &doc(outer)));
+    assert!(holds("/roms", "/roms/gba/a.gba"));
+    assert!(!holds("/roms/gba", "/roms/gbaz/a.gba"));
 }
 
 #[test]
@@ -898,7 +976,7 @@ fn a_database_that_cannot_be_read_is_never_written_over() {
         Err(ErrorCode::LibraryReadFailed { .. })
     ));
     assert!(matches!(
-        lib.unlist_folder("x"),
+        lib.unlist_folder("x", &[]),
         Err(ErrorCode::LibraryReadFailed { .. })
     ));
     assert_eq!(dir.read("db/library.json/inside.txt"), "kept");
