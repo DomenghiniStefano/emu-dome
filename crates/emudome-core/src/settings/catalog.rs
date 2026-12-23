@@ -923,11 +923,11 @@ pub static ENTRIES: &[Entry] = &[
     // and out (SettingRow, TvSettingRow); the space row shows the sync's last measure (#31).
     act("cloud.acct", G).device().carried_out(),
     action("cloud.space", ActionStyle::Storage, G).carried_out(),
+    link("cloud.sgames", G).carried_out(),
     // Read by the Drive sync (`app/src-tauri/src/cloud.rs`, `emudome_sync::service::Prefs`).
     sw("cloud.ssaves", true, G),
     seg("cloud.squick", &["all", "last", "none"], "all", GC),
     sw("cloud.ssettings", true, G),
-    link("cloud.sgames", G).carried_out(),
     // When the saves move by themselves, one row per moment (in place of `cloud.sauto`, read as
     // these by the settings files' layout 3, `store.rs`); all off = only «Sincronizza ora».
     sw("cloud.spull", true, G),
@@ -1075,12 +1075,12 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Informazioni (about) ----
     // The app's version, as Tauri reports it (useSettingRow, `emu.appVersion`).
     info("about.ver", G).carried_out(),
-    // «Novità» (Trello #209): every version's notes from `release-notes.json`, a page in the
-    // page's place like the licences.
-    link("about.news", G).carried_out(),
     // «Controlla ora»: one check whatever `general.updates` says (Trello #44; Android through
     // Google Play, #209).
     act("about.upd", G).carried_out(),
+    // «Novità» (Trello #209): every version's notes from `release-notes.json`, a page in the
+    // page's place like the licences.
+    link("about.news", G).carried_out(),
     info("about.emgba", G).carried_out(),
     info("about.emds", G).phase(2).carried_out(),
     info("about.emaz", G).phase(3).carried_out(),
@@ -1156,6 +1156,7 @@ pub static SYNONYMS: &[(&str, &[&str])] = &[
 /// its page (tested).
 pub static SECTIONS: &[Section] = &[
     Section {
+        untitled: false,
         page: "video",
         id: "image",
         keys: &[
@@ -1171,6 +1172,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "video",
         id: "window",
         keys: &[
@@ -1181,26 +1183,31 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "video",
         id: "gpu",
         keys: &["video.path", "video.vsync", "video.api"],
     },
     Section {
+        untitled: false,
         page: "video",
         id: "3d",
         keys: &["video.res3d", "video.texf"],
     },
     Section {
+        untitled: false,
         page: "fx",
         id: "effect",
         keys: &["fx.fxpick"],
     },
     Section {
+        untitled: false,
         page: "fx",
         id: "adjust",
         keys: &["fx.fxint", "fx.fxbright", "fx.fxfile"],
     },
     Section {
+        untitled: false,
         page: "screens",
         id: "layout",
         keys: &[
@@ -1212,6 +1219,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "screens",
         id: "other",
         keys: &["screens.swap", "screens.second", "screens.stereo"],
@@ -1226,6 +1234,7 @@ pub static SECTIONS: &[Section] = &[
             "audio.lat",
             "audio.mic",
         ],
+        untitled: true,
     },
     Section {
         page: "speed",
@@ -1239,8 +1248,10 @@ pub static SECTIONS: &[Section] = &[
             "speed.rewlen",
             "speed.runahead",
         ],
+        untitled: true,
     },
     Section {
+        untitled: false,
         page: "saves",
         id: "ingame",
         keys: &[
@@ -1254,6 +1265,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "saves",
         id: "quick",
         keys: &[
@@ -1266,21 +1278,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "saves",
         id: "folder",
         keys: &["saves.savedir", "saves.space"],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "devices",
         keys: &["pad.dev1", "pad.dev2"],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "buttons",
         keys: &["pad.ab", "pad.remap", "pad.turbo"],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "shortcuts",
         keys: &[
@@ -1298,6 +1314,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "sticks",
         keys: &[
@@ -1310,11 +1327,13 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "menus",
         keys: &["pad.confirm", "pad.repeat"],
     },
     Section {
+        untitled: false,
         page: "touch",
         id: "layout",
         keys: &[
@@ -1326,6 +1345,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "touch",
         id: "behaviour",
         keys: &[
@@ -1340,6 +1360,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "general",
         id: "look",
         keys: &[
@@ -1351,6 +1372,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "general",
         id: "behaviour",
         keys: &[
@@ -1363,11 +1385,13 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "library",
         id: "folders",
         keys: &["library.folders", "library.scanstart", "library.watch"],
     },
     Section {
+        untitled: false,
         page: "library",
         id: "view",
         keys: &[
@@ -1380,21 +1404,19 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "cloud",
         id: "account",
-        keys: &["cloud.acct", "cloud.space"],
+        keys: &["cloud.acct", "cloud.space", "cloud.sgames"],
     },
     Section {
+        untitled: false,
         page: "cloud",
         id: "what",
-        keys: &[
-            "cloud.ssaves",
-            "cloud.squick",
-            "cloud.ssettings",
-            "cloud.sgames",
-        ],
+        keys: &["cloud.ssaves", "cloud.squick", "cloud.ssettings"],
     },
     Section {
+        untitled: false,
         page: "cloud",
         id: "when",
         keys: &[
@@ -1416,28 +1438,34 @@ pub static SECTIONS: &[Section] = &[
             "a11y.cblind",
             "a11y.toggle",
         ],
+        untitled: true,
     },
     Section {
+        untitled: false,
         page: "presets",
         id: "ready",
         keys: &["presets.preset"],
     },
     Section {
+        untitled: false,
         page: "presets",
         id: "file",
         keys: &["presets.export", "presets.importset"],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "gb",
         keys: &["bios.bgb", "bios.bgbc"],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "gba",
         keys: &["bios.bgba"],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "nds",
         keys: &[
@@ -1451,21 +1479,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "3ds",
         keys: &["bios.b3ds"],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "gba",
         keys: &["consoles.gbacc", "consoles.gbablend", "consoles.solar"],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "gb",
         keys: &["consoles.gbmodel", "consoles.gbpal", "consoles.sgb"],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "nds",
         keys: &[
@@ -1476,11 +1508,13 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "3ds",
         keys: &["consoles.n3dsmodel", "consoles.n3dsreg"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "mgba",
         keys: &[
@@ -1493,21 +1527,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "perf",
         keys: &["perf.jit", "perf.shcache", "perf.cpuclock"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "melonds",
         keys: &["cores.mdsrender", "cores.mdsboot", "cores.mdsall"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "azahar",
         keys: &["cores.azaudio", "cores.azall"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "tools",
         keys: &[
@@ -1519,24 +1557,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "online",
         id: "online",
         keys: &["online.wfc", "online.ra", "online.discord"],
     },
     Section {
         page: "about",
-        id: "app",
-        keys: &["about.ver", "about.news", "about.upd"],
-    },
-    Section {
-        page: "about",
-        id: "engines",
-        keys: &["about.emgba", "about.emds", "about.emaz"],
-    },
-    Section {
-        page: "about",
-        id: "help",
-        keys: &["about.lic", "about.log"],
+        id: "about",
+        keys: &[
+            "about.ver",
+            "about.upd",
+            "about.news",
+            "about.emgba",
+            "about.emds",
+            "about.emaz",
+            "about.lic",
+            "about.log",
+        ],
+        untitled: true,
     },
 ];
 

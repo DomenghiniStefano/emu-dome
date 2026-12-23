@@ -57,9 +57,14 @@ const schema: SettingsSchema = {
   pages: ['video', 'general'],
   groups: [],
   sections: [
-    { page: 'video', id: 'image', keys: ['video.surround', 'video.surroundImg', 'video.res3d'] },
-    { page: 'video', id: 'window', keys: ['video.fps'] },
-    { page: 'general', id: 'look', keys: ['general.theme'] },
+    {
+      page: 'video',
+      id: 'image',
+      keys: ['video.surround', 'video.surroundImg', 'video.res3d'],
+      untitled: false,
+    },
+    { page: 'video', id: 'window', keys: ['video.fps'], untitled: false },
+    { page: 'general', id: 'look', keys: ['general.theme'], untitled: false },
   ],
   entries: [surround, image, fps, later, theme],
 }
@@ -145,7 +150,9 @@ describe('changedCount', () => {
   it('«Mostra solo le impostazioni modificate» shows what the count counts', () => {
     const tSchema: SettingsSchema = {
       ...touch,
-      sections: [{ page: 'touch', id: 'all', keys: ['touch.tvib', 'touch.tport'] }],
+      sections: [
+        { page: 'touch', id: 'all', keys: ['touch.tvib', 'touch.tport'], untitled: false },
+      ],
     }
     const map = new Map(tSchema.entries.map(e => [e.key, e]))
     const secs = pageSections(tSchema, 'touch', { touch: vibOff }, map, 'console')

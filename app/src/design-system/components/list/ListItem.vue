@@ -7,9 +7,9 @@
 // - `title`, `sub`: one line each, cut with the ellipsis; the default slot instead is running
 //   text (a `Text`), the icon aligned to its first line.
 // - `icon` (or the `lead` slot, a small cover): the head.
-// - `value`, then `trail` (`Page`: chevron-right; `Jump` with `section`: the section's name and
-//   arrow-up-right, part of the row's name), then the `trail` slot (a Badge, a Switch, an icon
-//   button).
+// - `value`, then the `trail` slot (a Badge, a Switch, an icon button), then `trail` (`Page`:
+//   chevron-right; `Jump` with `section`: the section's name and arrow-up-right, part of the row's
+//   name; r11 «Cloud» -d: a Badge stands before the section).
 // - `disabled`: `aria-disabled`, never `disabled` (it keeps its place for a screen reader; nav.ts
 //   skips it); a press stops before any of the caller's listeners. The reason goes in `sub`.
 // - `checked` (Ridisegno 26, Kit: «una Checkbox» in coda): the row is a checkbox (`role`,
@@ -129,8 +129,8 @@ function guard(e: MouseEvent) {
     </span>
     <span v-if="hasTrail" data-slot="ed-item__trail" :class="itemTrailVariants({ trail })">
       <span v-if="value !== undefined">{{ value }}</span>
-      <span v-if="trail === ListItemTrail.Jump && section">{{ section }}</span>
       <slot name="trail" />
+      <span v-if="trail === ListItemTrail.Jump && section">{{ section }}</span>
       <CheckboxMark v-if="check" :state="check" />
       <component :is="arrow" v-if="arrow" :class="ITEM_TRAIL_ICON" aria-hidden="true" />
     </span>

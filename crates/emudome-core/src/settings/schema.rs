@@ -608,6 +608,9 @@ pub struct Section {
     pub id: &'static str,
     #[ts(as = "Vec<crate::contract::SettingKey>")]
     pub keys: &'static [&'static str],
+    /// The page's own block, its title the page's: drawn for screen readers only (Screens r11
+    /// «Audio», «Velocità di gioco», «Informazioni»).
+    pub untitled: bool,
 }
 
 /// The schema as the interface reads it. TypeScript: `SettingsSchema` (generated).

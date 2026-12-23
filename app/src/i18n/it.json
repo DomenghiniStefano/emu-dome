@@ -1022,7 +1022,7 @@
       },
       "about": {
         "name": "Informazioni",
-        "summary": "Versione, motori, licenze, registro"
+        "summary": "Versione, aggiornamenti, licenze, registro"
       }
     },
     "sections": {
@@ -1071,7 +1071,7 @@
         "view": "Visualizzazione"
       },
       "cloud": {
-        "account": "Account",
+        "account": "Google Drive",
         "what": "Cosa sincronizzare",
         "when": "Quando"
       },
@@ -1105,9 +1105,7 @@
         "online": "Online"
       },
       "about": {
-        "app": "EmuDome",
-        "engines": "Motori di emulazione",
-        "help": "Assistenza"
+        "about": "Informazioni"
       }
     },
     "video": {
@@ -2009,7 +2007,7 @@
     "cloud": {
       "acct": {
         "name": "Account Google",
-        "desc": "{name} · EmuDome vede solo i file che carica lui su Google Drive.",
+        "desc": "Collegato",
         "button": "Esci",
         "value": {
           "signedOut": "Non hai ancora effettuato l’accesso",
@@ -2019,7 +2017,7 @@
       },
       "space": {
         "name": "Spazio su Google Drive",
-        "desc": "EmuDome usa {used}. Liberi: {free} di {total}."
+        "desc": "{free} liberi di {total}"
       },
       "ssaves": {
         "name": "Salvataggi del gioco",
@@ -3494,6 +3492,9 @@
     "installing": "Aggiornamento…"
   },
   "about": {
+    "reading": "Lettura in corso…",
+    "noNews": "Non ci sono novità da mostrare",
+    "newsFailed": "Non è stato possibile leggere le novità",
     "licences": {
       "title": "Licenze open source",
       "intro": "EmuDome è software libero con licenza GNU GPL, versione 3 o successiva. I motori di emulazione e gli altri componenti hanno ciascuno la propria licenza.",

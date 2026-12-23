@@ -37,8 +37,8 @@ export function fullCatalog() {
   const sections = [
     ...rs
       .split("pub static SECTIONS")[1]
-      .matchAll(/page: "(\w+)",\s*id: "(\w+)",\s*keys: &\[([^\]]*)\]/g),
-  ].map((m) => ({ page: m[1], id: m[2], keys: strings(m[3]) }));
+      .matchAll(/page: "(\w+)",\s*id: "(\w+)",\s*keys: &\[([^\]]*)\],(\s*untitled: true)?/g),
+  ].map((m) => ({ page: m[1], id: m[2], keys: strings(m[3]), untitled: !!m[4] }));
   return {
     entries: fixture.entries,
     pages: fixture.pages,

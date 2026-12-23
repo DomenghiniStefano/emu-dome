@@ -35,16 +35,31 @@ const entry = (key: string, page: string): SettingEntry =>
 const SCHEMA = {
   device: 'phone',
   currentPhase: 1,
-  pages: ['video', 'audio', 'library'],
-  groups: [{ id: 'game', pages: ['video', 'audio', 'library'] }],
+  pages: ['video', 'audio', 'speed', 'online', 'about', 'library'],
+  groups: [{ id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about', 'library'] }],
   sections: [
-    { page: 'video', id: 'image', keys: ['video.fps'] },
-    { page: 'audio', id: 'audio', keys: ['audio.ff'] },
-    { page: 'library', id: 'folders', keys: ['library.folders', 'library.watch'] },
+    { page: 'video', id: 'image', keys: ['video.fps'], untitled: false },
+    { page: 'audio', id: 'audio', keys: ['audio.ff'], untitled: true },
+    { page: 'speed', id: 'speed', keys: ['speed.spstart'], untitled: true },
+    // Named like its page, and its title drawn: the catalogue's flag decides, not the names.
+    { page: 'online', id: 'online', keys: ['online.wfc'], untitled: false },
+    { page: 'about', id: 'about', keys: ['about.news', 'about.lic'], untitled: true },
+    {
+      page: 'library',
+      id: 'folders',
+      keys: ['library.folders', 'library.watch'],
+      untitled: false,
+    },
   ],
   entries: [
     entry('video.fps', 'video'),
     entry('audio.ff', 'audio'),
+    entry('speed.spstart', 'speed'),
+    entry('online.wfc', 'online'),
+    ...['about.news', 'about.lic'].map(key => ({
+      ...entry(key, 'about'),
+      kind: { type: 'action', style: 'link' },
+    })),
     { ...entry('library.folders', 'library'), kind: { type: 'folders' }, default: [] },
     entry('library.watch', 'library'),
   ],
@@ -59,6 +74,8 @@ const bridge = vi.hoisted(() => ({
 }))
 vi.mock('@/emu', () => ({
   emu: {
+    about: { licences: () => Promise.resolve([]), news: () => Promise.resolve([]) },
+    appVersion: () => Promise.resolve('0.0.1'),
     settings: {
       schema: () => Promise.resolve(SCHEMA),
       page: (page: string) => Promise.resolve(page === 'library' ? bridge.rows : []),
@@ -152,7 +169,58 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  it('a block that only repeats the page’s title keeps it for a screen reader alone', async () => {
+  it('a block the catalogue marks untitled draws no head; any other block draws its title', async () => {
+    const w = show()
+    await flushPromises()
+    const open = async (page: string) => {
+      ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+        .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
+        .click()
+      await flushPromises()
+    }
+    const head = () => document.querySelector('[data-slot="ed-block__head"]')
+    for (const [page, section] of [
+      ['video', 'image'],
+      ['online', 'online'],
+    ] as const) {
+      await open(page)
+      expect(head()?.textContent).toContain(i18n.global.t(`settings.sections.${page}.${section}`))
+      dispatchNav('back')
+      await flushPromises()
+    }
+    for (const page of ['audio', 'speed', 'about']) {
+      await open(page)
+      expect(head()).toBeNull()
+      dispatchNav('back')
+      await flushPromises()
+    }
+    w.unmount()
+  })
+
+  it('«Informazioni»: one block with no title drawn; B from what a row opens goes back to it', async () => {
+    const w = show()
+    await flushPromises()
+    const about = i18n.global.t('settings.pages.about.name')
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+      .find(el => el.textContent?.includes(about))!
+      .click()
+    await flushPromises()
+    expect([...document.querySelectorAll('h2')].map(el => el.textContent?.trim())).toEqual([about])
+    expect(document.querySelector('[data-slot="ed-block__head"]')).toBeNull()
+    for (const key of ['about.lic', 'about.news']) {
+      const button = () =>
+        document.querySelector<HTMLElement>(`[data-setting-key="${key}"] button`)!
+      button().click()
+      await flushPromises()
+      expect(document.querySelector('[data-setting-key]')).toBeNull()
+      dispatchNav('back')
+      await flushPromises()
+      expect(document.activeElement).toBe(button())
+    }
+    w.unmount()
+  })
+
+  it('an untitled block keeps its title for a screen reader alone', async () => {
     layout.phone = false
     const w = show()
     await flushPromises()

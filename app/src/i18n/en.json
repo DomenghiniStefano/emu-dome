@@ -1022,7 +1022,7 @@
       },
       "about": {
         "name": "About",
-        "summary": "Version, engines, licences, log"
+        "summary": "Version, updates, licences, log"
       }
     },
     "sections": {
@@ -1071,7 +1071,7 @@
         "view": "Display"
       },
       "cloud": {
-        "account": "Account",
+        "account": "Google Drive",
         "what": "What to sync",
         "when": "When"
       },
@@ -1105,9 +1105,7 @@
         "online": "Online"
       },
       "about": {
-        "app": "EmuDome",
-        "engines": "Emulation engines",
-        "help": "Support"
+        "about": "About"
       }
     },
     "video": {
@@ -2009,7 +2007,7 @@
     "cloud": {
       "acct": {
         "name": "Google account",
-        "desc": "{name} · EmuDome only sees the files it uploads to Google Drive.",
+        "desc": "Connected",
         "button": "Sign out",
         "value": {
           "signedOut": "You are not signed in",
@@ -2019,7 +2017,7 @@
       },
       "space": {
         "name": "Google Drive space",
-        "desc": "EmuDome uses {used}. Free: {free} of {total}."
+        "desc": "{free} free of {total}"
       },
       "ssaves": {
         "name": "In-game saves",
@@ -3494,6 +3492,9 @@
     "installing": "Updating…"
   },
   "about": {
+    "reading": "Reading…",
+    "noNews": "There is nothing new to show",
+    "newsFailed": "The release notes could not be read",
     "licences": {
       "title": "Open source licences",
       "intro": "EmuDome is free software under the GNU GPL, version 3 or later. The emulation engines and the other components keep their own licences.",

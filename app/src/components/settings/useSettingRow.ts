@@ -17,7 +17,6 @@ import { LOCALE } from '@/i18n'
 import { errorText, saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { spaceBar } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
-import { useStreamerMode } from '@/composables/useStreamerMode'
 import { useUpdates } from '@/composables/useUpdates'
 import { biosStatus, refreshBiosStatus } from '@/lib/biosStatus'
 import { report } from '@/lib/errors'
@@ -68,7 +67,6 @@ export interface SettingRowInput {
 
 export function useSettingRow(props: SettingRowInput) {
   const { t, te } = useI18n()
-  const streamer = useStreamerMode()
   const key = computed(() => props.entry.key)
   const value = computed(() => rowValue(props.entry, props.row))
   const state: ComputedRef<RowState> = computed(() =>
@@ -136,16 +134,16 @@ export function useSettingRow(props: SettingRowInput) {
         )
       : t(msg.desc(k))
 
-  /** `cloud.acct`: signed in as whom, signed out, or why this build / system cannot sign in. */
+  /** `cloud.acct`: signed in (as whom is the Cloud section's to say), signed out, or why this
+   * build / system cannot sign in. */
   function cloudAccountText(): string {
     const s = cloud.status
     if (s && !s.configured) return errorText({ code: 'cloudNotConfigured' })
     if (s && !s.supported) return errorText({ code: 'cloudSignInUnsupported' })
     if (!s?.signedIn) return t('settings.cloud.acct.value.signedOut')
-    const name = streamer.account(s.account)
-    return t('settings.cloud.acct.desc', { name })
+    return t('settings.cloud.acct.desc')
   }
-  /** `cloud.space`: what EmuDome uses and what is free, as last measured. */
+  /** `cloud.space`: what is free, as last measured. */
   function cloudSpaceText(): string {
     const s = cloud.status
     if (!s?.signedIn) return t('settings.cloud.acct.value.signedOut')
@@ -153,7 +151,6 @@ export function useSettingRow(props: SettingRowInput) {
     if (!bar) return t('cloud.space.unknown')
     if (bar.free === null || bar.limit === null) return t('cloud.space.unlimited')
     return t('settings.cloud.space.desc', {
-      used: sizeLabel(bar.emudomeBytes),
       free: sizeLabel(bar.free),
       total: sizeLabel(bar.limit),
     })
@@ -174,6 +171,9 @@ export function useSettingRow(props: SettingRowInput) {
         return cloudAccountText()
       case 'cloud.space':
         return cloudSpaceText()
+      // r11 «Cloud»: the name alone; its words are only the search's.
+      case 'cloud.sgames':
+        return ''
       case 'about.upd': {
         const s = updates?.status.value
         if (!s) return ''

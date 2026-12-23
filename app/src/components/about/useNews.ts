@@ -6,7 +6,9 @@ import { useErrorSink } from '@/composables/useToasts'
 
 export function useNews() {
   const failWith = useErrorSink()
-  const notes = ref<ReleaseNotes[]>([])
+  /** Null until they are read, and when they could not be. */
+  const notes = ref<ReleaseNotes[] | null>(null)
+  const reading = ref(true)
   const version = ref('')
 
   onMounted(async () => {
@@ -16,8 +18,10 @@ export function useNews() {
       version.value = running
     } catch (e) {
       failWith(e)
+    } finally {
+      reading.value = false
     }
   })
 
-  return { notes, version }
+  return { notes, reading, version }
 }
