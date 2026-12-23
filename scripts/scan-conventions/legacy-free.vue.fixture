@@ -1,4 +1,4 @@
-<!-- Fixture of scripts/scan-conventions.mjs: the old design system in a folder of LEGACY_FREE. -->
+<!-- Fixture of scripts/scan-conventions.mjs: the old design system in a component. -->
 <script setup lang="ts">
 import { Button } from '@/design-system-legacy/components/button'
 </script>

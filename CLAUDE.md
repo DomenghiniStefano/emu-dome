@@ -467,13 +467,12 @@ included), Prettier (`format:check`), Vitest (`pnpm test`), the design system co
 (`scripts/scan-conventions.mjs`, blocking in every file: no literal colour, alpha modifier or `dark:` in classes, no
 px / rem / em length or bracketed opacity, z-index, duration or curve in a class, no bare-number opacity / z-index /
 duration / edge width / outline offset, no `!` override, no string variant, no raw `<button>` / `<input>` outside
-`design-system/components` / `design-system-legacy/components`, no `<style>`, no `phone` / `touch` prop used only in `:class`, no hand-written widget role (`dialog`,
-`radio`, `menu`…) outside the two `components` folders except the shrinking list `HAND_ROLES_PENDING`, no `<Button>` named with both
-`aria-label` and `title` (an icon alone takes `label`, #104), no `<Button>` / `<Link>` / `<ListItem>` / `<LinkRow>` / `<DropdownMenuItem>` /
+`design-system/components`, no `<style>`, no `phone` / `touch` prop used only in `:class`, no hand-written widget role (`dialog`,
+`radio`, `menu`…) outside `design-system/components`, no `<Button>` named with both
+`aria-label` and `title` (an icon alone takes `label`, #104), no `<Button>` / `<Link>` / `<ListItem>` / `<MenuItem>` /
 `<Card as="button">` with no action (a handler, `to`, submit, `as-child`, a static `disabled`, a wrapper that gives
-it one, the component's root, or `<!-- no-action: why -->`, #112), and nothing of the old design system (an import of
-`design-system-legacy` or a `legacy-` token) in the folders of `LEGACY_FREE` (the new design system, then each screen
-moved onto it; their CSS files too); the rows and what each cannot see are in
+it one, the component's root, or `<!-- no-action: why -->`, #112), and nothing of the old design system (its
+`design-system-legacy` path or a `legacy-` name) anywhere in `app/src`, CSS files included; the rows and what each cannot see are in
 `docs/frontend-conventions.md`), and the gates: no merge conflict marker,
 no OS or form-factor code outside `crates/emudome-platform` (`cfg` naming `target_os` / `target_family` / `windows` /
 `unix` anywhere; `desktop` / `mobile` and `[target.…]` tables in `Cargo.toml` too, except the temporary list in the gate:

@@ -213,7 +213,7 @@ come from `lib/padGlyphs.ts` (by position and `pad.confirm`; the d-pad's ◀ ▶
 
 `scripts/scan-conventions.mjs` (run by `scripts/check`, `--self-test` first: every rule must fire on its
 fixture in `scripts/scan-conventions/`, and `clean.*.fixture` must stay silent). Every rule blocks in
-every `.vue` and `.ts` file of `app/src`. It reads source text, so a comment that quotes a forbidden
+every `.vue` and `.ts` file of `app/src` (`legacy-free` in its `.css` files too). It reads source text, so a comment that quotes a forbidden
 class fires too.
 
 | Rule | Forbids | Cannot see |
@@ -222,17 +222,17 @@ class fires too.
 | `alpha-modifier` | `bg-ink/50` | — |
 | `dark-variant` | `dark:` | — |
 | `literal-variant` | `variant="primary"` / `size="…"` on a component | a string through a variable; other closed-set props |
-| `raw-control` | `<button>` / `<input>` outside the `components` folders of the two design systems | render functions, `<component :is>` |
+| `raw-control` | `<button>` / `<input>` outside `design-system/components` | render functions, `<component :is>` |
 | `style-block` | any `<style>` block | — |
 | `arbitrary-length` | px / rem / em in brackets: `w-[13px]`, `top-[calc(100%+4px)]`, `[@media(max-width:900px)]:` | % / vh / vw, `style` bindings, component props (`:size="14"` on an icon), classes built from numbers |
 | `arbitrary-scale` | `opacity-[…]`, `z-[…]`, `duration-[…]`, `delay-[…]`, `ease-[…]` | `style` bindings |
 | `numeric-scale` | bare-number utilities the theme cannot reset: `opacity-40`, `z-5`, `duration-300`, `border-2`, `outline-offset-2`, `ring-2`, `scale-95` | layout counts are allowed on purpose (`grid-cols-3`, `aspect-3/2`, `rotate-90`) |
 | `important` | `w-48!`, `!w-48` | in scripts and `.ts`, a `!` class with no `-` or `:` (`flex!`) |
 | `look-only-prop` | a `phone` / `touch` prop used only in `:class` | a prop read in `<script>`, passed down, or of another name |
-| `button-name` | a `<Button>` with both `aria-label` and `title` (static or bound) outside the `components` folders of the two design systems: an icon alone takes `label` (accessible name and Tooltip) | a Button in a render function or `<component :is>`, attributes in a `v-bind="{…}"` object |
-| `dead-button` | a `<Button>` (either design system's), a `<Link>`, `<ListItem>` (and `<LinkRow>` while it exists), `<DropdownMenuItem>` or `<Card as="button">` outside the `components` folders and the Kit pages with no action: none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`, `type="submit"`, `as-child`, `v-bind="…"`, a static `disabled`; allowed as the only child of RadioGroupItem / Checkbox / DropdownMenuItem / a `…Trigger` / `…Close` / an `as-child` tag, as the component's root (the caller's listeners fall through), as another element (`as="div"`), or after `<!-- no-action: why -->` | a handler that does nothing, an emit no parent listens to, a root whose callers pass no listener, a `v-bind` object without one, render functions, `<component :is>`, the Kit page |
-| `hand-role` | `role="dialog"`, `alertdialog`, `radio`, `radiogroup`, `checkbox`, `menu`, `menuitem`, `listbox`, `option`, `switch`, `tab`, `tablist` (static or `:role`) outside the `components` folders of the two design systems; the files not moved yet are in `HAND_ROLES_PENDING` with the reason | a role set from a script, a render function, a `:role` built from a variable |
-| `legacy-free` | in a folder of `LEGACY_FREE` (`design-system/` first; each screen moved onto the new design system adds its own), its `.css` files included except `design-system/index.css` (which imports the old one on purpose): `design-system-legacy` (an import, a path) and any `legacy-` token (`p-legacy-12`, `var(--legacy-ink)`, `legacy-glass`) | a name built at run time; an old primitive reached through a module outside the list |
+| `button-name` | a `<Button>` with both `aria-label` and `title` (static or bound) outside `design-system/components`: an icon alone takes `label` (accessible name and Tooltip) | a Button in a render function or `<component :is>`, attributes in a `v-bind="{…}"` object |
+| `dead-button` | a `<Button>`, `<Link>`, `<ListItem>`, `<MenuItem>` or `<Card as="button">` outside `design-system/components` and the Kit page with no action: none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`, `type="submit"`, `as-child`, `v-bind="…"`, a static `disabled`; allowed as the only child of RadioGroupItem / Checkbox / a `…Trigger` / `…Close` / an `as-child` tag, as the component's root (the caller's listeners fall through), as another element (`as="div"`), or after `<!-- no-action: why -->` | a handler that does nothing, an emit no parent listens to, a root whose callers pass no listener, a `v-bind` object without one, render functions, `<component :is>`, the Kit page |
+| `hand-role` | `role="dialog"`, `alertdialog`, `radio`, `radiogroup`, `checkbox`, `menu`, `menuitem`, `listbox`, `option`, `switch`, `tab`, `tablist` (static or `:role`) outside `design-system/components` | a role set from a script, a render function, a `:role` built from a variable |
+| `legacy-free` | anywhere in `app/src`, `.css` files included: the old design system's `design-system-legacy` path (an import, a path) and any `legacy-` name (`p-legacy-12`, `var(--legacy-ink)`, `legacy-glass`) | a name built at run time |
 
 Allowed by construction: values built only from tokens (`calc(100%+var(--spacing-6))`, grid templates
 of `fr` / `minmax` / `auto` / `var`), keywords (`text-[length:inherit]`), property lists
