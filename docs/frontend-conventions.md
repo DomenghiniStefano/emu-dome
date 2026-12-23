@@ -203,10 +203,12 @@ come from `lib/padGlyphs.ts` (by position and `pad.confirm`; the d-pad's ◀ ▶
   the right stick's `stick*` steps mean nothing elsewhere. Tested in `nav.test.ts`.
 - One generic rule for elements that own their keys, recognised by the attributes Reka renders (never
   by component name): they take the arrows along their axis and Enter; at their ends the focus moves
-  spatially. Select and Dialog take B while open and give the focus back on close. Any other keyboard
-  arrow a control already handled (`defaultPrevented` when the window's listener reads it: a slider's
-  up / down, a closed Select's down, which opens it) is not a step too, except on a roving group's item and in an
-  open menu, where Reka stops arrows that move nothing; the controller's steps never pass that check.
+  spatially. Select and Dialog take B while open and give the focus back on close. The keyboard's
+  up / down on a horizontal slider and on a closed Select are steps as the d-pad's: `Slider.vue` and
+  `Select.vue` take them from Reka in a capture handler (Reka would step the value or open the list).
+  Any other keyboard arrow a control already handled (`defaultPrevented` when the window's listener
+  reads it) is not a step too, except on a roving group's item and in an open menu, where Reka stops
+  arrows that move nothing; the controller's steps never pass that check.
   A component that handles an arrow in a capture listener and still wants nav.ts to step calls
   `keyToNav` before `preventDefault` (`card/ChoiceGroup.vue`).
 - Tested in Vitest (`nav.test.ts`, and each component's test through `design-system/components/navHarness.ts`) and in a real browser
