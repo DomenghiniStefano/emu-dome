@@ -813,11 +813,12 @@
   --d-dialog-room: calc(var(--d-ring-room) + var(--d-gap));
 }
 /* Ridisegno 25f: TV's side panel, the quick menu's foot's ground carried down under it to the
-   panel's end (not a Kit name): the ButtonBar's room (`qm-side-tv`, spacing.css) less the foot's
-   pull into the padding (`--d-qm-pad-b`), so the ground ends at the scroll's end. */
+   panel's end (not Kit names). `--d-qm-side-room`: the ButtonBar's room under the panel, the one
+   value of `qm-side-tv` (spacing.css); the ground is that room less the foot's pull into the
+   padding (`--d-qm-pad-b`), so it ends at the scroll's end. */
 [data-layout='tv'] {
-  --d-qm-foot-ground: calc(
-    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale) -
-      var(--d-qm-pad-b)
+  --d-qm-side-room: calc(
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
   );
+  --d-qm-foot-ground: calc(var(--d-qm-side-room) - var(--d-qm-pad-b));
 }

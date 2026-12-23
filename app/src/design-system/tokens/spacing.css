@@ -282,9 +282,8 @@
 @theme inline reference {
   --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);
   --grid-template-columns-qm-saves-tv: minmax(0, 1fr) calc(480px * var(--tv-scale));
-  --spacing-qm-side-tv: calc(
-    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
-  );
+  /* Its value is density.css's `--d-qm-side-room` (Ridisegno 25f: the foot's ground reads it too). */
+  --spacing-qm-side-tv: var(--d-qm-side-room);
 }
 /* Ridisegno 20: the screens editor's panel in TV (no TV frame: the desk's 384 of r07-c09-…-d,
    scaled as the TV density scales the quick menu's side panel; its foot keeps the ButtonBar's room
