@@ -286,6 +286,14 @@ const SCENARIOS = {
   },
   "first-run": { mock: { firstRun: true }, steps: [] },
   "kit-dark": { mock: {}, steps: [], hash: "#kit-legacy", height: 1500 },
+  // Ridisegno 25f: the Kit's first Menu, opened by its button (where the Menu is placed).
+  "kit-menu": {
+    mock: {},
+    steps: [
+      `(() => { const b = document.querySelector('[aria-haspopup=menu]'); b?.scrollIntoView({ block: 'center' }); b?.click(); return !!b })()`,
+    ],
+    hash: "#kit",
+  },
   "kit-black": {
     mock: {},
     steps: [
@@ -376,6 +384,14 @@ const SAVES_STATES = {
     focus: true,
   },
   quick: { steps: [rail(1), pressMore()] },
+  // Ridisegno 25f: Slot 1's «…», a Menu (the Automatico slot's opens a Dialog), under its trigger.
+  "slot-menu": {
+    steps: [
+      `(window.addEventListener('unhandledrejection', (e) => (window.__rejected ??= []).push(String(e.reason?.stack ?? e.reason))), true)`,
+      rail(1),
+      pressMore(1),
+    ],
+  },
   "quick-delete": {
     // Slot 1: the Automatico slot (the first) cannot be deleted.
     steps: [rail(1), pressMore(1), press(T.delete)],
