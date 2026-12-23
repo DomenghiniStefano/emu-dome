@@ -102,6 +102,13 @@ stacking); one section per component, each `kit/sections/<Name>Section.vue`, fou
 bundle.css, fonts/), and the same section or screen of the app at one size, side by side in one PNG.
 `scripts/headless/kit-nav.mjs` drives its components with the keyboard and the controller in a real browser.
 
+Input and TextArea read their text themselves instead of Vue's `v-model` directive on the element (#169):
+`:value` with `@input` and `@compositionend` through `components/input/follow.ts`, where only the keyboard's own
+composing steps (`isComposing`) wait for `compositionend`. So a search emptied by its «Cancella» or by the browser's
+own «×» loses its text even while an Android keyboard composes the word at the caret. Tested in
+`components/input/composition.test.ts` and, with the browser's «×» on a phone-sized touch screen,
+`scripts/headless/search-clear.mjs`.
+
 ## Tokens (`design-system/tokens/`)
 
 The Kit's `tokens.json` (DS v2.1, v4), value for value, under the Kit's names; the rules of use are the Kit's

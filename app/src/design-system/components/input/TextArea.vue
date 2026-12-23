@@ -7,6 +7,7 @@
 import type { HTMLAttributes } from 'vue'
 import { cn } from '@/design-system/lib/cn'
 import { FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
+import { followInput } from './follow'
 import { INPUT_DISABLED, TEXTAREA, TEXTAREA_EL } from './variants'
 
 defineOptions({ inheritAttrs: false })
@@ -21,6 +22,8 @@ const props = withDefaults(
   { rows: 3 },
 )
 const model = defineModel<string>({ default: '' })
+// Read here, not by `v-model`, as Input's text (#169, follow.ts).
+const follow = (e: Event) => followInput(e, text => (model.value = text))
 </script>
 
 <template>
@@ -32,7 +35,7 @@ const model = defineModel<string>({ default: '' })
     "
   >
     <textarea
-      v-model="model"
+      :value="model"
       v-bind="$attrs"
       data-slot="ed-input__el"
       data-ring="inner"
@@ -40,6 +43,8 @@ const model = defineModel<string>({ default: '' })
       :disabled="disabled"
       :aria-invalid="invalid ? 'true' : undefined"
       :class="TEXTAREA_EL"
+      @input="follow"
+      @compositionend="follow"
     />
   </div>
 </template>
