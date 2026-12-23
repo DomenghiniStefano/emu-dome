@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Kit page's index (as the old Kit's): every section by the Kit's groups, with how many issues
+// The Kit page's index: every section by the Kit's groups, with how many issues
 // are still open under it, the total, and the filter that shows only the sections with something
 // to decide. A press scrolls to the section (no anchor: the page's hash is `#kit`, which main.ts
 // reads).

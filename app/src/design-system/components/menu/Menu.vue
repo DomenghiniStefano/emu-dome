@@ -14,6 +14,7 @@
 // a screen that stays mounted while TV mode comes on opens the TV form.
 import { provide, ref, useTemplateRef, watch } from 'vue'
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, Primitive } from 'reka-ui'
+import type { DropdownMenuContentProps } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Dialog } from '@/design-system/components/dialog'
 import { inSheet } from '@/design-system/components/overlay'
@@ -28,6 +29,8 @@ import { MENU_ANCHOR, MENU_EDGE, MENU_FIT, MENU_GAP } from './variants'
 // whose «Altro» never takes the focus from the game). `closed` once the menu has closed and the
 // chosen item's `select` has run: a screen that pauses the game while the menu is open holds it
 // until then, so an item that opens a panel or asks first never lets the game run in between.
+// `side` / `align`: where the desktop panel opens from the «…» (under it, right edges together,
+// unless said otherwise: a toolbar on a side edge opens it beside the bar).
 const props = withDefaults(
   defineProps<{
     label: string
@@ -35,8 +38,10 @@ const props = withDefaults(
     meta?: string
     note?: string
     returnFocus?: boolean
+    side?: DropdownMenuContentProps['side']
+    align?: DropdownMenuContentProps['align']
   }>(),
-  { returnFocus: true },
+  { returnFocus: true, side: 'bottom', align: 'end' },
 )
 const emit = defineEmits<{ closed: [] }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -115,8 +120,8 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
       <DropdownMenuPortal>
         <DropdownMenuContent
           as-child
-          side="bottom"
-          align="end"
+          :side
+          :align
           :side-offset="tokenPx(MENU_GAP)"
           :collision-padding="tokenPx(MENU_EDGE)"
           :collision-boundary="boundary"

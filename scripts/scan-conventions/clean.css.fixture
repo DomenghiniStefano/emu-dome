@@ -1,0 +1,5 @@
+/* Fixture of scripts/scan-conventions.mjs: a CSS file on the design system's tokens; no rule fires
+   (a word such as legacy, with no `-` after it, is not a name of the old design system). */
+@utility glass {
+  background-color: var(--glass);
+}

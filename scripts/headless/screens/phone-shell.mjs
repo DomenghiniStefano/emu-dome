@@ -177,7 +177,7 @@ const SHELL = {
   "closing-failed": {
     mock: { game: true },
     steps: [
-      `(() => { const s = document.documentElement.style; s.setProperty('--spacing-legacy-safe-bottom', '48px'); s.setProperty('--spacing-legacy-safe-left', '24px'); s.setProperty('--spacing-legacy-safe-right', '24px'); return true })()`,
+      `(() => { const s = document.documentElement.style; s.setProperty('--safe-b', '48px'); s.setProperty('--spacing-safe-bottom-touch', '48px'); s.setProperty('--safe-l', '24px'); s.setProperty('--spacing-safe-left-touch', '24px'); s.setProperty('--safe-r', '24px'); s.setProperty('--spacing-safe-right-touch', '24px'); return true })()`,
       `import('/src/components/game/gameFlow.ts').then(m => { m.flow.closing = { title: 'Pocket Quest Advance', autosave: true }; return true })`,
       `window.__emit('emu://closing', { phase: 'failed', purpose: 'game', error: null }); true`,
     ],
@@ -200,7 +200,7 @@ const SHELL = {
   "safe-empty": {
     mock: { emptyLibrary: true },
     steps: [
-      `document.documentElement.style.setProperty('--spacing-legacy-safe-top', '32px'); true`,
+      `(() => { const s = document.documentElement.style; s.setProperty('--safe-t', '32px'); s.setProperty('--spacing-safe-top-touch', '32px'); return true })()`,
     ],
   },
   // Android's back at the shell's root: Cloud, back to Saves, back to the Library, then the app
@@ -275,7 +275,7 @@ for (const [screen, s] of Object.entries(GAME))
 // the bar's 48 px on the right, then the bar goes to the left and only the screen's orientation
 // event says so: the stack must be centred in the sections' room again.
 const inset = (left, right) =>
-  `(() => { const s = document.documentElement.style; s.setProperty('--spacing-legacy-safe-left', '${left}px'); s.setProperty('--spacing-legacy-safe-right', '${right}px'); return true })()`;
+  `(() => { const s = document.documentElement.style; s.setProperty('--safe-l', '${left}px'); s.setProperty('--spacing-safe-left-touch', '${left}px'); s.setProperty('--safe-r', '${right}px'); s.setProperty('--spacing-safe-right-touch', '${right}px'); return true })()`;
 const flipped = {
   mock: {},
   steps: [

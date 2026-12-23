@@ -1,6 +1,6 @@
 <!-- Fixture of scripts/scan-conventions.mjs: written the way the design system asks; no rule fires. -->
 <script setup lang="ts">
-import { Button, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
 const props = defineProps<{ phone: boolean; touch?: boolean }>()
 const dark = { light: 'x' }
 const label = props.touch ? 'a' : 'b'
@@ -11,7 +11,7 @@ const label = props.touch ? 'a' : 'b'
     class="flex gap-8 bg-surface text-ink opacity-disabled touch:px-14 touch-none"
     :class="{ 'gap-12': phone }"
   >
-    <Button v-if="!phone" :variant="ButtonVariant.Primary" :size="size" @click="go">{{ dark.light }}</Button>
+    <Button v-if="!phone" :emphasis="ButtonEmphasis.High" :size="size" @click="go">{{ dark.light }}</Button>
     <span class="grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] -translate-1/2">{{ label }}</span>
     <section role="region" aria-label="x"><p role="alert" data-role="dialog">x</p></section>
     <div role="tabpanel"><div role="group" aria-roledescription="menu">y</div></div>
@@ -24,28 +24,23 @@ const label = props.touch ? 'a' : 'b'
     <Button v-bind="actions">x</Button>
     <Button as-child><a href="#kit">x</a></Button>
     <Button as="span">x</Button>
-    <LinkRow as="div" :name="a" :sub="b" />
-    <LinkRow :name="a" :sub="b" @click="go" />
     <Button :to="route">x</Button>
     <Button v-on:click="go">x</Button>
     <Button @pointerdown="press">x</Button>
     <Link @click="go">x</Link>
     <Button :emphasis="ButtonEmphasis.Low" :icon="Search" :label="t('search.open')" @click="go" />
-    <Card as="div" :variant="v">x</Card>
-    <Card as="button" :variant="v" @click="go">x</Card>
+    <Card as="div">x</Card>
+    <Card as="button" @click="go">x</Card>
     <RadioGroupItem value="a">
-      <Card as="button" :variant="v">x</Card>
+      <Card as="button">x</Card>
     </RadioGroupItem>
     <Checkbox
       v-model="remember"
     >
       <!-- the box -->
-      <Button :variant="ButtonVariant.Menu">x</Button>
+      <Button :emphasis="ButtonEmphasis.Low">x</Button>
     </Checkbox>
-    <DropdownMenuItem @select="go">
-      <Button :variant="ButtonVariant.Menu">x</Button>
-    </DropdownMenuItem>
-    <!-- Ridisegno 05: the new Menu's item, chosen -->
+    <!-- a Menu's item, chosen -->
     <MenuItem @select="go">x</MenuItem>
     <PopoverTrigger :anchor="a">
       <Button>x</Button>

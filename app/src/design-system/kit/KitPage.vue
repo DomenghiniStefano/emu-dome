@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// The Kit page of the new design system (development only, `#kit`, main.ts): the Kit's foundations,
+// The Kit page of the design system (development only, `#kit`, main.ts): the Kit's foundations,
 // every component card and the feature samples (kit/features/), in the theme, accent, density and
-// accessibility switches chosen at the top, with the review board's index (review.ts). The old
-// design system's page is `#kit-legacy`.
+// accessibility switches chosen at the top, with the review board's index (review.ts).
 // Its labels are plain text, not i18n: the page never ships (scripts/check exempts the Kit pages
 // from the visible-text gate, and from that only).
 import { computed, reactive, ref, watchEffect, type Component } from 'vue'

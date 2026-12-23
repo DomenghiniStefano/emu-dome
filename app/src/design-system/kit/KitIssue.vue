@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One issue under a section of the Kit page (as the old Kit's): the problem in words, what it looks
+// One issue under a section of the Kit page: the problem in words, what it looks
 // like now («Ora») and the proposed solution («Proposta») side by side, both rendered with the real
 // components, then the solution in words. Written in the section's own file; a decided issue is
 // deleted once the change is in the component.

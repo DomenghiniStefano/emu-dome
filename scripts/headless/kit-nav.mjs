@@ -99,85 +99,8 @@ const check = (what, got, want) => {
 await send('Page.enable')
 await send('Page.addScriptToEvaluateOnNewDocument', { source: BRIDGE })
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1500, deviceScaleFactor: 1, mobile: false })
-await send('Page.navigate', { url: `${baseUrl}#kit-legacy` })
-await loaded()
-
-// Tabs: one key, one tab; the controller the same; Enter / A opens; past the end nav.ts moves on.
-const tab = '[data-slot="tabs-trigger"]'
-await focus(tab)
-await press('ArrowRight')
-check('tabs: ArrowRight moves one tab', await active(), 'Remap')
-await pad('left')
-check('tabs: a controller step moves one tab', await active(), 'Overview')
-await pad('right')
-await press('Enter')
-check('tabs: Enter opens the focused tab', await js(`[...document.querySelectorAll('${tab}')].find(t => t.dataset.state === 'active')?.textContent.trim()`), 'Remap')
-await pad('right')
-check('tabs: past the last enabled tab, nav.ts moves on', await active(), 'Saves')
-
-// Segmented: the first "Speed" group of the Kit's Segmented section.
-const seg = '[data-slot="segmented"][aria-label="Speed"] [data-slot="segmented-item"]'
-await focus(seg)
-await press('ArrowRight')
-check('segmented: ArrowRight moves one segment', await active(), 'Fast forward')
-await pad('confirm')
-check('segmented: A chooses', await js(`[...document.querySelectorAll('${seg}')].find(i => i.dataset.state === 'on')?.textContent.trim()`), 'Fast forward')
-
-// Switch: one Enter, one toggle; one A, one toggle.
-const sw = '[data-slot="switch"][aria-label="Off"]'
-await focus(sw)
-await press('Enter')
-check('switch: Enter toggles once', await attr(sw, 'aria-checked'), 'true')
-await pad('confirm')
-check('switch: A toggles once', await attr(sw, 'aria-checked'), 'false')
-
-// Slider: left / right step (keyboard and controller), down leaves it.
-const thumb = '[role="slider"][aria-label="Volume"]'
-await focus(thumb)
-await press('ArrowRight')
-check('slider: ArrowRight steps once', await attr(thumb, 'aria-valuenow'), '71')
-await pad('right')
-check('slider: a controller step steps once', await attr(thumb, 'aria-valuenow'), '72')
-check('slider: the focus stays', await js('document.activeElement.getAttribute("role")'), 'slider')
-await pad('down')
-// Another slider may sit below it (the EdgeFill state): leaving means leaving this one.
-check('slider: down leaves it', (await js('document.activeElement.getAttribute("aria-label")')) !== 'Volume', true)
-
-// Select: A opens on the chosen option, a step moves, A picks and the focus goes back.
-const field = '[data-slot="select-trigger"][aria-label="Language"]'
-await focus(field)
-await pad('confirm')
-check('select: A opens the list', await js('!!document.querySelector("[role=listbox]")'), true)
-check('select: on the chosen option', await active(), 'Like the system')
-await pad('down')
-check('select: a step moves one option', await active(), 'English')
-await pad('confirm')
-check('select: A picks', await js(`document.querySelector('${field}').textContent.trim()`), 'English')
-check('select: the list closes, the focus goes back', await js(`document.activeElement === document.querySelector('${field}')`), true)
-await press('Enter')
-await press('ArrowDown')
-await press('Escape')
-check('select: Escape closes without picking', await js(`document.querySelector('${field}').textContent.trim()`), 'English')
-await pad('confirm')
-await pad('back')
-check('select: B closes', await js('!!document.querySelector("[role=listbox]")'), false)
-
-// Dialog: opens on its data-nav-initial control; B and Escape close it; the focus goes back.
-const trigger = '[data-slot="dialog-trigger"]'
-await focus(trigger)
-await press('Enter')
-check('dialog: opens on its data-nav-initial control', await active(), 'Cancel')
-await pad('right')
-check('dialog: steps stay inside', await active(), 'Restart')
-await pad('back')
-check('dialog: B closes', await js('!!document.querySelector("[data-slot=dialog-content]")'), false)
-check('dialog: the focus goes back to the trigger', await js(`document.activeElement === document.querySelector('${trigger}')`), true)
-await press('Enter')
-await press('Escape')
-check('dialog: Escape closes, the focus goes back', await js(`!document.querySelector('[data-slot=dialog-content]') && document.activeElement === document.querySelector('${trigger}')`), true)
-
-// Ridisegno 03: the new Kit's fields and choices (`#kit`), found by the texts its sections show.
-// A new query, so the page loads again (a hash change alone does not).
+// The Kit's fields and choices (`#kit`), found by the texts its sections show. Each later step
+// opens the page with a new query, so it loads again (a hash change alone does not).
 await send('Page.navigate', { url: `${baseUrl}?ds#kit` })
 await loaded()
 const byText = (sel, text) =>

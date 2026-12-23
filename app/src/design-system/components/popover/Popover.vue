@@ -16,6 +16,7 @@
 // each time it opens, as Menu's.
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, Primitive } from 'reka-ui'
+import type { PopoverContentProps } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Dialog } from '@/design-system/components/dialog'
@@ -27,13 +28,20 @@ import { POPOVER_ANCHOR, POPOVER_EDGE, POPOVER_FOOT_ACTION, POPOVER_GAP } from '
 // Ridisegno 29: `opener`, an element elsewhere the panel hangs from, in place of the `trigger` slot
 // (the game's toolbar: one panel for its buttons and «Altro»'s entries, one at the pointer). That
 // opener never had the focus (it stays with the game), so closing gives it back to nobody.
-const props = defineProps<{
-  title: string
-  action?: PopoverAction
-  opener?: HTMLElement | null
-  /** Ridisegno 29: the panel 512 wide on the desktop (PopoverPanel). */
-  wide?: boolean
-}>()
+// `side` / `align`: where the desktop panel opens from its button (under it, right edges together,
+// unless said otherwise: a toolbar on a side edge opens it beside the bar).
+const props = withDefaults(
+  defineProps<{
+    title: string
+    action?: PopoverAction
+    opener?: HTMLElement | null
+    /** Ridisegno 29: the panel 512 wide on the desktop (PopoverPanel). */
+    wide?: boolean
+    side?: PopoverContentProps['side']
+    align?: PopoverContentProps['align']
+  }>(),
+  { side: 'bottom', align: 'end' },
+)
 const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
@@ -112,8 +120,8 @@ function onClose(e: Event) {
       <PopoverPortal>
         <PopoverContent
           as-child
-          side="bottom"
-          align="end"
+          :side
+          :align
           :side-offset="tokenPx(POPOVER_GAP)"
           :collision-padding="tokenPx(POPOVER_EDGE)"
           :collision-boundary="boundary"
