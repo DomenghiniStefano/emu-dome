@@ -109,6 +109,7 @@ impl Worker {
         Writer {
             files: &self.files,
             dead: &self.dead,
+            writes: &self.shared.writes,
         }
     }
 

@@ -178,8 +178,9 @@ impl GameSession {
         })
     }
 
-    /// Ends the open game in place, bounded by `timeout`: only for `RunEvent::Exit`, which cannot
-    /// wait (every other way out goes through the close flow). `Some` with how it ended.
+    /// Ends the open game in place (`Session::close`, `timeout` with no exit write moving): only
+    /// for `RunEvent::Exit`, which cannot wait (every other way out goes through the close flow).
+    /// `Some` with how it ended.
     pub fn close(&self, timeout: Duration) -> Option<(CoreId, Closed)> {
         let _ending = self.ending.lock();
         let leaving = self.take()?;
@@ -233,7 +234,8 @@ impl Leaving {
         Some(written)
     }
 
-    /// Stops the thread and waits up to `timeout`, then lets it go.
+    /// Stops the thread and waits while its exit writes move; let go after `timeout` with none
+    /// (`Session::close`).
     pub fn close(self, timeout: Duration) -> Closed {
         let Leaving {
             session,

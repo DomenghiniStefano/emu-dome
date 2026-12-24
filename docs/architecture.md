@@ -929,7 +929,8 @@ before changing it, and keep it current in the same commit.
   screens, the window's size, play time; a new per-game part is one more hook in `lib.rs`).
 - Ending a game: every way out (closing the game, opening another, closing the window, quitting) takes it out
   through `GameSession::take` (the close flow, `closing.rs`) or, for `RunEvent::Exit` only, `GameSession::close`,
-  and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the state the stop's
+  and waits for the thread's exit writes (the close flow asks «Aspetta / Chiudi comunque» after `CLOSE_TIMEOUT`,
+  10 s; `GameSession::close` waits while they move, below): the `.sav` first, then the state the stop's
   `ExitSave` asks for (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the default of
   every way out, writes one automatic save into the rotation only with `saves.autoexit` on, off by default;
   `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `nothing`, the resume
@@ -1278,7 +1279,11 @@ before changing it, and keep it current in the same commit.
   open, a worker waits for the session's thread (`Session::stop` / `Session::wait`, which never lets it go by
   itself), `emu://closing` reports `phase` (`saving` / `saved` / `timeout` / `failed` / `closed`) and `purpose`
   (`game` / `quit`), «Saved» stays `SAVED_VISIBLE` (600 ms), then the app exits (with the exit code asked for).
-  `RunEvent::Exit`, which cannot be prevented, closes what is left in place (bounded by `CLOSE_TIMEOUT`). The
+  `RunEvent::Exit`, which cannot be prevented, closes what is left in place (`Session::close`, also a dropped
+  `Session`): it waits as long as the exit writes move, each part of a `Writer` write (the temp file written,
+  flushed, renamed, the folder flushed: `atomic::write_atomic_steps`) counted in `Shared::writes`, and lets the
+  thread go once nothing moved for `CLOSE_TIMEOUT` or after `CLOSE_CEILING` (120 s) in all, so a slow disk keeps
+  the exit save and a stuck core or disk does not hold the exit forever. The
   commands that wait or read files (`open_game`, `library_open`, `close_game`, the `saves_*` that touch files) run
   on a blocking thread of the async runtime (`blocking()` in `lib.rs`), never on the event loop.
   Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`; `ClosingStrip.vue` the bottom strip

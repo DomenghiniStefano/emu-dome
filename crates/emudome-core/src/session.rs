@@ -9,7 +9,7 @@ mod io;
 mod libretro;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SendError, Sender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -275,6 +275,9 @@ pub struct Shared {
     /// Woken at each new frame: the native renderer registers here and presents only when
     /// something changed (Trello #79).
     pub frame_wake: Mutex<Option<Arc<crate::video_sink::Wake>>>,
+    /// The parts of this session's save writes that reached the disk so far
+    /// ([`crate::atomic::write_atomic_steps`]): closing waits while it moves ([`Session::close`]).
+    pub(crate) writes: AtomicU64,
 }
 
 /// One option as the running core declares it (`SET_VARIABLES` / `SET_CORE_OPTIONS*`).
@@ -433,11 +436,20 @@ pub fn slot_infos(save_dir: &std::path::Path, game: &crate::GameKey, count: u8) 
 struct Writer<'a> {
     files: &'a GameFiles,
     dead: &'a AtomicBool,
+    /// [`Shared::writes`].
+    writes: &'a AtomicU64,
 }
 
 impl Writer<'_> {
     fn alive(&self) -> bool {
         !self.dead.load(Ordering::SeqCst)
+    }
+
+    /// `write_atomic`, each part that reached the disk counted in [`Shared::writes`].
+    fn write(&self, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+        crate::atomic::write_atomic_steps(path, bytes, &|| {
+            self.writes.fetch_add(1, Ordering::SeqCst);
+        })
     }
 
     /// The in-game save (`.sav`). A failure is logged and returned: the next flush tries again,
@@ -454,7 +466,7 @@ impl Writer<'_> {
         if !self.alive() {
             return Ok(());
         }
-        if let Err(e) = crate::write_atomic(&self.files.sram, ram) {
+        if let Err(e) = self.write(&self.files.sram, ram) {
             log::warn!("game save not written: {e}");
             return Err(ErrorCode::SaveFileFailed {
                 cause: crate::IoCause::of(&e),
@@ -474,7 +486,8 @@ impl Writer<'_> {
         if !self.alive() {
             return Ok(false);
         }
-        crate::write_atomic(&self.files.slot(slot), data).context("cannot write the slot")?;
+        self.write(&self.files.slot(slot), data)
+            .context("cannot write the slot")?;
         Ok(true)
     }
 
@@ -491,7 +504,7 @@ impl Writer<'_> {
         let png = frame.to_png();
         match png {
             Ok(bytes) if self.alive() => {
-                if let Err(e) = crate::write_atomic(&self.files.thumb(slot), &bytes) {
+                if let Err(e) = self.write(&self.files.thumb(slot), &bytes) {
                     log::warn!("slot {slot} thumbnail not written: {e}");
                 }
             }
@@ -535,10 +548,19 @@ impl Outbox {
     }
 }
 
-/// How long closing a game waits for its thread, exit writes included, before letting it go
-/// as stuck (item 5 of Trello #69): enough for a 3DS state of tens of MB on a slow disk, short
-/// enough that a stuck core does not hang the window.
+/// How long closing a game waits for its thread (item 5 of Trello #69) before the close flow asks
+/// «Aspetta / Chiudi comunque», and how long [`Session::close`] waits with no exit write moving
+/// (`Shared::writes`) before letting the thread go as stuck: short enough that a stuck core
+/// does not hang the window.
 pub const CLOSE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The most [`Session::close`] waits while the exit writes still move: a disk under load took over
+/// 30 s once for a close that takes under 0.1 s idle (#477), so four times that; past it a disk that
+/// still trickles is let go rather than holding the app's exit forever.
+const CLOSE_CEILING: Duration = Duration::from_secs(120);
+
+/// How often [`Session::close`] looks whether the exit writes moved.
+const CLOSE_POLL: Duration = Duration::from_millis(100);
 
 /// How closing a session ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -691,10 +713,11 @@ impl Session {
         &self.shared
     }
 
-    /// Closes the game: asks the thread to stop and waits up to `timeout` for it to end (its exit
-    /// writes included). A thread still running then is let go as [`Session::abandon`] does.
+    /// Closes the game: asks the thread to stop and waits for it to end (its exit writes
+    /// included) as long as they move (`Shared::writes`), up to `CLOSE_CEILING`. A thread with
+    /// no write moving for `timeout` is let go as [`Session::abandon`] does.
     pub fn close(mut self, timeout: Duration) -> Closed {
-        self.finish(timeout)
+        self.finish(timeout, CLOSE_CEILING)
     }
 
     /// Asks the thread to stop: it writes the in-game save and, with `saves.autoexit`, the auto
@@ -747,22 +770,41 @@ impl Session {
         }
     }
 
-    fn finish(&mut self, timeout: Duration) -> Closed {
+    /// Stops the thread and waits for it while its exit writes move: let go once nothing moved for
+    /// `quiet` (stuck), or after `ceiling` in all.
+    fn finish(&mut self, quiet: Duration, ceiling: Duration) -> Closed {
         let Some(thread) = self.thread.take() else {
             return Closed::Joined;
         };
         let _ = self.tx.send(Command::Stop(ExitSave::Setting));
-        match self.done.recv_timeout(timeout) {
-            Ok(_) | Err(RecvTimeoutError::Disconnected) => {
-                if thread.join().is_err() {
-                    log::error!("the emulation thread panicked");
+        let began = Instant::now();
+        let mut moved = began;
+        let mut seen = self.shared.writes.load(Ordering::SeqCst);
+        loop {
+            match self.done.recv_timeout(CLOSE_POLL.min(quiet)) {
+                Ok(_) | Err(RecvTimeoutError::Disconnected) => {
+                    if thread.join().is_err() {
+                        log::error!("the emulation thread panicked");
+                    }
+                    return Closed::Joined;
                 }
-                Closed::Joined
-            }
-            Err(RecvTimeoutError::Timeout) => {
-                log::warn!("the emulation thread did not stop within {timeout:?}");
-                self.let_go(thread);
-                Closed::Abandoned
+                Err(RecvTimeoutError::Timeout) => {
+                    let writes = self.shared.writes.load(Ordering::SeqCst);
+                    if writes != seen {
+                        seen = writes;
+                        moved = Instant::now();
+                    }
+                    if moved.elapsed() >= quiet || began.elapsed() >= ceiling {
+                        log::warn!(
+                            "the emulation thread did not stop: {:?} in all, {:?} since a save \
+                             write moved",
+                            began.elapsed(),
+                            moved.elapsed()
+                        );
+                        self.let_go(thread);
+                        return Closed::Abandoned;
+                    }
+                }
             }
         }
     }
@@ -780,10 +822,9 @@ impl Session {
 }
 
 impl Drop for Session {
-    /// A session dropped without [`Session::close`] closes the same way, bounded by
-    /// [`CLOSE_TIMEOUT`].
+    /// A session dropped without [`Session::close`] closes the same way, with [`CLOSE_TIMEOUT`].
     fn drop(&mut self) {
-        self.finish(CLOSE_TIMEOUT);
+        self.finish(CLOSE_TIMEOUT, CLOSE_CEILING);
     }
 }
 
@@ -857,7 +898,7 @@ fn emu_thread<C: Core>(
 #[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::mpsc::{self, Receiver};
     use std::sync::Arc;
     use std::time::{Duration, Instant};
@@ -1018,6 +1059,7 @@ mod tests {
         let writer = Writer {
             files: &files,
             dead: &dead,
+            writes: &AtomicU64::new(0),
         };
         let core = stub();
         let written = write_on_exit(&core, &writer, Some(AUTO_SLOT), |c, _| {
@@ -1041,6 +1083,7 @@ mod tests {
         let writer = Writer {
             files: &files,
             dead: &dead,
+            writes: &AtomicU64::new(0),
         };
         let written = write_on_exit(&stub(), &writer, None, |_, _| {
             panic!("the auto quick save is off")
@@ -1062,6 +1105,7 @@ mod tests {
         let writer = Writer {
             files: &files,
             dead: &dead,
+            writes: &AtomicU64::new(0),
         };
         let mut auto_tried = false;
         let written = write_on_exit(&stub(), &writer, Some(AUTO_SLOT), |_, _| {
@@ -1077,6 +1121,7 @@ mod tests {
         let writer = Writer {
             files: &files,
             dead: &dead,
+            writes: &AtomicU64::new(0),
         };
         let failed = ErrorCode::StateSaveFailed {
             slot: AUTO_SLOT,
@@ -1101,6 +1146,7 @@ mod tests {
         let writer = Writer {
             files: &files,
             dead: &dead,
+            writes: &AtomicU64::new(0),
         };
         let core = stub();
         let written = write_on_exit(&core, &writer, Some(AUTO_SLOT), |c, _| {
@@ -1131,16 +1177,17 @@ mod tests {
         core_path: PathBuf,
         body: impl FnOnce(Receiver<Command>, Arc<AtomicBool>) + Send + 'static,
     ) -> Session {
-        fake_session_writing(core_path, move |rx, dead| {
+        fake_session_writing(core_path, Arc::default(), move |rx, dead| {
             body(rx, dead);
             Ok(())
         })
     }
 
-    /// A session around a fake emulation thread running `body`, which returns its exit writes'
-    /// outcome as `emu_thread` does.
+    /// A session on `shared` around a fake emulation thread running `body`, which returns its exit
+    /// writes' outcome as `emu_thread` does.
     fn fake_session_writing(
         core_path: PathBuf,
+        shared: Arc<Shared>,
         body: impl FnOnce(Receiver<Command>, Arc<AtomicBool>) -> ExitWrites + Send + 'static,
     ) -> Session {
         let (tx, rx) = mpsc::channel();
@@ -1153,7 +1200,7 @@ mod tests {
         });
         Session {
             tx,
-            shared: Arc::new(Shared::default()),
+            shared,
             thread: Some(thread),
             done,
             dead,
@@ -1183,12 +1230,13 @@ mod tests {
     #[test]
     fn waiting_reports_the_exit_writes_once_the_thread_ends() {
         let dir = TestDir::new("session-wait-reports");
-        let mut session = fake_session_writing(dir.path("failing_libretro.dll"), |rx, _| {
-            while !matches!(rx.recv(), Ok(Command::Stop(_)) | Err(_)) {}
-            Err(ErrorCode::SaveFileFailed {
-                cause: crate::IoCause::Other,
-            })
-        });
+        let mut session =
+            fake_session_writing(dir.path("failing_libretro.dll"), Arc::default(), |rx, _| {
+                while !matches!(rx.recv(), Ok(Command::Stop(_)) | Err(_)) {}
+                Err(ErrorCode::SaveFileFailed {
+                    cause: crate::IoCause::Other,
+                })
+            });
         session.stop();
         assert_eq!(
             session.wait(Duration::from_secs(10)),
@@ -1247,6 +1295,7 @@ mod tests {
             let writer = Writer {
                 files: &files,
                 dead: &dead,
+                writes: &AtomicU64::new(0),
             };
             let core = stub();
             let _ = write_on_exit(&core, &writer, Some(AUTO_SLOT), |c, _| {
@@ -1273,6 +1322,85 @@ mod tests {
             dir.read("saves/gba/9a3e/game.sav"),
             "the newer session's save"
         );
+    }
+
+    /// A disk under load (#478), scaled down: the timeout as 1 s, exit writes taking 1.5 s that
+    /// move every 0.1 s.
+    #[test]
+    fn a_close_waits_past_the_timeout_while_the_exit_writes_move() {
+        let dir = TestDir::new("session-close-slow-disk");
+        dir.write("saves/gba/9a3e/game.sav", "the old save");
+        let core = dir.path("slow_disk_libretro.dll");
+        let save_dir = dir.path("saves");
+        let shared = Arc::new(Shared::default());
+        let thread_shared = shared.clone();
+        let session = fake_session_writing(core.clone(), shared.clone(), move |rx, dead| {
+            while !matches!(rx.recv(), Ok(Command::Stop(_)) | Err(_)) {}
+            for _ in 0..15 {
+                std::thread::sleep(Duration::from_millis(100));
+                thread_shared.writes.fetch_add(1, Ordering::SeqCst);
+            }
+            let files = GameFiles::new(&save_dir, &key());
+            let writer = Writer {
+                files: &files,
+                dead: &dead,
+                writes: &thread_shared.writes,
+            };
+            writer.sram_bytes(b"the new save")
+        });
+        let started = Instant::now();
+        assert_eq!(session.close(Duration::from_secs(1)), Closed::Joined);
+        assert!(started.elapsed() >= Duration::from_millis(1500));
+        assert!(!core_needs_restart(&core));
+        assert_eq!(dir.read("saves/gba/9a3e/game.sav"), "the new save");
+        // The writer's own write counted its 4 parts.
+        assert_eq!(shared.writes.load(Ordering::SeqCst), 15 + 4);
+    }
+
+    #[test]
+    fn a_close_lets_go_once_the_exit_writes_stop_moving() {
+        let dir = TestDir::new("session-close-stops-moving");
+        let core = dir.path("stalled_disk_libretro.dll");
+        let shared = Arc::new(Shared::default());
+        let thread_shared = shared.clone();
+        let (release_tx, release) = mpsc::channel::<()>();
+        let (alive_tx, alive) = mpsc::channel::<bool>();
+        let session = fake_session_writing(core.clone(), shared, move |rx, dead| {
+            while !matches!(rx.recv(), Ok(Command::Stop(_)) | Err(_)) {}
+            thread_shared.writes.fetch_add(1, Ordering::SeqCst);
+            // Stuck in the next write.
+            let _ = release.recv();
+            alive_tx.send(!dead.load(Ordering::SeqCst)).unwrap();
+            Ok(())
+        });
+        let started = Instant::now();
+        assert_eq!(session.close(Duration::from_millis(300)), Closed::Abandoned);
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert!(core_needs_restart(&core));
+        release_tx.send(()).unwrap();
+        assert!(!alive.recv_timeout(Duration::from_secs(5)).unwrap());
+    }
+
+    #[test]
+    fn a_close_lets_go_at_the_ceiling_even_while_the_writes_move() {
+        let dir = TestDir::new("session-close-ceiling");
+        let core = dir.path("trickling_disk_libretro.dll");
+        let shared = Arc::new(Shared::default());
+        let thread_shared = shared.clone();
+        let mut session = fake_session_writing(core.clone(), shared, move |_rx, dead| {
+            while !dead.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(50));
+                thread_shared.writes.fetch_add(1, Ordering::SeqCst);
+            }
+            Ok(())
+        });
+        let started = Instant::now();
+        assert_eq!(
+            session.finish(Duration::from_secs(1), Duration::from_millis(300)),
+            Closed::Abandoned
+        );
+        assert!(started.elapsed() >= Duration::from_millis(300));
+        assert!(core_needs_restart(&core));
     }
 
     #[test]

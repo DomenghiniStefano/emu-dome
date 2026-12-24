@@ -293,6 +293,7 @@ impl<C: Core> EmuLoop<C> {
         Writer {
             files: &self.files,
             dead: &self.dead,
+            writes: &self.shared.writes,
         }
     }
 
