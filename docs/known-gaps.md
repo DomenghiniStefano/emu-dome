@@ -283,9 +283,7 @@ before working on any area listed here, and update it in the same commit as a ch
   EmuDome from its cleaned source tarball (`azahar-2126.2-emudome-src.tar.xz`: the official unified tarball with the
   patches of `patches/azahar/` applied, and without the key blob, ClCertA and LibreSSL files; `scripts/azahar-source.mjs`
   makes it again byte for byte, `cores.lock` `source.clean`) and the key blob off; it and the library are in the EmuDome
-  release `cores-azahar-219d743`, and the fetch makes the cleaned source itself when that cannot be downloaded. The pinned
-  Windows DLL was built (MSVC) from the official tarball with the same patches applied, the same source text; it is not
-  yet rebuilt from the cleaned tarball (a follow-up). The
+  release `cores-azahar-219d743`, and the fetch makes the cleaned source itself when that cannot be downloaded. The
   open source system archives' provenance (Mii data, country list) and the source offer are settled (#260 / #268). Upstream's libretro builds are not used anywhere (they carry the 3DS keys and
   ClCertA, and link LibreSSL). The emulated http:C service has no HTTPS, and with no ClCertA in
   the user's own system files it reports it missing: a game's online features that need them fail as on a console
