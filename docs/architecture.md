@@ -726,9 +726,17 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
                          controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
                          table shown; the rows G10 sets at once, not «in prova», each at a scope of its own
-                         through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`, `touch.tvib`)
+                         through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`: the touch controls'
+                         `touch.tskin`, `touch.tvib`, `touch.thide`)
                          and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, first on
-                         the Audio tab on a computer and on «Gioco» on the phone, the search opening it there)),
+                         the Audio tab on a computer and on «Gioco» on the phone, the search opening it there; `saves.autoq` with the
+                         slots, the open game following at once through `Command::SetAutosave`; `consoles.gbpal` as a G09 card for
+                         GB / GBC games, a restart core option; it and `pad.gyro` (whose sensors a core asks for once, at load)
+                         carry the note «Vale dalla prossima apertura del gioco» after their source line, `APPLIES_ON_REOPEN`, #475);
+                         the rows «in prova» (`SESSION_ROWS`, `useTrialSession.entriesOf`) are those about the open game's console whose
+                         `show_if` holds: G09 the picture's choices and sliders as ‹ › cards (`screenCards.ts` `settingCard`, a slider
+                         stepped by its step, an option needing a file chosen in Settings left out), the DS / 3DS screens' ratio, gap and
+                         rotation; G16 `speed.rew`; G10 `pad.rumble`, `pad.gyro`, `pad.pointer`, `touch.topac`),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
                          game; the title bar moves it, any corner resizes it (its list shrunk to fit, never a scrollbar: useFitZoom), the arrow collapses it to the bar, all

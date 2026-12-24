@@ -66,25 +66,46 @@ pub(crate) fn emit_changed(app: &AppHandle, keys: &[&str], level: Level) {
     crate::screens::settings_changed(app, keys);
     crate::window::settings_changed(app, keys);
     crate::updates::settings_changed(app, keys);
-    if keys.iter().any(|k| REWIND_KEYS.contains(k)) {
-        // The open game follows at once (no game: nothing to tell).
-        let seconds = rewind_seconds(app, &Scope::Session);
-        crate::send_command(app, emudome_core::Command::SetRewindLength(seconds));
-    }
     if keys.iter().any(|k| crate::audio::is_output_key(k)) {
         crate::audio::settings_changed(app);
     }
     if keys.contains(&keys::AUDIO_VOLUME.as_str()) {
         crate::audio::volume_changed(app);
     }
-    if keys.contains(&keys::AUDIO_FF.as_str()) {
-        let policy = fast_audio(app, &Scope::Session);
-        crate::send_command(app, emudome_core::Command::SetFastAudio(policy));
-    }
+    game_follows(app, keys);
     for key in keys {
         if let Err(e) = app.emit(crate::events::SETTINGS_CHANGED, Changed { key, level }) {
             log::warn!("settings://changed {key}: {e}");
         }
+    }
+}
+
+/// The open game follows a change of its rewind length, its fast-forward audio and its automatic
+/// save period at once (the quick menu sets the period for the game, #475); with no game open there
+/// is nothing to tell, and nothing is resolved.
+fn game_follows(app: &AppHandle, keys: &[&str]) {
+    let rewind = keys.iter().any(|k| REWIND_KEYS.contains(k));
+    let ff = keys.contains(&keys::AUDIO_FF.as_str());
+    let autosave = keys.contains(&keys::SAVES_AUTOSAVE.as_str());
+    if !(rewind || ff || autosave) {
+        return;
+    }
+    let Some(scope) = game_scope(app) else {
+        return;
+    };
+    if rewind {
+        let seconds = rewind_seconds(app, &scope);
+        crate::send_command(app, emudome_core::Command::SetRewindLength(seconds));
+    }
+    if ff {
+        let policy = fast_audio(app, &scope);
+        crate::send_command(app, emudome_core::Command::SetFastAudio(policy));
+    }
+    if autosave {
+        let every = emudome_core::saves::autosave_every(
+            &keys::Reader::new(resolver(app, &scope)).text(keys::SAVES_AUTOSAVE),
+        );
+        crate::send_command(app, emudome_core::Command::SetAutosave(every));
     }
 }
 
@@ -163,14 +184,14 @@ const REWIND_KEYS: [&str; 2] = [
 /// The open game's scope with its changes «in prova» (`Session`), or `Global` with no game open
 /// (`Session` alone would be refused then).
 pub(crate) fn open_game_scope(app: &AppHandle) -> Scope {
-    let open = app
-        .try_state::<SettingsState>()
-        .is_some_and(|state| state.0.lock().session_scope().is_some());
-    if open {
-        Scope::Session
-    } else {
-        Scope::Global
-    }
+    game_scope(app).unwrap_or(Scope::Global)
+}
+
+/// The open game's scope (`Session`), or `None` with no game open.
+fn game_scope(app: &AppHandle) -> Option<Scope> {
+    app.try_state::<SettingsState>()
+        .is_some_and(|state| state.0.lock().session_scope().is_some())
+        .then_some(Scope::Session)
 }
 
 /// A setting's value as `scope` resolves it, `None` when it has none or cannot be read (logged):

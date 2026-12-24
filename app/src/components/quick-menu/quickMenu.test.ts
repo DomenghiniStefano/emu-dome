@@ -16,7 +16,7 @@ import { isEmptySlot, loadedLine, mainSlotCount, slotName } from './slots'
 import { chosenSpeed, followedSpeed, modeSpeeds, speedChoices } from './speedChoices'
 import { ToolId, quickTools, toolReasons, toolsNotYet } from './tools'
 import { trialNames, trialTitle } from './trial'
-import { QuickMenuView, isSubPage } from './view'
+import { QuickMenuView, gameViewOf, isSubPage, sessionViewOf } from './view'
 
 // The bridge reads Tauri's internals when it loads; these pure functions need only its constant.
 vi.mock('@/emu', () => ({
@@ -54,6 +54,14 @@ describe('views', () => {
     expect(isSubPage(QuickMenuView.Home)).toBe(false)
     expect(isSubPage(QuickMenuView.Restart)).toBe(false)
     expect(isSubPage(QuickMenuView.Speed)).toBe(true)
+  })
+  it('names the page a setting is on, for the search (#475)', () => {
+    expect(sessionViewOf('screens.rot')).toBe(QuickMenuView.Screens)
+    expect(sessionViewOf('speed.rew')).toBe(QuickMenuView.Speed)
+    expect(sessionViewOf('pad.gyro')).toBe(QuickMenuView.Controls)
+    expect(gameViewOf('saves.autoq')).toBe(QuickMenuView.Slots)
+    expect(gameViewOf('consoles.gbpal')).toBe(QuickMenuView.Screens)
+    expect(gameViewOf('video.scale')).toBeNull()
   })
 })
 
@@ -314,7 +322,27 @@ describe('G09 cards', () => {
     expect(set.mock.calls).toEqual([['a'], ['c']])
     expect(stepper(['a', 'b'], 'a', set).prev).toBeNull()
     expect(stepper(['a', 'b'], 'b', set).next).toBeNull()
-    expect(stepper(['a', 'b'], 'z', set)).toEqual({ prev: null, next: null })
+    expect(stepper([], 'z', set)).toEqual({ prev: null, next: null })
+  })
+  it('steps into the list from a value it does not offer (#475: synced from another device)', () => {
+    const set = vi.fn()
+    const off = stepper(['a', 'b', 'c'], 'z', set)
+    off.next?.()
+    off.prev?.()
+    expect(set.mock.calls).toEqual([['a'], ['c']])
+    // «Immagine tua» chosen on the desktop, no image on this device: both arrows still work.
+    const card = settingCard({
+      entry: entry('video.surround', ['black', 'cover', 'image', 'builtin']),
+      row: row('video.surround', 'image', 'global'),
+      value: 'image',
+      reason: null,
+      unavailable: unavailableOptions('video.surround', () => ''),
+      consoleName: 'GBA',
+      set,
+    })
+    card.next?.()
+    card.prev?.()
+    expect(set.mock.calls.slice(2)).toEqual([['black'], ['builtin']])
   })
   it('says where a value comes from', () => {
     expect(sourceLine(row('k', 1, 'session'), 'GBA')).toEqual({ key: 'qm.source.game' })
@@ -365,12 +393,90 @@ describe('G09 cards', () => {
     expect(menuReason('qm.noNative')).toBe('qm.needsNative')
     expect(menuReason('settingsUi.lockedGlobal')).toBe('settingsUi.lockedGlobal')
   })
+  it('steps a slider by its step, within its ends, and names the value with its unit (#475)', () => {
+    const set = vi.fn()
+    const slider = {
+      ...entry('fx.fxbright', null),
+      kind: { type: 'slider', min: 80, max: 150, step: 5, unit: 'percent' },
+    } as SettingEntry
+    const card = settingCard({
+      entry: slider,
+      row: row('fx.fxbright', 110, 'session'),
+      value: 110,
+      reason: null,
+      consoleName: 'GBA',
+      set,
+    })
+    expect(card.value).toEqual({ key: 'settingsUi.unit.percent', params: { v: 110 } })
+    expect(card.trial).toBe(true)
+    card.prev?.()
+    card.next?.()
+    expect(set.mock.calls).toEqual([[105], [115]])
+    const top = settingCard({
+      entry: slider,
+      row: undefined,
+      value: 150,
+      reason: null,
+      consoleName: 'GBA',
+      set,
+    })
+    expect(top.next).toBeNull()
+    top.prev?.()
+    expect(set).toHaveBeenLastCalledWith(145)
+    // A value off the grid steps back onto the end, never past it.
+    settingCard({
+      entry: slider,
+      row: undefined,
+      value: 82,
+      reason: null,
+      consoleName: 'GBA',
+      set,
+    }).prev?.()
+    expect(set).toHaveBeenLastCalledWith(80)
+    // A value off the grid snaps onto it in the pressed direction (#475): 112 -> 110 / 115.
+    const off = settingCard({
+      entry: slider,
+      row: undefined,
+      value: 112,
+      reason: null,
+      consoleName: 'GBA',
+      set,
+    })
+    off.prev?.()
+    off.next?.()
+    expect(set.mock.calls.slice(-2)).toEqual([[110], [115]])
+    const locked = settingCard({
+      entry: slider,
+      row: undefined,
+      value: 110,
+      reason: 'settingsUi.lockedNeedsNative',
+      consoleName: 'GBA',
+      set,
+    })
+    expect(locked).toMatchObject({ prev: null, next: null, locked: true })
+  })
+  it('skips an option not ready yet (#475: «Gioco sfocato»)', () => {
+    const set = vi.fn()
+    const card = settingCard({
+      entry: entry('video.surround', ['black', 'cover', 'blur', 'builtin']),
+      row: undefined,
+      value: 'cover',
+      reason: null,
+      consoleName: 'GBA',
+      set,
+    })
+    card.next?.()
+    expect(set).toHaveBeenCalledWith('builtin')
+  })
   it('offers «Effetto da file» only once a file was chosen', () => {
     const none = (key: string) => (key === 'fx.fxfile' ? '' : null)
     const chosen = (key: string) => (key === 'fx.fxfile' ? 'C:/fx/crt.slangp' : null)
     expect(unavailableOptions('fx.fxpick', none)).toEqual(['file'])
     expect(unavailableOptions('fx.fxpick', chosen)).toEqual([])
     expect(unavailableOptions('video.scale', none)).toEqual([])
+    // «Immagine tua» the same way, once an image was chosen (#475).
+    expect(unavailableOptions('video.surround', () => '')).toEqual(['image'])
+    expect(unavailableOptions('video.surround', () => 'bg.png')).toEqual([])
     const set = vi.fn()
     const card = settingCard({
       entry: entry('fx.fxpick', ['none', 'crt', 'file']),

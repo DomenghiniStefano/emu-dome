@@ -4,6 +4,7 @@ import { defineComponent, h } from 'vue'
 import type { SettingKey, SettingRow, SettingsChanged, SettingsSchema } from '@/emu'
 import { i18n } from '@/i18n'
 import { useTrialSession } from './useTrialSession'
+import { QuickMenuView } from './view'
 
 const bridge = vi.hoisted(() => ({
   page: vi.fn(),
@@ -24,9 +25,35 @@ vi.mock('@/emu', () => ({
               page: 'video',
               phase: 1,
               default: 'light',
+              consoles: ['gba', 'nds'],
               kind: { type: 'choice', options: ['none', 'light', 'soft'] },
             },
             { key: 'speed.ffval', page: 'speed', phase: 1, default: '4', kind: { type: 'slider' } },
+            {
+              key: 'video.surround',
+              page: 'video',
+              phase: 1,
+              default: 'black',
+              consoles: ['gba', 'nds'],
+              kind: { type: 'choice', options: ['black', 'builtin'] },
+            },
+            {
+              key: 'video.surroundSet',
+              page: 'video',
+              phase: 1,
+              default: 'aurora',
+              consoles: ['gba', 'nds'],
+              showIf: { key: 'video.surround', values: ['builtin'], not: false },
+              kind: { type: 'choice', options: ['aurora', 'grid'] },
+            },
+            {
+              key: 'screens.rot',
+              page: 'screens',
+              phase: 1,
+              default: 'none',
+              consoles: ['nds'],
+              kind: { type: 'choice', options: ['none', 'left'] },
+            },
           ],
         } as unknown as SettingsSchema),
       page: bridge.page,
@@ -95,6 +122,22 @@ describe('useTrialSession', () => {
     bridge.changed.forEach(cb => cb({ key: 'video.filter', level: 'session' }))
     await flush()
     expect(trial.title.value).toBe('')
+  })
+
+  it("lists a page's rows for the open game's console, with their show_if (#475)", async () => {
+    const { trial } = setup()
+    await trial.start()
+    const keys = (console: 'gba' | 'nds') =>
+      trial.entriesOf(QuickMenuView.Screens, console).map(e => e.key)
+    // The background's set waits for «Sfondo integrato»; the screens' rotation is the DS's.
+    expect(keys('gba')).toEqual(['video.filter', 'video.surround'])
+    expect(keys('nds')).toEqual(['video.filter', 'video.surround', 'screens.rot'])
+    bridge.page.mockImplementation(async (page: string) =>
+      page === 'video' ? [row('video.surround', 'builtin', 'session')] : [],
+    )
+    bridge.changed.forEach(cb => cb({ key: 'video.surround', level: 'session' }))
+    await flush()
+    expect(keys('gba')).toEqual(['video.filter', 'video.surround', 'video.surroundSet'])
   })
 
   it('reports a failure as it was thrown', async () => {

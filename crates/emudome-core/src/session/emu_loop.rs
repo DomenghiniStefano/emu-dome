@@ -373,6 +373,7 @@ impl<C: Core> EmuLoop<C> {
             Command::SetRewindLength(seconds) => self.set_rewind_length(seconds),
             Command::Scrub(seconds) => self.scrub(seconds),
             Command::SetFastAudio(policy) => self.set_fast_audio(policy),
+            Command::SetAutosave(every) => self.autosave_every = every,
             Command::Screenshot(view) => self.screenshot(SystemTime::now(), view),
             Command::Flush(done) => {
                 self.end_scrub(false);
@@ -1716,6 +1717,27 @@ mod tests {
         r.lp.step(r.at(500));
         r.lp.io.sync();
         assert!(auto.exists());
+    }
+
+    #[test]
+    fn the_auto_quick_save_period_changes_while_the_game_runs() {
+        // Opened with «Mai» (#475): turned on from the quick menu, it saves from then on.
+        let mut r = rig_with("loop-autosave-live", |opts, _| opts.autosave_every = None);
+        let auto = r.files.slot(AUTO_SLOT);
+        r.frames(1);
+        r.lp.step(r.at(120));
+        r.lp.io.sync();
+        assert!(!auto.exists());
+        r.cmd(Command::SetAutosave(Some(Duration::from_secs(60))));
+        r.lp.step(r.at(121));
+        r.lp.io.sync();
+        assert!(auto.exists(), "a minute had passed since the start");
+        // And off again: none however long it runs.
+        std::fs::remove_file(&auto).unwrap();
+        r.cmd(Command::SetAutosave(None));
+        r.lp.step(r.at(500));
+        r.lp.io.sync();
+        assert!(!auto.exists());
     }
 
     #[test]

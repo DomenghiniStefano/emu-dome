@@ -71,6 +71,9 @@ const props = defineProps<{
   compact?: boolean
   /** Shown instead of the description («In primo piano»: the page the setting is on). */
   sub?: string
+  /** A note after the description, never in place of it or of the lock line (the quick menu's
+   * «Vale dalla prossima apertura del gioco»). */
+  note?: string
   /** The arrival from a search: the ring on the whole row. */
   highlighted?: boolean
 }>()
@@ -281,7 +284,7 @@ function setSwatch(id: string) {
     :layout="sheet ? SettingLayout.Keep : layout"
     :title="name"
     :chosen="sheet ? optionText(value) : undefined"
-    :desc="sub ?? (version ? undefined : desc || undefined)"
+    :desc="sub ?? (version ? undefined : [desc, note].filter(Boolean).join(' · ') || undefined)"
     :modified="state.changedHere && !compact"
     :no-reset="state.noReset"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"

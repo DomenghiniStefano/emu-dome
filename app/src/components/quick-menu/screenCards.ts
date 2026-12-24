@@ -10,7 +10,7 @@ import type {
   VideoMode,
 } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
-import { msg } from '@/lib/settingsModel'
+import { msg, optionNotYet } from '@/lib/settingsModel'
 import { pathOption } from '@/lib/videoMode'
 import type { Message } from '@/i18n/message'
 
@@ -27,6 +27,8 @@ export interface ScreenCard {
   /** Null when the setting has no value to show. */
   value: Message | null
   sub: SourceLine
+  /** A note after `sub` (never in its place): the change applies when the game opens again. */
+  note?: MessageKey
   /** Changed «in prova»: the card is marked. */
   trial: boolean
   /** It cannot change here: no ‹ ›, `sub` says why (Kit QuickSetting `locked`). */
@@ -36,16 +38,27 @@ export interface ScreenCard {
   next: (() => void) | null
 }
 
-/** ‹ › step through `ids` from `current`; null at the ends. */
+/**
+ * ‹ › step through `ids` from `current`; null at the ends. A current value not among `ids` (synced
+ * from another device, an option left out here) steps into the list: › to the first, ‹ to the last.
+ */
 export function stepper(
   ids: string[],
   current: string,
   set: (id: string) => void,
 ): Pick<ScreenCard, 'prev' | 'next'> {
   const i = ids.indexOf(current)
+  if (i < 0) {
+    const first = ids[0]
+    const last = ids[ids.length - 1]
+    return {
+      prev: last === undefined ? null : () => set(last),
+      next: first === undefined ? null : () => set(first),
+    }
+  }
   return {
     prev: i > 0 ? () => set(ids[i - 1]!) : null,
-    next: i >= 0 && i < ids.length - 1 ? () => set(ids[i + 1]!) : null,
+    next: i < ids.length - 1 ? () => set(ids[i + 1]!) : null,
   }
 }
 
@@ -83,7 +96,8 @@ export interface SettingCardInput {
   /** A touch placement saved in C06 places the screens now (`ScreenStatus.phonePlacement`). */
   phonePlacement?: boolean
   consoleName: string
-  set: (id: string) => void
+  /** An option id, or a slider's number. */
+  set: (v: string | number) => void
 }
 
 /** The settings a touch placement makes moot: the screens go where it puts them, at their size
@@ -105,15 +119,22 @@ function heldByPhone(key: string, name: Message): ScreenCard {
   }
 }
 
+/** The option that needs a file chosen in Settings first, and that file's setting. */
+const NEEDS_FILE: Partial<Record<SettingKey, [option: string, file: SettingKey]>> = {
+  'fx.fxpick': ['file', 'fx.fxfile'],
+  'video.surround': ['image', 'video.surroundImg'],
+}
+
 /**
  * Options that need something chosen elsewhere first: «Effetto da file» only once a file was
- * chosen in Settings (`fx.fxfile`).
+ * chosen in Settings (`fx.fxfile`), «Immagine tua» once an image was (`video.surroundImg`).
  */
 export function unavailableOptions(
   key: SettingKey,
   value: (key: SettingKey) => SettingValue | null,
 ): string[] {
-  return key === 'fx.fxpick' && !value('fx.fxfile') ? ['file'] : []
+  const needs = NEEDS_FILE[key]
+  return needs && !value(needs[1]) ? [needs[0]] : []
 }
 
 /**
@@ -127,22 +148,60 @@ export function menuReason(reason: MessageKey): MessageKey {
     : reason
 }
 
-/** The card of a choice setting. */
+/**
+ * A slider's ‹ ›: one step down or up on the grid `min + k * step`, null at the ends. A value off
+ * the grid (written elsewhere, an older build) goes to the grid's next point in the pressed
+ * direction.
+ */
+function numberStepper(
+  v: number,
+  kind: { min: number; max: number; step: number },
+  set: (v: number) => void,
+): Pick<ScreenCard, 'prev' | 'next'> {
+  const { min, max, step } = kind
+  // How many steps above `min` `v` is; a hair off the grid (float error) counts as on it.
+  const k = step > 0 ? (v - min) / step : 0
+  const on = Math.abs(k - Math.round(k)) < 1e-6
+  const down = min + (on ? Math.round(k) - 1 : Math.floor(k)) * step
+  const up = min + (on ? Math.round(k) + 1 : Math.ceil(k)) * step
+  return {
+    prev: v > min ? () => set(Math.max(min, down)) : null,
+    next: v < max ? () => set(Math.min(max, up)) : null,
+  }
+}
+
+/** The card of a choice or a slider setting. */
 export function settingCard(c: SettingCardInput): ScreenCard {
   if (c.phonePlacement && PLACED_BY_PHONE.includes(c.entry.key))
     return heldByPhone(c.entry.key, { key: msg.name(c.entry.key) })
   const kind = c.entry.kind
-  const skip = [...c.entry.hiddenOptions, ...(c.unavailable ?? [])]
-  const ids = kind.type === 'choice' ? kind.options.filter(id => !skip.includes(id)) : []
-  const current = String(c.value ?? '')
-  return {
+  const base = {
     key: c.entry.key,
     name: { key: msg.name(c.entry.key) },
-    value: current ? { key: msg.option(c.entry.key, current) } : null,
     sub: c.reason ? { key: menuReason(c.reason) } : sourceLine(c.row, c.consoleName),
     trial: c.row?.source === 'session',
     locked: c.reason !== null,
-    ...(c.reason ? { prev: null, next: null } : stepper(ids, current, c.set)),
+  }
+  const still = { prev: null, next: null }
+  if (kind.type === 'slider') {
+    const v = Number(c.value ?? kind.min)
+    return {
+      ...base,
+      value: { key: `settingsUi.unit.${kind.unit}`, params: { v } },
+      ...(c.reason ? still : numberStepper(v, kind, c.set)),
+    }
+  }
+  const skip = [...c.entry.hiddenOptions, ...(c.unavailable ?? [])]
+  // An option not ready yet (`video.surround`'s «Gioco sfocato») is not stepped to.
+  const ids =
+    kind.type === 'choice'
+      ? kind.options.filter(id => !skip.includes(id) && !optionNotYet(c.entry, id))
+      : []
+  const current = String(c.value ?? '')
+  return {
+    ...base,
+    value: current ? { key: msg.option(c.entry.key, current) } : null,
+    ...(c.reason ? still : stepper(ids, current, c.set)),
   }
 }
 
@@ -208,6 +267,8 @@ export function videoPathCard(c: VideoPathInput): ScreenCard {
     trial: false,
     // With one method only there is nothing to step (frame r06-g09-schermi-e-immagine-d).
     locked: !c.nativeAvailable,
-    ...stepper(modes, c.mode, m => c.set(m as VideoMode)),
+    ...(c.nativeAvailable
+      ? stepper(modes, c.mode, m => c.set(m as VideoMode))
+      : { prev: null, next: null }),
   }
 }

@@ -967,19 +967,24 @@ pub static ENTRIES: &[Entry] = &[
     seg("consoles.gbacc", &["off", "gba", "auto"], "auto", CG),
     sel("consoles.gbablend", &["off", "auto", "on"], "off", CG),
     pct("consoles.solar", 50, GM),
+    // The three Game Boy entries are about GB and GBC games only, as mGBA's rules are
+    // (`core_values/mgba.rs`): the settings and the quick menu offer them for those games alone.
     sel(
         "consoles.gbmodel",
         &["auto", "gb", "gbc", "sgb"],
         "auto",
         CG,
-    ),
+    )
+    .for_consoles(&[ConsoleId::Gb, ConsoleId::Gbc]),
     sel(
         "consoles.gbpal",
         &["green", "pocket", "light", "gbc"],
         "green",
         CG,
-    ),
-    sw("consoles.sgb", true, CG),
+    )
+    .for_consoles(&[ConsoleId::Gb, ConsoleId::Gbc]),
+    // Super Game Boy borders: a GB game, or a GBC game that also runs on a GB, may carry them.
+    sw("consoles.sgb", true, CG).for_consoles(&[ConsoleId::Gb, ConsoleId::Gbc]),
     seg("consoles.dsmode", &["auto", "ds", "dsi"], "auto", GM).phase(2),
     // Empty = the OS user name, resolved when the DS core arrives.
     e("consoles.dsname", Kind::Text, DefaultValue::Text(""), C).phase(2),

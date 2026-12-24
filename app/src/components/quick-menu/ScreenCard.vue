@@ -14,7 +14,9 @@ const { t } = useI18n()
 const say = useSay()
 const sub = computed(() => {
   const s = props.card.sub
-  return s.level ? t(s.key, { level: say(s.level) }) : t(s.key)
+  const line = s.level ? t(s.key, { level: say(s.level) }) : t(s.key)
+  // The card's note goes after its source / lock line, never in its place.
+  return props.card.note ? `${line} · ${t(props.card.note)}` : line
 })
 </script>
 

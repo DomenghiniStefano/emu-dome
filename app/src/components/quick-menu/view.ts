@@ -80,32 +80,68 @@ export function phoneParent(view: QuickMenuView): QuickMenuView {
 export const SESSION_PAGES = ['video', 'fx', 'screens', 'audio', 'speed', 'saves', 'touch']
 
 /**
- * The setting rows each page shows at the Session level (those the schema shows: `touch.topac`
- * is phone only).
+ * The setting rows each page shows at the Session level, in the catalogue's order (those the
+ * schema shows for the open game: `touch.topac` is phone only, `screens.*` DS / 3DS only, a
+ * `show_if` row with its condition). Every everyday setting the game reads live is here (#475);
+ * `video.surroundImg` is a file picked in Settings (its «Immagine tua» waits for it).
  */
 export const SESSION_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
-  [QuickMenuView.Screens]: ['video.scale', 'video.filter', 'fx.fxpick'],
-  [QuickMenuView.Controls]: ['touch.topac'],
+  [QuickMenuView.Screens]: [
+    'video.scale',
+    'video.aspect',
+    'video.filter',
+    'video.surround',
+    'video.surroundSet',
+    'video.surroundDim',
+    'fx.fxpick',
+    'fx.fxint',
+    'fx.fxbright',
+    'screens.ratio',
+    'screens.gap',
+    'screens.rot',
+  ],
+  [QuickMenuView.Controls]: ['pad.rumble', 'pad.gyro', 'pad.pointer', 'touch.topac'],
   // «Audio in “Veloce”» sits with the speeds (frame r06-g16-velocita).
-  [QuickMenuView.Speed]: ['speed.ffval', 'speed.slow', 'audio.ff'],
+  [QuickMenuView.Speed]: ['speed.ffval', 'speed.slow', 'speed.rew', 'audio.ff'],
 }
 
 /**
  * The rows a page sets for this device at once, not «in prova» (useDeviceSettings): entries kept
- * on the device at «Tutti i giochi» only. «Vibrazione» (Trello #114) on a phone.
+ * on the device at «Tutti i giochi» only. On a phone the touch controls' style, «Vibrazione»
+ * (Trello #114) and their hiding (#475).
  */
 export const DEVICE_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
-  [QuickMenuView.Controls]: ['touch.tvib'],
+  [QuickMenuView.Controls]: ['touch.tskin', 'touch.tvib', 'touch.thide'],
   [QuickMenuView.Audio]: ['audio.out', 'audio.lat'],
 }
 
 /**
  * The rows a page sets for the open game at once, at its Game level, not «in prova»
- * (useGameSettings): the game's volume on the «Audio» page.
+ * (useGameSettings): the game's volume on the «Audio» page, the automatic save's period with the
+ * slots (#475: the open game follows at once, `Command::SetAutosave`), the Game Boy palette
+ * among the picture's cards (#475: a core option applied when the game opens again).
  */
 export const GAME_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Audio]: ['audio.vol'],
+  [QuickMenuView.Slots]: ['saves.autoq'],
+  [QuickMenuView.Screens]: ['consoles.gbpal'],
 }
+
+/**
+ * The rows whose change the open game takes only when it opens again, which their line says:
+ * the Game Boy palette (a core option), and `pad.gyro` (a core asks for the motion sensors once,
+ * while it loads: from «Spento» to a source, or back, needs the game opened again; between two
+ * sources it follows at once).
+ */
+export const APPLIES_ON_REOPEN: readonly SettingKey[] = ['consoles.gbpal', 'pad.gyro']
+
+/** The page that sets the setting `key` for the game (the search opens it), or null. */
+export function gameViewOf(key: SettingKey): QuickMenuView | null {
+  return GAME_VIEWS.find(v => GAME_ROWS[v]?.includes(key)) ?? null
+}
+
+/** The pages that set settings for the game at once. */
+export const GAME_VIEWS = Object.keys(GAME_ROWS) as QuickMenuView[]
 
 /** The pages that show settings «in prova». */
 export const SESSION_VIEWS = Object.keys(SESSION_ROWS) as QuickMenuView[]

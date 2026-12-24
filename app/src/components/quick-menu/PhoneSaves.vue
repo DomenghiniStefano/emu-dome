@@ -77,6 +77,8 @@ const loadOff = computed(() => props.chosenEmpty || props.loadBlock !== null)
   </template>
   <FieldNote v-if="loadBlock">{{ stateLoadBlockText(loadBlock) }}</FieldNote>
   <BackupRow />
+  <!-- The rows set for the game here (the automatic save's period, #475). -->
+  <slot />
 
   <QuickMenuSection :title="t('qm.sec.undo')">
     <QuickMenuPages>

@@ -2770,10 +2770,7 @@
     {
       "consoles": [
         "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
+        "gbc"
       ],
       "key": "consoles.gbmodel",
       "kind": "choice",
@@ -2793,10 +2790,7 @@
     {
       "consoles": [
         "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
+        "gbc"
       ],
       "key": "consoles.gbpal",
       "kind": "choice",
@@ -2816,10 +2810,7 @@
     {
       "consoles": [
         "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
+        "gbc"
       ],
       "key": "consoles.sgb",
       "kind": "toggle",
