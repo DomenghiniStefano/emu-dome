@@ -82,3 +82,19 @@ for (const screen of ["page", "quick"]) {
   add(`${screen}-tv1920`, SCREENS[screen](false), [1920, 1080], false);
   storageScenarios[`space-${screen}-tv1920`].mock.ui = "tv";
 }
+// #475 fix round: the «Elimina N» bar on the phone (ActionBar's `data-nav-sticky-foot`), the list
+// walked down with the controller past the picked item, then up again: `space-<quick|shots>-p780-walk`.
+// PROBE `JSON.stringify(window.__walk)`.
+const walkLog = `(document.addEventListener('focusin', e => (window.__walk ??= []).push(((e.target.getAttribute('aria-label') || e.target.textContent || e.target.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40))), true), true)`;
+const nav = (a, n) =>
+  Array(n).fill(
+    `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 150)); (window.__walk ??= []).push('${a}'); return true })()`,
+  );
+for (const screen of ["quick", "shots"])
+  for (const [suffix, moves] of [
+    ["walk", nav("down", 14)],
+    ["walk-up", [...nav("down", 14), ...nav("up", 14)]],
+  ]) {
+    add(`${screen}-p780-${suffix}`, [...SCREENS[screen](true), walkLog, ...moves], PHONE.p780, true);
+    storageScenarios[`space-${screen}-p780-${suffix}`].focus = true;
+  }

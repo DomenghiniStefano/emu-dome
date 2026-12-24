@@ -658,3 +658,46 @@ for (const [pageName, re] of Object.entries(QM475_PAGES))
             height: s.height,
             ...(s.touch ? { touch: true } : {}),
           };
+
+// #475 fix round: «Sfondo ai lati» stepped with the controller on a DS game, its `show_if` cards
+// («Sfondo», «Oscuramento») appearing and going away, the focus kept on the arrow pressed:
+// `qm475fix-surround-<size>-<n>` after n presses (› › then ‹ ‹). The d-pad walks down to the
+// card, then ▶ / ◀ to its arrow; `window.__walk` logs every focus and the cards after each press.
+const cardNames = `[...document.querySelectorAll('[data-slot=ed-qset__name]')].map(n => n.textContent.trim()).join(' | ')`;
+const toSurround = (arrow) =>
+  `(async () => { const w = (window.__walk ??= []); const wait = () => new Promise(r => setTimeout(r, 150)); const card = () => document.activeElement?.closest('[data-slot=ed-qset__item]')?.querySelector('[data-slot=ed-qset__name]')?.textContent.trim() ?? ''; for (let i = 0; i < 30 && !/^Sfondo ai lati/.test(card()); i++) { window.__emit('emu://nav', { action: 'down' }); await wait() } for (let i = 0; i < 3 && !new RegExp('${arrow}').test(document.activeElement?.getAttribute('aria-label') ?? ''); i++) { window.__emit('emu://nav', { action: /successivo/.test('${arrow}') ? 'right' : 'left' }); await wait() } w.push('at:' + (document.activeElement?.getAttribute('aria-label') ?? '')); return /^Sfondo ai lati/.test(card()) })()`;
+const pressKept = `(async () => { window.__emit('emu://nav', { action: 'confirm' }); await new Promise(r => setTimeout(r, 400)); window.__walk.push('pressed; focus: ' + (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName) + '; cards: ' + ${cardNames}); return true })()`;
+for (const size of ["p780", "d1280"]) {
+  const s = QM475_SIZES[size];
+  const presses = [
+    [toSurround("successivo")],
+    [pressKept],
+    [pressKept],
+    [toSurround("precedente"), pressKept],
+    [pressKept],
+  ];
+  for (let n = 0; n <= 4; n++)
+    quickMenuScenarios[`qm475fix-surround-${size}-${n}`] = {
+      mock: {
+        game: "nds",
+        lang: "it",
+        theme: "dark",
+        qmRows: true,
+        wiredSettings: true,
+        nativeVideo: true,
+        ...s.mock,
+      },
+      steps: [
+        controllerMenu,
+        ...phonePage(QM475_PAGES.screens),
+        focusLog,
+        `((window.__walk ??= []).push('cards: ' + ${cardNames}), true)`,
+        ...presses.slice(0, n + 1).flat(),
+      ],
+      focus: true,
+      stepMs: 400,
+      width: s.width,
+      height: s.height,
+      ...(s.touch ? { touch: true } : {}),
+    };
+}
