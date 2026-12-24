@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
 use jni::sys::jlong;
 use jni::{JNIEnv, NativeMethod};
+use parking_lot::Mutex;
 
 use super::{clear_exception, load_class, with_notify};
 use crate::notify::{activated, Activation, Failure, Notice};
@@ -227,7 +228,28 @@ pub fn notice(notice: &Notice) {
 /// every change of the notification centre, from before the activity is attached).
 static KEEP_FAILED: AtomicBool = AtomicBool::new(false);
 
+/// The unread list of a [`keep_notices`] that failed, told again once the activity is attached
+/// ([`keep_waiting`]); its lock also keeps two lists from crossing.
+static WAITING: Mutex<Option<Vec<u64>>> = Mutex::new(None);
+
 pub fn keep_notices(unread: &[u64]) {
+    let mut waiting = WAITING.lock();
+    *waiting = (!send_kept(unread)).then(|| unread.to_vec());
+}
+
+/// The unread list a [`keep_notices`] could not tell before the activity was attached, told now
+/// (the notifications of notices read since, an earlier run's too, go at the start).
+pub(super) fn keep_waiting() {
+    let mut waiting = WAITING.lock();
+    if let Some(unread) = waiting.take() {
+        if !send_kept(&unread) {
+            *waiting = Some(unread);
+        }
+    }
+}
+
+/// `SyncNotifications.keepNotices`: whether it was told (a failure logged once per run).
+fn send_kept(unread: &[u64]) -> bool {
     let ids: Vec<i64> = unread.iter().map(|id| long(*id)).collect();
     let kept = with_notify("keep notices", |env, activity, class| {
         let len = i32::try_from(ids.len()).unwrap_or(i32::MAX);
@@ -242,11 +264,15 @@ pub fn keep_notices(unread: &[u64]) {
         .map(|_| ())
     });
     match kept {
-        Ok(()) => KEEP_FAILED.store(false, Ordering::SeqCst),
+        Ok(()) => {
+            KEEP_FAILED.store(false, Ordering::SeqCst);
+            true
+        }
         Err(e) => {
             if !KEEP_FAILED.swap(true, Ordering::SeqCst) {
                 log::warn!("notification: {e}");
             }
+            false
         }
     }
 }

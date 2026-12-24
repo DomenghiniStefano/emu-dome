@@ -398,6 +398,7 @@ fn attach_bridge(
         notify,
         update,
     }));
+    notify::keep_waiting();
     env.call_static_method(
         &class,
         "attach",
