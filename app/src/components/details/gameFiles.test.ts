@@ -115,7 +115,13 @@ describe('playFacts', () => {
 describe('documents (#239)', () => {
   const tree = 'content://com.android.externalstorage.documents/tree/primary%3AROMs'
   const doc = { path: `${tree}/document/primary%3AROMs%2Fgame.gba`, folder: tree }
-  const folder: LibraryFolder = { path: tree, name: 'ROMs', access: 'reachable' }
+  const folder: LibraryFolder = {
+    path: tree,
+    name: 'ROMs',
+    title: 'ROMs',
+    picked: true,
+    access: 'reachable',
+  }
   const folders = [folder]
 
   it('tells a document from a path', () => {

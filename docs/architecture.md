@@ -655,7 +655,14 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          through `Command::SetPaused`: the user's, the quick menu, toolbar overlays,
                          `general.bgpause`; every device's total in the rows, each device's share for the
                          details, `apply_other_devices`, #185), covers on emu://cover/<id>, library.watch with notify on desktop, Android's
-                         picked document trees walked through `PlatformDocuments` (#47); user
+                         picked document trees walked through `PlatformDocuments` (#47); «Cartelle dei
+                         giochi»'s commands (#471): library_open_folder (a chosen folder on disk only),
+                         library_remove_folder with `keep` (a picked tree keeps its permission, listed in
+                         library/held-trees.json, never written over when it cannot be read),
+                         library_restore_folder (only a folder unlinked so this run, back at its place in
+                         the list; restorable until the setting is written), library_release_folder (the
+                         Snackbar gone), the held trees released at the next start when the app ended
+                         first; FolderDto's `title` (a folder's own name) and `picked`; user
                          covers made by `emudome_core::cover` and written with write_atomic as
                          `covers/<console>-<hex>.user-<rev>.jpg`: the picked image kept in memory on
                          emu://picked/<token>, a game's screenshots listed and served on
@@ -691,7 +698,16 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `GameOverride.without`; «Cheat» (#287) CheatsPanel, a placeholder for L08 shared with the
                          quick menu's «Cheat» page: a switch per code, add, import, saves queued, cheatList.ts pure; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
                          useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
-                         sticky, a change of tab keeps the page, `keptScroll`), saves, settings, controls,
+                         sticky, a change of tab keeps the page, `keptScroll`), saves, settings (with
+                         FoldersPage «Cartelle dei giochi», #471: a page of Settings › Libreria opened in its
+                         place like «Novità», from its summary row SettingFolders, E01's and «Aggiungi giochi»'s
+                         «Gestisci cartelle» through the shell's jump `manageFolders`; FolderList the rows,
+                         folders.ts pure, tested; «Scollega» with «Annulla» in useFolderRemoval, the
+                         Snackbar's `gone` releasing the folder; the catalogue's section `library/search`
+                         drawn there only, and not counted by Libreria's «Solo le modificate»; «Cerca di
+                         nuovo i giochi» in composables/useRescan.ts: the scan's own count,
+                         `library.lastScan`, said by a toast on the page only, L11's Banner says it in the
+                         library), controls,
                          quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
                          tall as the window at its right edge, the game beside it, not dimmed: the game's name, «Torna
                          indietro» (ScrubBar), Gioco / Immagine / Audio / Controlli / Salvataggi, the foot «Chiudi il
@@ -963,6 +979,13 @@ before changing it, and keep it current in the same commit.
     (on: `AutoVsync`, off: `AutoNoVsync`), applied at once by configuring the surface again; the
     `EMUDOME_PRESENT_MODE` knob overrides it (`tuning.rs`). The row is disabled on Compatible.
   - **Webview**: the RGBA frames reach a `<canvas>` through the `emu://frame?since=N` protocol.
+  - **Which path** (`tuning::startup_video`): `EMUDOME_VIDEO` wins; otherwise the native renderer is made where the
+    system can draw under the webview (`emudome_platform::native_video_default`: not Linux/GTK) and `video.path`
+    (Global, per device) picks where the game starts. The quick menu's card switches live (`set_video_mode`) and
+    saves `video.path`; a change from Settings switches live the same way (`useVideoMode.ts`, on
+    `settings://changed`, newest change only). Without a renderer (Linux, or its start failed: `nativeVideoFallback`,
+    told only when the game was meant to start native) the row and the card are locked, the row showing Compatibile,
+    and the setting is left as the user chose it. Both names map in one place (`lib/videoMode.ts`, `VideoPath::from_option`).
   - **Smoothing** (`video.filter`, `emudome_core::effects::Smoothing`): «none» nearest, «light» sharp bilinear (each
     pixel enlarged by the largest whole scale that fits along the frame's axes, blended only across what is left),
     «soft» bilinear. Native: one linear sampler, the shader picks the sample point per screen (`game_uv`, the
@@ -1084,7 +1107,7 @@ before changing it, and keep it current in the same commit.
   quick menu closed and `pad.gyro` is mouse) sends the movement of `pointermove` events of a mouse, summed per animation
   frame, through `touch::motion_mouse` (`emu.touch.mouseMove`) into two atomics of `InputState` (`add_mouse_move`); the pad
   poll takes them (`take_mouse_move`), piles them into the tilt and eases it back to level when the mouse rests
-  (`MouseTilt::ease`). `phone` (#274, Android's SensorManager, an Android-only option) has no source yet and reads as `off`: the
+  (`MouseTilt::ease`). `phone` (#274, Android's SensorManager, an Android-only option) has no source yet and reads as `off`, so the row shows it disabled with its reason (`schema::unavailable_options`): the
   device lies flat.
   `pad.pointer` = `right_stick` (#286, the DS only) is the stylus: `StickPointerOut` (`stick_pointer.rs`, polled by `gamepad.rs`
   while the game has the controller) moves a `stick_pointer::Cursor`, kept as fractions of the touch screen's drawn

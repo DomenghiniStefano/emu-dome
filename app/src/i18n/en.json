@@ -53,6 +53,29 @@
     "chooseFiles": "Open a file…",
     "dialogFilter": "GBA games",
     "folderUnnamed": "Chosen folder",
+    "folders": {
+      "title": "Game folders",
+      "lead": "EmuDome looks for games in these folders on this computer.",
+      "leadPhone": "EmuDome looks for games in these folders on this phone.",
+      "note": "Unlinking a folder takes it out of the library: the games stay on the drive.",
+      "notePhone": "Unlinking a folder takes it out of the library: the games stay on the phone.",
+      "add": "Add a folder…",
+      "addFiles": "Add files…",
+      "rescan": "Search for games again",
+      "found": "Search finished: no new games | Search finished: 1 new game | Search finished: {n} new games",
+      "manage": "Manage folders",
+      "manageShort": "Manage",
+      "count": "No folders | 1 folder | {n} folders",
+      "unreachable": "1 folder can’t be reached | {n} folders can’t be reached",
+      "open": "Open",
+      "openName": "Open: {name}",
+      "unlink": "Unlink",
+      "unlinkName": "Unlink: {name}",
+      "unlinked": "Folder unlinked",
+      "undo": "Undo",
+      "chooseAgain": "Choose again…",
+      "chooseAgainName": "Choose again: {name}"
+    },
     "addGames": "Add games",
     "yourGames": "Your games",
     "filterConsole": "Filter by console",
@@ -1070,6 +1093,7 @@
       },
       "library": {
         "folders": "Game folders",
+        "search": "Search",
         "view": "Display"
       },
       "cloud": {
@@ -1735,6 +1759,9 @@
           "mouse": "Mouse",
           "right_stick": "Right stick",
           "off": "Off"
+        },
+        "optionWhy": {
+          "phone": "The phone gyroscope is not available yet."
         }
       },
       "pointer": {
@@ -1930,9 +1957,7 @@
       "folders": {
         "name": "Chosen folders",
         "desc": "EmuDome looks for games in these folders on this device.",
-        "button": "Add a folder…",
         "value": {
-          "remove": "Remove: {path}",
           "none": "No folder chosen",
           "noneText": "Add the folder where you keep your games.",
           "unreachable": "Can’t be reached",

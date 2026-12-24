@@ -32,6 +32,8 @@ export interface SnackbarItem {
   /** A system event («Controller collegato»): it replaces a plain outcome (no action, not in
    * progress, not an error) and waits behind any other. */
   system?: boolean
+  /** Runs once it has left the screen: its time up, closed, its action pressed, withdrawn. */
+  gone?: () => void
 }
 
 export interface SnackbarQueue {

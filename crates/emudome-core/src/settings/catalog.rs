@@ -749,7 +749,8 @@ pub static ENTRIES: &[Entry] = &[
     )
     // `controller` stays everywhere (a pad without a gyroscope is a moment, not a platform); the
     // mouse is the desktop's and the phone's own sensors the phone's: no row offers a source the
-    // device cannot feed.
+    // device cannot feed. Until the phone's sensors are read (#274) its option is shown disabled
+    // with the reason (`schema::unavailable_options`).
     .options_on(&[("mouse", Platform::Desktop), ("phone", Platform::Phone)])
     .phase(3),
     sel(
@@ -1366,7 +1367,14 @@ pub static SECTIONS: &[Section] = &[
         untitled: false,
         page: "library",
         id: "folders",
-        keys: &["library.folders", "library.scanstart", "library.watch"],
+        keys: &["library.folders"],
+    },
+    // Drawn on the page «Cartelle dei giochi» (#471), under the chosen folders.
+    Section {
+        untitled: false,
+        page: "library",
+        id: "search",
+        keys: &["library.scanstart", "library.watch"],
     },
     Section {
         untitled: false,

@@ -1536,7 +1536,19 @@
         "right_stick",
         "off"
       ],
-      "page": "pad"
+      "page": "pad",
+      "unavailableOptions": [
+        {
+          "consoles": [
+            "gb",
+            "gbc",
+            "gba",
+            "nds",
+            "3ds"
+          ],
+          "option": "phone"
+        }
+      ]
     },
     {
       "consoles": [
@@ -3596,6 +3608,10 @@
     },
     {
       "id": "folders",
+      "page": "library"
+    },
+    {
+      "id": "search",
       "page": "library"
     },
     {

@@ -110,7 +110,10 @@ vi.mock('@/composables/useDeviceLayout', async importOriginal => {
   const { computed } = await import('vue')
   return {
     ...(await importOriginal<object>()),
-    useDeviceLayout: () => ({ touchDensity: computed(() => layout.phone) }),
+    useDeviceLayout: () => ({
+      touchDensity: computed(() => layout.phone),
+      device: computed(() => (layout.phone ? 'phone' : 'desktop')),
+    }),
   }
 })
 vi.mock('@/composables/useUiMode', async importOriginal => ({
@@ -575,7 +578,8 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  // The game folders and a switch, both changed: only the switch can be put back.
+  // The game folders (their summary row, #471) and a switch, both changed: only the switch can be
+  // put back.
   const WAY_BACK = '[data-slot="ed-setting__origin"] button'
   async function showLibrary(density: { phone: boolean; tv: boolean }) {
     Object.assign(layout, density)
@@ -614,8 +618,8 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  it('the last folder removed with «Changed only» on: the focus goes to a control still there', async () => {
-    const { w, folders } = await showLibrary({ phone: false, tv: false })
+  it('the folders’ row gone with «Changed only» on: the focus goes to a control still there', async () => {
+    const { w } = await showLibrary({ phone: false, tv: false })
     bridge.rows = [bridge.rows[0]!]
     bridge.changed.forEach(cb => cb({ key: 'library.watch' }))
     await flushPromises()
@@ -623,12 +627,35 @@ describe('SettingsView', () => {
     only.click()
     await flushPromises()
     expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(1)
-    folders.querySelector<HTMLElement>('[data-slot="ed-item"] button')!.focus()
+    // «Gestisci cartelle», the summary row's button, holds the focus.
+    const manage = document.querySelector<HTMLElement>(
+      '[data-setting-key="library.folders"] button',
+    )!
+    manage.focus()
+    expect(document.activeElement).toBe(manage)
+    const went: Element[] = []
+    const log = (e: FocusEvent) => went.push(e.target as Element)
+    document.addEventListener('focusin', log)
     bridge.rows = []
     bridge.changed.forEach(cb => cb({ key: 'library.folders' }))
     await flushPromises()
+    document.removeEventListener('focusin', log)
     expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(0)
+    expect(went).toEqual([only])
     expect(document.activeElement).toBe(only)
+    w.unmount()
+  })
+
+  it('«Gestisci cartelle» opens «Cartelle dei giochi»; its way back returns to the button (#471)', async () => {
+    const { w, folders } = await showLibrary({ phone: false, tv: false })
+    folders.querySelector<HTMLElement>('button')!.click()
+    await flushPromises()
+    const title = i18n.global.t('library.folders.title')
+    expect(document.querySelector('[data-slot="ed-page__title"]')?.textContent?.trim()).toBe(title)
+    document.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!.click()
+    await flushPromises()
+    const back = document.querySelector('[data-setting-key="library.folders"] button')
+    expect(document.activeElement).toBe(back)
     w.unmount()
   })
 })

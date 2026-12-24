@@ -53,6 +53,7 @@ import {
   type LayoutEditor,
 } from './layoutEditors'
 import SettingRowView from './SettingRow.vue'
+import FoldersPage from './FoldersPage.vue'
 import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
 import SettingsScope from './SettingsScope.vue'
@@ -63,6 +64,7 @@ import {
   OVERVIEW,
   RESULTS,
   changedCount,
+  onFoldersPage,
   pageSections,
   searchSections,
   shownOn,
@@ -129,8 +131,14 @@ const sections = computed(() => {
     )} ${e.key} ${e.synonyms.join(' ')}`
   if (searching.value) return searchSections(s, query.value, values, byKey.value, words)
   const onlyAt = onlyChanged.value ? effective.value : null
-  return pageSections(s, page.value, values, byKey.value, onlyAt)
+  return pageSections(s, page.value, values, byKey.value, onlyAt).filter(sec => !onFoldersPage(sec))
 })
+/** «Cartelle dei giochi»'s block of rows («Ricerca», #471). */
+const folderSections = computed(() =>
+  schema.value
+    ? pageSections(schema.value, 'library', values, byKey.value, null).filter(onFoldersPage)
+    : [],
+)
 /** A page of rows from the schema (not «In primo piano», «Controller e tastiera» or «Spazio»). */
 const schemaPage = computed(
   () => page.value !== OVERVIEW && page.value !== PAD && page.value !== SPACE,
@@ -191,6 +199,12 @@ const blockTitle = (sec: ShownSection) =>
   sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
 /** The page's own block (the catalogue's `untitled`): its title is kept for screen readers only
  * (r11 «Audio», «Velocità di gioco», «Accessibilità», «Informazioni»). */
+/** «Cartelle dei giochi» (#471, the folders' summary row): «Solo su questo computer» beside its
+ * title, as on its page; the phone's frame draws none. */
+const blockAside = (sec: ShownSection) =>
+  !oneColumn.value && schema.value && sec.entries.some(e => e.kind.type === 'folders')
+    ? t(`settingsUi.onlyHere.${schema.value.device}`)
+    : undefined
 const ownBlock = (sec: ShownSection) =>
   !!schema.value?.sections.find(s => s.page === sec.page && s.id === sec.id)?.untitled
 
@@ -352,12 +366,14 @@ function closeEditor() {
 }
 
 // `about.lic` (Trello #44): the licences page in the page's place; `about.news` (#209): the
-// «Novità» page; closed, the focus goes back to the row's button. `saves.space` (#29) opens the
-// «Spazio» category. Another row's `choose` is the background image's picker.
-type AsidePage = 'licences' | 'news'
+// «Novità» page; `library.folders` (#471): «Cartelle dei giochi»; closed, the focus goes back
+// to the row's button. `saves.space` (#29) opens the «Spazio» category. Another row's `choose` is
+// the background image's picker.
+type AsidePage = 'licences' | 'news' | 'folders'
 const ASIDE_ROWS: Partial<Record<SettingKey, AsidePage>> = {
   'about.lic': 'licences',
   'about.news': 'news',
+  'library.folders': 'folders',
 }
 const aside = ref<AsidePage | null>(null)
 /** The row that opened it: its button is drawn again with the page, so it is found by its key. */
@@ -417,6 +433,11 @@ async function lightRow(): Promise<boolean> {
   const e = litRow ? byKey.value.get(litRow) : undefined
   if (!e) return false
   pick(e.page)
+  // A row of «Cartelle dei giochi» (#471): that page, over Libreria.
+  if (schema.value?.sections.some(s => onFoldersPage(s) && s.keys.includes(e.key))) {
+    asideRow = 'library.folders'
+    aside.value = 'folders'
+  }
   await nextTick()
   const el = root.value?.querySelector<HTMLElement>(`[data-setting-key="${e.key}"]`)
   if (!el) return false
@@ -494,7 +515,8 @@ function trackFocus(e: FocusEvent) {
   atStepped.value = !!entry && stepsInPlace(entry)
 }
 watchEffect(() => {
-  const rowsPage = !aside.value && (searching.value || schemaPage.value)
+  const rowsPage =
+    (!aside.value || aside.value === 'folders') && (searching.value || schemaPage.value)
   const overview = !aside.value && !searching.value && page.value === OVERVIEW
   tvSettingsKeys.value = {
     inNav: inNav.value,
@@ -598,6 +620,26 @@ watchEffect(() => {
           />
           <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
           <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
+          <FoldersPage v-else-if="aside === 'folders'" @close="closeAside">
+            <LabelledBlock v-for="sec in folderSections" :key="sec.id" :title="blockTitle(sec)">
+              <List>
+                <SettingRowView
+                  v-for="e in sec.entries"
+                  :key="e.key"
+                  :entry="e"
+                  :row="values[sec.page]?.[e.key]"
+                  :schema="schema"
+                  :level="effective"
+                  :level-name="levelName"
+                  :scoped="scopeBar.scoped.value"
+                  :console="null"
+                  :highlighted="lit === e.key"
+                  @set="v => store.set(e.key, v)"
+                  @reset="store.reset(e.key)"
+                />
+              </List>
+            </LabelledBlock>
+          </FoldersPage>
           <SectionPage
             v-else
             as="div"
@@ -636,6 +678,7 @@ watchEffect(() => {
                 v-for="sec in sections"
                 :key="`${sec.page}.${sec.id}`"
                 :title="blockTitle(sec)"
+                :aside="blockAside(sec)"
                 :hide-title="ownBlock(sec)"
               >
                 <List>

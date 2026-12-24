@@ -179,6 +179,18 @@ describe('a scan (L11)', () => {
     expect(library.summary).toBeNull()
   })
 
+  it('keeps the latest scan’s own count with its number (#471)', async () => {
+    bridge.get.mockResolvedValue(answer([game('a'), game('b')]))
+    await startLibrary()
+    scan({ phase: 'started' } as LibraryScanEvent)
+    const run = library.scans
+    // One game in, one gone: the list is as long as before, the scan says 1.
+    bridge.get.mockResolvedValue(answer([game('a'), game('c')]))
+    scan(done(1))
+    await flush()
+    expect(library.lastScan).toEqual({ run, added: 1 })
+  })
+
   it('counts every scan since the banner was last closed (#127: the first run)', async () => {
     bridge.get.mockResolvedValue(answer([]))
     await startLibrary()
@@ -318,9 +330,21 @@ const done = (added: number, encrypted = 0, unrecognised = 0, unavailable = 0) =
 
 describe('folderLabel', () => {
   const folders: LibraryFolder[] = [
-    { path: 'C:/Games', name: 'C:/Games', access: 'reachable' },
-    { path: 'content://x/tree/primary%3AROMs', name: 'ROMs', access: 'reachable' },
-    { path: 'content://x/tree/primary%3AGone', name: null, access: 'unreachable' },
+    { path: 'C:/Games', name: 'C:/Games', title: 'C:/Games', picked: false, access: 'reachable' },
+    {
+      path: 'content://x/tree/primary%3AROMs',
+      name: 'ROMs',
+      title: 'ROMs',
+      picked: true,
+      access: 'reachable',
+    },
+    {
+      path: 'content://x/tree/primary%3AGone',
+      name: null,
+      title: null,
+      picked: true,
+      access: 'unreachable',
+    },
   ]
   it('shows the name Rust sends, never a stored URI', () => {
     expect(folderLabel(folders, 'C:/Games', 'Chosen folder')).toBe('C:/Games')
@@ -382,22 +406,38 @@ describe('replaceFolder (E01)', () => {
 })
 
 describe('unavailableError', () => {
-  const old: LibraryFolder = { path: 'D:/Old', name: 'D:/Old', access: 'unreachable' }
+  const old: LibraryFolder = {
+    path: 'D:/Old',
+    name: 'D:/Old',
+    title: 'D:/Old',
+    picked: false,
+    access: 'unreachable',
+  }
   const roms: LibraryFolder = {
     path: 'content://x/tree/primary%3AROMs',
     name: 'ROMs',
+    title: 'ROMs',
+    picked: true,
     access: 'permissionLost',
   }
   const blocked: LibraryFolder = {
     path: 'content://x/tree/primary%3ADownload',
     name: 'Download',
+    title: 'Download',
+    picked: true,
     access: 'blocked',
   }
   const folders: LibraryFolder[] = [
     old,
-    { path: 'D:/Here', name: 'D:/Here', access: 'reachable' },
+    { path: 'D:/Here', name: 'D:/Here', title: 'D:/Here', picked: false, access: 'reachable' },
     roms,
-    { path: 'content://x/tree/primary%3ANoName', name: null, access: 'permissionLost' },
+    {
+      path: 'content://x/tree/primary%3ANoName',
+      name: null,
+      title: null,
+      picked: true,
+      access: 'permissionLost',
+    },
     blocked,
   ]
   const at = (folder: string | null) => ({ id: 'gba:0a1b' as GameId, folder })

@@ -8,8 +8,8 @@
 // account) is a ListItem `--jump` instead (rowJumps.ts).
 // Each kind's control is the Kit's (Switch, Segmented or, where its options do not fit on the
 // phone, RadioGroup, Select (the sheet on the phone), Slider (with marks for the speeds),
-// DateTimeField, Input, the accent circles, SettingOrder, choice cards); folders and file / action
-// rows keep their own parts
+// DateTimeField, Input, the accent circles, SettingOrder, choice cards); file / action rows keep
+// their own parts, and the game folders are a summary row (SettingFolders, #471)
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
 import { computed, ref, watch } from 'vue'
@@ -128,7 +128,7 @@ const layout = computed(() => {
   // Nothing in the control's place: no band for it under the name on the phone.
   if (badgeOnly.value) return SettingLayout.Keep
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
-  if (k.type === 'multi' || k.type === 'folders') return SettingLayout.Under
+  if (k.type === 'multi') return SettingLayout.Under
   // «Informazioni» (r11): the value and the buttons beside the name on the phone too.
   if (k.type === 'toggle' || props.entry.page === 'about') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
@@ -246,8 +246,18 @@ function setSwatch(id: string) {
 <template>
   <!-- A jump row (ListItem `--jump`): why it is locked in its sub (the Kit's place for the
        reason), «Prossimamente» and the device's Badge in its tail. -->
+  <!-- The game folders: their summary and «Gestisci cartelle», which opens their page (#471). -->
+  <SettingFolders
+    v-if="kind.type === 'folders'"
+    :setting-key="key"
+    :title="name"
+    :folders="chosenList(value)"
+    :modified="state.changedHere && !compact"
+    :disabled="disabled"
+    @manage="emit('choose')"
+  />
   <ListItem
-    v-if="jump"
+    v-else-if="jump"
     :data-setting-key="key"
     :title="name"
     :sub="locked ?? sub ?? desc"
@@ -430,13 +440,6 @@ function setSwatch(id: string) {
       :labelledby="p.labelledby"
       :disabled="p.disabled"
       @update:model-value="set"
-    />
-    <SettingFolders
-      v-else-if="kind.type === 'folders'"
-      :folders="chosenList(value)"
-      :add-text="buttonText"
-      :disabled="disabled"
-      :labelledby="p.labelledby"
     />
     <SettingCards
       v-else-if="(kind.type === 'choice' && kind.style === 'cards') || kind.type === 'apply'"

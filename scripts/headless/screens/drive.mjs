@@ -15,6 +15,7 @@ import {
   toControls,
 } from "./settings-pages.mjs";
 import { storageScenarios } from "./storage.mjs";
+import { foldersScenarios } from "./folders.mjs";
 import { startFailedStep, touchScenarios } from "./touch.mjs";
 
 const [cdpPort, baseUrl, outDir, ...only] = process.argv.slice(2);
@@ -303,6 +304,7 @@ const SCENARIOS = {
   ...phoneShellScenarios,
   ...layoutEditorScenarios,
   ...storageScenarios,
+  ...foldersScenarios,
   ...settingsPageScenarios,
 };
 
