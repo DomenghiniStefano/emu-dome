@@ -63,7 +63,7 @@ const { t } = useI18n()
 const toasts = useToasts()
 const fail = useErrorSink()
 
-const settings = useSavesSettings(fail)
+const settings = useSavesSettings(fail, props.arrival?.game ?? null)
 const shortcut = useSaveShortcut(fail)
 const overview = useSavesOverview(settings.slotCount, fail)
 const { loaded, withSaves } = overview

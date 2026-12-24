@@ -154,6 +154,10 @@ before working on any area listed here, and update it in the same commit as a ch
   options), and its «Automatic ({api})» names the API only once the GPU is in use (`video_graphics_api`: plain
   «Automatic» on the webview path before a game renders on the GPU); `audio.out`'s row asks for the devices every 3 s
   while it is shown, on every platform, Android included (cpal has no notice of a device coming or going).
+- `video.path` Compatibile (#472) starts in the canvas with the native renderer still made under it, so the quick
+  menu and Settings switch live: starting that way on Windows has not been run on a device (the open «transparent
+  window in webview mode» of `docs/fase0-esito.md` may show), and it cannot get around a crash or hang while the
+  native surface is created; only `EMUDOME_VIDEO=webview` does.
 - 3DS touch screen: a 3DS game's touch screen reaches Azahar as `RETRO_DEVICE_POINTER` (the same stylus path as the
   DS, gated on the screen status's `dualScreen`; the mapping is tested against Azahar's `mouse_tracker.cpp`, read in
   2126.2, not against the running core: no 3DS game has touched it on a device yet). The touchpad of Trello #244 (the
@@ -376,7 +380,7 @@ before working on any area listed here, and update it in the same commit as a ch
   from running). JIT and fast memory are therefore unaffected (melonDS's `ARMJIT_Memory.cpp` and the strings of the
   shipped core; not measured on a device). The sensor interface is fed by the one source `pad.gyro` chooses (#275: a pad's
   gyroscope on the desktop, the right stick as a tilt; `off` declares no sensor, so the core keeps its fallback). Still
-  missing: the phone's sensors (`phone`, #274), which reads as `off`. The row offers `mouse` only on the desktop and `phone` only
+  missing: the phone's sensors (`phone`, #274), which reads as `off` and is shown disabled with its reason. The row offers `mouse` only on the desktop and `phone` only
   on Android; `controller` stays everywhere, and without a pad with a gyroscope it is `off`. The mouse tilt (#396) uses the
   window's movement without locking the pointer: it stops at the screen's edge, and the cursor stays visible. The gyroscope unit Azahar expects and the pad axes
   are not checked on a real pad or game (sources: `docs/feasibility-hw-render.md` «Sensors»).
