@@ -28,14 +28,7 @@ pub const STALE_AFTER: Duration = Duration::from_secs(60 * 60);
 /// Writes `bytes` to `path` atomically and durably (see the module comment). Creates the parent
 /// folder if it is missing.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_with(path, bytes, |_| Ok(()), &|| {})
-}
-
-/// [`write_atomic`] calling `step` each time a part of the write reaches the disk (the temporary
-/// file written, flushed, renamed, the folder flushed): closing a game watches these to tell a
-/// slow disk from a stuck thread.
-pub(crate) fn write_atomic_steps(path: &Path, bytes: &[u8], step: &dyn Fn()) -> io::Result<()> {
-    write_with(path, bytes, |_| Ok(()), step)
+    write_with(path, bytes, |_| Ok(()))
 }
 
 /// [`write_atomic`] with a step run between the flushed temporary file and the rename: tests use
@@ -44,13 +37,12 @@ fn write_with(
     path: &Path,
     bytes: &[u8],
     before_rename: impl FnOnce(&Path) -> io::Result<()>,
-    step: &dyn Fn(),
 ) -> io::Result<()> {
     let dir = parent_dir(path);
     fs::create_dir_all(&dir)?;
     let name = file_name(path)?;
     let tmp = dir.join(tmp_name(&name));
-    let written = write_tmp(&tmp, bytes, step)
+    let written = write_tmp(&tmp, bytes)
         .and_then(|()| before_rename(&tmp))
         .and_then(|()| fs::rename(&tmp, path));
     if let Err(e) = written {
@@ -58,9 +50,7 @@ fn write_with(
         let _ = fs::remove_file(&tmp);
         return Err(e);
     }
-    step();
     sync_dir(&dir);
-    step();
     remove_stale(&dir, &name);
     Ok(())
 }
@@ -100,17 +90,14 @@ fn tmp_name(name: &OsString) -> OsString {
     tmp
 }
 
-fn write_tmp(tmp: &Path, bytes: &[u8], step: &dyn Fn()) -> io::Result<()> {
+fn write_tmp(tmp: &Path, bytes: &[u8]) -> io::Result<()> {
     // `create_new`: never reuse a file that is there, whoever made it.
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(tmp)?;
     file.write_all(bytes)?;
-    step();
-    file.sync_all()?;
-    step();
-    Ok(())
+    file.sync_all()
 }
 
 /// Flushes the folder's entries (the rename) where the system can: a folder opens as a file on
@@ -243,9 +230,7 @@ mod tests {
     use std::io;
     use std::time::{Duration, SystemTime};
 
-    use super::{
-        is_tmp_of, tmp_name, tmp_prefix, write_atomic, write_atomic_steps, write_with, STALE_AFTER,
-    };
+    use super::{is_tmp_of, tmp_name, tmp_prefix, write_atomic, write_with, STALE_AFTER};
     use crate::settings::test_dir::TestDir;
 
     fn files_in(dir: &std::path::Path) -> Vec<String> {
@@ -297,16 +282,11 @@ mod tests {
         let dir = TestDir::new("atomic-interrupted");
         let path = dir.path("Game.sav");
         write_atomic(&path, b"the old save").unwrap();
-        let result = write_with(
-            &path,
-            b"the new save",
-            |tmp| {
-                // The new bytes are on disk in the temporary file, the target still has the old ones.
-                assert_eq!(fs::read(tmp).unwrap(), b"the new save");
-                Err(io::Error::other("power cut"))
-            },
-            &|| {},
-        );
+        let result = write_with(&path, b"the new save", |tmp| {
+            // The new bytes are on disk in the temporary file, the target still has the old ones.
+            assert_eq!(fs::read(tmp).unwrap(), b"the new save");
+            Err(io::Error::other("power cut"))
+        });
         assert!(result.is_err());
         assert_eq!(fs::read(&path).unwrap(), b"the old save");
         assert_eq!(files_in(&dir.path("")), vec!["Game.sav".to_owned()]);
@@ -316,26 +296,9 @@ mod tests {
     fn a_failed_first_write_creates_nothing() {
         let dir = TestDir::new("atomic-first-fails");
         let path = dir.path("Game.auto.state");
-        let result = write_with(
-            &path,
-            b"state",
-            |_| Err(io::Error::other("disk full")),
-            &|| {},
-        );
+        let result = write_with(&path, b"state", |_| Err(io::Error::other("disk full")));
         assert!(result.is_err());
         assert!(files_in(&dir.path("")).is_empty());
-    }
-
-    #[test]
-    fn a_write_reports_each_part_that_reached_the_disk() {
-        let dir = TestDir::new("atomic-steps");
-        let steps = std::cell::Cell::new(0);
-        write_atomic_steps(&dir.path("Game.sav"), b"save", &|| {
-            steps.set(steps.get() + 1)
-        })
-        .unwrap();
-        // Written, flushed, renamed, folder flushed.
-        assert_eq!(steps.get(), 4);
     }
 
     #[test]

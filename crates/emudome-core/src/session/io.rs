@@ -20,7 +20,7 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::SystemTime;
 
-use super::{Event, Outbox, Shared, Writer};
+use super::{Event, Outbox, Shared, Writer, Writing};
 use crate::core::GameFiles;
 use crate::error::ErrorCode;
 use crate::frame::Frame;
@@ -109,7 +109,7 @@ impl Worker {
         Writer {
             files: &self.files,
             dead: &self.dead,
-            writes: &self.shared.writes,
+            writing: &self.shared.writing,
         }
     }
 
@@ -118,6 +118,9 @@ impl Worker {
     }
 
     fn run(&mut self, job: Job) {
+        // Every job writes (or answers at once): in progress for closing until it is done.
+        let shared = self.shared.clone();
+        let _writing = Writing::start(&shared.writing);
         match job {
             Job::Slot {
                 slot,

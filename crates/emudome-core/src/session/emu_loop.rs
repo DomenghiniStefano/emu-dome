@@ -293,7 +293,7 @@ impl<C: Core> EmuLoop<C> {
         Writer {
             files: &self.files,
             dead: &self.dead,
-            writes: &self.shared.writes,
+            writing: &self.shared.writing,
         }
     }
 
@@ -930,9 +930,11 @@ impl<C: Core> EmuLoop<C> {
                     lid_closed: self.shared.lid.get(),
                     ..self.slot_meta.clone()
                 };
-                if let Err(e) =
+                let recorded = {
+                    let _writing = writer.guard();
                     crate::saves::write_slot_meta(&self.files, slot, &meta, SystemTime::now())
-                {
+                };
+                if let Err(e) = recorded {
                     log::warn!("slot {slot} record not written: {e}");
                 }
                 if crate::is_auto(slot) {
