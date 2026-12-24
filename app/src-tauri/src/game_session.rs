@@ -294,8 +294,11 @@ mod tests {
     /// The bound on anything a test waits for that happens at once on an idle machine (frames,
     /// a thread ending, its exit writes): generous, so a machine loaded by parallel builds and
     /// tests never fails a test that is right (Trello #129). Nothing here counts within a time
-    /// window: each wait is on the fact the test then asserts.
-    const PATIENCE: Duration = Duration::from_secs(30);
+    /// window: each wait is on the fact the test then asserts, and only a regression (a hang)
+    /// ever waits it out. The exit writes are flushed to the disk (`write_atomic`): with builds
+    /// writing and scanning new binaries next to them a thread took 12 s to end where it takes
+    /// under 0.1 s on an idle machine, and more than 30 s once (#477).
+    const PATIENCE: Duration = Duration::from_secs(120);
 
     /// Waits until `done`, at most [`PATIENCE`].
     fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
