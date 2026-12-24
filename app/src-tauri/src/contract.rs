@@ -49,6 +49,7 @@ fn generate() -> Result<Generated, String> {
     // The Cloud screens (#31): the commands' and the `cloud://` events' types.
     g.ts::<emudome_sync::service::CloudStatus>()?;
     g.ts::<crate::push_notices::NoticeTexts>()?;
+    g.ts::<crate::push_notices::NoticePressed>()?;
     g.ts::<emudome_sync::service::AccountDto>()?;
     g.ts::<emudome_sync::service::CloudGame>()?;
     g.ts::<emudome_sync::service::GameState>()?;

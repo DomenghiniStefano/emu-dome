@@ -55,21 +55,25 @@ function toast(id: number) {
 }
 
 // Its system notification pressed: the shell carries out its action as the bell's row does (in
-// game nothing is carried out: EmuDome only comes to the front, the bell keeps it).
+// game the press is taken and dropped: EmuDome only comes to the front). The press is
+// taken from Rust once the list is loaded, at its event and when the list or the listener is
+// ready (a tap that started the app came before both, #390); taken once, so never acted on twice.
+async function takePressed() {
+  const p = await emu.notifications.takePressed()
+  if (!p || props.inGame) return
+  const n = list.value.find(x => x.id === p.id)
+  if (!n) return
+  const action = rows.rowOf(n).action
+  if (p.action && action === p.action) await rows.act(n, action)
+  else await rows.open(n)
+}
+const takeWhenLoaded = () => {
+  if (loaded.value) report(takePressed())
+}
+watch(loaded, takeWhenLoaded)
 const listeners = useListeners()
 onMounted(() => {
-  if (props.inGame) return
-  report(
-    listeners.add(
-      emu.notifications.onPressed(p => {
-        const n = list.value.find(x => x.id === p.id)
-        if (!n) return
-        const action = rows.rowOf(n).action
-        if (p.action && action === p.action) report(rows.act(n, action))
-        else report(rows.open(n))
-      }),
-    ),
-  )
+  report(listeners.add(emu.notifications.onPressed(takeWhenLoaded)).then(takeWhenLoaded))
 })
 
 const shown = computed(() => (state.value ? shownBanners(state.value) : { ids: [], more: 0 }))
