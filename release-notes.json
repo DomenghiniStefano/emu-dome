@@ -1,4 +1,16 @@
 {
+  "0.0.37": {
+    "en": [
+      "The pause menu now has the everyday settings: aspect ratio, side background, effect strength and brightness, DS and 3DS screen layout, rewind, vibration, gyroscope, touch buttons.",
+      "Set how often a game saves by itself from the pause menu: it applies at once.",
+      "Game Boy palette, model and borders only appear for Game Boy games."
+    ],
+    "it": [
+      "Il menu di pausa ha le impostazioni di tutti i giorni: proporzioni, sfondo ai lati, intensità e luminosità dell’effetto, schermi DS e 3DS, riavvolgimento, vibrazione, giroscopio, pulsanti touch.",
+      "Scegli ogni quanto un gioco si salva da solo dal menu di pausa: vale subito.",
+      "Tavolozza, modello e cornici Game Boy compaiono solo per i giochi Game Boy."
+    ]
+  },
   "0.0.36": {
     "en": [
       "A page for game folders: unlink, choose again, search again.",
