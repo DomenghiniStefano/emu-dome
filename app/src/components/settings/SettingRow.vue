@@ -252,7 +252,7 @@ function setSwatch(id: string) {
     :setting-key="key"
     :title="name"
     :folders="chosenList(value)"
-    :phone="schema.device === 'phone'"
+    :modified="state.changedHere && !compact"
     :disabled="disabled"
     @manage="emit('choose')"
   />

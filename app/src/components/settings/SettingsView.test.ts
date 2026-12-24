@@ -597,6 +597,7 @@ describe('SettingsView', () => {
     ['TV', { phone: false, tv: true }],
   ])('%s: the game folders offer no reset, another changed row does', async (_, density) => {
     const { w, folders, other } = await showLibrary(density)
+    expect(folders.textContent).toContain(i18n.global.t('ds.setting.modified'))
     expect(folders.querySelector(WAY_BACK)).toBeNull()
     expect(other.querySelector(WAY_BACK)).not.toBeNull()
     // X, from every control of the row.
@@ -614,6 +615,34 @@ describe('SettingsView', () => {
       dispatchNav('more')
       expect(bridge.reset).toHaveBeenCalledExactlyOnceWith('library.watch', expect.anything())
     }
+    w.unmount()
+  })
+
+  it('the folders’ row gone with «Changed only» on: the focus goes to a control still there', async () => {
+    const { w } = await showLibrary({ phone: false, tv: false })
+    bridge.rows = [bridge.rows[0]!]
+    bridge.changed.forEach(cb => cb({ key: 'library.watch' }))
+    await flushPromises()
+    const only = document.querySelector<HTMLElement>('[data-slot="ed-page"] input')!
+    only.click()
+    await flushPromises()
+    expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(1)
+    // «Gestisci cartelle», the summary row's button, holds the focus.
+    const manage = document.querySelector<HTMLElement>(
+      '[data-setting-key="library.folders"] button',
+    )!
+    manage.focus()
+    expect(document.activeElement).toBe(manage)
+    const went: Element[] = []
+    const log = (e: FocusEvent) => went.push(e.target as Element)
+    document.addEventListener('focusin', log)
+    bridge.rows = []
+    bridge.changed.forEach(cb => cb({ key: 'library.folders' }))
+    await flushPromises()
+    document.removeEventListener('focusin', log)
+    expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(0)
+    expect(went).toEqual([only])
+    expect(document.activeElement).toBe(only)
     w.unmount()
   })
 
