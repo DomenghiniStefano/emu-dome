@@ -522,7 +522,7 @@ before working on any area listed here, and update it in the same commit as a ch
   (`library::scan::holds`): a game of the inner one is the folder's it was first found in (stable across scans),
   and removing that folder hides it until the next scan finds it in the other (the desktop's paths do not have this). The multi-file picker and `documentEntry` are not run on a
   device by the checks. A folder whose provider is still loading its listing (cloud folders, `EXTRA_LOADING`, #421)
-  is asked again for about 7 s; still loading, its games are kept as they were and the scan's summary says nothing
+  is asked again for up to 7 s per tree and scan (all its folders together); still loading, its games are kept as they were and the scan's summary says nothing
   about it (a folder just added shows no games until a later search), and the provider's change notification is
   not listened to.
 - Key table (G12, #218): on a computer only (not on a touch screen, nor the phone's layout). F10 and the quick menu's

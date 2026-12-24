@@ -37,8 +37,8 @@ current in the same commit.
   does not open in time counts as «not on this device yet» (`Skipped::unavailable`, L11's line of skipped files, its
   game and cache entry kept) and is tried again by the next scan; starting a game has no deadline. A folder the
   provider answers while it is still fetching its listing (`EXTRA_LOADING` on the cursor, `listTree`'s first string
-  «loading», #421) is asked again a few seconds later; still loading, its tree's games are kept as they were for that
-  scan (`ScanOutcome::not_ready`), the folder not called unreachable and nothing said on screen. The same game in
+  «loading», #421) is asked again after a pause, up to 7 s for all the folders of one tree in a scan (`library::list_when_ready`); still loading, its tree's games are kept as they were for that
+  scan (`ScanOutcome::not_ready`), the folder not called unreachable and nothing said on screen; the save import (S06) waits the same way, then fails as a folder it cannot read. The same game in
   a cloud folder and a local one is kept at the local copy (`library::location_rank`). Every document is read through its descriptor (`ContentFile::reader`):
   Android 17 refuses `/proc/self/fd/<fd>` for some providers (Downloads, «Permission denied»), so identification,
   hashing, icons and the bytes a core gets come from the descriptor; a `need_fullpath` core (Azahar) gets the link's

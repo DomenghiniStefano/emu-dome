@@ -61,7 +61,7 @@ pub struct ScanOutcome {
     /// ([`super::Library::apply_scan`]), and its cache entry is kept as it was.
     pub unavailable: Vec<String>,
     /// The trees with a folder whose provider was still loading its listing after
-    /// [`LOADING_WAITS`] (a cloud folder, #421): listed only in part, so their games not found
+    /// its [`LOADING_BUDGET`] (a cloud folder, #421): listed only in part, so their games not found
     /// keep their availability and their cache entries are kept as they were.
     pub not_ready: Vec<String>,
 }
@@ -196,13 +196,43 @@ pub const OPEN_DEADLINE: Duration = Duration::from_secs(20);
 const TIMEOUTS_PER_TREE: usize = 3;
 
 /// The pauses before a listing the provider is still loading is asked again (Google Drive's
-/// answers a folder it has not fetched yet empty or in part, and fetches it meanwhile, #421).
-/// Still loading after the last: the tree is not ready for this scan ([`ScanOutcome::not_ready`]).
-pub(crate) const LOADING_WAITS: [Duration; 3] = [
+/// answers a folder it has not fetched yet empty or in part, and fetches it meanwhile, #421),
+/// each cut to what is left of the tree's [`LOADING_BUDGET`].
+const LOADING_WAITS: [Duration; 3] = [
     Duration::from_secs(1),
     Duration::from_secs(2),
     Duration::from_secs(4),
 ];
+
+/// How long one tree's listings still loading are waited for, all its folders together (a deep
+/// cloud tree never costs a pause per folder): once spent, a listing still loading is given up
+/// ([`ScanOutcome::not_ready`]).
+pub const LOADING_BUDGET: Duration = Duration::from_secs(7);
+
+/// The children of `dir` in `tree` ([`Documents::children`]), asked again after a pause while
+/// the provider is still loading them, the pauses taken from `budget` (what is left of the
+/// tree's [`LOADING_BUDGET`]). `Err` of kind `WouldBlock` when still loading once it is spent.
+pub fn list_when_ready(
+    documents: &dyn Documents,
+    tree: &str,
+    dir: Option<&str>,
+    budget: &mut Duration,
+) -> Result<Vec<DocEntry>, DocumentError> {
+    let mut waits = LOADING_WAITS.iter();
+    loop {
+        match documents.children(tree, dir) {
+            Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {
+                let pause = waits.next().map_or(*budget, |w| (*w).min(*budget));
+                if pause.is_zero() {
+                    return Err(e);
+                }
+                *budget -= pause;
+                documents.wait(pause);
+            }
+            listed => return listed,
+        }
+    }
+}
 
 /// Where a game's file lives, as a rank (lower is preferred) for the same game found in several
 /// places: a path, or a document of the device's own storage providers, is 0; a document of any
@@ -254,6 +284,7 @@ pub fn scan_with_documents(
         unavailable: Vec::new(),
         timeouts: HashMap::new(),
         not_ready: Vec::new(),
+        budgets: HashMap::new(),
         checked: 0,
         progress,
         documents,
@@ -430,6 +461,8 @@ struct Walker<'a> {
     timeouts: HashMap<String, usize>,
     /// [`ScanOutcome::not_ready`].
     not_ready: Vec<String>,
+    /// Per tree, what is left of its [`LOADING_BUDGET`].
+    budgets: HashMap<String, Duration>,
     checked: usize,
     progress: &'a mut dyn FnMut(usize, usize),
     documents: &'a dyn Documents,
@@ -480,7 +513,7 @@ impl Walker<'_> {
             } else {
                 match self.list(tree, Some(&entry.uri)) {
                     Ok(children) => self.tree(tree, children, depth + 1),
-                    // Said once, by `list`.
+                    // Still loading: `list` marked the tree not ready (logged the first time).
                     Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {}
                     Err(e) => log::warn!("library scan: {e}"),
                 }
@@ -488,32 +521,22 @@ impl Walker<'_> {
         }
     }
 
-    /// One folder's listing, asked again after each of [`LOADING_WAITS`] while the provider is
-    /// still loading it; past the last the tree is not ready, and its later listings that are
-    /// still loading are not waited for.
+    /// One folder's listing through [`list_when_ready`], on the tree's one [`LOADING_BUDGET`]
+    /// for the whole scan; still loading once it is spent, the tree is not ready.
     fn list(&mut self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError> {
-        let mut waits = LOADING_WAITS.iter();
-        loop {
-            match self.documents.children(tree, dir) {
-                Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {
-                    if self.not_ready.iter().any(|t| t == tree) {
-                        return Err(e);
-                    }
-                    match waits.next() {
-                        Some(&pause) => self.documents.wait(pause),
-                        None => {
-                            log::warn!(
-                                "library scan: tree {tree} not ready, its games kept as they \
-                                 were: {e}"
-                            );
-                            self.not_ready.push(tree.to_owned());
-                            return Err(e);
-                        }
-                    }
-                }
-                listed => return listed,
+        let budget = self
+            .budgets
+            .entry(tree.to_owned())
+            .or_insert(LOADING_BUDGET);
+        let listed = list_when_ready(self.documents, tree, dir, budget);
+        if let Err(e) = &listed {
+            if e.kind == std::io::ErrorKind::WouldBlock && !self.not_ready.iter().any(|t| t == tree)
+            {
+                log::warn!("library scan: tree {tree} not ready, its games kept as they were: {e}");
+                self.not_ready.push(tree.to_owned());
             }
         }
+        listed
     }
 
     /// One document: of the tree `tree`, or picked on its own (`None`).

@@ -145,8 +145,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          its game and cache entry kept as they were, and after `TIMEOUTS_PER_TREE` of them the
                          rest of that tree's documents that need opening are not tried; a folder listing
                          the provider is still loading (`WouldBlock`, Android's `EXTRA_LOADING`, #421) is
-                         asked again after each of `LOADING_WAITS` (1, 2, 4 s, `Documents::wait`), then
-                         its tree is `not_ready`: not unreachable, its games not found and their cache
+                         asked again after pauses of 1, 2, 4 s (`list_when_ready`, `Documents::wait`) taken from one
+                         `LOADING_BUDGET` (7 s) per tree for the whole scan; once spent, its tree is `not_ready`:
+                         not unreachable, its games not found and their cache
                          entries kept as they were, its later loading listings not waited for; progress is sent
                          before each document is opened; `location_rank` makes the same game found in
                          several places keep the device's own storage over a cloud provider's;
