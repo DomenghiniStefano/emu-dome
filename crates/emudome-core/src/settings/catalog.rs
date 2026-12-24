@@ -1367,7 +1367,14 @@ pub static SECTIONS: &[Section] = &[
         untitled: false,
         page: "library",
         id: "folders",
-        keys: &["library.folders", "library.scanstart", "library.watch"],
+        keys: &["library.folders"],
+    },
+    // Drawn on the page «Cartelle dei giochi» (#471), under the chosen folders.
+    Section {
+        untitled: false,
+        page: "library",
+        id: "search",
+        keys: &["library.scanstart", "library.watch"],
     },
     Section {
         untitled: false,

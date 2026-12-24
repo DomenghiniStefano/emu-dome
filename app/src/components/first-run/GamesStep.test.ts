@@ -28,7 +28,13 @@ const settle = async () => {
   for (let i = 0; i < 6; i++) await nextTick()
   await new Promise(r => setTimeout(r, 0))
 }
-const folder = (path: string) => ({ path, name: path, access: 'reachable' as const })
+const folder = (path: string) => ({
+  path,
+  name: path,
+  title: path,
+  picked: false,
+  access: 'reachable' as const,
+})
 const xOf = (path: string) =>
   document.querySelector<HTMLElement>(`[aria-label="Remove: ${path}"]`) ?? undefined
 

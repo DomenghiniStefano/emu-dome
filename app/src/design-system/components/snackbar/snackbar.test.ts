@@ -155,6 +155,66 @@ describe('SnackbarHost', () => {
     expect(text()).toBeUndefined()
   })
 
+  it('says it is gone once, after its time or its action (#471)', async () => {
+    const { root, show } = await host()
+    const gone = vi.fn()
+    const run = vi.fn()
+    await show({ text: 'Cartella scollegata', action: { label: 'Annulla', run }, gone })
+    await later(7999)
+    expect(gone).not.toHaveBeenCalled()
+    await later(1)
+    expect(gone).toHaveBeenCalledTimes(1)
+    await later(200)
+    const second = vi.fn()
+    await show({
+      text: 'Cartella scollegata: GBA',
+      action: { label: 'Annulla', run },
+      gone: second,
+    })
+    ;[...root.querySelectorAll<HTMLElement>('button')]
+      .find(b => b.textContent?.trim() === 'Annulla')!
+      .focus()
+    await later(1)
+    dispatchNav('confirm')
+    await later(200)
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+
+  it('one replaced by another with its key is gone at once; updated with the same `gone`, not (#471)', async () => {
+    const { show, text } = await host()
+    const first = vi.fn()
+    const second = vi.fn()
+    await show({ key: 'unlink', text: 'Cartella scollegata: A', action: undo, gone: first })
+    await show({ key: 'unlink', text: 'Cartella scollegata: B', action: undo, gone: second })
+    expect(text()).toContain('B')
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).not.toHaveBeenCalled()
+    // A waiting one replaced, and one updated in place bringing its own `gone` again.
+    const waiting = vi.fn()
+    await show({ key: 'w', text: 'Copia in corso', gone: waiting })
+    await show({ key: 'w', text: 'Copia completata', gone: waiting })
+    expect(waiting).not.toHaveBeenCalled()
+    await show({ key: 'w', text: 'Copia non riuscita', gone: vi.fn() })
+    expect(waiting).toHaveBeenCalledTimes(1)
+    expect(second).not.toHaveBeenCalled()
+  })
+
+  it('unmounted with one shown and one waiting: both are gone (#471)', async () => {
+    const on = ref(true)
+    const api = ref<{ show: (i: SnackbarItem) => void } | null>(null)
+    await scope(() => (on.value ? [h(SnackbarHost, { ref: api })] : []))
+    const shown = vi.fn()
+    const waiting = vi.fn()
+    api.value!.show({ text: 'Cartella scollegata', action: undo, gone: shown })
+    api.value!.show({ text: 'Slot 2 eliminato', action: undo, gone: waiting })
+    await nextTick()
+    on.value = false
+    await nextTick()
+    expect(shown).toHaveBeenCalledTimes(1)
+    expect(waiting).toHaveBeenCalledTimes(1)
+  })
+
   it('in TV it has no action and nothing to focus, and leaves after 4 s', async () => {
     const { root, show, text } = await host(SnackbarHostForm.Tv)
     await show({ text: 'Slot 2 eliminato', action: undo })

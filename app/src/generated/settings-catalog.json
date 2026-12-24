@@ -3611,6 +3611,10 @@
       "page": "library"
     },
     {
+      "id": "search",
+      "page": "library"
+    },
+    {
       "id": "view",
       "page": "library"
     },

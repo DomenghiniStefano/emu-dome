@@ -232,6 +232,14 @@ before working on any area listed here, and update it in the same commit as a ch
   are catalogue texts and still name them on the phone. Not yet: the «…»
   menu (favourite, hide) on a row or a compact tile (in the game's details only). The safe areas, the camera
   side and `moveTaskToBack` are checked headless and by review only, not on a device yet.
+- «Cartelle dei giochi» (#471, `components/settings/FoldersPage.vue`): a page of Settings › Libreria, not a place
+  of the shell of its own, so the Navigation shows Settings while it is open. A search shows one indeterminate bar
+  on every reachable folder: the scan counts no files per folder, so the design's «128 di 412 file» is not there.
+  TV has no «Annulla» after «Scollega» (its Snackbar has no action) and no «Apri»; the phone has no «Apri». A
+  picked Android folder unlinked keeps its read permission until the Snackbar is gone, or until the next start
+  when the app ends before (not run on a device yet). Chosen again through the picker while that Snackbar is still
+  up, it can lose the new permission if the release lands between the picker and the add (the shortcut at
+  `library_release_folder`); it then reads «permission taken back» and is chosen again from there.
 - «Gestisci lo spazio» (#29, S1–S3; `components/storage/StoragePage.vue`, `app/src-tauri/src/storage.rs`,
   `emudome_core::storage`): opened by E13's button (the shell's jump `manageSpace`) and by Settings › Salvataggi's
   `saves.space` row, in the page's place like the licences page, on every device. The space card (free / total, the

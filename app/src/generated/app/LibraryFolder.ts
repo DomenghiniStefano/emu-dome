@@ -13,4 +13,13 @@ path: string,
 /**
  * What to show: the path, or the tree's display name (null while it is not known).
  */
-name: string | null, access: FolderAccess, };
+name: string | null, 
+/**
+ * The folder's own name, for a list of folders (#471): the last part of a path (a drive's
+ * root its path), the tree's display name (null while it is not known).
+ */
+title: string | null, 
+/**
+ * A picked document tree (Android): no path to show.
+ */
+picked: boolean, access: FolderAccess, };
