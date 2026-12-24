@@ -322,7 +322,27 @@ describe('G09 cards', () => {
     expect(set.mock.calls).toEqual([['a'], ['c']])
     expect(stepper(['a', 'b'], 'a', set).prev).toBeNull()
     expect(stepper(['a', 'b'], 'b', set).next).toBeNull()
-    expect(stepper(['a', 'b'], 'z', set)).toEqual({ prev: null, next: null })
+    expect(stepper([], 'z', set)).toEqual({ prev: null, next: null })
+  })
+  it('steps into the list from a value it does not offer (#475: synced from another device)', () => {
+    const set = vi.fn()
+    const off = stepper(['a', 'b', 'c'], 'z', set)
+    off.next?.()
+    off.prev?.()
+    expect(set.mock.calls).toEqual([['a'], ['c']])
+    // «Immagine tua» chosen on the desktop, no image on this device: both arrows still work.
+    const card = settingCard({
+      entry: entry('video.surround', ['black', 'cover', 'image', 'builtin']),
+      row: row('video.surround', 'image', 'global'),
+      value: 'image',
+      reason: null,
+      unavailable: unavailableOptions('video.surround', () => ''),
+      consoleName: 'GBA',
+      set,
+    })
+    card.next?.()
+    card.prev?.()
+    expect(set.mock.calls.slice(2)).toEqual([['black'], ['builtin']])
   })
   it('says where a value comes from', () => {
     expect(sourceLine(row('k', 1, 'session'), 'GBA')).toEqual({ key: 'qm.source.game' })
@@ -413,6 +433,18 @@ describe('G09 cards', () => {
       set,
     }).prev?.()
     expect(set).toHaveBeenLastCalledWith(80)
+    // A value off the grid snaps onto it in the pressed direction (#475): 112 -> 110 / 115.
+    const off = settingCard({
+      entry: slider,
+      row: undefined,
+      value: 112,
+      reason: null,
+      consoleName: 'GBA',
+      set,
+    })
+    off.prev?.()
+    off.next?.()
+    expect(set.mock.calls.slice(-2)).toEqual([[110], [115]])
     const locked = settingCard({
       entry: slider,
       row: undefined,

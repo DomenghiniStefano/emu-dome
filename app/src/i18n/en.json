@@ -2837,11 +2837,11 @@
     "undoTitle": "UNDO",
     "undoLastSave": "Undo the last save",
     "liveNote": "Changes show on the game right away",
+    "reopen": "Applies when the game opens again",
     "prev": "{name}: previous",
     "next": "{name}: next",
     "source": {
-      "game": "This game only",
-      "reopen": "This game only, from when it opens again"
+      "game": "This game only"
     },
     "tab": {
       "audio": "Audio"

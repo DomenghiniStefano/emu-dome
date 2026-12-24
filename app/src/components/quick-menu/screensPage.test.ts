@@ -93,6 +93,33 @@ describe('G09 setting tile', () => {
       i18n.global.t('qm.needsNative'),
     )
   })
+  it('says its note after the source or the lock line, never in its place (#475)', () => {
+    const sameAs = { key: 'settingsUi.sameAs', level: { key: 'settingsUi.scope.global' } } as const
+    mounted = mount(ScreenCardView, {
+      props: { card: card({ sub: sameAs, note: 'qm.reopen' }) },
+      global,
+    })
+    const line = (w: VueWrapper) => w.find('[data-slot="ed-qset__origin"]').text()
+    const source = i18n.global.t('settingsUi.sameAs', {
+      level: i18n.global.t('settingsUi.scope.global'),
+    })
+    expect(line(mounted)).toBe(`${source} · ${i18n.global.t('qm.reopen')}`)
+    mounted.unmount()
+    mounted = mount(ScreenCardView, {
+      props: {
+        card: card({
+          locked: true,
+          sub: { key: 'settingsUi.lockedConsole' },
+          note: 'qm.reopen',
+          next: null,
+        }),
+      },
+      global,
+    })
+    expect(line(mounted)).toBe(
+      `${i18n.global.t('settingsUi.lockedConsole')} · ${i18n.global.t('qm.reopen')}`,
+    )
+  })
 })
 
 describe('the changes in trial', () => {

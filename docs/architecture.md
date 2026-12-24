@@ -726,7 +726,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, first on
                          the Audio tab on a computer and on «Gioco» on the phone, the search opening it there; `saves.autoq` with the
                          slots, the open game following at once through `Command::SetAutosave`; `consoles.gbpal` as a G09 card for
-                         GB / GBC games, a restart core option whose line says it applies when the game opens again, #475);
+                         GB / GBC games, a restart core option; it and `pad.gyro` (whose sensors a core asks for once, at load)
+                         carry the note «Vale dalla prossima apertura del gioco» after their source line, `APPLIES_ON_REOPEN`, #475);
                          the rows «in prova» (`SESSION_ROWS`, `useTrialSession.entriesOf`) are those about the open game's console whose
                          `show_if` holds: G09 the picture's choices and sliders as ‹ › cards (`screenCards.ts` `settingCard`, a slider
                          stepped by its step, an option needing a file chosen in Settings left out), the DS / 3DS screens' ratio, gap and

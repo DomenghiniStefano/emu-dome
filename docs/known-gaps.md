@@ -259,6 +259,8 @@ before working on any area listed here, and update it in the same commit as a ch
   the shell, which a running game does not show); `video.surroundImg` is picked in Settings only (its «Immagine
   tua» is offered once one is chosen); the Game Boy palette card is set for the game but applies when the game
   opens again, with no way to reopen it from the menu («Riavvia» resets the core, which keeps its restart options);
+  `pad.gyro` from «Spento» to a source (or back) applies when the game opens again too, which its row says: a core
+  asks for the sensors once while it loads, and one refused keeps its own fallback;
   a slider card steps by the setting's own step (`screens.gap`: 1 px a press, 120 to cross).
 - Search and notifications (#32): one palette opens from the shell and from the quick menu (Y, Ctrl + K; the
   hint in the menu's foot). In the shell the controller's shortcuts are disabled with «Apri un gioco per usarla»

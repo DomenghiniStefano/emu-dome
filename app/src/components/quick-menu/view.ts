@@ -127,6 +127,14 @@ export const GAME_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Screens]: ['consoles.gbpal'],
 }
 
+/**
+ * The rows whose change the open game takes only when it opens again, which their line says:
+ * the Game Boy palette (a core option), and `pad.gyro` (a core asks for the motion sensors once,
+ * while it loads: from «Spento» to a source, or back, needs the game opened again; between two
+ * sources it follows at once).
+ */
+export const APPLIES_ON_REOPEN: readonly SettingKey[] = ['consoles.gbpal', 'pad.gyro']
+
 /** The page that sets the setting `key` for the game (the search opens it), or null. */
 export function gameViewOf(key: SettingKey): QuickMenuView | null {
   return GAME_VIEWS.find(v => GAME_ROWS[v]?.includes(key)) ?? null

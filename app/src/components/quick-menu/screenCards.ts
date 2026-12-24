@@ -26,6 +26,8 @@ export interface ScreenCard {
   /** Null when the setting has no value to show. */
   value: Message | null
   sub: SourceLine
+  /** A note after `sub` (never in its place): the change applies when the game opens again. */
+  note?: MessageKey
   /** Changed «in prova»: the card is marked. */
   trial: boolean
   /** It cannot change here: no ‹ ›, `sub` says why (Kit QuickSetting `locked`). */
@@ -35,16 +37,27 @@ export interface ScreenCard {
   next: (() => void) | null
 }
 
-/** ‹ › step through `ids` from `current`; null at the ends. */
+/**
+ * ‹ › step through `ids` from `current`; null at the ends. A current value not among `ids` (synced
+ * from another device, an option left out here) steps into the list: › to the first, ‹ to the last.
+ */
 export function stepper(
   ids: string[],
   current: string,
   set: (id: string) => void,
 ): Pick<ScreenCard, 'prev' | 'next'> {
   const i = ids.indexOf(current)
+  if (i < 0) {
+    const first = ids[0]
+    const last = ids[ids.length - 1]
+    return {
+      prev: last === undefined ? null : () => set(last),
+      next: first === undefined ? null : () => set(first),
+    }
+  }
   return {
     prev: i > 0 ? () => set(ids[i - 1]!) : null,
-    next: i >= 0 && i < ids.length - 1 ? () => set(ids[i + 1]!) : null,
+    next: i < ids.length - 1 ? () => set(ids[i + 1]!) : null,
   }
 }
 
@@ -134,15 +147,25 @@ export function menuReason(reason: MessageKey): MessageKey {
     : reason
 }
 
-/** A slider's ‹ ›: one step down or up, null at the ends. */
+/**
+ * A slider's ‹ ›: one step down or up on the grid `min + k * step`, null at the ends. A value off
+ * the grid (written elsewhere, an older build) goes to the grid's next point in the pressed
+ * direction.
+ */
 function numberStepper(
   v: number,
   kind: { min: number; max: number; step: number },
   set: (v: number) => void,
 ): Pick<ScreenCard, 'prev' | 'next'> {
+  const { min, max, step } = kind
+  // How many steps above `min` `v` is; a hair off the grid (float error) counts as on it.
+  const k = step > 0 ? (v - min) / step : 0
+  const on = Math.abs(k - Math.round(k)) < 1e-6
+  const down = min + (on ? Math.round(k) - 1 : Math.floor(k)) * step
+  const up = min + (on ? Math.round(k) + 1 : Math.ceil(k)) * step
   return {
-    prev: v > kind.min ? () => set(Math.max(kind.min, v - kind.step)) : null,
-    next: v < kind.max ? () => set(Math.min(kind.max, v + kind.step)) : null,
+    prev: v > min ? () => set(Math.max(min, down)) : null,
+    next: v < max ? () => set(Math.min(max, up)) : null,
   }
 }
 
@@ -243,6 +266,8 @@ export function videoPathCard(c: VideoPathInput): ScreenCard {
     trial: false,
     // With one method only there is nothing to step (frame r06-g09-schermi-e-immagine-d).
     locked: !c.nativeAvailable,
-    ...stepper(modes, c.mode, m => c.set(m as VideoMode)),
+    ...(c.nativeAvailable
+      ? stepper(modes, c.mode, m => c.set(m as VideoMode))
+      : { prev: null, next: null }),
   }
 }

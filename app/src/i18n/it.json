@@ -2837,11 +2837,11 @@
     "undoTitle": "ANNULLA",
     "undoLastSave": "Annulla l’ultimo salvataggio",
     "liveNote": "Le modifiche si vedono subito sul gioco",
+    "reopen": "Vale dalla prossima apertura del gioco",
     "prev": "{name}: precedente",
     "next": "{name}: successivo",
     "source": {
-      "game": "Solo questo gioco",
-      "reopen": "Solo questo gioco, dalla prossima apertura"
+      "game": "Solo questo gioco"
     },
     "tab": {
       "audio": "Audio"

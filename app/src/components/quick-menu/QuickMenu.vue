@@ -111,6 +111,7 @@ import SessionSettingRows from './SessionSettingRows.vue'
 import {
   FocusMark,
   QuickMenuView,
+  APPLIES_ON_REOPEN,
   GAME_VIEWS,
   SESSION_VIEWS,
   SUB_PAGE_TITLE,
@@ -528,7 +529,7 @@ const cards = computed<ScreenCard[]>(() => {
       }),
     ),
     // The Game Boy palette (#475), set for the game at once: a core option the game takes when it
-    // opens again, which its line says.
+    // opens again, which its note says after the source line.
     ...gameEntries(QuickMenuView.Screens, s, props.game.consoleId).map(e => ({
       ...settingCard({
         entry: e,
@@ -538,7 +539,7 @@ const cards = computed<ScreenCard[]>(() => {
         consoleName: consoleName.value,
         set: v => void setGame(e.key, v),
       }),
-      sub: { key: 'qm.source.reopen' as const },
+      ...(APPLIES_ON_REOPEN.includes(e.key) ? { note: 'qm.reopen' as const } : {}),
     })),
     videoPathCard({
       mode: props.videoMode,

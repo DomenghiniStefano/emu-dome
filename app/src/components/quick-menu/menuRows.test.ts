@@ -202,6 +202,14 @@ describe('«Controlli» rows gained (#475)', () => {
       'Controller shortcuts',
     ])
     expect(document.activeElement).toBe(items[0])
+    // The gyroscope's source reaches the core when the game opens again: its row says so after
+    // its description (#475), the other rows do not.
+    const desc = (key: string) =>
+      root.querySelector(`[data-setting-key="${key}"]`)?.textContent ?? ''
+    expect(desc('pad.gyro')).toContain(
+      `${i18n.global.t('settings.pad.gyro.desc')} · ${i18n.global.t('qm.reopen')}`,
+    )
+    expect(desc('pad.rumble')).not.toContain(i18n.global.t('qm.reopen'))
     // The hiding of the touch controls, a Segmented: A picks the radio the focus is on (happy-dom
     // does not move Reka's roving focus, so the test moves it, as the Segmented's own test does).
     const radios = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-seg__opt"]')]

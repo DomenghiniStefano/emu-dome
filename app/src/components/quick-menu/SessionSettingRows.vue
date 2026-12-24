@@ -12,6 +12,8 @@ import type {
   SettingValue,
 } from '@/emu'
 import SettingRowView from '@/components/settings/SettingRow.vue'
+import { useI18n } from '@/i18n/typed'
+import { APPLIES_ON_REOPEN } from './view'
 
 const props = defineProps<{
   entries: SettingEntry[]
@@ -23,6 +25,7 @@ const props = defineProps<{
   console?: ConsoleId
 }>()
 const emit = defineEmits<{ set: [SettingKey, SettingValue] }>()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -36,6 +39,7 @@ const emit = defineEmits<{ set: [SettingKey, SettingValue] }>()
     :level-name="() => ''"
     :scoped="false"
     :console="props.console"
+    :note="APPLIES_ON_REOPEN.includes(e.key) ? t('qm.reopen') : undefined"
     compact
     @set="v => emit('set', e.key, v)"
   />
