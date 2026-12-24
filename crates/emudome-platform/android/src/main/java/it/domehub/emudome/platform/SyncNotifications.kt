@@ -9,6 +9,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -25,6 +27,11 @@ import androidx.core.util.Consumer
  * - A failed push has a notification of its own per game (its key's text as the tag), with
  *   «Riprova» and a tap that open the app; «Riprova» also reaches Rust ([nativeRetryPush]) once the
  *   app runs: from the intent that started it, or from the next one (the activity is `singleTask`).
+ * - A notice of the notification centre (#386 part 2, #390) that arrives while EmuDome is not in
+ *   front: its title and text, its game's name, the game's cover (else its latest screenshot) as a
+ *   large picture, amber, its action's button. The tap and the button open the app and reach Rust
+ *   ([nativeNotice]) as the bell's row does; Rust takes it away once the notice is read, removed or
+ *   settled ([keepNotices]).
  * - Android 13+ needs `POST_NOTIFICATIONS`: [askPermission] asks it once ever, at the first start
  *   ([attach]), before any push needs it. Refused, the service still runs and its notification is
  *   hidden by the system.
@@ -39,6 +46,7 @@ object SyncNotifications {
 
     const val CHANNEL_ONGOING = "emudome-sync"
     private const val CHANNEL_FAILED = "emudome-sync-failed"
+    private const val CHANNEL_NOTICES = "emudome-notices"
 
     /** The ongoing notification's id (the foreground service's). */
     const val ONGOING_ID = 1950
@@ -49,6 +57,23 @@ object SyncNotifications {
     /** The extra of the intent «Riprova» opens the app with: the game's key. */
     private const val EXTRA_RETRY = "it.domehub.emudome.retryPush"
 
+    /** A notice's id: one per notice, told apart by its tag (the notice's id). */
+    private const val NOTICE_ID = 1953
+
+    /** The extras of the intent a notice opens the app with: its id, and its button's action. */
+    private const val EXTRA_NOTICE = "it.domehub.emudome.notice"
+    private const val EXTRA_NOTICE_ACTION = "it.domehub.emudome.noticeAction"
+
+    /** The app's accent (amber, the app icon's), on a notice's icon and the app's name. */
+    private const val AMBER = 0xFFFAA40F.toInt()
+
+    /** A notice picture's longest side at most, in pixels: a notification goes to the system whole. */
+    private const val PICTURE_SIDE = 1024
+
+    /** The unread notices' ids Rust told last ([keepNotices]); null before the first time. */
+    private var kept: Set<Long>? = null
+    private val noticesLock = Any()
+
     private const val PREFS = "emudome-notifications"
     private const val ASKED = "permissionAsked"
     private const val PERMISSION_REQUEST = 1952
@@ -57,9 +82,13 @@ object SyncNotifications {
     @JvmStatic
     external fun nativeRetryPush(game: String)
 
+    /** A notice's notification pressed (`action` null) or its button: on the UI thread. */
+    @JvmStatic
+    external fun nativeNotice(id: Long, action: String?)
+
     /**
      * The channels, the notification permission (asked at the first start, [askPermission]), and
-     * «Riprova» from the intent that started the activity and from the next ones. Called once, when
+     * «Riprova» and the notices from the intent that started the activity and from the next ones. Called once, when
      * the WebView reaches Rust.
      */
     @JvmStatic
@@ -75,23 +104,32 @@ object SyncNotifications {
             Log.w(TAG, "notification permission not asked: $e")
         }
         activity.runOnUiThread {
-            retryFrom(activity.intent)
+            fromIntent(activity.intent)
             val owner = activity as? ComponentActivity
             if (owner == null) {
                 Log.w(TAG, "not a ComponentActivity: «Riprova» only from a cold start")
                 return@runOnUiThread
             }
-            owner.addOnNewIntentListener(Consumer { intent -> retryFrom(intent) })
+            owner.addOnNewIntentListener(Consumer { intent -> fromIntent(intent) })
         }
     }
 
-    /** «Riprova» carried by `intent`, told once (the extra is taken off the intent). */
-    private fun retryFrom(intent: Intent?) {
+    /** «Riprova» or a notice carried by `intent`, told once (the extras are taken off the intent). */
+    private fun fromIntent(intent: Intent?) {
         if (intent == null) return
-        val game = intent.getStringExtra(EXTRA_RETRY) ?: return
-        intent.removeExtra(EXTRA_RETRY)
-        Log.i(TAG, "notification: «Riprova» of $game")
-        nativeRetryPush(game)
+        intent.getStringExtra(EXTRA_RETRY)?.let { game ->
+            intent.removeExtra(EXTRA_RETRY)
+            Log.i(TAG, "notification: «Riprova» of $game")
+            nativeRetryPush(game)
+        }
+        if (intent.hasExtra(EXTRA_NOTICE)) {
+            val id = intent.getLongExtra(EXTRA_NOTICE, 0)
+            val action = intent.getStringExtra(EXTRA_NOTICE_ACTION)
+            intent.removeExtra(EXTRA_NOTICE)
+            intent.removeExtra(EXTRA_NOTICE_ACTION)
+            Log.i(TAG, "notification: notice $id pressed")
+            nativeNotice(id, action)
+        }
     }
 
     private fun channels(context: Context) {
@@ -111,14 +149,21 @@ object SyncNotifications {
         ).apply {
             description = context.getString(R.string.emudome_sync_failed_channel_text)
         }
-        manager.createNotificationChannels(listOf(ongoing, failed))
+        val notices = NotificationChannel(
+            CHANNEL_NOTICES,
+            context.getString(R.string.emudome_notices_channel),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = context.getString(R.string.emudome_notices_channel_text)
+        }
+        manager.createNotificationChannels(listOf(ongoing, failed, notices))
     }
 
-    /** The app as the launcher opens it, carrying `retry` (a game's key) when given. */
-    private fun openApp(context: Context, retry: String?, request: Int): PendingIntent? {
+    /** The app as the launcher opens it, carrying the `extras` given («Riprova», a notice). */
+    private fun openApp(context: Context, request: Int, extras: Intent.() -> Unit = {}): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        if (retry != null) launch.putExtra(EXTRA_RETRY, retry)
+        launch.extras()
         return PendingIntent.getActivity(
             context,
             request,
@@ -135,7 +180,7 @@ object SyncNotifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setContentIntent(openApp(context, null, 0))
+            .setContentIntent(openApp(context, 0))
         if (total > 0) {
             val percent = (done.coerceIn(0L, total) * 100L / total).toInt()
             builder.setProgress(100, percent, false)
@@ -196,9 +241,13 @@ object SyncNotifications {
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_ERROR)
-                .setContentIntent(openApp(context, null, request))
+                .setContentIntent(openApp(context, request))
                 .addAction(
-                    Notification.Action.Builder(null, retry, openApp(context, game, request xor RETRY_SALT)).build(),
+                    Notification.Action.Builder(
+                        null,
+                        retry,
+                        openApp(context, request xor RETRY_SALT) { putExtra(EXTRA_RETRY, game) },
+                    ).build(),
                 )
                 .build()
             manager.notify(game, FAILED_ID, notification)
@@ -219,6 +268,97 @@ object SyncNotifications {
         } catch (e: RuntimeException) {
             Log.w(TAG, "notification: push failed of $game not removed: $e")
         }
+    }
+
+    /**
+     * A notice's notification (replacing its earlier one): `game` its game's name, `action` and
+     * `actionLabel` its button (both or none), `picture` an image file (the cover, else the latest
+     * screenshot). Not shown when Rust has meanwhile told the notice is no longer unread
+     * ([keepNotices]): the picture takes a moment to read.
+     */
+    @JvmStatic
+    fun notice(
+        context: Context,
+        id: Long,
+        title: String,
+        text: String,
+        game: String?,
+        action: String?,
+        actionLabel: String?,
+        picture: String?,
+    ) {
+        try {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            val bitmap = picture?.let { readPicture(it) }
+            val builder = Notification.Builder(context, CHANNEL_NOTICES)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setColor(AMBER)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setSubText(game)
+                .setAutoCancel(true)
+                .setContentIntent(openApp(context, "notice:$id".hashCode()) { putExtra(EXTRA_NOTICE, id) })
+            if (bitmap != null) {
+                builder.setLargeIcon(bitmap).setStyle(
+                    Notification.BigPictureStyle()
+                        .bigPicture(bitmap)
+                        .bigLargeIcon(null as Bitmap?)
+                        .setSummaryText(text),
+                )
+            } else {
+                builder.setStyle(Notification.BigTextStyle().bigText(text))
+            }
+            if (action != null && actionLabel != null) {
+                val pressed = openApp(context, "notice:$id:$action".hashCode()) {
+                    putExtra(EXTRA_NOTICE, id)
+                    putExtra(EXTRA_NOTICE_ACTION, action)
+                }
+                builder.addAction(Notification.Action.Builder(null, actionLabel, pressed).build())
+            }
+            synchronized(noticesLock) {
+                if (kept?.contains(id) == false) {
+                    Log.i(TAG, "notification: notice $id not shown, no longer unread")
+                    return
+                }
+                manager.notify(id.toString(), NOTICE_ID, builder.build())
+            }
+            Log.i(TAG, "notification shown: notice $id")
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "notification: notice $id not shown: $e")
+        }
+    }
+
+    /**
+     * Takes away the notices' notifications whose id is not in `unread` (read, removed, settled),
+     * those of an earlier run too.
+     */
+    @JvmStatic
+    fun keepNotices(context: Context, unread: LongArray) {
+        try {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            synchronized(noticesLock) {
+                val keep = unread.toSet()
+                kept = keep
+                for (shown in manager.activeNotifications) {
+                    if (shown.id == NOTICE_ID && shown.tag?.toLongOrNull() !in keep) {
+                        manager.cancel(shown.tag, NOTICE_ID)
+                    }
+                }
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "notification: notices not removed: $e")
+        }
+    }
+
+    /** An image file, halved until its longest side is at most [PICTURE_SIDE]; null (logged) when unreadable. */
+    private fun readPicture(path: String): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > PICTURE_SIDE) sample *= 2
+        val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+        if (bitmap == null) Log.w(TAG, "notification: picture not read: $path")
+        return bitmap
     }
 
     /**
