@@ -93,5 +93,13 @@ describe('AppShell', () => {
     expect(bar?.querySelector('[data-slot="ed-shell__device"]')?.textContent).toBe(
       'GamePad Ultra 2C',
     )
+    // The bell at the far right, after the controller's name, reached and pressed.
+    const end = bar?.querySelector('[data-slot="ed-shell__end"]')
+    expect(end?.lastElementChild?.getAttribute('aria-label')).toBe('Notifiche')
+    expect(end?.firstElementChild?.getAttribute('data-slot')).toBe('ed-shell__device')
+    bell.mockClear()
+    end?.querySelector<HTMLElement>('button')?.focus()
+    dispatchNav('confirm')
+    expect(bell).toHaveBeenCalledTimes(1)
   })
 })

@@ -10,10 +10,13 @@
 //! every change with [`ErrorCode::NotificationsReadFailed`] and reads it again at the next call;
 //! so is one made unreadable after it was read (checked before each write).
 //! An item of a kind this build does not know (written by a newer one) is kept as it is and not
-//! listed. At most [`MAX_KEPT`] items are kept, the oldest dropped first.
+//! listed. At most [`MAX_KEPT`] items are kept, the oldest dropped first. Beside them the file
+//! keeps the update version whose notice the user removed and the parts whose problem was reported
+//! and has not recovered: a removed notice does not come back at the next start.
 //!
 //! Items carry codes and values, never sentences: the interface writes the text (i18n).
 
+use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -169,6 +172,19 @@ struct File {
     next_id: u64,
     #[serde(default)]
     items: Vec<Item>,
+    #[serde(
+        rename = "dismissedUpdate",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    dismissed_update: Option<Json>,
+    // As values: a part a newer build knows is kept as it is, never failing the whole file.
+    #[serde(
+        rename = "reportedProblems",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    reported_problems: Vec<Json>,
 }
 
 /// The notifications in memory, newest first.
@@ -176,6 +192,13 @@ struct File {
 pub struct Notifications {
     items: Vec<Item>,
     next_id: u64,
+    /// The update version whose notice the user removed ([`Self::offer_update`] skips it).
+    dismissed_update: Option<String>,
+    /// The parts whose problem was reported and has not recovered since
+    /// ([`Self::report_problem`]).
+    reported_problems: BTreeSet<ProblemPart>,
+    /// The reported parts this build does not know (written by a newer one), kept as they are.
+    reported_other: Vec<Json>,
 }
 
 impl Notifications {
@@ -186,9 +209,20 @@ impl Notifications {
             return Err(format!("layout {} is newer than {SCHEMA}", file.schema));
         }
         let highest = file.items.iter().filter_map(Item::id).max();
+        let (known, other): (Vec<_>, Vec<_>) = file
+            .reported_problems
+            .into_iter()
+            .map(|v| serde_json::from_value::<ProblemPart>(v.clone()).map_err(|_| v))
+            .partition(Result::is_ok);
         Ok(Self {
             next_id: file.next_id.max(highest.map_or(0, |h| h + 1)),
             items: file.items,
+            // Anything but a version (a newer build's form) is read as nothing removed.
+            dismissed_update: file
+                .dismissed_update
+                .and_then(|v| v.as_str().map(str::to_owned)),
+            reported_problems: known.into_iter().filter_map(Result::ok).collect(),
+            reported_other: other.into_iter().filter_map(Result::err).collect(),
         })
     }
 
@@ -198,6 +232,13 @@ impl Notifications {
             schema: SCHEMA,
             next_id: self.next_id,
             items: self.items.clone(),
+            dismissed_update: self.dismissed_update.clone().map(Json::String),
+            reported_problems: self
+                .reported_problems
+                .iter()
+                .filter_map(|p| serde_json::to_value(p).ok())
+                .chain(self.reported_other.iter().cloned())
+                .collect(),
         };
         let mut bytes = serde_json::to_vec_pretty(&file).unwrap_or_default();
         bytes.push(b'\n');
@@ -237,6 +278,13 @@ impl Notifications {
                 !matches!(i, Item::Known(n) if !n.read && matches!(n.notice, Notice::SyncDone { .. }))
             });
         }
+        if let Notice::ControllerConnected { name } = &notice {
+            // The same controller connected again takes the place of its unread older notice.
+            self.items.retain(|i| {
+                !matches!(i, Item::Known(n) if !n.read
+                    && matches!(&n.notice, Notice::ControllerConnected { name: old } if old == name))
+            });
+        }
         if let Some(matter) = notice.matter() {
             self.resolve(&matter);
         }
@@ -261,34 +309,76 @@ impl Notifications {
         Some(id)
     }
 
-    /// The matter is settled: its notifications go. Returns whether one went.
+    /// A part stopped working: its problem is recorded ([`put`](Self::put)) unless it was
+    /// already reported and has not recovered since (resolved or settled), whether its notice is
+    /// still there, read, or removed by the user: each start finds a failing part failing again.
+    /// Returns whether it was recorded.
+    pub fn report_problem(&mut self, part: ProblemPart, at: u64) -> bool {
+        if self.reported_problems.contains(&part) {
+            return false;
+        }
+        // After `put`: its `resolve` of the matter forgets the part.
+        self.put(Notice::Problem { part }, at);
+        self.reported_problems.insert(part);
+        true
+    }
+
+    /// The matter is settled: its notifications go, and a problem's part is no longer reported.
+    /// Returns whether anything changed (to be written).
     pub fn resolve(&mut self, matter: &Matter) -> bool {
+        let forgot = match matter {
+            Matter::Problem(part) => self.reported_problems.remove(part),
+            Matter::SavesNotUploaded(_) | Matter::SavesConflict(_) => false,
+        };
         let before = self.items.len();
         self.items.retain(|i| i.matter().as_ref() != Some(matter));
-        self.items.len() != before
+        forgot || self.items.len() != before
     }
 
     /// Every open matter `open` says is no longer open is settled: for a list that says which are
-    /// (the sync's pending games and conflicts). Returns whether one went.
+    /// (the sync's pending games and conflicts). Returns whether anything changed (to be written).
     pub fn settle(&mut self, open: impl Fn(&Matter) -> bool) -> bool {
+        let reported = self.reported_problems.len();
+        self.reported_problems
+            .retain(|part| open(&Matter::Problem(*part)));
         let before = self.items.len();
         self.items.retain(|i| i.matter().is_none_or(|m| open(&m)));
-        self.items.len() != before
+        self.items.len() != before || self.reported_problems.len() != reported
     }
 
     /// Removes the ones whose id is in `ids` (the user's ×). Returns whether one went.
     pub fn remove(&mut self, ids: &[u64]) -> bool {
-        let before = self.items.len();
-        self.items
-            .retain(|i| i.id().is_none_or(|id| !ids.contains(&id)));
-        self.items.len() != before
+        self.remove_by_user(|i| i.id().is_some_and(|id| ids.contains(&id)))
     }
 
     /// «Elimina le lette»: every read one goes; the ones this build does not read stay.
     pub fn clear_read(&mut self) -> bool {
+        self.remove_by_user(|i| matches!(i, Item::Known(Notification { read: true, .. })))
+    }
+
+    /// «Elimina tutte»: every one this build reads goes, open matters too; the ones it does not
+    /// read stay.
+    pub fn clear_all(&mut self) -> bool {
+        self.remove_by_user(|i| matches!(i, Item::Known(_)))
+    }
+
+    /// The user removes the items `gone` picks; an update notice among them is remembered, so
+    /// its version is not offered again ([`Self::offer_update`]).
+    fn remove_by_user(&mut self, gone: impl Fn(&Item) -> bool) -> bool {
         let before = self.items.len();
-        self.items
-            .retain(|i| !matches!(i, Item::Known(Notification { read: true, .. })));
+        let mut dismissed = None;
+        self.items.retain(|i| {
+            if !gone(i) {
+                return true;
+            }
+            if let Some(v) = update_version(i) {
+                dismissed = Some(v.to_owned());
+            }
+            false
+        });
+        if dismissed.is_some() {
+            self.dismissed_update = dismissed;
+        }
         self.items.len() != before
     }
 
@@ -320,8 +410,8 @@ impl Notifications {
 
     /// A new version offered (X06): the one update notice there is (owner, 2026-12-04). Every
     /// other update notice goes; the newest one of `version` already there stays as it is (read
-    /// or not: each start offers the same version again), else a new one is added, unread.
-    /// Returns whether anything changed.
+    /// or not: each start offers the same version again), else a new one is added, unread,
+    /// unless the user removed this version's notice. Returns whether anything changed.
     pub fn offer_update(&mut self, version: &str, at: u64) -> bool {
         let kept = self
             .items
@@ -334,7 +424,7 @@ impl Notifications {
             .filter(|(index, item)| update_version(item).is_none() || Some(*index) == kept)
             .map(|(_, item)| item)
             .collect();
-        if kept.is_some() {
+        if kept.is_some() || self.dismissed_update.as_deref() == Some(version) {
             return self.items.len() != before;
         }
         self.push(
@@ -440,6 +530,24 @@ impl Store {
     /// [`Notifications::clear_read`], written when it changed.
     pub fn clear_read(&mut self) -> Result<bool, ErrorCode> {
         let changed = self.ready()?.clear_read();
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
+    /// [`Notifications::clear_all`], written when it changed.
+    pub fn clear_all(&mut self) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.clear_all();
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
+    /// [`Notifications::report_problem`], written when it was recorded.
+    pub fn report_problem(&mut self, part: ProblemPart, at: u64) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.report_problem(part, at);
         if changed {
             self.save()?;
         }
@@ -863,6 +971,148 @@ mod tests {
         assert!(again.forget_installed_updates("0.0.17").unwrap());
         drop(again);
         assert!(Store::open(path).list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_removed_update_notice_is_not_offered_again_a_newer_version_is() {
+        let mut n = Notifications::default();
+        n.offer_update("0.0.17", 1);
+        let id = n.list()[0].id;
+        assert!(n.remove(&[id]));
+        assert!(
+            !n.offer_update("0.0.17", 2),
+            "the same version stays removed"
+        );
+        assert!(n.list().is_empty());
+        assert!(n.offer_update("0.0.18", 3));
+        assert_eq!(notices(&n), vec![update("0.0.18")]);
+        // Removed through «Elimina le lette» or «Elimina tutte» the same way.
+        n.mark_all_read();
+        assert!(n.clear_read());
+        assert!(!n.offer_update("0.0.18", 4));
+        n.offer_update("0.0.19", 5);
+        assert!(n.clear_all());
+        assert!(!n.offer_update("0.0.19", 6));
+        assert!(n.list().is_empty());
+    }
+
+    #[test]
+    fn a_problem_already_reported_is_not_recorded_again_until_its_part_recovers() {
+        let audio = Notice::Problem {
+            part: ProblemPart::Audio,
+        };
+        let mut n = Notifications::default();
+        assert!(n.report_problem(ProblemPart::Audio, 1));
+        // Read, the next start finds the part still failing: nothing new, the notice stays read.
+        n.mark_all_read();
+        assert!(!n.report_problem(ProblemPart::Audio, 2));
+        assert!(n.list()[0].read);
+        // Removed by the user: it stays removed.
+        n.clear_all();
+        assert!(!n.report_problem(ProblemPart::Audio, 3));
+        assert!(n.list().is_empty());
+        // Recovered (resolved in the run, or settled at a start where it works), then failing
+        // again: a new notice.
+        n.resolve(&Matter::Problem(ProblemPart::Audio));
+        assert!(n.report_problem(ProblemPart::Audio, 4));
+        assert_eq!(notices(&n), vec![audio.clone()]);
+        n.clear_all();
+        n.settle(|m| *m != Matter::Problem(ProblemPart::Audio));
+        assert!(n.report_problem(ProblemPart::Audio, 5));
+        // A settle that keeps the part open keeps it reported.
+        n.clear_all();
+        n.settle(|_| true);
+        assert!(!n.report_problem(ProblemPart::Audio, 6));
+    }
+
+    #[test]
+    fn a_recovery_is_written_even_when_no_notice_goes() {
+        // #470 review: removed by the user, then recovered (in the run, or at a start where it
+        // works): the next failure, after a restart, is a new notice.
+        type Recover = fn(&mut Store) -> Result<bool, ErrorCode>;
+        let recoveries: [Recover; 2] = [
+            |s| s.resolve(&Matter::Problem(ProblemPart::Audio)),
+            |s| s.settle(|_| false),
+        ];
+        for recover in recoveries {
+            let dir = scratch();
+            let path = dir.path("notifications.json");
+            let mut store = Store::open(path.clone());
+            assert!(store.report_problem(ProblemPart::Audio, 1).unwrap());
+            assert!(store.clear_all().unwrap());
+            drop(store);
+            let mut run2 = Store::open(path.clone());
+            assert!(recover(&mut run2).unwrap(), "the recovery is a change");
+            drop(run2);
+            let mut run3 = Store::open(path);
+            assert!(run3.report_problem(ProblemPart::Audio, 3).unwrap());
+            assert_eq!(run3.list().unwrap().len(), 1);
+        }
+    }
+
+    #[test]
+    fn a_reported_part_or_removed_update_of_a_newer_build_does_not_spoil_the_file() {
+        let bytes = br#"{ "$schema": 1, "nextId": 1, "items": [
+            { "id": 0, "at": 1, "read": false, "notice": { "kind": "gamesFound", "count": 2 } }
+        ], "reportedProblems": ["audio", "camera"], "dismissedUpdate": { "version": "9" } }"#;
+        let mut n = Notifications::parse(bytes).unwrap();
+        assert_eq!(n.list().len(), 1);
+        assert!(
+            !n.report_problem(ProblemPart::Audio, 2),
+            "the known part is read"
+        );
+        assert!(
+            n.offer_update("9.0.0", 3),
+            "an unreadable dismissal removes nothing"
+        );
+        let written = String::from_utf8(n.to_bytes()).unwrap();
+        assert!(written.contains("\"camera\""), "{written}");
+        assert!(Notifications::parse(written.as_bytes()).is_ok());
+    }
+
+    #[test]
+    fn what_was_removed_or_reported_survives_a_restart() {
+        let dir = scratch();
+        let path = dir.path("notifications.json");
+        let mut store = Store::open(path.clone());
+        store.offer_update("0.0.17", 1).unwrap();
+        assert!(store.report_problem(ProblemPart::Video, 2).unwrap());
+        assert!(store.clear_all().unwrap());
+        drop(store);
+        let mut again = Store::open(path);
+        assert!(!again.offer_update("0.0.17", 3).unwrap());
+        assert!(!again.report_problem(ProblemPart::Video, 4).unwrap());
+        assert!(again.list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn clear_all_removes_every_known_one_open_matters_too_and_keeps_unknown_kinds() {
+        let bytes = br#"{ "$schema": 1, "nextId": 3, "items": [
+            { "id": 2, "at": 5, "read": false, "notice": { "kind": "fromTheFuture" } },
+            { "id": 1, "at": 4, "read": false, "notice": { "kind": "problem", "part": "audio" } },
+            { "id": 0, "at": 3, "read": true, "notice": { "kind": "controllerConnected", "name": "Pad" } }
+        ] }"#;
+        let mut n = Notifications::parse(bytes).unwrap();
+        assert!(n.clear_all());
+        assert!(!n.clear_all());
+        assert!(n.list().is_empty());
+        assert!(String::from_utf8(n.to_bytes())
+            .unwrap()
+            .contains("fromTheFuture"));
+    }
+
+    #[test]
+    fn the_same_controller_connected_again_replaces_its_unread_notice() {
+        let mut n = Notifications::default();
+        n.put(pad("Xbox"), 1);
+        n.put(pad("8BitDo"), 2);
+        n.put(pad("Xbox"), 3);
+        assert_eq!(notices(&n), vec![pad("Xbox"), pad("8BitDo")]);
+        assert_eq!(n.list()[0].at, 3);
+        // A read one stays; the next connection is a new notice.
+        n.mark_all_read();
+        n.put(pad("Xbox"), 4);
+        assert_eq!(notices(&n), vec![pad("Xbox"), pad("Xbox"), pad("8BitDo")]);
     }
 
     #[test]

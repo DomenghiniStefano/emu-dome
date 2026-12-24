@@ -3,10 +3,10 @@
 // the filters Tutte / Da fare / Non lette with their counts, then the sections («Da fare» on top
 // until each matter is settled, then Oggi, Ieri, Prima), each a group label and its rows
 // (NoticeRow, a List) in a `section` named by it, «Da fare» with its count at the end of its
-// label, and «Elimina le lette» at the end. A filter with nothing in it says so
+// label, and «Elimina le lette» and «Elimina tutte» (asked first, StorageConfirm) at the end. A filter with nothing in it says so
 // (EmptyState compact, r13-x03-p f2).
 // Controller: the Popover's (the sheet's) nav scope; the first row's first control takes the focus.
-import { nextTick, watch } from 'vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import { Trash2 } from '@lucide/vue'
 import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
@@ -15,6 +15,7 @@ import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-st
 import { List } from '@/design-system/components/list'
 import { FOCUSABLE } from '@/design-system/components/overlay'
 import { GroupLabel } from '@/design-system/components/popover'
+import StorageConfirm from '@/components/storage/StorageConfirm.vue'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import NoticeRow from './NoticeRow.vue'
 import type { NoticeAction, NoticeFilter } from './notifications'
@@ -39,13 +40,23 @@ async function act(n: Notification, action: NoticeAction) {
 
 // Removing a row (or marking it read under «Non lette», or its «Segna come letta» going) takes
 // the focused control away: once the list has changed, the focus goes to the row now at that
-// place, else the one before, else the panel's first control (focusAfter).
+// place, else the one before, else the filters (focusAfter: not the panel's first control, the
+// phone sheet's hidden close button, which the sheet's trap answers with the sheet itself).
 let refocus: { box: Element; index: number } | null = null
+const filters = useTemplateRef<HTMLElement>('filters')
 function remember() {
   const row = document.activeElement?.closest('[data-slot="ed-item"]')
   const box = row?.closest('[role="dialog"]')
   refocus = row && box ? { box, index: rowsIn(box).indexOf(row) } : null
 }
+/** The panel (the Popover, the sheet) the pressed button is in: from the press, not the focus (a
+ * click focuses no button on WebKitGTK). */
+const panelOf = (e: Event) =>
+  e.currentTarget instanceof Element ? e.currentTarget.closest('[role="dialog"]') : null
+/** The focus is on a control of the panel: not on the panel itself, where the phone's sheet (a
+ * trapped Dialog) puts it when its focused control goes. */
+const holdsFocus = (box: Element) =>
+  document.activeElement !== box && box.contains(document.activeElement)
 const rowsIn = (box: Element) => [...box.querySelectorAll('[data-slot="ed-item"]')]
 watch(
   () => props.rows.sections.value,
@@ -53,14 +64,17 @@ watch(
     if (!refocus) return
     const { box, index } = refocus
     refocus = null
-    if (box.contains(document.activeElement)) return
+    if (holdsFocus(box)) return
     focusAfter(box, rowsIn(box), index)
   },
   { flush: 'post' },
 )
 function focusAfter(box: Element, rows: Element[], index: number) {
   const row = rows[index] ?? rows[index - 1]
-  const to = row?.querySelector<HTMLElement>(FOCUSABLE) ?? box.querySelector<HTMLElement>(FOCUSABLE)
+  const to =
+    row?.querySelector<HTMLElement>(FOCUSABLE) ??
+    filters.value?.querySelector<HTMLElement>(FOCUSABLE) ??
+    box.querySelector<HTMLElement>(FOCUSABLE)
   to?.focus()
 }
 function markRead(n: Notification) {
@@ -73,18 +87,51 @@ function remove(n: Notification) {
 }
 /** «Elimina le lette» goes with the read ones: the focus goes to the nearest control left, the
  * last row's, else the panel's first (the filters). Read before the change (item 57). */
-async function clearRead() {
-  const box = document.activeElement?.closest('[role="dialog"]')
+async function clearRead(e: Event) {
+  const box = panelOf(e)
   await props.rows.clearRead()
   await nextTick()
-  if (!box || box.contains(document.activeElement)) return
+  if (!box || holdsFocus(box)) return
   const rows = rowsIn(box)
   focusAfter(box, rows, rows.length - 1)
+}
+
+/** «Elimina tutte»: asked first; its button turns while the list is emptied. The focus then goes
+ * to the filters, as after «Elimina le lette»: at once if the list is already empty
+ * when the question closes, else once it empties (`notifications://changed` may come after the
+ * answer: the sections' watch, as for a removed row). Cancelled, the Dialog gives it back. */
+const askAll = ref(false)
+const clearing = ref(false)
+let clearBox: Element | null = null
+let cleared = false
+function askClearAll(e: Event) {
+  clearBox = panelOf(e)
+  cleared = false
+  askAll.value = true
+}
+async function clearAll() {
+  clearing.value = true
+  try {
+    await props.rows.clearAll()
+    cleared = true
+  } finally {
+    clearing.value = false
+    askAll.value = false
+  }
+}
+function afterAsk() {
+  const box = clearBox
+  clearBox = null
+  if (!cleared || !box?.isConnected) return
+  // On «Elimina tutte» still there: wait for the list to empty. Else (gone, the focus on the panel
+  // itself or nowhere): now.
+  if (holdsFocus(box)) refocus = { box, index: 0 }
+  else focusAfter(box, rowsIn(box), 0)
 }
 </script>
 
 <template>
-  <div :class="NOTICE_FILTERS">
+  <div ref="filters" :class="NOTICE_FILTERS">
     <Segmented
       :model-value="rows.filter.value"
       :label="t('notifications.filters')"
@@ -130,13 +177,33 @@ async function clearRead() {
     :text="rows.filter.value === 'all' ? t('notifications.emptyText') : undefined"
   />
 
-  <Button
-    v-if="rows.hasRead.value"
-    :emphasis="ButtonEmphasis.Low"
-    :size="ButtonSize.Small"
+  <div v-if="rows.counts.value.all > 0" :class="NOTICE_CLEAR">
+    <Button
+      v-if="rows.hasRead.value"
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
+      :icon="Trash2"
+      @click="clearRead"
+      >{{ t('notifications.clearRead') }}</Button
+    >
+    <Button
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
+      :icon="Trash2"
+      aria-haspopup="dialog"
+      @click="askClearAll"
+      >{{ t('notifications.clearAll') }}</Button
+    >
+  </div>
+  <StorageConfirm
+    v-model:open="askAll"
+    :title="t('notifications.clearAllTitle')"
+    :text="t('notifications.clearAllText')"
+    :confirm="t('notifications.clearAll')"
     :icon="Trash2"
-    :class="NOTICE_CLEAR"
-    @click="clearRead"
-    >{{ t('notifications.clearRead') }}</Button
-  >
+    :busy="clearing"
+    @confirm="clearAll"
+    @cancel="askAll = false"
+    @closed="afterAsk"
+  />
 </template>

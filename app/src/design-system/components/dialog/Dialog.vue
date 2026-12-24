@@ -16,10 +16,10 @@
 //
 // Ridisegno 17: `overGame`, a Dialog over the game: Esc opens the quick menu there, and a stray
 // press on the scrim never chooses, so neither closes the Dialog (B and the × still do).
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
-import { FOCUSABLE, INITIAL_FOCUS, onSide } from '@/design-system/components/overlay'
+import { FOCUSABLE, INITIAL_FOCUS, OVER_POPOVER, onSide } from '@/design-system/components/overlay'
 import type { DialogAction } from './dialog'
 import { InitialFocus } from './dialog'
 import DialogPanel from './DialogPanel.vue'
@@ -90,6 +90,8 @@ function pressOutside(e: CustomEvent<{ originalEvent: Event }>) {
 // With no text the body describes it (DialogPanel gives it the text's id); with neither, Reka's
 // `aria-describedby` would name nothing: taken off.
 const NO_DESCRIPTION = { 'aria-describedby': undefined }
+// Opened from inside a Popover's panel: the panel stays open under it (Popover's `outside`).
+const overPopover = inject(OVER_POPOVER, undefined)
 
 const panel = ref<{ $el: HTMLElement } | null>(null)
 let before: HTMLElement | null = null
@@ -129,6 +131,7 @@ function onClose(e: Event) {
           as-child
           :role="tone === DialogTone.Neutral ? 'dialog' : 'alertdialog'"
           aria-modal="true"
+          :data-over-popover="overPopover"
           v-bind="text || $slots.default || $slots.texts ? {} : NO_DESCRIPTION"
           @open-auto-focus="onOpen"
           @close-auto-focus="onClose"

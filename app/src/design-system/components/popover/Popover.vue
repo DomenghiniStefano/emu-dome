@@ -15,13 +15,13 @@
 //   library's filters are Low, r02-l03-p); B is its safe exit.
 // On opening the focus goes to the chosen value, else to the first control. The place is read
 // each time it opens, as Menu's.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, Primitive } from 'reka-ui'
 import type { PopoverContentProps } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Dialog } from '@/design-system/components/dialog'
-import { INITIAL_FOCUS, inSheet } from '@/design-system/components/overlay'
+import { INITIAL_FOCUS, OVER_POPOVER, inSheet } from '@/design-system/components/overlay'
 import type { PopoverAction } from './popover'
 import PopoverPanel from './PopoverPanel.vue'
 import { POPOVER_ANCHOR, POPOVER_EDGE, POPOVER_FOOT_ACTION, POPOVER_GAP } from './variants'
@@ -44,6 +44,8 @@ const props = withDefaults(
   { side: 'bottom', align: 'end' },
 )
 const open = defineModel<boolean>('open', { default: false })
+// A Dialog the panel's body opens marks itself, so the panel stays open under it.
+provide(OVER_POPOVER, true)
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
 const sheet = ref(false)
@@ -80,6 +82,25 @@ function outside(e: CustomEvent<{ originalEvent: Event }>) {
   e.preventDefault()
   open.value = false
 }
+// Reka counts any layer opened after the panel as inside it, so a Dialog taking the focus never
+// reaches `outside`. Only one opened from the panel's body (OVER_POPOVER: «Elimina tutte»'s
+// question) keeps the desktop panel open under it; another (the TV question, the close question)
+// closes it, and the focus stays in that Dialog.
+const content = useTemplateRef<{ $el: HTMLElement }>('content')
+let toDialog = false
+function focusElsewhere(e: FocusEvent) {
+  const at = e.target
+  if (!(at instanceof Element) || content.value?.$el.contains(at)) return
+  if (at.closest('[data-over-popover]') || !at.closest('[aria-modal="true"]')) return
+  toDialog = true
+  open.value = false
+}
+function listen(on: boolean) {
+  document.removeEventListener('focusin', focusElsewhere)
+  if (on) document.addEventListener('focusin', focusElsewhere)
+}
+watch(open, now => listen(now && !sheet.value))
+onBeforeUnmount(() => listen(false))
 // Tab on its last control: Reka's focus scope would loop back to the first; the Kit closes it
 // (the focus goes back to the button, onClose). «Last» as Reka counts it (tabIndex 0 or more).
 function onTab(e: KeyboardEvent) {
@@ -97,7 +118,9 @@ function onTab(e: KeyboardEvent) {
 // il focus al bottone»), as Menu.
 function onClose(e: Event) {
   e.preventDefault()
-  if (props.opener !== undefined) return
+  const left = toDialog
+  toDialog = false
+  if (props.opener !== undefined || left) return
   const el = trigger()
   if (el instanceof HTMLElement && el.isConnected) el.focus()
 }
@@ -134,7 +157,7 @@ function onClose(e: Event) {
           @close-auto-focus="onClose"
           @keydown.capture="onTab"
         >
-          <PopoverPanel :title :wide>
+          <PopoverPanel ref="content" :title :wide>
             <slot />
             <template v-if="action" #foot>
               <Button

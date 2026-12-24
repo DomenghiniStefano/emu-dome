@@ -695,6 +695,8 @@ export const emu = {
     remove: (ids: number[]) => invoke<void>('notifications_remove', { ids }),
     /** «Elimina le lette». */
     clearRead: () => invoke<void>('notifications_clear_read'),
+    /** «Elimina tutte». */
+    clearAll: () => invoke<void>('notifications_clear_all'),
     /** A notice as a system notification, EmuDome not in front (#386 part 2): its words, its
      * game's name and its button; Rust adds the game's cover and screenshot. */
     toast: (n: {

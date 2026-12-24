@@ -3245,6 +3245,9 @@
     "emptyText": "Saves to upload, updates and connected controllers show up here.",
     "remove": "Delete",
     "clearRead": "Delete the read ones",
+    "clearAll": "Delete all",
+    "clearAllTitle": "Delete all notifications?",
+    "clearAllText": "To-do ones too. They come back only if something new happens.",
     "filters": "Show",
     "filter": {
       "all": "All {n}",
