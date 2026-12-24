@@ -156,7 +156,15 @@ describe('LibraryBanners', () => {
 describe('GameUnavailableDialog', () => {
   it('the action whose picker is open turns; the other waits, unavailable', async () => {
     i18n.global.locale.value = 'en'
-    library.folders = [{ path: 'D:/Download', name: 'Download', access: 'blocked' }]
+    library.folders = [
+      {
+        path: 'D:/Download',
+        name: 'Download',
+        title: 'Download',
+        picked: false,
+        access: 'blocked',
+      },
+    ]
     adding.busy!.value = { kind: 'files' }
     track(
       mount(GameUnavailableDialog, {

@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { useRescan } from '@/composables/useRescan'
 import { createToasts, provideToasts, type Toasts } from '@/composables/useToasts'
 import type { LibraryFolder, LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
@@ -8,7 +9,7 @@ import { library } from '@/lib/library'
 import { streamerMode } from '@/lib/streamerMode'
 import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
 import FoldersPage from './FoldersPage.vue'
-import { folderRows, lastPart } from './folders'
+import { folderRows } from './folders'
 
 const bridge = vi.hoisted(() => ({
   removeFolder: vi.fn<(path: string, keep?: boolean) => Promise<void>>(),
@@ -30,9 +31,11 @@ vi.mock('@/emu', () => ({
 
 useNavHarness()
 
-const folder = (path: string, access: LibraryFolder['access'] = 'reachable') => ({
+const folder = (path: string, access: LibraryFolder['access'] = 'reachable'): LibraryFolder => ({
   path,
   name: path,
+  title: path.split('/').at(-1) ?? path,
+  picked: false,
   access,
 })
 const t = i18n.global.t
@@ -70,6 +73,7 @@ beforeEach(() => {
   library.folders = [folder('D:/A'), folder('D:/B'), folder('D:/C')]
   library.games = []
   library.scanning = false
+  library.lastScan = null
   streamerMode.value = false
   bridge.removeFolder.mockReset().mockImplementation(async path => {
     library.folders = library.folders.filter(f => f.path !== path)
@@ -82,16 +86,20 @@ beforeEach(() => {
 })
 
 describe('folderRows (#471)', () => {
-  it('names a folder on disk by its last part, a picked Android folder by its name', () => {
-    expect(lastPart('E:\\ROM\\GBA')).toBe('GBA')
-    expect(lastPart('/home/me/roms/')).toBe('roms')
-    expect(lastPart('D:\\')).toBe('D:')
+  it('names a folder by its own name from Rust, a path only for one on disk', () => {
     const tree = 'content://x/tree/primary%3AGames'
     const rows = folderRows(
       ['E:\\ROM\\GBA', tree, 'F:\\3DS'],
       [
-        { path: tree, name: 'Games', access: 'reachable' },
-        { path: 'F:\\3DS', name: 'F:\\3DS', access: 'unreachable' },
+        {
+          path: 'E:\\ROM\\GBA',
+          name: 'E:\\ROM\\GBA',
+          title: 'GBA',
+          picked: false,
+          access: 'reachable',
+        },
+        { path: tree, name: 'Games', title: 'Games', picked: true, access: 'reachable' },
+        { path: 'F:\\3DS', name: 'F:\\3DS', title: '3DS', picked: false, access: 'unreachable' },
       ],
       [{ folder: 'E:\\ROM\\GBA' }, { folder: 'E:\\ROM\\GBA' }] as LibraryGame[],
       true,
@@ -108,6 +116,11 @@ describe('folderRows (#471)', () => {
       { path: tree, name: 'Games', shownPath: null, games: 0, state: 'searching' },
       { path: 'F:\\3DS', name: '3DS', shownPath: 'F:\\3DS', games: 0, state: 'unreachable' },
     ])
+    // Not listed by the library yet: no name, no path.
+    expect(folderRows(['D:/X'], [], [], false, 'Chosen folder')[0]).toMatchObject({
+      name: 'Chosen folder',
+      shownPath: null,
+    })
   })
 })
 
@@ -173,19 +186,52 @@ describe('FoldersPage (#471)', () => {
     expect(bridge.openFolder).toHaveBeenCalledExactlyOnceWith('D:/A')
   })
 
-  it('«Cerca di nuovo i giochi» turns at once and says how it ended', async () => {
+  it('«Cerca di nuovo i giochi» turns at once and says the scan’s own count of new games', async () => {
+    library.games = [{ folder: 'D:/A' }] as LibraryGame[]
     await show()
     const button = byText(t('library.folders.rescan'))
     await press(button)
     expect(bridge.scan).toHaveBeenCalledTimes(1)
     expect(button?.getAttribute('aria-busy')).toBe('true')
+    // An older scan ending now is not this one: nothing said, still busy.
+    library.lastScan = { run: library.scans, added: 5 }
+    await flushPromises()
+    expect(toasts.list.value).toHaveLength(0)
+    expect(button?.getAttribute('aria-busy')).toBe('true')
+    // Its scan: one game in, another gone (the list is as long as before), and says 1.
+    library.scans++
     library.scanning = true
     await flushPromises()
-    library.games = [{ folder: 'D:/A' }] as LibraryGame[]
+    library.games = [{ folder: 'D:/B' }] as LibraryGame[]
     library.scanning = false
+    library.lastScan = { run: library.scans, added: 1 }
     await flushPromises()
-    expect(toasts.list.value.at(-1)?.text).toBe(t('library.folders.found', { n: 1 }, 1))
+    expect(toasts.list.value.map(x => x.text)).toEqual([t('library.folders.found', { n: 1 }, 1)])
     expect(button?.getAttribute('aria-busy')).toBeNull()
+  })
+
+  it('«Cerca di nuovo i giochi» from the library’s menu says nothing: L11’s Banner does', async () => {
+    toasts = createToasts()
+    let rescan = async () => {}
+    // As AddGamesMenu calls it: no `say`.
+    const menu = defineComponent(() => {
+      rescan = useRescan().rescan
+      return () => h('div')
+    })
+    track(
+      mount(
+        defineComponent(() => {
+          provideToasts(toasts)
+          return () => h(menu)
+        }),
+        { attachTo: document.body, global: { plugins: [i18n] } },
+      ),
+    )
+    await rescan()
+    library.scans++
+    library.lastScan = { run: library.scans, added: 2 }
+    await flushPromises()
+    expect(toasts.list.value).toHaveLength(0)
   })
 
   it('in streamer mode no path is shown, named or in a label', async () => {

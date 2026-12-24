@@ -3,7 +3,8 @@
 // its words), in the phone's top bar (`bar`: a Low icon, the words its name). It opens a Menu of
 // the two ways games come in: a folder (its games found and followed) or files picked one by one
 // (where Android refuses a folder, Download, its files can still be picked); then «Cerca di nuovo i
-// giochi» (the library's scan Banner shows it running) and «Gestisci cartelle», the page
+// giochi» (the library's scan Banner shows it running, L11's Banner what it added: no toast) and
+// «Gestisci cartelle», the page
 // «Cartelle dei giochi» (#471). While a picker is open the button is busy and a second press does
 // nothing.
 import { FilePlus, FolderCog, FolderPlus, Plus, RefreshCw } from '@lucide/vue'

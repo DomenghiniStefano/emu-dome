@@ -48,7 +48,7 @@ const rows = computed(() =>
 const { busy, addFolder, replaceFolder } = useAddGames()
 const replacing = computed(() => (busy.value?.kind === 'replace' ? busy.value.path : null))
 const rechoose = (r: FolderRow) => replaceFolder(r.path, r.state === 'permissionLost')
-const rescan = useRescan()
+const rescan = useRescan({ say: true })
 
 const list = ref<{ $el: HTMLElement } | null>(null)
 const addButton = ref<{ $el: HTMLElement } | null>(null)

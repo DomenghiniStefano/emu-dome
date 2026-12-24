@@ -60,6 +60,12 @@ export const library = reactive({
   /** Latest `progress` of the running scan. */
   progress: null as { checked: number; found: number } | null,
   summary: null as ScanSummary | null,
+  /** How many scans have started (their `started`): a `done` that finds a newer one running
+   * leaves `scanning` alone. */
+  scans: 0,
+  /** The latest scan that ended: its number (`scans` when it started) and the games it added,
+   * its own count (`done`), never a difference of the list (#471 «Cerca di nuovo i giochi»). */
+  lastScan: null as { run: number; added: number } | null,
   /** Text of the latest failure of `get`, already translated. */
   error: null as string | null,
 })
@@ -194,16 +200,14 @@ export function applyLibraryChange(change: LibraryChanged) {
   library.games = markRaw(library.games.map(g => rows.get(g.id) ?? g))
 }
 
-/** How many scans have started: a `done` that finds a newer one running leaves `scanning` alone. */
-let scanRun = 0
-
 async function scanDone(added: number, skippedNow: ScanSummary['skipped']) {
-  const run = scanRun
+  const run = library.scans
   await reloadLibrary(false)
-  if (run === scanRun) {
+  if (run === library.scans) {
     library.scanning = false
     library.progress = null
   }
+  library.lastScan = { run, added: Math.max(0, added) }
   const skipped = picked ? skippedNow : NONE_SKIPPED
   picked = false
   if (added <= 0 && skippedCount(skipped) === 0) {
@@ -246,7 +250,7 @@ export async function startLibrary(): Promise<() => void> {
       switch (e.phase) {
         case 'started':
           before = new Set(library.games.map(g => g.id))
-          scanRun++
+          library.scans++
           library.scanning = true
           library.progress = null
           return
