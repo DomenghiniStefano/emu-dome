@@ -146,7 +146,8 @@ struct MovingState {
     handed: u64,
     /// When the attempt started or the last piece was taken.
     last: tokio::time::Instant,
-    /// When the connection asked for a piece past the end: the whole body is handed over.
+    /// When the last piece was taken: the whole body is handed over. Not when the connection asks
+    /// past the end: with a Content-Length it never does.
     drained: Option<tokio::time::Instant>,
     /// When the body's last [`READ_AHEAD`] bytes began to be taken.
     tail_from: Option<tokio::time::Instant>,
@@ -193,14 +194,9 @@ impl Moving {
         if s.tail_from.is_none() && s.handed + READ_AHEAD >= self.total {
             s.tail_from = Some(s.last);
         }
-    }
-
-    /// The connection asked for a piece past the end.
-    fn drained(&self) {
-        self.state
-            .lock()
-            .drained
-            .get_or_insert(tokio::time::Instant::now());
+        if s.handed >= self.total {
+            s.drained = Some(s.last);
+        }
     }
 
     /// When the attempt is lost if nothing moves before. While pieces are still to be taken:
@@ -240,7 +236,6 @@ impl Moving {
             let moving = moving.clone();
             async move {
                 if at >= body.len() {
-                    moving.drained();
                     return Ok::<_, std::io::Error>(None);
                 }
                 let end = (at + BODY_PIECE).min(body.len());

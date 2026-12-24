@@ -71,6 +71,27 @@ describe('lockReason of a layout editor row (Trello #111)', () => {
   })
 })
 
+describe('lockReason of the video method (#472)', () => {
+  const path = {
+    key: 'video.path',
+    kind: { type: 'choice' },
+    platform: 'all',
+    levels: ['global'],
+    unsupportedConsoles: [],
+    consoles: [],
+    needsNativeVideo: false,
+  } as never
+
+  it('locks the row only where the Accelerated method is missing', async () => {
+    const { lockReason } = await import('./settingsModel')
+    const { nativeAvailable } = await import('./videoMode')
+    nativeAvailable.value = false
+    expect(lockReason(path, { device: 'desktop' } as never, 'global')).toBe('qm.noNative')
+    nativeAvailable.value = true
+    expect(lockReason(path, { device: 'desktop' } as never, 'global')).toBe(null)
+  })
+})
+
 describe('lockReason of a level the row does not accept (#168)', () => {
   // The levels each reason sends the user to.
   const SENDS_TO: Record<string, string[]> = {

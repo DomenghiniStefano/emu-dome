@@ -630,10 +630,12 @@ object SystemBridge {
 
     /**
      * The children of one folder of a picked tree: [dir] is a document URI of the tree (one this
-     * call returned), or null for the tree's root. One provider query per folder, flattened into
-     * five strings per child: document URI, display name, size, last modified (Unix ms, "0" when
-     * unknown), "d" for a folder or "f". Null when the folder cannot be listed (permission
-     * revoked, folder deleted): Rust reports it unreachable. Not on the UI thread.
+     * call returned), or null for the tree's root. One provider query per folder: "loading" or
+     * "ready" first (a cloud provider answers a folder it is still fetching empty or in part,
+     * `EXTRA_LOADING`), then five strings per child: document URI, display name, size, last
+     * modified (Unix ms, "0" when unknown), "d" for a folder or "f". Null when the folder cannot
+     * be listed (permission revoked, folder deleted): Rust reports it unreachable. Not on the UI
+     * thread.
      */
     @JvmStatic
     fun listTree(context: Context, tree: String, dir: String?): Array<String>? {
@@ -653,7 +655,9 @@ object SystemBridge {
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
             )
             context.contentResolver.query(children, columns, null, null, null)?.use { c ->
-                val out = ArrayList<String>(c.count * 5)
+                val loading = c.extras?.getBoolean(DocumentsContract.EXTRA_LOADING) == true
+                val out = ArrayList<String>(1 + c.count * 5)
+                out.add(if (loading) "loading" else "ready")
                 while (c.moveToNext()) {
                     val id = c.getString(0) ?: continue
                     out.add(DocumentsContract.buildDocumentUriUsingTree(treeUri, id).toString())

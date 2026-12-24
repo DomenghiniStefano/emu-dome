@@ -138,6 +138,7 @@ pub const VIDEO_ASPECT: TextKey = TextKey::new("video.aspect");
 pub const VIDEO_WINDOW: TextKey = TextKey::new("video.window");
 pub const VIDEO_WINDOW_SIZE: TextKey = TextKey::new("video.winsize");
 pub const VIDEO_ORIENT: TextKey = TextKey::new("video.orient");
+pub const VIDEO_PATH: TextKey = TextKey::new("video.path");
 pub const VIDEO_API: TextKey = TextKey::new("video.api");
 pub const VIDEO_FILTER: TextKey = TextKey::new("video.filter");
 pub const VIDEO_VSYNC: BoolKey = BoolKey::new("video.vsync");

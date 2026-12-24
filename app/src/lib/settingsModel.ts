@@ -189,6 +189,8 @@ export function lockReason(
   // X05: the screen effects exist only on the Accelerated method.
   if (entry.needsNativeVideo && videoMode.value !== 'native')
     return nativeAvailable.value ? 'settingsUi.lockedNeedsNative' : 'qm.noNative'
+  // One method only (Linux, or the native video failed at startup): nothing to choose.
+  if (entry.key === 'video.path' && !nativeAvailable.value) return 'qm.noNative'
   if (entry.kind.type === 'action' || entry.kind.type === 'apply') return null
   // A layout editor's row (C09, C06; Trello #111) at «Tutti i giochi» asks for the console first
   // (settings/layoutEditors.ts), then saves at that console's level.

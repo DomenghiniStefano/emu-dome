@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingEntry, SettingRow, SettingsSchema } from '@/emu'
 import { SURROUND_CARDS } from '@/lib/surround'
+import { nativeAvailable, videoMode } from '@/lib/videoMode'
 import {
   cardPreview,
   chosenFileName,
@@ -134,6 +135,15 @@ describe('row values', () => {
   it('falls back to the default without a stored row', () => {
     expect(rowValue(entry({ default: true }), undefined)).toBe(true)
     expect(rowValue(entry(), row('global', false))).toBe(false)
+  })
+
+  it('shows the video method in use where Accelerated is missing (#472)', () => {
+    const path = entry({ key: 'video.path', default: 'accelerated' })
+    nativeAvailable.value = true
+    expect(rowValue(path, row('global', 'accelerated'))).toBe('accelerated')
+    nativeAvailable.value = false
+    videoMode.value = 'webview'
+    expect(rowValue(path, row('global', 'accelerated'))).toBe('compatible')
   })
 
   it('reads a list, anything else as none chosen', () => {

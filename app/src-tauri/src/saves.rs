@@ -625,21 +625,25 @@ fn folder_saves(
             (at, listed)
         }
         PickedFolder::Tree(tree) => {
-            use emudome_core::library::Documents;
-            let children = docs.children(&tree, None).map_err(|e| {
-                // A folder whose permission the system took back (uninstall with the data kept,
-                // a revoked grant) cannot be listed: the interface says so, not a generic failure.
-                if emudome_platform::document_tree_permitted(&tree) == Some(false) {
-                    source_unreadable(
-                        "",
-                        &tree,
-                        std::io::ErrorKind::PermissionDenied,
-                        "permission given back",
-                    )
-                } else {
-                    document_failed("", &tree, e)
-                }
-            })?;
+            let mut budget = emudome_core::library::LOADING_BUDGET;
+            let children = emudome_core::library::list_when_ready(&docs, &tree, None, &mut budget)
+                .map_err(|e| {
+                    if e.kind == std::io::ErrorKind::WouldBlock {
+                        log::warn!("save import: {tree}: still loading on its provider");
+                    }
+                    // A folder whose permission the system took back (uninstall with the data kept,
+                    // a revoked grant) cannot be listed: the interface says so, not a generic failure.
+                    if emudome_platform::document_tree_permitted(&tree) == Some(false) {
+                        source_unreadable(
+                            "",
+                            &tree,
+                            std::io::ErrorKind::PermissionDenied,
+                            "permission given back",
+                        )
+                    } else {
+                        document_failed("", &tree, e)
+                    }
+                })?;
             let listed = children
                 .into_iter()
                 .filter(|c| !c.dir)

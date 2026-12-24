@@ -1,4 +1,22 @@
 {
+  "0.0.36": {
+    "en": [
+      "A page for game folders: unlink, choose again, search again.",
+      "Notifications: «Delete all» clears the centre, after a confirmation.",
+      "«Display method» in Settings is kept and used at the next start.",
+      "Drive: uploads finish on a slow connection; a Drive folder still loading on the phone no longer looks empty.",
+      "On a computer the window remembers its size.",
+      "A game inside two chosen folders belongs to the closer one."
+    ],
+    "it": [
+      "Una pagina per le cartelle dei giochi: scollega, scegli di nuovo, cerca di nuovo.",
+      "Notifiche: «Elimina tutte» svuota il centro, dopo una conferma.",
+      "«Metodo di visualizzazione» nelle Impostazioni resta e vale al prossimo avvio.",
+      "Drive: i caricamenti finiscono anche su una rete lenta; una cartella di Drive ancora in caricamento sul telefono non sembra più vuota.",
+      "Sul computer la finestra ricorda la sua dimensione.",
+      "Un gioco dentro due cartelle scelte appartiene alla più vicina."
+    ]
+  },
   "0.0.35": {
     "en": [
       "A new look everywhere: every screen redrawn for computer, phone and TV.",

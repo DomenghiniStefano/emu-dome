@@ -32,7 +32,7 @@ use raw_window_handle::{DisplayHandle, HandleError};
 
 use crate::content::{
     fd_path, link_dir, link_name, open_failure, parse_launch_intent, parse_picked,
-    parse_tree_children, read_at_most, LINKS_DIR,
+    parse_tree_children, parse_tree_listing, read_at_most, LINKS_DIR,
 };
 use crate::export::{clear_leftovers, stage, write_failure};
 use crate::{
@@ -958,8 +958,12 @@ pub fn list_document_tree(tree: &str, dir: Option<&str>) -> Result<Vec<TreeEntry
         read_string_array(env, answer)
     })
     .map_err(ContentError::unreadable)?;
-    match fields {
-        Some(fields) => Ok(parse_tree_children(&fields)),
+    match fields.as_deref().map(parse_tree_listing) {
+        Some(Some(entries)) => Ok(entries),
+        Some(None) => Err(ContentError::Unreadable {
+            kind: std::io::ErrorKind::WouldBlock,
+            detail: format!("{tree}: the provider is still loading the folder's listing"),
+        }),
         None => Err(ContentError::unreadable(format!(
             "{tree}: the folder could not be listed (permission given back, or the folder is \
              gone; logcat, tag EmuDome)"

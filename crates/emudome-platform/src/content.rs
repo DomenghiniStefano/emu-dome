@@ -251,6 +251,16 @@ pub(crate) fn parse_tree_children(fields: &[String]) -> Vec<crate::TreeEntry> {
         .collect()
 }
 
+/// `SystemBridge.listTree`'s answer: its children, or `None` while the provider is still
+/// loading the listing (its first string "loading").
+pub(crate) fn parse_tree_listing(fields: &[String]) -> Option<Vec<crate::TreeEntry>> {
+    match fields.split_first() {
+        Some((status, _)) if status == "loading" => None,
+        Some((_, children)) => Some(parse_tree_children(children)),
+        None => Some(Vec::new()),
+    }
+}
+
 /// `SystemBridge.nativeDocumentsPicked`'s flattened answer, URI and display name of each
 /// document, as picks: an empty name is none; a trailing URI without its name is dropped.
 pub(crate) fn parse_picked(fields: &[String]) -> Vec<crate::PickedDocument> {
@@ -289,7 +299,7 @@ mod tests {
     use super::{
         document_name_from_uri, document_tree_blocked, document_tree_label, fd_path,
         is_content_uri, link_dir, link_name, open_failure, parse_launch_intent, parse_picked,
-        parse_tree_children, percent_decode, read_at_most,
+        parse_tree_children, parse_tree_listing, percent_decode, read_at_most,
     };
     use crate::PickFileError;
     use std::io::ErrorKind;
@@ -476,6 +486,21 @@ mod tests {
         assert_eq!((entries[1].name.as_str(), entries[1].mtime), ("sub", 0));
         assert!(entries[1].dir);
         assert!(parse_tree_children(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_listing_still_loading_is_not_taken_as_the_folders_children() {
+        let fields = |f: &[&str]| f.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let child = ["content://t/tree/a/document/x", "x.gba", "1", "0", "f"];
+        assert_eq!(parse_tree_listing(&fields(&["loading"])), None);
+        assert_eq!(
+            parse_tree_listing(&fields(&[&["loading"], &child[..]].concat())),
+            None
+        );
+        let ready = parse_tree_listing(&fields(&[&["ready"], &child[..]].concat())).unwrap();
+        assert_eq!(ready.len(), 1);
+        assert_eq!(ready[0].name, "x.gba");
+        assert_eq!(parse_tree_listing(&fields(&["ready"])), Some(Vec::new()));
     }
 
     #[test]

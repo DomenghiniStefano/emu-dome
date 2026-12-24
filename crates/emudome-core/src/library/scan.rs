@@ -60,6 +60,10 @@ pub struct ScanOutcome {
     /// not read, so not known to be gone. A game that lives at one of them keeps its availability
     /// ([`super::Library::apply_scan`]), and its cache entry is kept as it was.
     pub unavailable: Vec<String>,
+    /// The trees with a folder whose provider was still loading its listing after
+    /// its [`LOADING_BUDGET`] (a cloud folder, #421): listed only in part, so their games not found
+    /// keep their availability and their cache entries are kept as they were.
+    pub not_ready: Vec<String>,
 }
 
 /// Files with a game's extension a scan did not take, by reason. Not cached: every scan counts
@@ -137,8 +141,13 @@ impl std::error::Error for DocumentError {}
 /// The document trees, as the platform sees them.
 pub trait Documents {
     /// The children of `dir` (a folder's [`DocEntry::uri`]) in `tree`, of its root for `None`.
-    /// `Err` when it cannot be listed (for the root: the tree is unreachable).
+    /// `Err` when it cannot be listed (for the root: the tree is unreachable); `Err` of kind
+    /// `WouldBlock` while the provider is still loading the listing (asked again after a pause).
     fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError>;
+    /// The pause before a listing still loading is asked again.
+    fn wait(&self, pause: Duration) {
+        std::thread::sleep(pause);
+    }
     /// One document picked on its own (its name, size and time): `Err` when it cannot be read
     /// (gone, or its permission taken back).
     fn entry(&self, uri: &str) -> Result<DocEntry, DocumentError>;
@@ -185,6 +194,45 @@ pub const OPEN_DEADLINE: Duration = Duration::from_secs(20);
 /// need opening are not tried: a provider that is offline would otherwise cost [`OPEN_DEADLINE`]
 /// for each one.
 const TIMEOUTS_PER_TREE: usize = 3;
+
+/// The pauses before a listing the provider is still loading is asked again (Google Drive's
+/// answers a folder it has not fetched yet empty or in part, and fetches it meanwhile, #421),
+/// each cut to what is left of the tree's [`LOADING_BUDGET`].
+const LOADING_WAITS: [Duration; 3] = [
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
+
+/// How long one tree's listings still loading are waited for, all its folders together (a deep
+/// cloud tree never costs a pause per folder): once spent, a listing still loading is given up
+/// ([`ScanOutcome::not_ready`]).
+pub const LOADING_BUDGET: Duration = Duration::from_secs(7);
+
+/// The children of `dir` in `tree` ([`Documents::children`]), asked again after a pause while
+/// the provider is still loading them, the pauses taken from `budget` (what is left of the
+/// tree's [`LOADING_BUDGET`]). `Err` of kind `WouldBlock` when still loading once it is spent.
+pub fn list_when_ready(
+    documents: &dyn Documents,
+    tree: &str,
+    dir: Option<&str>,
+    budget: &mut Duration,
+) -> Result<Vec<DocEntry>, DocumentError> {
+    let mut waits = LOADING_WAITS.iter();
+    loop {
+        match documents.children(tree, dir) {
+            Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {
+                let pause = waits.next().map_or(*budget, |w| (*w).min(*budget));
+                if pause.is_zero() {
+                    return Err(e);
+                }
+                *budget -= pause;
+                documents.wait(pause);
+            }
+            listed => return listed,
+        }
+    }
+}
 
 /// Where a game's file lives, as a rank (lower is preferred) for the same game found in several
 /// places: a path, or a document of the device's own storage providers, is 0; a document of any
@@ -235,6 +283,8 @@ pub fn scan_with_documents(
         skipped: Skipped::default(),
         unavailable: Vec::new(),
         timeouts: HashMap::new(),
+        not_ready: Vec::new(),
+        budgets: HashMap::new(),
         checked: 0,
         progress,
         documents,
@@ -245,7 +295,7 @@ pub fn scan_with_documents(
     }
     let mut reachable_trees = Vec::new();
     for tree in &input.trees {
-        match documents.children(tree, None) {
+        match walker.list(tree, None) {
             Ok(entries) => {
                 let before = (walker.checked, walker.found.len());
                 walker.tree(tree, entries, 0);
@@ -254,8 +304,12 @@ pub fn scan_with_documents(
                     walker.checked - before.0,
                     walker.found.len() - before.1
                 );
-                reachable_trees.push(tree.as_str());
+                if !walker.not_ready.contains(tree) {
+                    reachable_trees.push(tree.as_str());
+                }
             }
+            // Reachable, only not listed yet: its games and cache entries stay as they were.
+            Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {}
             Err(e) => {
                 log::warn!("library scan: tree unreachable: {e}");
                 unreachable.push(tree.clone());
@@ -286,6 +340,7 @@ pub fn scan_with_documents(
         found,
         skipped,
         unavailable,
+        not_ready,
         ..
     } = walker;
     for (path, entry) in old {
@@ -310,6 +365,7 @@ pub fn scan_with_documents(
         cache,
         skipped,
         unavailable,
+        not_ready,
     }
 }
 
@@ -403,6 +459,10 @@ struct Walker<'a> {
     unavailable: Vec<String>,
     /// Per tree, the documents that timed out so far ([`TIMEOUTS_PER_TREE`]).
     timeouts: HashMap<String, usize>,
+    /// [`ScanOutcome::not_ready`].
+    not_ready: Vec<String>,
+    /// Per tree, what is left of its [`LOADING_BUDGET`].
+    budgets: HashMap<String, Duration>,
     checked: usize,
     progress: &'a mut dyn FnMut(usize, usize),
     documents: &'a dyn Documents,
@@ -451,12 +511,32 @@ impl Walker<'_> {
             } else if depth >= MAX_TREE_DEPTH {
                 log::warn!("library scan: {} not walked: too deep", entry.uri);
             } else {
-                match self.documents.children(tree, Some(&entry.uri)) {
+                match self.list(tree, Some(&entry.uri)) {
                     Ok(children) => self.tree(tree, children, depth + 1),
+                    // Still loading: `list` marked the tree not ready (logged the first time).
+                    Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {}
                     Err(e) => log::warn!("library scan: {e}"),
                 }
             }
         }
+    }
+
+    /// One folder's listing through [`list_when_ready`], on the tree's one [`LOADING_BUDGET`]
+    /// for the whole scan; still loading once it is spent, the tree is not ready.
+    fn list(&mut self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError> {
+        let budget = self
+            .budgets
+            .entry(tree.to_owned())
+            .or_insert(LOADING_BUDGET);
+        let listed = list_when_ready(self.documents, tree, dir, budget);
+        if let Err(e) = &listed {
+            if e.kind == std::io::ErrorKind::WouldBlock && !self.not_ready.iter().any(|t| t == tree)
+            {
+                log::warn!("library scan: tree {tree} not ready, its games kept as they were: {e}");
+                self.not_ready.push(tree.to_owned());
+            }
+        }
+        listed
     }
 
     /// One document: of the tree `tree`, or picked on its own (`None`).
