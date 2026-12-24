@@ -81,6 +81,13 @@ pub(crate) fn emit_changed(app: &AppHandle, keys: &[&str], level: Level) {
         let policy = fast_audio(app, &Scope::Session);
         crate::send_command(app, emudome_core::Command::SetFastAudio(policy));
     }
+    if keys.contains(&keys::SAVES_AUTOSAVE.as_str()) {
+        // The open game's period follows at once (the quick menu sets it for the game, #475).
+        let every = emudome_core::saves::autosave_every(
+            &keys::Reader::new(resolver(app, &Scope::Session)).text(keys::SAVES_AUTOSAVE),
+        );
+        crate::send_command(app, emudome_core::Command::SetAutosave(every));
+    }
     for key in keys {
         if let Err(e) = app.emit(crate::events::SETTINGS_CHANGED, Changed { key, level }) {
             log::warn!("settings://changed {key}: {e}");

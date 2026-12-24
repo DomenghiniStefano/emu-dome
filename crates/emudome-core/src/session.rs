@@ -125,6 +125,9 @@ pub enum Command {
     Scrub(f64),
     /// `audio.ff` changed: what the audio does at speeds other than 1×.
     SetFastAudio(FastAudio),
+    /// `saves.autoq` changed: the automatic save's period from now on, `None` = never. Counted
+    /// from the last automatic save (or the start).
+    SetAutosave(Option<Duration>),
     /// Saves the frame on screen as a PNG next to the saves ([`crate::screenshot`]). Given the
     /// layout on screen, a two-screen console's is saved as shown ([`crate::screenshot::picture`]);
     /// `None`: the core's frame as it is.
