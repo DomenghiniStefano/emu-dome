@@ -283,9 +283,8 @@ before working on any area listed here, and update it in the same commit as a ch
   the game's cover, latest screenshot and the action's button; only while EmuDome runs). Android's (#390: the cover,
   else the latest screenshot, as a large picture, amber, the action's button) is built but not run on a phone yet:
   the moment it is asked (the interface's `document.hasFocus()` while the activity is paused) is unchecked there;
-  the important notices' picture blurred from the cover's colours is not built (no image processing for it); a
-  press that starts the app anew (its process was ended) only opens it, the bell still holding the notice (the
-  activation reaches Rust before the interface listens). Linux shows none.
+  the important notices' picture blurred from the cover's colours is not built (no image processing for it); the
+  small icon is the system's information glyph (EmuDome has no monochrome mark yet). Linux shows none.
 - Cores are pinned (`cores.lock`: commit, URL, sha256; Trello #71) and packages list only those files with their
   licences and `cores/SOURCES.md`. mGBA for Windows and Android is built by EmuDome from the pinned source archive
   of the commit the buildbot built (Trello #88, `scripts/build-mgba.ps1`): reproducible, but only with the toolchain

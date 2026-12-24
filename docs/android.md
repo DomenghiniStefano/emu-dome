@@ -88,7 +88,11 @@ current in the same commit.
   and a notice of the notification centre open the app through the launcher's intent with extras of their own
   (`it.domehub.emudome.retryPush`; `it.domehub.emudome.notice` and `noticeAction`), read once (the extras are taken
   off) from the launch intent and from `onNewIntent` (`addOnNewIntentListener`, as above; that intent carries no
-  game, so `SystemBridge` ignores it). A notice is asked by the interface when it arrives and `document.hasFocus()`
+  game, so `SystemBridge` ignores it); an intent relaunched from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`,
+  the first intent of a process ended since) is not read again. Each PendingIntent has its own identifier (Android
+  10+; not its data, which `SystemBridge` reads as a game) and a request code from the same key. A notice's press
+  is kept in Rust until the interface takes it (`notifications_take_pressed`), so a tap that started the app is
+  carried out once the bell's list is loaded. The picture is read at most 512 px on its longest side. A notice is asked by the interface when it arrives and `document.hasFocus()`
   is false: the activity's `onPause` takes the window's focus, and `WebView.onPause` does not stop JavaScript (Tauri
   never calls `pauseTimers`), so the event still reaches the page in the background. Logcat: `notification shown:
   notice <id>`, `notification: notice <id> pressed`.
