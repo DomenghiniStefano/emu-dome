@@ -205,6 +205,26 @@
     scanning: !!scenario.scanning,
     families,
   };
+  // `foldersPage` (#471, «Cartelle dei giochi»): three folders, the last one not reachable (on
+  // `android` three picked trees by their names); the games split between the first two.
+  if (scenario.foldersPage) {
+    const tree = (name) =>
+      `content://com.android.externalstorage.documents/tree/primary%3A${name}`;
+    library.folders = scenario.android
+      ? [
+          { path: tree("Giochi"), name: "Giochi", access: "reachable" },
+          { path: tree("GBA"), name: "GBA", access: "reachable" },
+          { path: tree("3DS"), name: "3DS", access: "unreachable" },
+        ]
+      : [
+          { path: "D:\\Giochi", name: "D:\\Giochi", access: "reachable" },
+          { path: "E:\\ROM\\GBA", name: "E:\\ROM\\GBA", access: "reachable" },
+          { path: "F:\\Emulazione\\3DS", name: "F:\\Emulazione\\3DS", access: "unreachable" },
+        ];
+    library.games.forEach((g, i) => {
+      g.folder = library.folders[i % 3].path;
+    });
+  }
   window.__mockLibrary = library;
   window.__mockAllGames = games;
   const entry = (key, page, kind, def, extra = {}) => ({
@@ -1053,6 +1073,18 @@
         perDevice: true,
         mostUsed: false,
       }),
+      // «Ricerca», drawn on «Cartelle dei giochi» (#471).
+      entry("library.scanstart", "library", { type: "toggle" }, true, {
+        levels: G,
+        perDevice: true,
+        mostUsed: false,
+      }),
+      entry("library.watch", "library", { type: "toggle" }, false, {
+        levels: G,
+        perDevice: true,
+        mostUsed: false,
+        platform: "desktop",
+      }),
       entry("pad.remap", "pad", { type: "bindings", table: "remap" }, null, {
         mostUsed: false,
       }),
@@ -1208,6 +1240,11 @@
         { page: "library", id: "folders", keys: ["library.folders"] },
         {
           page: "library",
+          id: "search",
+          keys: ["library.scanstart", "library.watch"],
+        },
+        {
+          page: "library",
           id: "view",
           keys: ["library.hidden", "library.covers"],
         },
@@ -1223,7 +1260,10 @@
       "video.surround": "image",
       "video.scale": "integer",
       "fx.fxint": 75,
-      "library.folders": ["C:/Games", "D:/Emulation/Handhelds"],
+      "library.folders": scenario.foldersPage
+        ? library.folders.map((f) => f.path)
+        : ["C:/Games", "D:/Emulation/Handhelds"],
+      "library.watch": true,
       // The interface scale (CSS zoom on <html>): 100% unless the scenario asks for another.
       "a11y.textsize": scenario.textsize ?? 100,
       "a11y.cblind": ["deutan", "protan"],
@@ -2366,6 +2406,23 @@
       // The keyboard's remap (E05, «Tastiera»): key codes, as Rust sends them, not a pad's positions.
       if (cmd === "controls_bindings" && args.family === "keyboard")
         return { ...JSON.parse(JSON.stringify(bindings)), remap: keyboardRemap };
+      // «Scollega» and its «Annulla» (#471): the folder leaves and comes back, as Rust says it.
+      if (cmd === "library_remove_folder" || cmd === "library_restore_folder") {
+        const lib = window.__mockLibrary;
+        if (cmd === "library_remove_folder") {
+          window.__mockUnlinked = lib.folders.find((f) => f.path === args.path);
+          lib.folders = lib.folders.filter((f) => f.path !== args.path);
+        } else if (window.__mockUnlinked) {
+          lib.folders = [...lib.folders, window.__mockUnlinked];
+        }
+        setTimeout(() =>
+          window.__emit("library://changed", {
+            kind: "all",
+            library: JSON.parse(JSON.stringify(lib)),
+          }),
+        );
+        return null;
+      }
       if (cmd in answers) return JSON.parse(JSON.stringify(answers[cmd]));
       return null;
     },
