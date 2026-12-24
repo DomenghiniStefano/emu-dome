@@ -110,7 +110,10 @@ vi.mock('@/composables/useDeviceLayout', async importOriginal => {
   const { computed } = await import('vue')
   return {
     ...(await importOriginal<object>()),
-    useDeviceLayout: () => ({ touchDensity: computed(() => layout.phone) }),
+    useDeviceLayout: () => ({
+      touchDensity: computed(() => layout.phone),
+      device: computed(() => (layout.phone ? 'phone' : 'desktop')),
+    }),
   }
 })
 vi.mock('@/composables/useUiMode', async importOriginal => ({
@@ -575,7 +578,8 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  // The game folders and a switch, both changed: only the switch can be put back.
+  // The game folders (their summary row, #471) and a switch, both changed: only the switch can be
+  // put back.
   const WAY_BACK = '[data-slot="ed-setting__origin"] button'
   async function showLibrary(density: { phone: boolean; tv: boolean }) {
     Object.assign(layout, density)
@@ -593,7 +597,6 @@ describe('SettingsView', () => {
     ['TV', { phone: false, tv: true }],
   ])('%s: the game folders offer no reset, another changed row does', async (_, density) => {
     const { w, folders, other } = await showLibrary(density)
-    expect(folders.textContent).toContain(i18n.global.t('ds.setting.modified'))
     expect(folders.querySelector(WAY_BACK)).toBeNull()
     expect(other.querySelector(WAY_BACK)).not.toBeNull()
     // X, from every control of the row.
@@ -614,21 +617,16 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  it('the last folder removed with «Changed only» on: the focus goes to a control still there', async () => {
+  it('«Gestisci cartelle» opens «Cartelle dei giochi»; its way back returns to the button (#471)', async () => {
     const { w, folders } = await showLibrary({ phone: false, tv: false })
-    bridge.rows = [bridge.rows[0]!]
-    bridge.changed.forEach(cb => cb({ key: 'library.watch' }))
+    folders.querySelector<HTMLElement>('button')!.click()
     await flushPromises()
-    const only = document.querySelector<HTMLElement>('[data-slot="ed-page"] input')!
-    only.click()
+    const title = i18n.global.t('library.folders.title')
+    expect(document.querySelector('[data-slot="ed-page__title"]')?.textContent?.trim()).toBe(title)
+    document.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!.click()
     await flushPromises()
-    expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(1)
-    folders.querySelector<HTMLElement>('[data-slot="ed-item"] button')!.focus()
-    bridge.rows = []
-    bridge.changed.forEach(cb => cb({ key: 'library.folders' }))
-    await flushPromises()
-    expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(0)
-    expect(document.activeElement).toBe(only)
+    const back = document.querySelector('[data-setting-key="library.folders"] button')
+    expect(document.activeElement).toBe(back)
     w.unmount()
   })
 })

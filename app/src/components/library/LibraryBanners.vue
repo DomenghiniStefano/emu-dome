@@ -8,12 +8,13 @@
 //   recognised, a cloud file not on this device yet, #420) with what to do; a warning when
 //   anything was skipped or nothing added; its «×» closes it (`close`);
 // - each folder that cannot be reached (E01: gone or disconnected, its read permission taken back,
-//   or a folder Android no longer lets EmuDome read, `blocked`), its games staying listed: «Scegli
-//   un’altra cartella…» (or «Scegli di nuovo la cartella»), and for `blocked` «Scegli i file»; a
+//   or a folder Android no longer lets EmuDome read, `blocked`), its games staying listed: «Gestisci
+//   cartelle» (#471: the page where it is chosen again or unlinked), and for `blocked` «Scegli i file»; a
 //   folder that may be on a drive (`unreachable`) adds «Ricollega il disco…» (#138), on the phone
 //   «Rimetti la scheda SD e riapri EmuDome.» (a picked folder's state changes at a scan, at start).
 // A folder's name follows streamer mode.
 import { computed } from 'vue'
+import { FolderCog } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import {
   Banner,
@@ -26,6 +27,7 @@ import { Button, ButtonSize } from '@/design-system/components/button'
 import { PageStates } from '@/design-system/components/page-states'
 import { Progress } from '@/design-system/components/progress'
 import { useAddGames } from '@/composables/useAddGames'
+import { useShellJump } from '@/components/shell/useShellJump'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { consoleCounts } from '@/lib/consoleCounts'
 import { library } from '@/lib/library'
@@ -39,7 +41,8 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
-const { busy, addFiles, replaceFolder } = useAddGames()
+const { busy, addFiles } = useAddGames()
+const jump = useShellJump()
 
 type Item = BannerStackItem &
   ({ kind: 'scan' } | { kind: 'summary' } | { kind: 'folder'; folder: UnreachableFolder })
@@ -97,8 +100,6 @@ function folderText(f: UnreachableFolder) {
   const key = props.phone ? 'library.unreachable.textPhone' : 'library.unreachable.text'
   return t(key, { path, count: f.count }, f.count)
 }
-const replacing = (f: UnreachableFolder) =>
-  busy.value?.kind === 'replace' && busy.value.path === f.path
 </script>
 
 <template>
@@ -150,15 +151,10 @@ const replacing = (f: UnreachableFolder) =>
             >
             <Button
               :size="ButtonSize.Small"
-              :busy="replacing(item.folder)"
-              @click="replaceFolder(item.folder.path, item.folder.access === 'permissionLost')"
-              >{{
-                t(
-                  item.folder.access === 'permissionLost'
-                    ? 'library.permissionLost.choose'
-                    : 'library.unreachable.choose',
-                )
-              }}</Button
+              :icon="FolderCog"
+              :disabled="!jump"
+              @click="jump?.('manageFolders')"
+              >{{ t('library.folders.manage') }}</Button
             >
           </template>
         </Banner>

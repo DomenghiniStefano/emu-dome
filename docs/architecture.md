@@ -650,7 +650,12 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          through `Command::SetPaused`: the user's, the quick menu, toolbar overlays,
                          `general.bgpause`; every device's total in the rows, each device's share for the
                          details, `apply_other_devices`, #185), covers on emu://cover/<id>, library.watch with notify on desktop, Android's
-                         picked document trees walked through `PlatformDocuments` (#47); user
+                         picked document trees walked through `PlatformDocuments` (#47); «Cartelle dei
+                         giochi»'s commands (#471): library_open_folder (a chosen folder on disk only),
+                         library_remove_folder with `keep` (a picked tree keeps its permission, listed in
+                         library/held-trees.json), library_restore_folder (only a folder unlinked so this
+                         run), library_release_folder (the Snackbar gone), the held trees released at the
+                         next start when the app ended first; user
                          covers made by `emudome_core::cover` and written with write_atomic as
                          `covers/<console>-<hex>.user-<rev>.jpg`: the picked image kept in memory on
                          emu://picked/<token>, a game's screenshots listed and served on
@@ -686,7 +691,13 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `GameOverride.without`; «Cheat» (#287) CheatsPanel, a placeholder for L08 shared with the
                          quick menu's «Cheat» page: a switch per code, add, import, saves queued, cheatList.ts pure; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
                          useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
-                         sticky, a change of tab keeps the page, `keptScroll`), saves, settings, controls,
+                         sticky, a change of tab keeps the page, `keptScroll`), saves, settings (with
+                         FoldersPage «Cartelle dei giochi», #471: a page of Settings › Libreria opened in its
+                         place like «Novità», from its summary row SettingFolders, E01's and «Aggiungi giochi»'s
+                         «Gestisci cartelle» through the shell's jump `manageFolders`; FolderList the rows,
+                         folders.ts pure, tested; «Scollega» with «Annulla» in useFolderRemoval, the
+                         Snackbar's `gone` releasing the folder; the catalogue's section `library/search`
+                         drawn there only; «Cerca di nuovo i giochi» in composables/useRescan.ts), controls,
                          quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
                          tall as the window at its right edge, the game beside it, not dimmed: the game's name, «Torna
                          indietro» (ScrubBar), Gioco / Immagine / Audio / Controlli / Salvataggi, the foot «Chiudi il

@@ -85,15 +85,19 @@ function dismiss() {
   const focused = root.value?.contains(document.activeElement)
   holds.delete('focus')
   holds.delete('pointer')
+  const left = queue.value.current
   queue.value = dequeue(queue.value)
   arm()
+  left?.gone?.()
   if (focused && cameFrom?.isConnected) cameFrom.focus()
 }
 /** Drops the items whose reason has gone (`gone`: the game they were about closed): the waiting
  * ones go, the one shown leaves as on dismiss and the next comes. */
 function withdraw(gone: (item: SnackbarItem) => boolean) {
   const shown = queue.value.current
+  const dropped = queue.value.waiting.filter(gone)
   queue.value = { current: shown, waiting: queue.value.waiting.filter(w => !gone(w)) }
+  dropped.forEach(w => w.gone?.())
   if (shown && gone(shown)) dismiss()
 }
 function act(item: SnackbarItem) {

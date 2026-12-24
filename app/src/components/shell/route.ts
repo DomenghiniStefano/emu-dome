@@ -183,6 +183,9 @@ export type Jump =
   | 'touchEditor'
   /** Settings › Salvataggi with «Spazio» opened (E13's button, #29). */
   | 'manageSpace'
+  /** Settings › Libreria with «Cartelle dei giochi» opened (E01's and «Aggiungi giochi»'s
+   * «Gestisci cartelle», #471). */
+  | 'manageFolders'
   /** Settings › Cloud, its first sync row lit (the Cloud section's «Impostazioni di
    * sincronizzazione»: what and when). */
   | 'syncSettings'
@@ -199,6 +202,7 @@ export type Jump =
 const EDITED_ROWS = {
   touchEditor: 'touch.tedit',
   manageSpace: 'saves.space',
+  manageFolders: 'library.folders',
   news: 'about.news',
 } as const satisfies Partial<Record<Jump, SettingKey>>
 
@@ -225,6 +229,7 @@ export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): 
       }
     case 'touchEditor':
     case 'manageSpace':
+    case 'manageFolders':
     case 'news':
       return {
         ...r,

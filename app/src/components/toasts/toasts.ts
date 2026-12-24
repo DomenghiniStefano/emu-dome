@@ -57,6 +57,9 @@ export interface ToastOptions {
   /** The open game the toast is about (its id; «Annulla» of a load, «Usa come copertina»): it
    * goes when that game closes or another opens, and its action runs only for it (rule 7). */
   game?: string
+  /** Runs once the toast is gone, shown or dropped, its action pressed or not («Scollega»: no
+   * «Annulla» any more, #471). */
+  gone?: () => void
 }
 
 /** One toast in the list (`composables/useToasts.ts`), already translated. */
@@ -85,5 +88,6 @@ export function snackbarOf(t: Toast, openGame: () => string | null = () => null)
       },
     },
     system: t.system,
+    gone: t.gone,
   }
 }

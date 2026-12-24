@@ -29,6 +29,11 @@ export const NO_FILTER: ReadonlySet<string> = new Set(['online'])
 /** Pages that open with an explanation of their own (`settingsUi.intro.<page>`). */
 export const INTROS: ReadonlyMap<string, MessageKey> = new Map([['bios', 'settingsUi.intro.bios']])
 
+/** Settings › Libreria's block «Ricerca» (the catalogue's `library` / `search`): drawn on the page
+ * «Cartelle dei giochi» (#471), not on its own page; a search still finds its rows. */
+export const onFoldersPage = (sec: { page: string; id: string }): boolean =>
+  sec.page === 'library' && sec.id === 'search'
+
 /** The values of a page at the level edited, by key. */
 export type PageValues = Record<string, SettingRow>
 

@@ -155,6 +155,32 @@ describe('SnackbarHost', () => {
     expect(text()).toBeUndefined()
   })
 
+  it('says it is gone once, after its time or its action (#471)', async () => {
+    const { root, show } = await host()
+    const gone = vi.fn()
+    const run = vi.fn()
+    await show({ text: 'Cartella scollegata', action: { label: 'Annulla', run }, gone })
+    await later(7999)
+    expect(gone).not.toHaveBeenCalled()
+    await later(1)
+    expect(gone).toHaveBeenCalledTimes(1)
+    await later(200)
+    const second = vi.fn()
+    await show({
+      text: 'Cartella scollegata: GBA',
+      action: { label: 'Annulla', run },
+      gone: second,
+    })
+    ;[...root.querySelectorAll<HTMLElement>('button')]
+      .find(b => b.textContent?.trim() === 'Annulla')!
+      .focus()
+    await later(1)
+    dispatchNav('confirm')
+    await later(200)
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+
   it('in TV it has no action and nothing to focus, and leaves after 4 s', async () => {
     const { root, show, text } = await host(SnackbarHostForm.Tv)
     await show({ text: 'Slot 2 eliminato', action: undo })
