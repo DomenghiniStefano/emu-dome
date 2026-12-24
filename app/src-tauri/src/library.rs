@@ -70,6 +70,12 @@ pub struct LibraryState {
     /// name and whether the last scan could list them, and why not. In memory: filled by the
     /// picker and by every scan.
     trees: Mutex<HashMap<String, TreeSeen>>,
+    /// The folders unlinked this run with their «Annulla» still on screen (`keep`): the only
+    /// ones [`library_restore_folder`] adds back.
+    unlinked: Mutex<Vec<String>>,
+    /// `library/held-trees.json`: the picked trees (Android) unlinked with their read permission
+    /// kept for «Annulla»; given back when the Snackbar goes, or at the next start.
+    held_file: PathBuf,
 }
 
 /// A picked document tree as last seen ([`LibraryState::trees`]).
@@ -131,6 +137,8 @@ pub fn open(app: &tauri::App) -> tauri::Result<LibraryState> {
         playing: Mutex::new(None),
         watcher: Mutex::new(None),
         trees: Mutex::new(HashMap::new()),
+        unlinked: Mutex::new(Vec::new()),
+        held_file: dir.join("held-trees.json"),
     })
 }
 
@@ -154,6 +162,13 @@ pub(crate) fn last_played_game(app: &AppHandle) -> Option<GameDto> {
 
 /// At startup: a scan if `library.scanstart`, and the folder watcher if `library.watch`.
 pub fn startup(app: &AppHandle) {
+    // Trees whose «Annulla» was still on screen when the app ended last: given back now.
+    if let Some(state) = app.try_state::<LibraryState>() {
+        let held = read_held(&state.held_file);
+        if !held.is_empty() {
+            release_trees(app, &state, &held);
+        }
+    }
     if settings(app).bool(keys::LIBRARY_SCAN_AT_START) {
         start_scan(app);
     }
@@ -1438,23 +1453,154 @@ fn add_folders(app: &AppHandle, new: &[String]) -> Result<(), ErrorCode> {
 
 /// Removes a folder from `library.folders`; its games leave the library (their play time and
 /// flags are kept for when it comes back), but for those another chosen folder still holds.
+/// `keep`: «Scollega» with its «Annulla» (#471): the folder can be added back with
+/// [`library_restore_folder`], and a picked tree (Android) keeps its read permission until
+/// [`library_release_folder`] (the Snackbar gone) or the next start. Otherwise a picked tree's
+/// persisted permission is given back now.
 #[tauri::command]
 pub fn library_remove_folder(
     app: AppHandle,
     state: State<'_, LibraryState>,
     path: String,
+    keep: bool,
 ) -> Result<(), ErrorCode> {
     let list: Vec<String> = folders(&app).into_iter().filter(|f| *f != path).collect();
     set_folders(&app, list.clone())?;
     state.lib.lock().unlist_folder(&path, &list)?;
-    // A picked document tree (Android): its persisted read permission is given back.
+    if keep {
+        let mut unlinked = state.unlinked.lock();
+        if !unlinked.contains(&path) {
+            unlinked.push(path.clone());
+        }
+    }
     if emudome_platform::is_content_uri(&path) {
-        emudome_platform::release_document_tree(&path);
         state.trees.lock().remove(&path);
+        if keep {
+            let mut held = read_held(&state.held_file);
+            if !held.contains(&path) {
+                held.push(path.clone());
+            }
+            write_held(&state.held_file, &held);
+        } else {
+            emudome_platform::release_document_tree(&path);
+        }
     }
     refresh_watch(&app);
     emit_all(&app, &state);
     Ok(())
+}
+
+/// «Annulla» of «Scollega» (#471): the folder unlinked this run joins `library.folders` again,
+/// then a scan. A path not unlinked this run is ignored (logged): the interface only sends back
+/// the one its Snackbar is about.
+#[tauri::command]
+pub fn library_restore_folder(
+    app: AppHandle,
+    state: State<'_, LibraryState>,
+    path: String,
+) -> Result<(), ErrorCode> {
+    {
+        let mut unlinked = state.unlinked.lock();
+        let Some(at) = unlinked.iter().position(|f| *f == path) else {
+            log::warn!("library: a folder not unlinked this run was asked back; ignored");
+            return Ok(());
+        };
+        unlinked.remove(at);
+    }
+    add_folders(&app, std::slice::from_ref(&path))?;
+    start_user_scan(&app);
+    emit_all(&app, &state);
+    Ok(())
+}
+
+/// The Snackbar of «Scollega» is gone (#471): no «Annulla» any more for `path`, and a picked tree
+/// (Android) that did not come back gives its read permission back.
+#[tauri::command]
+pub fn library_release_folder(app: AppHandle, state: State<'_, LibraryState>, path: String) {
+    state.unlinked.lock().retain(|f| *f != path);
+    if emudome_platform::is_content_uri(&path) {
+        release_trees(&app, &state, &[path]);
+    }
+}
+
+/// Gives back the read permission of the `trees` held for «Annulla» that are not chosen again,
+/// and drops them from [`LibraryState::held_file`].
+fn release_trees(app: &AppHandle, state: &LibraryState, trees: &[String]) {
+    let chosen = folders(app);
+    for tree in trees.iter().filter(|t| !chosen.contains(t)) {
+        emudome_platform::release_document_tree(tree);
+    }
+    let held: Vec<String> = read_held(&state.held_file)
+        .into_iter()
+        .filter(|t| !trees.contains(t))
+        .collect();
+    write_held(&state.held_file, &held);
+}
+
+/// The trees held for «Annulla» ([`LibraryState::held_file`]); none when it is missing. An
+/// unreadable file is logged and read as none: it holds no user data, at worst a permission stays.
+fn read_held(file: &Path) -> Vec<String> {
+    match std::fs::read(file) {
+        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
+            log::warn!("library: {} unreadable: {e}", file.display());
+            Vec::new()
+        }),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => {
+            log::warn!("library: {} not read: {e}", file.display());
+            Vec::new()
+        }
+    }
+}
+
+/// Writes the held trees (the file removed when none is left); a failure is logged: the next
+/// start then gives back nothing it did not know of, and the permission stays.
+fn write_held(file: &Path, held: &[String]) {
+    let written = if held.is_empty() {
+        match std::fs::remove_file(file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
+    } else {
+        serde_json::to_vec(held)
+            .map_err(std::io::Error::other)
+            .and_then(|bytes| {
+                if let Some(dir) = file.parent() {
+                    std::fs::create_dir_all(dir)?;
+                }
+                emudome_core::write_atomic(file, &bytes)
+            })
+    };
+    if let Err(e) = written {
+        log::warn!("library: {} not written: {e}", file.display());
+    }
+}
+
+/// «Apri» on a chosen folder (#471): the folder in the system's file manager. The desktop only
+/// (`emudome_platform::OPEN_FOLDER`); a path that is not a chosen folder is refused.
+#[tauri::command]
+pub fn library_open_folder(app: AppHandle, path: String) -> Result<(), ErrorCode> {
+    let folder = openable_folder(&folders(&app), &path)?;
+    emudome_platform::open_folder(&folder).map_err(|e| {
+        log::warn!("library: {} not opened: {e}", folder.display());
+        ErrorCode::StorageFolderUnavailable
+    })
+}
+
+/// The chosen folder `path` as a folder to open: one of `chosen`, a path on disk (not a picked
+/// tree, which no file manager opens) that is there now.
+fn openable_folder(chosen: &[String], path: &str) -> Result<PathBuf, ErrorCode> {
+    if !chosen.iter().any(|f| f == path) || emudome_platform::is_content_uri(path) {
+        log::warn!("library: «Apri» on a folder that is not a chosen one on disk");
+        return Err(ErrorCode::StorageFolderUnavailable);
+    }
+    let folder = PathBuf::from(path);
+    if !folder.is_dir() {
+        return Err(ErrorCode::LibraryFolderUnreachable {
+            path: path.to_owned(),
+        });
+    }
+    Ok(folder)
 }
 
 /// Drag and drop: folders join `library.folders`, files are added one by one, then a scan.
@@ -1772,9 +1918,11 @@ pub fn library_set_name(
 #[cfg(test)]
 mod tests {
     use super::{
-        folder_dto, played_more, screenshot_file, user_cover_file, FolderAccess, TreeSeen,
+        folder_dto, openable_folder, played_more, read_held, screenshot_file, user_cover_file,
+        write_held, FolderAccess, TreeSeen,
     };
     use emudome_core::library::PlayElsewhere;
+    use emudome_core::ErrorCode;
     use std::collections::HashMap;
     use std::path::Path;
 
@@ -1932,5 +2080,53 @@ mod tests {
         ] {
             assert_eq!(user_cover_file(covers, Some(tampered)), None, "{tampered}");
         }
+    }
+
+    /// #471: the trees held for «Annulla» survive a restart, and the file goes once none is left.
+    #[test]
+    fn held_trees_are_kept_until_none_is_left() {
+        let dir = std::env::temp_dir().join(format!("emudome-held-{}", std::process::id()));
+        let file = dir.join("library").join("held-trees.json");
+        assert!(read_held(&file).is_empty());
+        let held = vec![
+            "content://a/tree/1".to_owned(),
+            "content://a/tree/2".to_owned(),
+        ];
+        write_held(&file, &held);
+        assert_eq!(read_held(&file), held);
+        write_held(&file, &[]);
+        assert!(!file.exists());
+        // A file that cannot be parsed reads as none.
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, b"{not json").unwrap();
+        assert!(read_held(&file).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// #471 «Apri»: only a chosen folder on disk that is there now.
+    #[test]
+    fn only_a_chosen_folder_on_disk_opens() {
+        let dir = std::env::temp_dir().join(format!("emudome-open-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let there = dir.to_string_lossy().into_owned();
+        let gone = dir.join("gone").to_string_lossy().into_owned();
+        let tree =
+            "content://com.android.externalstorage.documents/tree/primary%3AGames".to_owned();
+        let chosen = [there.clone(), gone.clone(), tree.clone()];
+        assert_eq!(openable_folder(&chosen, &there).unwrap(), dir);
+        assert!(matches!(
+            openable_folder(&chosen, &gone),
+            Err(ErrorCode::LibraryFolderUnreachable { .. })
+        ));
+        assert!(matches!(
+            openable_folder(&chosen, &tree),
+            Err(ErrorCode::StorageFolderUnavailable)
+        ));
+        // Not a chosen folder: refused, even when it is there.
+        assert!(matches!(
+            openable_folder(&chosen[1..], &there),
+            Err(ErrorCode::StorageFolderUnavailable)
+        ));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

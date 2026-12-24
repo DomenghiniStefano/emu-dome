@@ -509,7 +509,16 @@ export const emu = {
      * `start`: a picked Android folder to choose again, where the picker opens (#141). */
     chooseFolder: (start?: string) =>
       invoke<string | null>('library_choose_folder', { start: start ?? null }),
-    removeFolder: (path: string) => invoke<void>('library_remove_folder', { path }),
+    /** `keep`: «Scollega» with «Annulla» (#471): `restoreFolder` adds it back until
+     * `releaseFolder` (its Snackbar gone); a picked Android folder keeps its permission until then. */
+    removeFolder: (path: string, keep = false) =>
+      invoke<void>('library_remove_folder', { path, keep }),
+    /** «Annulla» of «Scollega»: the folder unlinked with `keep` comes back, then a scan. */
+    restoreFolder: (path: string) => invoke<void>('library_restore_folder', { path }),
+    /** The «Scollega» Snackbar of `path` is gone: no way back, its Android permission given back. */
+    releaseFolder: (path: string) => invoke<void>('library_release_folder', { path }),
+    /** «Apri»: a chosen folder in the system's file manager (the desktop only). */
+    openFolder: (path: string) => invoke<void>('library_open_folder', { path }),
     /** «Scegli dei file»: the file dialog (Android: the document picker, several files); the
      * game files join the library one by one, then a scan. How many were picked; null =
      * cancelled. `filter`: the dialog's name for the file type. */
