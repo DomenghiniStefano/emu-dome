@@ -37,7 +37,18 @@ pub fn open(app: &AppHandle) -> Notifications {
         }
         store
     });
-    Notifications(Arc::new(Mutex::new(store)))
+    let notifications = Notifications(Arc::new(Mutex::new(store)));
+    // An earlier run's system notifications of notices read since go (Android: once the activity
+    // is attached, #390); a list that cannot be read leaves them.
+    if let Ok(list) = notifications.list() {
+        emudome_platform::notify::keep_notices(&unread(&list));
+    }
+    notifications
+}
+
+/// The ids of the notices not read yet.
+fn unread(list: &[Notification]) -> Vec<u64> {
+    list.iter().filter(|n| !n.read).map(|n| n.id).collect()
 }
 
 impl Notifications {
@@ -63,8 +74,7 @@ impl Notifications {
 fn changed(app: &AppHandle, state: &Notifications) {
     match state.list() {
         Ok(list) => {
-            let unread: Vec<u64> = list.iter().filter(|n| !n.read).map(|n| n.id).collect();
-            emudome_platform::notify::keep_notices(&unread);
+            emudome_platform::notify::keep_notices(&unread(&list));
             if let Err(e) = app.emit(events::NOTIFICATIONS_CHANGED, list) {
                 log::warn!("{} not delivered: {e}", events::NOTIFICATIONS_CHANGED);
             }

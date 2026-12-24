@@ -374,10 +374,18 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          #386 part 2: a notice of the notification centre as a Windows toast (`notice`:
                          title, text, the game as attribution, its cover as the logo and its latest
                          screenshot on top, its action's button; `keep_notices` takes away those no
-                         longer unread; `Activation::Notice` back to the app, `notifications://pressed`
-                         to the interface), asked by the interface's NoticeBanners when a notice
-                         arrives with the window not in front (`notifications_toast`, systemNotice.ts;
-                         saves not uploaded keep #195's own); `NOTICES` false on Android, not built)
+                         longer unread; `Activation::Notice` back to the app, kept by push_notices.rs
+                         and taken by the interface, `notifications_take_pressed`, at
+                         `notifications://pressed` and once its list is loaded), asked by the
+                         interface's NoticeBanners when a notice arrives with the window not in
+                         front (`notifications_toast`, systemNotice.ts;
+                         saves not uploaded keep #195's own); on Android (#390, android/notify.rs →
+                         `SyncNotifications.notice` / `keepNotices`, channel `emudome-notices`) the
+                         cover, else the screenshot, as a BigPictureStyle picture, amber, the button;
+                         the tap and the button open the app with the notice in the intent's extras,
+                         back as `Activation::Notice` (`nativeNotice`); a notice no longer unread
+                         when its picture is read is not shown; the unread list asked before the
+                         activity is attached, at the store's opening too, is told once it is)
 crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (PKCE S256, the authorization
                          URL, code exchange, refresh, revoke; the client id and secret are build-time
                          values, `option_env!("EMUDOME_GOOGLE_CLIENT_ID" / "..._SECRET")`, none = sync not
@@ -643,7 +651,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          (`cloud_notice_texts`, sent by useCloudEvents); «Riprova» pushes again; a push
                          is announced before its first byte and taken back with `cancelled`, a quit that
                          waits asks the platform to hold the process again, `hold_for_pushes`; a refused
-                         Android service is logged and the push goes on, pending in `sync/state.json`)
+                         Android service is logged and the push goes on, pending in `sync/state.json`;
+                         a notice's press kept until the interface takes it, #390: a tap that started
+                         the app comes before the page listens)
                          updates.rs (#44: `UpdateFlow` carried out on the `emudome-updates` thread,
                          updates_status / _check / _later / _install, `updates://changed`, the
                          `updateReady` notification; installing refused while a game is open; Android
@@ -882,7 +892,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          NoticeBanners: one arriving while the app runs shows as a banner (computer top
                          right, phone at the top, 6 s with a bar, the pointer stops it, at most 2 + «+N»;
                          in game one line, no actions, 3 s; none over a game in streamer mode; banners.ts
-                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, its
+                         pure, tested; a system notification's press taken from Rust and carried out
+                         as the row's, taken and dropped in game; NoticeBanners.test.ts), in AppShell and, in
+                         game, in App.vue), about (`about.lic`'s licences page, its
                          texts cut in steps the d-pad can read, licences.ts pure, tested; NewsPage `about.news`, «Novità», #209: every version's notes, the
                          installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV,
                          UpdateReadyDialog the popup on the phone; the bell keeps one update notice,

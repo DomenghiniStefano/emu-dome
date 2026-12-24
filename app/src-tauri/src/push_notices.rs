@@ -20,7 +20,8 @@
 //!   so the backend sends no sentence of its own; a failure with no texts yet is only logged.
 //! - What the user presses ([`listen`]): «Riprova» pushes that game again, as the bar's
 //!   (`cloud_game_push`); either brings EmuDome in front (the desktop: the window shown and
-//!   focused; Android opens the app itself).
+//!   focused; Android opens the app itself). A notice's press is kept until the interface takes
+//!   it (`notifications_take_pressed`): a tap that started the app came before the page listened.
 
 use std::collections::HashMap;
 
@@ -29,7 +30,7 @@ use emudome_platform::notify::{self, Activation, Failure};
 use emudome_sync::notices::{Action, Notices, PushKind};
 use emudome_sync::service::{Notice, Phase, PushState};
 use parking_lot::Mutex;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
@@ -50,6 +51,17 @@ pub struct NoticeTexts {
     pub retry: String,
 }
 
+/// A notice's system notification pressed (#390), until the interface takes it. TypeScript:
+/// `NoticePressed`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/")]
+pub struct NoticePressed {
+    pub id: u64,
+    /// Its button's action; `None`: the notification itself.
+    pub action: Option<String>,
+}
+
 /// The notifications' state of the run (`app.manage`d).
 pub struct PushNotices {
     inner: Mutex<Inner>,
@@ -59,6 +71,8 @@ struct Inner {
     notices: Notices,
     texts: Option<NoticeTexts>,
     in_front: bool,
+    /// The last notice pressed, not taken yet.
+    pressed: Option<NoticePressed>,
 }
 
 impl Default for PushNotices {
@@ -69,6 +83,7 @@ impl Default for PushNotices {
                 texts: None,
                 // The app starts in front.
                 in_front: true,
+                pressed: None,
             }),
         }
     }
@@ -230,6 +245,23 @@ impl PushNotices {
     pub fn set_texts(&self, texts: NoticeTexts) {
         self.inner.lock().texts = Some(texts);
     }
+
+    /// A notice pressed, kept for the interface (a newer press replaces it).
+    fn press(&self, pressed: NoticePressed) {
+        self.inner.lock().pressed = Some(pressed);
+    }
+
+    /// The notice pressed last, once.
+    fn take_pressed(&self) -> Option<NoticePressed> {
+        self.inner.lock().pressed.take()
+    }
+}
+
+/// The notice pressed and not taken yet, taken: by the interface at its event
+/// (`notifications://pressed`) and once its list is loaded, so a press is acted on once.
+#[tauri::command]
+pub fn notifications_take_pressed(app: AppHandle) -> Option<NoticePressed> {
+    of(&app).and_then(|notices| notices.take_pressed())
 }
 
 /// `push_notices`'s state, when the app has it.
@@ -246,8 +278,9 @@ pub fn cloud_notice_texts(app: AppHandle, texts: NoticeTexts) {
 }
 
 /// What the user presses on a notification, from now on: «Riprova» pushes that game again (as the
-/// bar's), a notice's (#386 part 2) goes to the interface (`notifications://pressed`, which carries
-/// out its action as the bell's row does), and EmuDome comes in front.
+/// bar's), a notice's (#386 part 2) is kept for the interface and told to it
+/// (`notifications://pressed`: it takes the press and carries out its action as the bell's row
+/// does), and EmuDome comes in front.
 pub fn listen(app: &AppHandle) {
     let app = app.clone();
     notify::listen(move |activation| {
@@ -255,8 +288,10 @@ pub fn listen(app: &AppHandle) {
         let game = match activation {
             Activation::Retry(game) => game,
             Activation::Notice { id, action } => {
-                let pressed = serde_json::json!({ "id": id, "action": action });
-                if let Err(e) = app.emit(crate::events::NOTIFICATIONS_PRESSED, pressed) {
+                if let Some(notices) = of(&app) {
+                    notices.press(NoticePressed { id, action });
+                }
+                if let Err(e) = app.emit(crate::events::NOTIFICATIONS_PRESSED, ()) {
                     log::warn!(
                         "{} not delivered: {e}",
                         crate::events::NOTIFICATIONS_PRESSED
@@ -298,7 +333,7 @@ mod tests {
     use emudome_core::{ErrorCode, GameKey};
     use emudome_sync::notices::Action;
 
-    use super::{code_name, shown, NoticeTexts, Shown};
+    use super::{code_name, shown, NoticePressed, NoticeTexts, PushNotices, Shown};
 
     fn texts() -> NoticeTexts {
         NoticeTexts {
@@ -368,5 +403,24 @@ mod tests {
         };
         assert_eq!(text, "Open EmuDome and press Retry.");
         assert_eq!(shown(failed(ErrorCode::CloudOffline), None), None);
+    }
+
+    /// #390: a notice pressed before the interface listened (a tap that started the app) waits
+    /// for it, and is taken once: the event and the load never act on one press twice.
+    #[test]
+    fn a_pressed_notice_waits_and_is_taken_once() {
+        let notices = PushNotices::default();
+        assert_eq!(notices.take_pressed(), None);
+        notices.press(NoticePressed {
+            id: 3,
+            action: None,
+        });
+        let button = NoticePressed {
+            id: 4,
+            action: Some("choose".into()),
+        };
+        notices.press(button.clone());
+        assert_eq!(notices.take_pressed(), Some(button));
+        assert_eq!(notices.take_pressed(), None);
     }
 }

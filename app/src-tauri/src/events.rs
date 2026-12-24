@@ -66,7 +66,8 @@ pub const LIBRARY_SCAN: &str = "library://scan";
 pub const SAVES_MIGRATION: &str = "saves://migration";
 /// The notifications changed (X03): the whole list, newest first (`notifications::Notification`).
 pub const NOTIFICATIONS_CHANGED: &str = "notifications://changed";
-/// A notice's system notification was pressed (#386 part 2): `{ id, action }`.
+/// A notice's system notification was pressed (#386 part 2): no payload, the interface takes the
+/// press (`notifications_take_pressed`).
 pub const NOTIFICATIONS_PRESSED: &str = "notifications://pressed";
 /// Where EmuDome's own update stands (`emudome_core::updates::UpdateStatus`), after every change.
 pub const UPDATES_CHANGED: &str = "updates://changed";

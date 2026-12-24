@@ -705,6 +705,7 @@ pub fn run() {
             notifications::notifications_clear_read,
             notifications::notifications_clear_all,
             notifications::notifications_toast,
+            push_notices::notifications_take_pressed,
             news::news_list,
             cloud::cloud_status,
             cloud::cloud_sign_in,

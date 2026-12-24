@@ -12,7 +12,11 @@
 //!   `SyncNotifications.kt`, the channels' names and descriptions from the library's string
 //!   resources (`values/`, `values-it/`). Android 13+ needs the `POST_NOTIFICATIONS`
 //!   permission: `SyncNotifications.attach` asks it once ever, at the first start (refused: the
-//!   service still runs, its notification hidden by the system).
+//!   service still runs, its notification hidden by the system). A notice of the notification
+//!   centre (#390) is a notification on a channel of its own: its title and text, its game's name,
+//!   the game's cover (else its latest screenshot) as a large picture, amber, its action's button;
+//!   the tap or the button opens the app ([`Activation::Notice`], from the launch intent or the
+//!   next one); it goes once the notice is read, removed or settled ([`keep_notices`]).
 //! - Windows: a failure is a toast (WinRT `ToastNotificationManager`, through the `windows`
 //!   crate the app already ships) under the app's AppUserModelID, the bundle identifier the
 //!   installer puts on its shortcuts (`it.domehub.emudome`; a debug build borrows PowerShell's,
@@ -22,7 +26,7 @@
 //!   A notice of the notification centre is a toast too: its title and text, its game's name
 //!   (attribution), the game's cover as the logo and its latest screenshot on top, its action's
 //!   button; pressing it or the toast brings EmuDome to the front ([`Activation::Notice`]); it goes
-//!   once the notice is read, removed or settled ([`keep_notices`]). Android's: not built yet.
+//!   once the notice is read, removed or settled ([`keep_notices`]).
 //! - Linux: nothing yet (a desktop notification over D-Bus would be the way: not built).
 //! - macOS: not built.
 //!
@@ -451,16 +455,13 @@ mod imp {
 
 #[cfg(target_os = "android")]
 mod imp {
-    pub use crate::android::notify::{clear_failed, end_ongoing, failed, ongoing};
+    pub use crate::android::notify::{
+        clear_failed, end_ongoing, failed, keep_notices, notice, ongoing,
+    };
 
     pub const ONGOING: bool = true;
     pub const FAILURES: bool = true;
-    // The notices on Android (a notification with the cover and the buttons): not built yet.
-    pub const NOTICES: bool = false;
-
-    pub fn notice(_notice: &super::Notice) {}
-
-    pub fn keep_notices(_unread: &[u64]) {}
+    pub const NOTICES: bool = true;
 }
 
 #[cfg(not(any(target_os = "android", target_os = "windows")))]

@@ -46,6 +46,7 @@ import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 import type { CloudSaves } from '@/generated/app/CloudSaves'
 import type { CloudSavesSummary } from '@/generated/app/CloudSavesSummary'
 import type { CloudNoticeTexts } from '@/generated/app/CloudNoticeTexts'
+import type { NoticePressed } from '@/generated/app/NoticePressed'
 import type { CloudInUse } from '@/generated/app/CloudInUse'
 import type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
 import type { CloudProgress } from '@/generated/app/CloudProgress'
@@ -716,9 +717,12 @@ export const emu = {
       action: string | null
       actionLabel: string | null
     }) => invoke<void>('notifications_toast', n),
-    /** A notice's system notification was pressed (`notifications://pressed`). */
-    onPressed: (cb: (p: { id: number; action: string | null }) => void): Promise<UnlistenFn> =>
-      listen<{ id: number; action: string | null }>('notifications://pressed', e => cb(e.payload)),
+    /** A notice's system notification was pressed (`notifications://pressed`): take it. */
+    onPressed: (cb: () => void): Promise<UnlistenFn> =>
+      listen<null>('notifications://pressed', () => cb()),
+    /** The notice pressed and not taken yet, taken (once): also one pressed before the page
+     * listened (a tap that started the app, #390). */
+    takePressed: () => invoke<NoticePressed | null>('notifications_take_pressed'),
     /** The list changed (`notifications://changed`): the whole list, newest first. */
     onChanged: (cb: (list: Notification[]) => void): Promise<UnlistenFn> =>
       listen<Notification[]>('notifications://changed', e => cb(e.payload)),

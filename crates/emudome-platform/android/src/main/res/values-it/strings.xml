@@ -5,4 +5,6 @@
     <string name="emudome_sync_channel_text">Mostrata mentre EmuDome invia i salvataggi, così il caricamento può finire in background.</string>
     <string name="emudome_sync_failed_channel">Salvataggi non caricati</string>
     <string name="emudome_sync_failed_channel_text">Quando i salvataggi non sono arrivati su Google Drive mentre EmuDome era in background.</string>
+    <string name="emudome_notices_channel">Centro notifiche</string>
+    <string name="emudome_notices_channel_text">Quelle che arrivano mentre EmuDome è in background: salvataggi, aggiornamenti, giochi nuovi, problemi.</string>
 </resources>
