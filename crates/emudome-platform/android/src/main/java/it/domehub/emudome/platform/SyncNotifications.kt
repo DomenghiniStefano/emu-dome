@@ -68,7 +68,7 @@ object SyncNotifications {
     private const val AMBER = 0xFFFAA40F.toInt()
 
     /** A notice picture's longest side at most, in pixels: a notification goes to the system whole. */
-    private const val PICTURE_SIDE = 1024
+    private const val PICTURE_SIDE = 512
 
     /** The unread notices' ids Rust told last ([keepNotices]); null before the first time. */
     private var kept: Set<Long>? = null
@@ -117,6 +117,8 @@ object SyncNotifications {
     /** «Riprova» or a notice carried by `intent`, told once (the extras are taken off the intent). */
     private fun fromIntent(intent: Intent?) {
         if (intent == null) return
+        // Recents relaunches a dead process with the first intent, extras and all: no press again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(EXTRA_RETRY)?.let { game ->
             intent.removeExtra(EXTRA_RETRY)
             Log.i(TAG, "notification: «Riprova» of $game")
@@ -159,14 +161,20 @@ object SyncNotifications {
         manager.createNotificationChannels(listOf(ongoing, failed, notices))
     }
 
-    /** The app as the launcher opens it, carrying the `extras` given («Riprova», a notice). */
-    private fun openApp(context: Context, request: Int, extras: Intent.() -> Unit = {}): PendingIntent? {
+    /**
+     * The app as the launcher opens it, carrying the `extras` given («Riprova», a notice). `key`
+     * tells its PendingIntent apart (all launch intents are equal otherwise): the identifier on
+     * Android 10+, else only the request code, its hash.
+     */
+    private fun openApp(context: Context, key: String, extras: Intent.() -> Unit = {}): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        // Not setData: SystemBridge reads an intent's data as a game.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) launch.identifier = key
         launch.extras()
         return PendingIntent.getActivity(
             context,
-            request,
+            key.hashCode(),
             launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -180,7 +188,7 @@ object SyncNotifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setContentIntent(openApp(context, 0))
+            .setContentIntent(openApp(context, "ongoing"))
         if (total > 0) {
             val percent = (done.coerceIn(0L, total) * 100L / total).toInt()
             builder.setProgress(100, percent, false)
@@ -233,7 +241,6 @@ object SyncNotifications {
     fun failed(context: Context, game: String, title: String, text: String, retry: String) {
         try {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
-            val request = game.hashCode()
             val notification = Notification.Builder(context, CHANNEL_FAILED)
                 .setSmallIcon(android.R.drawable.stat_notify_error)
                 .setContentTitle(title)
@@ -241,12 +248,12 @@ object SyncNotifications {
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_ERROR)
-                .setContentIntent(openApp(context, request))
+                .setContentIntent(openApp(context, "failed:$game"))
                 .addAction(
                     Notification.Action.Builder(
                         null,
                         retry,
-                        openApp(context, request xor RETRY_SALT) { putExtra(EXTRA_RETRY, game) },
+                        openApp(context, "retry:$game") { putExtra(EXTRA_RETRY, game) },
                     ).build(),
                 )
                 .build()
@@ -256,9 +263,6 @@ object SyncNotifications {
             Log.w(TAG, "notification: push failed of $game not shown: $e")
         }
     }
-
-    /** Keeps a failure's «Riprova» request code apart from its tap's. */
-    private const val RETRY_SALT = 0x5195
 
     /** Takes the failure notification of `game` away, if it is there. */
     @JvmStatic
@@ -297,7 +301,7 @@ object SyncNotifications {
                 .setContentText(text)
                 .setSubText(game)
                 .setAutoCancel(true)
-                .setContentIntent(openApp(context, "notice:$id".hashCode()) { putExtra(EXTRA_NOTICE, id) })
+                .setContentIntent(openApp(context, "notice:$id") { putExtra(EXTRA_NOTICE, id) })
             if (bitmap != null) {
                 builder.setLargeIcon(bitmap).setStyle(
                     Notification.BigPictureStyle()
@@ -309,7 +313,7 @@ object SyncNotifications {
                 builder.setStyle(Notification.BigTextStyle().bigText(text))
             }
             if (action != null && actionLabel != null) {
-                val pressed = openApp(context, "notice:$id:$action".hashCode()) {
+                val pressed = openApp(context, "notice:$id:$action") {
                     putExtra(EXTRA_NOTICE, id)
                     putExtra(EXTRA_NOTICE_ACTION, action)
                 }
