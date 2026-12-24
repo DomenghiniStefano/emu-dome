@@ -84,6 +84,14 @@ current in the same commit.
   document's read permission is the one the intent granted the app; `SystemBridge.openDocument` keeps it across
   restarts when it is persistable. The desktop has no such event (a second instance is not handled). Logcat: `new
   intent: a game to open`, `new intent with no game: ignored`.
+- The system notifications (#195, #390; `SyncNotifications.kt`, `emudome_platform::notify`): a failed push's «Riprova»
+  and a notice of the notification centre open the app through the launcher's intent with extras of their own
+  (`it.domehub.emudome.retryPush`; `it.domehub.emudome.notice` and `noticeAction`), read once (the extras are taken
+  off) from the launch intent and from `onNewIntent` (`addOnNewIntentListener`, as above; that intent carries no
+  game, so `SystemBridge` ignores it). A notice is asked by the interface when it arrives and `document.hasFocus()`
+  is false: the activity's `onPause` takes the window's focus, and `WebView.onPause` does not stop JavaScript (Tauri
+  never calls `pauseTimers`), so the event still reaches the page in the background. Logcat: `notification shown:
+  notice <id>`, `notification: notice <id> pressed`.
 - Android's system bars (#131, `emudome_platform::set_immersive` → `SystemBridge.setImmersive`): shown in the shell,
   which is edge-to-edge (`enableEdgeToEdge`) and keeps inside the bars through the `safe-*` spacing tokens
   (`env(safe-area-inset-*)`, which the WebView reports); hidden (a swipe shows them for a moment) while a game is

@@ -377,7 +377,12 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          longer unread; `Activation::Notice` back to the app, `notifications://pressed`
                          to the interface), asked by the interface's NoticeBanners when a notice
                          arrives with the window not in front (`notifications_toast`, systemNotice.ts;
-                         saves not uploaded keep #195's own); `NOTICES` false on Android, not built)
+                         saves not uploaded keep #195's own); on Android (#390, android/notify.rs →
+                         `SyncNotifications.notice` / `keepNotices`, channel `emudome-notices`) the
+                         cover, else the screenshot, as a BigPictureStyle picture, amber, the button;
+                         the tap and the button open the app with the notice in the intent's extras,
+                         back as `Activation::Notice` (`nativeNotice`); a notice no longer unread
+                         when its picture is read is not shown)
 crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (PKCE S256, the authorization
                          URL, code exchange, refresh, revoke; the client id and secret are build-time
                          values, `option_env!("EMUDOME_GOOGLE_CLIENT_ID" / "..._SECRET")`, none = sync not
