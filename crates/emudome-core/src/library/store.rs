@@ -270,7 +270,8 @@ impl Library {
     /// Merges a scan: games found become listed and available (new ones are added), listed
     /// games not found become unavailable, games of folders no longer in `library.folders`
     /// leave the library (kept on disk, unlisted). A game whose document the provider did not
-    /// open in time ([`ScanOutcome::unavailable`]) keeps its availability. The same game in several
+    /// open in time ([`ScanOutcome::unavailable`]), or whose tree was not listed in full
+    /// ([`ScanOutcome::not_ready`]), keeps its availability. The same game in several
     /// places is kept at one path: the device's own storage over a cloud provider's
     /// ([`location_rank`]), then the path it has, else the first found. Writes the file.
     pub fn apply_scan(&mut self, scan: ScanOutcome, now_ms: u64) -> Result<ScanReport, ErrorCode> {
@@ -314,10 +315,16 @@ impl Library {
                 }
             } else if game.folder.as_deref().is_some_and(|f| !folders.contains(f)) {
                 game.listed = false;
-            } else if !scan.unavailable.contains(&game.path) {
+            } else if !scan.unavailable.contains(&game.path)
+                && !game
+                    .folder
+                    .as_ref()
+                    .is_some_and(|f| scan.not_ready.contains(f))
+            {
                 game.available = false;
             }
-            // Else its document was not opened in time: not known to be gone, left as it was.
+            // Else its document was not opened in time, or its tree not listed in full yet: not
+            // known to be gone, left as it was.
         }
         for (id, found) in &seen {
             if !self.db.games.contains_key(*id) {

@@ -717,7 +717,8 @@ pub fn pick_save_folder(app: &tauri::AppHandle) -> Result<Option<PickedFolder>, 
 /// The children of one folder of the picked tree `tree`: its root when `dir` is `None`, else the
 /// folder whose document URI (a [`TreeEntry::uri`]) is `dir`. One call into the system per
 /// folder. [`ContentError::Unreadable`] when it cannot be listed (permission revoked, folder
-/// gone). Blocks on the provider.
+/// gone), of kind `WouldBlock` while the provider is still loading it (Android's
+/// `EXTRA_LOADING`: a cloud folder; asked again later). Blocks on the provider.
 pub fn list_document_tree(tree: &str, dir: Option<&str>) -> Result<Vec<TreeEntry>, ContentError> {
     imp::list_document_tree(tree, dir)
 }

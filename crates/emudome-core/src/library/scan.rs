@@ -60,6 +60,10 @@ pub struct ScanOutcome {
     /// not read, so not known to be gone. A game that lives at one of them keeps its availability
     /// ([`super::Library::apply_scan`]), and its cache entry is kept as it was.
     pub unavailable: Vec<String>,
+    /// The trees with a folder whose provider was still loading its listing after
+    /// [`LOADING_WAITS`] (a cloud folder, #421): listed only in part, so their games not found
+    /// keep their availability and their cache entries are kept as they were.
+    pub not_ready: Vec<String>,
 }
 
 /// Files with a game's extension a scan did not take, by reason. Not cached: every scan counts
@@ -137,8 +141,13 @@ impl std::error::Error for DocumentError {}
 /// The document trees, as the platform sees them.
 pub trait Documents {
     /// The children of `dir` (a folder's [`DocEntry::uri`]) in `tree`, of its root for `None`.
-    /// `Err` when it cannot be listed (for the root: the tree is unreachable).
+    /// `Err` when it cannot be listed (for the root: the tree is unreachable); `Err` of kind
+    /// `WouldBlock` while the provider is still loading the listing (asked again after a pause).
     fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError>;
+    /// The pause before a listing still loading is asked again.
+    fn wait(&self, pause: Duration) {
+        std::thread::sleep(pause);
+    }
     /// One document picked on its own (its name, size and time): `Err` when it cannot be read
     /// (gone, or its permission taken back).
     fn entry(&self, uri: &str) -> Result<DocEntry, DocumentError>;
@@ -185,6 +194,15 @@ pub const OPEN_DEADLINE: Duration = Duration::from_secs(20);
 /// need opening are not tried: a provider that is offline would otherwise cost [`OPEN_DEADLINE`]
 /// for each one.
 const TIMEOUTS_PER_TREE: usize = 3;
+
+/// The pauses before a listing the provider is still loading is asked again (Google Drive's
+/// answers a folder it has not fetched yet empty or in part, and fetches it meanwhile, #421).
+/// Still loading after the last: the tree is not ready for this scan ([`ScanOutcome::not_ready`]).
+pub(crate) const LOADING_WAITS: [Duration; 3] = [
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
 
 /// Where a game's file lives, as a rank (lower is preferred) for the same game found in several
 /// places: a path, or a document of the device's own storage providers, is 0; a document of any
@@ -235,6 +253,7 @@ pub fn scan_with_documents(
         skipped: Skipped::default(),
         unavailable: Vec::new(),
         timeouts: HashMap::new(),
+        not_ready: Vec::new(),
         checked: 0,
         progress,
         documents,
@@ -245,7 +264,7 @@ pub fn scan_with_documents(
     }
     let mut reachable_trees = Vec::new();
     for tree in &input.trees {
-        match documents.children(tree, None) {
+        match walker.list(tree, None) {
             Ok(entries) => {
                 let before = (walker.checked, walker.found.len());
                 walker.tree(tree, entries, 0);
@@ -254,8 +273,12 @@ pub fn scan_with_documents(
                     walker.checked - before.0,
                     walker.found.len() - before.1
                 );
-                reachable_trees.push(tree.as_str());
+                if !walker.not_ready.contains(tree) {
+                    reachable_trees.push(tree.as_str());
+                }
             }
+            // Reachable, only not listed yet: its games and cache entries stay as they were.
+            Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {}
             Err(e) => {
                 log::warn!("library scan: tree unreachable: {e}");
                 unreachable.push(tree.clone());
@@ -286,6 +309,7 @@ pub fn scan_with_documents(
         found,
         skipped,
         unavailable,
+        not_ready,
         ..
     } = walker;
     for (path, entry) in old {
@@ -310,6 +334,7 @@ pub fn scan_with_documents(
         cache,
         skipped,
         unavailable,
+        not_ready,
     }
 }
 
@@ -403,6 +428,8 @@ struct Walker<'a> {
     unavailable: Vec<String>,
     /// Per tree, the documents that timed out so far ([`TIMEOUTS_PER_TREE`]).
     timeouts: HashMap<String, usize>,
+    /// [`ScanOutcome::not_ready`].
+    not_ready: Vec<String>,
     checked: usize,
     progress: &'a mut dyn FnMut(usize, usize),
     documents: &'a dyn Documents,
@@ -451,10 +478,40 @@ impl Walker<'_> {
             } else if depth >= MAX_TREE_DEPTH {
                 log::warn!("library scan: {} not walked: too deep", entry.uri);
             } else {
-                match self.documents.children(tree, Some(&entry.uri)) {
+                match self.list(tree, Some(&entry.uri)) {
                     Ok(children) => self.tree(tree, children, depth + 1),
+                    // Said once, by `list`.
+                    Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {}
                     Err(e) => log::warn!("library scan: {e}"),
                 }
+            }
+        }
+    }
+
+    /// One folder's listing, asked again after each of [`LOADING_WAITS`] while the provider is
+    /// still loading it; past the last the tree is not ready, and its later listings that are
+    /// still loading are not waited for.
+    fn list(&mut self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError> {
+        let mut waits = LOADING_WAITS.iter();
+        loop {
+            match self.documents.children(tree, dir) {
+                Err(e) if e.kind == std::io::ErrorKind::WouldBlock => {
+                    if self.not_ready.iter().any(|t| t == tree) {
+                        return Err(e);
+                    }
+                    match waits.next() {
+                        Some(&pause) => self.documents.wait(pause),
+                        None => {
+                            log::warn!(
+                                "library scan: tree {tree} not ready, its games kept as they \
+                                 were: {e}"
+                            );
+                            self.not_ready.push(tree.to_owned());
+                            return Err(e);
+                        }
+                    }
+                }
+                listed => return listed,
             }
         }
     }
