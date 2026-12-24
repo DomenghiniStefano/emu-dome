@@ -115,3 +115,56 @@ for (const [size, [, , kind]] of Object.entries(SIZES)) {
     steps: [...base.steps, ...walk(nav), nav("back"), log("back")],
   };
 }
+
+// #471 fix round, read with PROBE='JSON.stringify(window.__focusLog)':
+// - `folders-undo-d1280`: «Scollega» on GBA, then «Annulla»: GBA back in the middle, where it was;
+// - `folders-unlink-focus-p780`: the phone, rows reachable and not (their buttons in `#trail` and
+//   in `#below`): «Scollega» on GBA, then on the focused button, logging where the focus went;
+// - `folders-search-tv1920`: TV, the d-pad down to the «Ricerca» rows inside the page, ◀ ▶ there,
+//   then B back to Settings › Libreria.
+foldersScenarios["folders-undo-d1280"] = {
+  ...foldersScenarios["folders-unlink-d1280"],
+  steps: [
+    ...foldersScenarios["folders-unlink-d1280"].steps,
+    click("^Annulla$"),
+  ],
+};
+foldersScenarios["folders-unlink-focus-p780"] = {
+  ...foldersScenarios["folders-page-p780"],
+  focus: true,
+  steps: [
+    ...foldersScenarios["folders-page-p780"].steps,
+    click("Scollega: GBA$"),
+    log("after GBA"),
+    `(() => { document.activeElement?.click(); return true })()`,
+    log("after the focused one"),
+  ],
+};
+{
+  const base = foldersScenarios["folders-page-tv1920"];
+  // The focused row's key and its switch's state.
+  const row = `(() => { const r = document.activeElement?.closest('[data-setting-key]'); (window.__focusLog ??= []).push('row: ' + (r ? r.dataset.settingKey + ' ' + r.querySelector('[role=switch]')?.checked : 'none')); return true })()`;
+  const downs = Array.from({ length: 8 }, () => [
+    nav("down"),
+    log("down"),
+  ]).flat();
+  foldersScenarios["folders-search-tv1920"] = {
+    ...base,
+    focus: true,
+    stepMs: 400,
+    steps: [
+      ...base.steps,
+      log("start"),
+      ...downs,
+      row,
+      nav("right"),
+      log("right"),
+      row,
+      nav("left"),
+      log("left"),
+      row,
+      nav("back"),
+      log("back"),
+    ],
+  };
+}

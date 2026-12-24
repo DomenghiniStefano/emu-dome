@@ -653,9 +653,11 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          picked document trees walked through `PlatformDocuments` (#47); «Cartelle dei
                          giochi»'s commands (#471): library_open_folder (a chosen folder on disk only),
                          library_remove_folder with `keep` (a picked tree keeps its permission, listed in
-                         library/held-trees.json), library_restore_folder (only a folder unlinked so this
-                         run), library_release_folder (the Snackbar gone), the held trees released at the
-                         next start when the app ended first; user
+                         library/held-trees.json, never written over when it cannot be read),
+                         library_restore_folder (only a folder unlinked so this run, back at its place in
+                         the list; restorable until the setting is written), library_release_folder (the
+                         Snackbar gone), the held trees released at the next start when the app ended
+                         first; FolderDto's `title` (a folder's own name) and `picked`; user
                          covers made by `emudome_core::cover` and written with write_atomic as
                          `covers/<console>-<hex>.user-<rev>.jpg`: the picked image kept in memory on
                          emu://picked/<token>, a game's screenshots listed and served on
@@ -697,7 +699,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          «Gestisci cartelle» through the shell's jump `manageFolders`; FolderList the rows,
                          folders.ts pure, tested; «Scollega» with «Annulla» in useFolderRemoval, the
                          Snackbar's `gone` releasing the folder; the catalogue's section `library/search`
-                         drawn there only; «Cerca di nuovo i giochi» in composables/useRescan.ts), controls,
+                         drawn there only, and not counted by Libreria's «Solo le modificate»; «Cerca di
+                         nuovo i giochi» in composables/useRescan.ts: the scan's own count,
+                         `library.lastScan`, said by a toast on the page only, L11's Banner says it in the
+                         library), controls,
                          quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
                          tall as the window at its right edge, the game beside it, not dimmed: the game's name, «Torna
                          indietro» (ScrubBar), Gioco / Immagine / Audio / Controlli / Salvataggi, the foot «Chiudi il

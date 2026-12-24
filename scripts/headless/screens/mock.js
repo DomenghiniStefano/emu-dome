@@ -196,10 +196,18 @@
       ? []
       : [
           scenario.android
-            ? { path: TREE, name: "ROMs", access: "reachable" }
-            : { path: "C:/Games", name: null, access: "reachable" },
+            ? { path: TREE, name: "ROMs", title: "ROMs", picked: true, access: "reachable" }
+            : { path: "C:/Games", name: null, title: "Games", picked: false, access: "reachable" },
           ...(scenario.unreachableFolder
-            ? [{ path: "D:/Old games", name: null, access: "unreachable" }]
+            ? [
+                {
+                  path: "D:/Old games",
+                  name: null,
+                  title: "Old games",
+                  picked: false,
+                  access: "unreachable",
+                },
+              ]
             : []),
         ],
     scanning: !!scenario.scanning,
@@ -208,19 +216,24 @@
   // `foldersPage` (#471, «Cartelle dei giochi»): three folders, the last one not reachable (on
   // `android` three picked trees by their names); the games split between the first two.
   if (scenario.foldersPage) {
-    const tree = (name) =>
-      `content://com.android.externalstorage.documents/tree/primary%3A${name}`;
+    // As Rust's `folder_dto` sends them: `title` the folder's own name, `picked` a tree.
+    const tree = (name, access = "reachable") => ({
+      path: `content://com.android.externalstorage.documents/tree/primary%3A${name}`,
+      name,
+      title: name,
+      picked: true,
+      access,
+    });
+    const disk = (path, access = "reachable") => ({
+      path,
+      name: path,
+      title: path.split("\\").at(-1),
+      picked: false,
+      access,
+    });
     library.folders = scenario.android
-      ? [
-          { path: tree("Giochi"), name: "Giochi", access: "reachable" },
-          { path: tree("GBA"), name: "GBA", access: "reachable" },
-          { path: tree("3DS"), name: "3DS", access: "unreachable" },
-        ]
-      : [
-          { path: "D:\\Giochi", name: "D:\\Giochi", access: "reachable" },
-          { path: "E:\\ROM\\GBA", name: "E:\\ROM\\GBA", access: "reachable" },
-          { path: "F:\\Emulazione\\3DS", name: "F:\\Emulazione\\3DS", access: "unreachable" },
-        ];
+      ? [tree("Giochi"), tree("GBA"), tree("3DS", "unreachable")]
+      : [disk("D:\\Giochi"), disk("E:\\ROM\\GBA"), disk("F:\\Emulazione\\3DS", "unreachable")];
     library.games.forEach((g, i) => {
       g.folder = library.folders[i % 3].path;
     });
@@ -2406,14 +2419,18 @@
       // The keyboard's remap (E05, «Tastiera»): key codes, as Rust sends them, not a pad's positions.
       if (cmd === "controls_bindings" && args.family === "keyboard")
         return { ...JSON.parse(JSON.stringify(bindings)), remap: keyboardRemap };
-      // «Scollega» and its «Annulla» (#471): the folder leaves and comes back, as Rust says it.
+      // «Scollega» and its «Annulla» (#471): the folder leaves and comes back at its place, as
+      // Rust says it.
       if (cmd === "library_remove_folder" || cmd === "library_restore_folder") {
         const lib = window.__mockLibrary;
         if (cmd === "library_remove_folder") {
-          window.__mockUnlinked = lib.folders.find((f) => f.path === args.path);
+          const at = lib.folders.findIndex((f) => f.path === args.path);
+          window.__mockUnlinked = { folder: lib.folders[at], at };
           lib.folders = lib.folders.filter((f) => f.path !== args.path);
         } else if (window.__mockUnlinked) {
-          lib.folders = [...lib.folders, window.__mockUnlinked];
+          const { folder, at } = window.__mockUnlinked;
+          lib.folders = [...lib.folders];
+          lib.folders.splice(Math.min(at, lib.folders.length), 0, folder);
         }
         setTimeout(() =>
           window.__emit("library://changed", {
