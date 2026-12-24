@@ -85,6 +85,7 @@ const pick = computed(() => (props.phone ? ButtonSize.Medium : ButtonSize.Small)
           :icon="X"
           :label="t('firstRun.games.removeFolder', { path: f.name })"
           :busy="removing === f.path"
+          data-folder-remove
           @click="remove(f.path)"
         />
       </template>

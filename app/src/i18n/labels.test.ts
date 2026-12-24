@@ -14,6 +14,7 @@ import {
   whenLabel,
 } from './labels'
 import type { StateLoadBlock } from '@/emu'
+import { streamerMode } from '@/lib/streamerMode'
 
 // i18n/index.ts follows `general.lang` through the bridge, which reads Tauri's internals.
 vi.mock('@/emu', () => ({ emu: { settings: { onChanged: () => Promise.resolve(() => {}) } } }))
@@ -196,6 +197,18 @@ describe('errorText', () => {
       expect(text).toMatch(/1\s?GB/)
       expect(text).toMatch(/5\s?MB/)
       expect(text).not.toContain('1073741824')
+    }
+  })
+  it('in streamer mode «Apri» on a folder gone names no path (#471)', () => {
+    const e = { code: 'libraryFolderUnreachable', params: { path: 'D:\\Private\\ROM\\GBA' } }
+    expect(errorText(e)).toContain('D:\\Private\\ROM\\GBA')
+    streamerMode.value = true
+    try {
+      const text = errorText(e)
+      expect(text).not.toContain('Private')
+      expect(text).toContain(i18n.global.t('library.folderUnnamed'))
+    } finally {
+      streamerMode.value = false
     }
   })
   it('keeps an ErrorCode’s own text', () => {

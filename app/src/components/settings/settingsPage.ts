@@ -29,6 +29,11 @@ export const NO_FILTER: ReadonlySet<string> = new Set(['online'])
 /** Pages that open with an explanation of their own (`settingsUi.intro.<page>`). */
 export const INTROS: ReadonlyMap<string, MessageKey> = new Map([['bios', 'settingsUi.intro.bios']])
 
+/** Settings › Libreria's block «Ricerca» (the catalogue's `library` / `search`): drawn on the page
+ * «Cartelle dei giochi» (#471), not on its own page; a search still finds its rows. */
+export const onFoldersPage = (sec: { page: string; id: string }): boolean =>
+  sec.page === 'library' && sec.id === 'search'
+
 /** The values of a page at the level edited, by key. */
 export type PageValues = Record<string, SettingRow>
 
@@ -225,5 +230,8 @@ export function changedCount(
   level: EditLevel,
 ): number {
   if (!rows) return 0
-  return shownOn(schema, page).filter(e => changedAt(e, rows, level)).length
+  // The rows drawn on «Cartelle dei giochi» (#471) are not on the page «Solo le modificate» filters,
+  // as «Novità» and the licences are not: they are not counted there.
+  const aside = new Set(schema.sections.filter(onFoldersPage).flatMap(s => s.keys))
+  return shownOn(schema, page).filter(e => !aside.has(e.key) && changedAt(e, rows, level)).length
 }

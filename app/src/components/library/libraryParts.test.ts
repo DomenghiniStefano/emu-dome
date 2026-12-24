@@ -7,6 +7,7 @@ import { nextMillisecond, track, useNavHarness } from '@/design-system/component
 import type { LibraryGame } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 import { library } from '@/lib/library'
+import { provideShellJump } from '@/components/shell/useShellJump'
 import GameUnavailableDialog from './GameUnavailableDialog.vue'
 import type { ShowKey } from './librarySort'
 import LibraryBanners from './LibraryBanners.vue'
@@ -125,6 +126,26 @@ describe('LibraryBanners', () => {
     expect(w.text()).not.toContain(hint())
   })
 
+  it('«Gestisci cartelle» opens the page of the folders (#471)', async () => {
+    i18n.global.locale.value = 'en'
+    const jump = vi.fn()
+    const w = track(
+      mount(
+        defineComponent(() => {
+          provideShellJump(jump)
+          return () => h(LibraryBanners, { folders: [folder('unreachable')], phone: false })
+        }),
+        { global: { plugins: [i18n] }, attachTo: document.body },
+      ),
+    )
+    await settle()
+    const button = w
+      .findAll('button')
+      .find(b => b.text() === i18n.global.t('library.folders.manage'))
+    await button?.trigger('click')
+    expect(jump).toHaveBeenCalledExactlyOnceWith('manageFolders')
+  })
+
   it('not for a folder whose permission was taken back', async () => {
     const w = mountBanners([folder('permissionLost')])
     await settle()
@@ -135,7 +156,15 @@ describe('LibraryBanners', () => {
 describe('GameUnavailableDialog', () => {
   it('the action whose picker is open turns; the other waits, unavailable', async () => {
     i18n.global.locale.value = 'en'
-    library.folders = [{ path: 'D:/Download', name: 'Download', access: 'blocked' }]
+    library.folders = [
+      {
+        path: 'D:/Download',
+        name: 'Download',
+        title: 'Download',
+        picked: false,
+        access: 'blocked',
+      },
+    ]
     adding.busy!.value = { kind: 'files' }
     track(
       mount(GameUnavailableDialog, {

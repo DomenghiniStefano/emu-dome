@@ -74,26 +74,40 @@ function resume(why: string) {
 const root = ref<HTMLElement | null>(null)
 let cameFrom: HTMLElement | null = null
 
-/** Shows `item`, or queues it behind the one shown. */
+/** The items of `before` no longer in the queue, but for `kept` (an item updated in place keeps
+ * the `gone` it brings again). */
+function replaced(before: SnackbarQueue, kept: SnackbarItem) {
+  const now = new Set([queue.value.current, ...queue.value.waiting])
+  return [before.current, ...before.waiting].filter(
+    (i): i is SnackbarItem => !!i && !now.has(i) && i.gone !== kept.gone,
+  )
+}
+/** Shows `item`, or queues it behind the one shown. One it replaces (the same key, or a plain
+ * outcome a system event takes the place of) is gone. */
 function show(item: SnackbarItem) {
-  const before = queue.value.current
+  const before = queue.value
   queue.value = enqueue(queue.value, item)
-  if (queue.value.current !== before) arm()
+  if (queue.value.current !== before.current) arm()
+  replaced(before, item).forEach(i => i.gone?.())
 }
 /** The one shown leaves; the next comes. */
 function dismiss() {
   const focused = root.value?.contains(document.activeElement)
   holds.delete('focus')
   holds.delete('pointer')
+  const left = queue.value.current
   queue.value = dequeue(queue.value)
   arm()
+  left?.gone?.()
   if (focused && cameFrom?.isConnected) cameFrom.focus()
 }
 /** Drops the items whose reason has gone (`gone`: the game they were about closed): the waiting
  * ones go, the one shown leaves as on dismiss and the next comes. */
 function withdraw(gone: (item: SnackbarItem) => boolean) {
   const shown = queue.value.current
+  const dropped = queue.value.waiting.filter(gone)
   queue.value = { current: shown, waiting: queue.value.waiting.filter(w => !gone(w)) }
+  dropped.forEach(w => w.gone?.())
   if (shown && gone(shown)) dismiss()
 }
 function act(item: SnackbarItem) {
@@ -109,9 +123,13 @@ function focusOut(e: FocusEvent) {
 }
 const background = () => (document.hidden ? pause('window') : resume('window'))
 onMounted(() => document.addEventListener('visibilitychange', background))
+// Unmounted with items shown or waiting: they are gone too.
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', background)
   stop()
+  const { current, waiting } = queue.value
+  queue.value = EMPTY_QUEUE
+  ;[current, ...waiting].forEach(i => i?.gone?.())
 })
 
 defineExpose({ show, dismiss, withdraw })

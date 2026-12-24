@@ -88,9 +88,15 @@ describe('recentlyPlayed', () => {
 describe('unreachableFolders', () => {
   it('lists the folders that are gone with how many games they hold', () => {
     const folders: LibraryFolder[] = [
-      { path: 'C:/Games', name: 'C:/Games', access: 'reachable' },
-      { path: 'D:/Old', name: 'D:/Old', access: 'unreachable' },
-      { path: 'content://x/tree/primary%3AROMs', name: 'ROMs', access: 'permissionLost' },
+      { path: 'C:/Games', name: 'C:/Games', title: 'C:/Games', picked: false, access: 'reachable' },
+      { path: 'D:/Old', name: 'D:/Old', title: 'D:/Old', picked: false, access: 'unreachable' },
+      {
+        path: 'content://x/tree/primary%3AROMs',
+        name: 'ROMs',
+        title: 'ROMs',
+        picked: true,
+        access: 'permissionLost',
+      },
     ]
     const games = [game('a', { folder: 'D:/Old' }), game('b'), game('c', { folder: 'D:/Old' })]
     expect(unreachableFolders(folders, games)).toEqual([
@@ -103,8 +109,8 @@ describe('unreachableFolders', () => {
 
 describe('missingOf', () => {
   const folders: LibraryFolder[] = [
-    { path: 'C:/Games', name: 'C:/Games', access: 'reachable' },
-    { path: 'D:/Old', name: 'D:/Old', access: 'unreachable' },
+    { path: 'C:/Games', name: 'C:/Games', title: 'C:/Games', picked: false, access: 'reachable' },
+    { path: 'D:/Old', name: 'D:/Old', title: 'D:/Old', picked: false, access: 'unreachable' },
   ]
   it('marks nothing on a game that starts', () => {
     expect(missingOf(game('a'), folders)).toBeUndefined()

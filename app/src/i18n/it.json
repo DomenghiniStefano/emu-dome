@@ -53,6 +53,29 @@
     "chooseFiles": "Apri un file…",
     "dialogFilter": "Giochi GBA",
     "folderUnnamed": "Cartella scelta",
+    "folders": {
+      "title": "Cartelle dei giochi",
+      "lead": "EmuDome cerca i giochi in queste cartelle di questo computer.",
+      "leadPhone": "EmuDome cerca i giochi in queste cartelle di questo telefono.",
+      "note": "Scollegare una cartella la toglie dalla libreria: i giochi restano sul disco.",
+      "notePhone": "Scollegare una cartella la toglie dalla libreria: i giochi restano sul telefono.",
+      "add": "Aggiungi una cartella…",
+      "addFiles": "Aggiungi file…",
+      "rescan": "Cerca di nuovo i giochi",
+      "found": "Ricerca finita: nessun gioco nuovo | Ricerca finita: 1 gioco nuovo | Ricerca finita: {n} giochi nuovi",
+      "manage": "Gestisci cartelle",
+      "manageShort": "Gestisci",
+      "count": "Nessuna cartella | 1 cartella | {n} cartelle",
+      "unreachable": "1 cartella non raggiungibile | {n} cartelle non raggiungibili",
+      "open": "Apri",
+      "openName": "Apri: {name}",
+      "unlink": "Scollega",
+      "unlinkName": "Scollega: {name}",
+      "unlinked": "Cartella scollegata",
+      "undo": "Annulla",
+      "chooseAgain": "Scegli di nuovo…",
+      "chooseAgainName": "Scegli di nuovo: {name}"
+    },
     "addGames": "Aggiungi giochi",
     "yourGames": "I tuoi giochi",
     "filterConsole": "Filtra per console",
@@ -1070,6 +1093,7 @@
       },
       "library": {
         "folders": "Cartelle dei giochi",
+        "search": "Ricerca",
         "view": "Visualizzazione"
       },
       "cloud": {
@@ -1930,9 +1954,7 @@
       "folders": {
         "name": "Cartelle scelte",
         "desc": "EmuDome cerca i giochi in queste cartelle di questo dispositivo.",
-        "button": "Aggiungi una cartella…",
         "value": {
-          "remove": "Togli: {path}",
           "none": "Nessuna cartella scelta",
           "noneText": "Aggiungi la cartella dove tieni i tuoi giochi.",
           "unreachable": "Non raggiungibile",

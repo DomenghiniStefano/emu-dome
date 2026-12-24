@@ -52,7 +52,7 @@ function hand() {
       const item = snackbarOf(t, () => props.game)
       if (t.game !== undefined) about.set(item, t.game)
       host.value.show(item)
-    }
+    } else t.gone?.()
     toasts.dismiss(t.id)
   }
 }

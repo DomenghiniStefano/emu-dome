@@ -6,6 +6,7 @@ import {
   effectiveLevel,
   lastPlayedConsole,
   offersGameLevel,
+  onFoldersPage,
   pageConsole,
   pageConsoles,
   pageSections,
@@ -157,6 +158,34 @@ describe('changedCount', () => {
     const map = new Map(tSchema.entries.map(e => [e.key, e]))
     const secs = pageSections(tSchema, 'touch', { touch: vibOff }, map, 'console')
     expect(keys(secs)).toEqual([['touch.tvib']])
+  })
+
+  it('Libreria counts the folders’ row, not the rows drawn on «Cartelle dei giochi» (#471)', () => {
+    const lib: SettingsSchema = {
+      ...schema,
+      pages: ['library'],
+      sections: [
+        { page: 'library', id: 'folders', keys: ['library.folders'], untitled: false },
+        { page: 'library', id: 'search', keys: ['library.watch'], untitled: false },
+      ],
+      entries: [
+        entry('library.folders', { kind: { type: 'folders' }, default: [] }),
+        entry('library.watch'),
+      ],
+    }
+    const map = new Map(lib.entries.map(e => [e.key, e]))
+    const watch = rows({ 'library.watch': { source: 'global' } })
+    expect(changedCount(lib, 'library', watch, 'global')).toBe(0)
+    const both = rows({
+      'library.watch': { source: 'global' },
+      'library.folders': { value: ['D:/A'], source: 'global' },
+    })
+    expect(changedCount(lib, 'library', both, 'global')).toBe(1)
+    // What «Solo le modificate» draws on the page (SettingsView leaves «Ricerca» to its page).
+    const drawn = pageSections(lib, 'library', { library: both }, map, 'global').filter(
+      s => !onFoldersPage(s),
+    )
+    expect(keys(drawn)).toEqual([['library.folders']])
   })
 
   it('names the level a row is set at', () => {
