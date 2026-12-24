@@ -368,7 +368,7 @@ before working on any area listed here, and update it in the same commit as a ch
   from running). JIT and fast memory are therefore unaffected (melonDS's `ARMJIT_Memory.cpp` and the strings of the
   shipped core; not measured on a device). The sensor interface is fed by the one source `pad.gyro` chooses (#275: a pad's
   gyroscope on the desktop, the right stick as a tilt; `off` declares no sensor, so the core keeps its fallback). Still
-  missing: the phone's sensors (`phone`, #274), which reads as `off`. The row offers `mouse` only on the desktop and `phone` only
+  missing: the phone's sensors (`phone`, #274), which reads as `off` and is shown disabled with its reason. The row offers `mouse` only on the desktop and `phone` only
   on Android; `controller` stays everywhere, and without a pad with a gyroscope it is `off`. The mouse tilt (#396) uses the
   window's movement without locking the pointer: it stops at the screen's edge, and the cursor stays visible. The gyroscope unit Azahar expects and the pad axes
   are not checked on a real pad or game (sources: `docs/feasibility-hw-render.md` «Sensors»).

@@ -1735,6 +1735,9 @@
           "mouse": "Mouse",
           "right_stick": "Right stick",
           "off": "Off"
+        },
+        "optionWhy": {
+          "phone": "The phone gyroscope is not available yet."
         }
       },
       "pointer": {

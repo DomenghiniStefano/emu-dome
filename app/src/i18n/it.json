@@ -1735,6 +1735,9 @@
           "mouse": "Mouse",
           "right_stick": "Stick destro",
           "off": "Spento"
+        },
+        "optionWhy": {
+          "phone": "Il giroscopio del telefono non è ancora disponibile."
         }
       },
       "pointer": {

@@ -3138,7 +3138,7 @@ fn the_right_stick_pointer_is_unavailable_on_the_3ds_only() {
     assert_eq!(listed[0].consoles, [ConsoleId::N3ds]);
     for e in ENTRIES
         .iter()
-        .filter(|e| e.key != "pad.pointer" && e.key != "audio.mic")
+        .filter(|e| !["pad.pointer", "audio.mic", "pad.gyro"].contains(&e.key))
     {
         assert!(
             super::schema::unavailable_options(e.key).is_empty(),
@@ -3153,7 +3153,17 @@ fn the_right_stick_pointer_is_unavailable_on_the_3ds_only() {
             .find(|e| e.key == key)
             .is_some_and(|e| e.unavailable_options.is_some())
     };
-    assert!(has("pad.pointer") && !has("pad.gyro"));
+    assert!(has("pad.pointer") && !has("video.path"));
+}
+
+/// `pad.gyro`'s `phone` is offered on the phone but nothing reads its sensors yet (#274): every
+/// console lists it, so the row shows it disabled with the reason.
+#[test]
+fn the_phone_gyroscope_is_unavailable_everywhere_until_its_sensors_are_read() {
+    let listed = super::schema::unavailable_options("pad.gyro");
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].option, "phone");
+    assert_eq!(listed[0].consoles, ConsoleId::ALL);
 }
 
 /// The FPS counter's start state (#295): the interface reads `video.fps` when a game opens.
@@ -3249,10 +3259,6 @@ fn every_wired_setting_has_a_reader() {
         .iter()
         .flat_map(|t| t.rules.iter().map(|r| r.setting))
         .collect();
-    // Wired with no reader: each one is a problem of the settings audit (#380's report), kept
-    // here so the check holds for every other entry. Wiring one (or marking it not_wired)
-    // removes it from this list.
-    let known_missing = ["video.path"]; // #472
     let wired: Vec<&str> = ENTRIES
         .iter()
         .filter(|e| e.has_value() && e.wired)
@@ -3264,7 +3270,10 @@ fn every_wired_setting_has_a_reader() {
         .copied()
         .filter(|k| !rust_reads(k) && !ui.contains(k))
         .collect();
-    assert_eq!(unread, known_missing, "wired entries with no reader");
+    assert!(
+        unread.is_empty(),
+        "wired entries with no reader: {unread:?}"
+    );
     // The interface's list names wired entries no Rust code reads.
     for k in &ui {
         assert!(
