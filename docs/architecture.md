@@ -929,8 +929,9 @@ before changing it, and keep it current in the same commit.
   screens, the window's size, play time; a new per-game part is one more hook in `lib.rs`).
 - Ending a game: every way out (closing the game, opening another, closing the window, quitting) takes it out
   through `GameSession::take` (the close flow, `closing.rs`) or, for `RunEvent::Exit` only, `GameSession::close`,
-  and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the state the stop's
-  `ExitSave` asks for (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the default of
+  and waits for the thread's exit writes (the close flow asks «Aspetta / Chiudi comunque» after `CLOSE_TIMEOUT`,
+  10 s; `GameSession::close` waits while a save write is in progress, below): the `.sav` first, then the state
+  the stop's `ExitSave` asks for (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the default of
   every way out, writes one automatic save into the rotation only with `saves.autoexit` on, off by default;
   `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `nothing`, the resume
   question's way out «Torna alla libreria» (B, the ×; `useGameLaunch.answerResume`): EmuDome writes no file, not
@@ -1278,7 +1279,12 @@ before changing it, and keep it current in the same commit.
   open, a worker waits for the session's thread (`Session::stop` / `Session::wait`, which never lets it go by
   itself), `emu://closing` reports `phase` (`saving` / `saved` / `timeout` / `failed` / `closed`) and `purpose`
   (`game` / `quit`), «Saved» stays `SAVED_VISIBLE` (600 ms), then the app exits (with the exit code asked for).
-  `RunEvent::Exit`, which cannot be prevented, closes what is left in place (bounded by `CLOSE_TIMEOUT`). The
+  `RunEvent::Exit`, which cannot be prevented, closes what is left in place (`Session::close`, also a dropped
+  `Session`): it waits while a save write is in progress (`Shared::writing`, counted by a `Writing` guard around
+  each `Writer` write, the slot record and each I/O worker job; the core's own unload is not counted), and lets the
+  thread go once none was for `CLOSE_TIMEOUT` or after `CLOSE_CEILING` (120 s) in all, so a slow disk keeps the
+  exit save and a stuck core or disk does not hold the exit forever (`close_now` may wait twice: the open game, then
+  one still in the flow). The
   commands that wait or read files (`open_game`, `library_open`, `close_game`, the `saves_*` that touch files) run
   on a blocking thread of the async runtime (`blocking()` in `lib.rs`), never on the event loop.
   Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`; `ClosingStrip.vue` the bottom strip

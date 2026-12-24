@@ -291,10 +291,12 @@ The flows below are in full in `docs/architecture.md` «How the parts work toget
   thread; callbacks find their context through the core's slot (`callbacks.rs`); the core logger is C (`csrc/core_log.c`);
   a `need_fullpath` core gets only the path, Android documents served through the VFS.
 - The open game is one `GameSession`, its per-game parts `Hooks` started in order, stopped in reverse (`lib.rs`).
-- Ending a game: every way out goes through `GameSession::take` / `close`, waits `CLOSE_TIMEOUT` for the exit writes
+- Ending a game: every way out goes through `GameSession::take` / `close` and waits for the exit writes
   (`.sav`, then the state `ExitSave` asks for); saves model #197 (automatic saves in rotation, none on close unless
-  `saves.autoexit`, resume from the newest save); Android background = `Command::Flush`; a hung thread is let go
-  (`coreNeedsRestart`); the Drive push after exit runs in the background, quitting waits `PUSH_GRACE`.
+  `saves.autoexit`, resume from the newest save); Android background = `Command::Flush`; the close flow asks at
+  `CLOSE_TIMEOUT`, a close in place (`RunEvent::Exit`) waits while a save write is in progress (`Shared::writing`)
+  and lets a hung thread go after `CLOSE_TIMEOUT` with none or `CLOSE_CEILING` in all (`coreNeedsRestart`); the Drive push
+  after exit runs in the background, quitting waits `PUSH_GRACE`.
 - Writes while the game runs go to the I/O worker (`session/io.rs`), never the emulation thread; rewind on its own thread.
 - Video: native (wgpu under a transparent webview) or webview (`emu://frame`); smoothing; screens composed by
   `screens::compose` for both paths and for touch; phone placement from C06; `Shared::frame` is an `Arc` swap.

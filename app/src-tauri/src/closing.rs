@@ -176,16 +176,19 @@ pub fn close_anyway(app: AppHandle, state: tauri::State<'_, AppState>) {
 }
 
 /// `RunEvent::Exit`, which cannot be prevented: whatever is still open closes now, in the event
-/// loop, bounded by `CLOSE_TIMEOUT` (the last resort; every other way out went through the flow).
+/// loop, waiting while a save write is in progress and letting it go after `CLOSE_TIMEOUT` with
+/// none (`Session::close`; the last resort: every other way out went through the flow). Each close
+/// can wait up to `CLOSE_CEILING` (120 s), and there may be two in a row (the open game, then one
+/// still in the flow).
 pub fn close_now(app: &AppHandle, state: &AppState) {
     if let Some((core, Closed::Abandoned)) = state.games.close(CLOSE_TIMEOUT) {
-        log::warn!("the game did not close within {CLOSE_TIMEOUT:?}: let go");
+        log::warn!("the game did not close: let go");
         crate::say_core_needs_restart(app, core.name());
     }
     let closing = state.closer.closing.lock().take();
     if let Some(closing) = closing {
         if closing.close(CLOSE_TIMEOUT) == Closed::Abandoned {
-            log::warn!("the closing game did not end within {CLOSE_TIMEOUT:?}: let go");
+            log::warn!("the closing game did not end: let go");
         }
     }
 }
