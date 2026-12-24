@@ -3146,14 +3146,17 @@ fn the_right_stick_pointer_is_unavailable_on_the_3ds_only() {
             e.key
         );
     }
-    let dto = super::schema::schema(Device::Desktop);
-    let has = |key: &str| {
-        dto.entries
+    let has = |device: Device, key: &str, option: &str| {
+        super::schema::schema(device)
+            .entries
             .iter()
             .find(|e| e.key == key)
-            .is_some_and(|e| e.unavailable_options.is_some())
+            .and_then(|e| e.unavailable_options.as_ref())
+            .is_some_and(|u| u.iter().any(|o| o.option == option))
     };
-    assert!(has("pad.pointer") && !has("video.path"));
+    assert!(has(Device::Desktop, "pad.pointer", "right_stick"));
+    // The phone, the one device that offers it, shows the phone's gyroscope disabled (#473).
+    assert!(has(Device::Phone, "pad.gyro", "phone"));
 }
 
 /// `pad.gyro`'s `phone` is offered on the phone but nothing reads its sensors yet (#274): every
