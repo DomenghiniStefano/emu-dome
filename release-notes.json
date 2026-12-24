@@ -1,4 +1,14 @@
 {
+  "0.0.38": {
+    "en": [
+      "On the phone, notices that arrive while EmuDome is in the background show as system notifications, with the cover and their button.",
+      "Closing a game on a busy disk waits for the save to be written."
+    ],
+    "it": [
+      "Sul telefono le notifiche che arrivano con EmuDome in background compaiono come notifiche di sistema, con la copertina e il loro pulsante.",
+      "Chiudere un gioco con il disco occupato aspetta che il salvataggio sia scritto."
+    ]
+  },
   "0.0.37": {
     "en": [
       "The pause menu now has the everyday settings: aspect ratio, side background, effect strength and brightness, DS and 3DS screen layout, rewind, vibration, gyroscope, touch buttons.",
