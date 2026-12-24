@@ -2,6 +2,7 @@
 //! exchange, refresh, Drive calls, resumable uploads): it records every request and answers
 //! with what the test's responder returns. Never a fixed port, never a call to Google.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use parking_lot::Mutex;
@@ -69,6 +70,8 @@ pub struct Reply {
     /// How long the server holds the answer back (a connection that hangs), without blocking
     /// the other connections.
     pub delay: std::time::Duration,
+    /// Held back until every request answered with the same barrier arrived ([`Reply::together`]).
+    pub together: Option<Arc<tokio::sync::Barrier>>,
 }
 
 impl Reply {
@@ -78,6 +81,7 @@ impl Reply {
             headers: vec![("content-type".into(), "application/json".into())],
             body: value.to_string().into_bytes(),
             delay: std::time::Duration::ZERO,
+            together: None,
         }
     }
 
@@ -87,6 +91,7 @@ impl Reply {
             headers: Vec::new(),
             body: body.to_vec(),
             delay: std::time::Duration::ZERO,
+            together: None,
         }
     }
 
@@ -98,6 +103,13 @@ impl Reply {
     /// The same answer, sent only after `delay`.
     pub fn after(mut self, delay: std::time::Duration) -> Self {
         self.delay = delay;
+        self
+    }
+
+    /// The same answer, sent only once all the requests `barrier` is made for arrived (each
+    /// answered with it): requests on the wire at the same time, whatever the machine's speed.
+    pub fn together(mut self, barrier: Arc<tokio::sync::Barrier>) -> Self {
+        self.together = Some(barrier);
         self
     }
 }
@@ -127,6 +139,7 @@ impl Pace {
 pub struct MockServer {
     pub base: String,
     requests: Arc<Mutex<Vec<Recorded>>>,
+    accepted: Arc<AtomicUsize>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -161,22 +174,23 @@ impl MockServer {
         let requests = Arc::new(Mutex::new(Vec::new()));
         let responder: Arc<Responder> = Arc::new(responder);
         let seen = requests.clone();
+        let accepted = Arc::new(AtomicUsize::new(0));
+        let counted = accepted.clone();
         let task = tokio::spawn(async move {
-            let mut connection = 0;
             while let Ok((stream, _)) = listener.accept().await {
                 tokio::spawn(serve(
                     stream,
-                    connection,
+                    counted.fetch_add(1, Ordering::SeqCst),
                     seen.clone(),
                     responder.clone(),
                     pace.clone(),
                 ));
-                connection += 1;
             }
         });
         Self {
             base,
             requests,
+            accepted,
             task,
         }
     }
@@ -187,6 +201,12 @@ impl MockServer {
 
     pub fn requests(&self) -> Vec<Recorded> {
         self.requests.lock().clone()
+    }
+
+    /// The connections accepted so far, a request read on them or not: an attempt given up
+    /// before its request was written (a short window on a busy machine) still opened one.
+    pub fn accepted(&self) -> usize {
+        self.accepted.load(Ordering::SeqCst)
     }
 }
 
@@ -211,6 +231,9 @@ async fn serve(
         };
         let reply = responder(&request);
         seen.lock().push(request);
+        if let Some(barrier) = &reply.together {
+            barrier.wait().await;
+        }
         if !reply.delay.is_zero() {
             tokio::time::sleep(reply.delay).await;
         }

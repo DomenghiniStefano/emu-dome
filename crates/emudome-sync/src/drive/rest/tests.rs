@@ -17,6 +17,17 @@ use crate::oauth::Secret;
 use crate::test_http::{MockServer, Pace, Recorded, Reply, TestDir};
 use crate::SyncError;
 
+/// The answer window of a test in which some answers do come: wide, so an answer the local
+/// server gives at once still fits on a machine loaded by parallel builds and tests (300 ms
+/// did not). What these tests prove is what happens after a window, not its length.
+const WINDOW: Duration = Duration::from_secs(2);
+
+/// How long a silent connection holds its answer: past the end of any test.
+const SILENT: Duration = Duration::from_secs(3600);
+
+/// The bound on waiting for something that happens at once on an idle machine.
+const PATIENCE: Duration = Duration::from_secs(30);
+
 fn drive(server: &MockServer) -> RestDrive<StaticToken> {
     let mut d = RestDrive::with_base(
         crate::http::client().unwrap(),
@@ -519,21 +530,21 @@ async fn a_request_with_no_answer_is_tried_again_at_once_on_a_new_connection() {
     // dead one: it goes on a new connection, at once, and gets through.
     let dead_below = Arc::new(AtomicUsize::new(0));
     let dead = dead_below.clone();
+    let both = Arc::new(tokio::sync::Barrier::new(2));
     let server = MockServer::start(move |r: &Recorded| {
         let ok = Reply::json(200, file_json("f", "x", "00", 1));
         if r.connection < dead.load(Ordering::SeqCst) {
-            // Never answered while the client waits.
-            ok.after(Duration::from_secs(5))
+            ok.after(SILENT)
         } else if r.path().ends_with("/slow") {
-            // Held a little, so the two first requests open two connections.
-            ok.after(Duration::from_millis(100))
+            // Answered only once both arrived: the two first requests open two connections.
+            ok.together(both.clone())
         } else {
             ok
         }
     })
     .await;
     let mut d = drive(&server);
-    d.answer = Duration::from_millis(400);
+    d.answer = WINDOW;
     // A long pause: a retry after a timeout must not wait for it.
     d.retry_pause = Duration::from_secs(10);
     let (a, b) = tokio::join!(d.get("slow"), d.get("slow"));
@@ -552,8 +563,9 @@ async fn a_request_with_no_answer_is_tried_again_at_once_on_a_new_connection() {
     let started = std::time::Instant::now();
     assert_eq!(d.get("after").await.unwrap().id, "f");
     let took = started.elapsed();
+    // A pause would add its 10 s to the one window waited.
     assert!(
-        took < Duration::from_millis(1500),
+        took < d.retry_pause,
         "one timeout, then a new connection at once: {took:?}"
     );
     let tries: Vec<usize> = server
@@ -569,10 +581,9 @@ async fn a_request_with_no_answer_is_tried_again_at_once_on_a_new_connection() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_request_that_never_gets_an_answer_fails_after_every_attempt_without_pauses() {
-    let server = MockServer::start(|_| {
-        Reply::json(200, file_json("f", "x", "00", 1)).after(Duration::from_secs(5))
-    })
-    .await;
+    // No answer ever comes, so no answer has to fit in the window: it can be short.
+    let server =
+        MockServer::start(|_| Reply::json(200, file_json("f", "x", "00", 1)).after(SILENT)).await;
     let mut d = drive(&server);
     d.answer = Duration::from_millis(150);
     d.retry_pause = Duration::from_secs(10);
@@ -580,19 +591,33 @@ async fn a_request_that_never_gets_an_answer_fails_after_every_attempt_without_p
     let e = d.get("f").await.unwrap_err();
     let took = started.elapsed();
     assert!(matches!(e, SyncError::Offline(_)), "{e:?}");
+    // Each attempt is a connection of its own (the retries go on new ones). Counted as the
+    // server accepts them, not by the requests it read: on a busy machine an attempt can end
+    // before its request is written.
     assert_eq!(
-        server.requests().len(),
+        accepted(&server, 5).await,
         5,
         "the same number of attempts as ever"
     );
+    // A pause would add its 10 s to the five windows.
     assert!(
-        took < Duration::from_secs(3),
+        took < d.retry_pause,
         "five attempts of 150 ms each, no pause after a timeout: {took:?}"
     );
     // A download waits for its answer's head the same way.
     let e = d.download("f").await.unwrap_err();
     assert!(matches!(e, SyncError::Offline(_)), "{e:?}");
-    assert_eq!(server.requests().len(), 10);
+    assert_eq!(accepted(&server, 10).await, 10);
+}
+
+/// The connections `server` accepted, once it accepted at least `n` (its accepting runs on its
+/// own task, a little behind the client), at most [`PATIENCE`] later.
+async fn accepted(server: &MockServer, n: usize) -> usize {
+    let started = std::time::Instant::now();
+    while server.accepted() < n && started.elapsed() < PATIENCE {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    server.accepted()
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -608,13 +633,13 @@ async fn a_create_with_no_answer_that_drive_carried_out_is_not_made_twice() {
                 "mimeType": "application/vnd.google-apps.folder",
                 "appProperties": body["appProperties"] });
             store.lock().push(folder.clone());
-            Reply::json(200, folder).after(Duration::from_secs(5))
+            Reply::json(200, folder).after(SILENT)
         }
         ("POST", "/upload/drive/v3/files") => {
             let id = format!("f{}", store.lock().len());
             let file = file_json(&id, "game.sav", &crate::drive::md5_hex(b"sav"), 3);
             store.lock().push(file.clone());
-            Reply::json(200, file).after(Duration::from_secs(5))
+            Reply::json(200, file).after(SILENT)
         }
         ("GET", "/drive/v3/files") => {
             let q = r.query_value("q").unwrap_or_default();
@@ -630,7 +655,7 @@ async fn a_create_with_no_answer_that_drive_carried_out_is_not_made_twice() {
     })
     .await;
     let mut d = drive(&server);
-    d.answer = Duration::from_millis(300);
+    d.answer = WINDOW;
     let mut props = Properties::new();
     props.insert("gameKey".into(), "gba:1a".into());
     let folder = d.create_folder("p", "My Game", &props).await.unwrap();
@@ -669,7 +694,7 @@ async fn a_create_with_no_answer_that_drive_did_not_carry_out_is_sent_again() {
                 "mimeType": "application/vnd.google-apps.folder" });
             if seen.fetch_add(1, Ordering::SeqCst) == 0 {
                 // Lost before Drive did anything.
-                Reply::bytes(503, b"").after(Duration::from_secs(5))
+                Reply::bytes(503, b"").after(SILENT)
             } else {
                 Reply::json(200, folder)
             }
@@ -679,7 +704,7 @@ async fn a_create_with_no_answer_that_drive_did_not_carry_out_is_sent_again() {
     })
     .await;
     let mut d = drive(&server);
-    d.answer = Duration::from_millis(300);
+    d.answer = WINDOW;
     let folder = d
         .create_folder("p", "gba", &Properties::new())
         .await
@@ -738,7 +763,9 @@ fn uploads(server: &MockServer) -> Vec<Recorded> {
         .collect()
 }
 
-#[tokio::test]
+// On tokio's paused clock (here and below): a sleep moves the time by exactly its length, so the
+// test checks the deadline's arithmetic, whatever the machine's speed.
+#[tokio::test(start_paused = true)]
 async fn the_wait_for_an_answer_includes_the_time_the_buffered_tail_needs() {
     // A body of 384 KiB whose last 256 KiB (all of it, here) took about 160 ms to be taken: the
     // buffers ahead of the line may still hold up to that much, so the answer is waited for
@@ -759,16 +786,17 @@ async fn the_wait_for_an_answer_includes_the_time_the_buffered_tail_needs() {
     let allowed = moving
         .deadline()
         .saturating_duration_since(tokio::time::Instant::now());
-    assert!(
-        allowed > Duration::from_millis(200 + 120),
-        "the answer's window and the tail's time: {allowed:?}"
+    assert_eq!(
+        allowed,
+        Duration::from_millis(200 + 160),
+        "the answer's window and the tail's time"
     );
     assert!(moving.overdue().is_none());
     tokio::time::sleep(allowed + Duration::from_millis(20)).await;
     assert!(moving.overdue().is_some());
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_body_not_taken_for_a_window_is_overdue_before_it_is_all_handed_over() {
     let moving = super::Moving::new(
         Duration::from_millis(60),

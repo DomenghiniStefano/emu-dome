@@ -53,6 +53,7 @@ getrandom = "0.3"
 ts-rs = { version = "12.0", features = ["no-serde-warnings"] }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+# test-util: a paused clock, for the tests of what a deadline allows.
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "test-util"] }
 # The `drive_probe` example opens the browser and keeps the refresh token through the platform.
 emudome-platform.workspace = true
