@@ -70,9 +70,9 @@ pub struct LibraryState {
     /// name and whether the last scan could list them, and why not. In memory: filled by the
     /// picker and by every scan.
     trees: Mutex<HashMap<String, TreeSeen>>,
-    /// The folders unlinked this run with their «Annulla» still on screen (`keep`): the only
-    /// ones [`library_restore_folder`] adds back.
-    unlinked: Mutex<Vec<String>>,
+    /// The folders unlinked this run with their «Annulla» still on screen (`keep`), each with
+    /// its place in `library.folders`: the only ones [`library_restore_folder`] adds back, there.
+    unlinked: Mutex<Vec<(String, usize)>>,
     /// `library/held-trees.json`: the picked trees (Android) unlinked with their read permission
     /// kept for «Annulla»; given back when the Snackbar goes, or at the next start.
     held_file: PathBuf,
@@ -164,7 +164,7 @@ pub(crate) fn last_played_game(app: &AppHandle) -> Option<GameDto> {
 pub fn startup(app: &AppHandle) {
     // Trees whose «Annulla» was still on screen when the app ended last: given back now.
     if let Some(state) = app.try_state::<LibraryState>() {
-        let held = read_held(&state.held_file);
+        let held = read_held(&state.held_file).unwrap_or_default();
         if !held.is_empty() {
             release_trees(app, &state, &held);
         }
@@ -272,6 +272,11 @@ pub(crate) struct FolderDto {
     path: String,
     /// What to show: the path, or the tree's display name (null while it is not known).
     name: Option<String>,
+    /// The folder's own name, for a list of folders (#471): the last part of a path (a drive's
+    /// root its path), the tree's display name (null while it is not known).
+    title: Option<String>,
+    /// A picked document tree (Android): no path to show.
+    picked: bool,
     access: FolderAccess,
 }
 
@@ -1366,17 +1371,26 @@ fn folder_dto(
 ) -> FolderDto {
     if emudome_platform::is_content_uri(&path) {
         let seen = trees.get(&path);
+        let name = seen
+            .and_then(|t| t.name.clone())
+            .or_else(|| remembered.get(&path).cloned())
+            .or_else(|| emudome_platform::document_tree_label(&path));
         return FolderDto {
-            name: seen
-                .and_then(|t| t.name.clone())
-                .or_else(|| remembered.get(&path).cloned())
-                .or_else(|| emudome_platform::document_tree_label(&path)),
+            title: name.clone(),
+            name,
+            picked: true,
             access: seen.map(|t| t.access).unwrap_or_default(),
             path,
         };
     }
     FolderDto {
         name: Some(path.clone()),
+        title: Some(
+            Path::new(&path)
+                .file_name()
+                .map_or_else(|| path.clone(), |n| n.to_string_lossy().into_owned()),
+        ),
+        picked: false,
         access: if Path::new(&path).is_dir() {
             FolderAccess::Reachable
         } else {
@@ -1464,23 +1478,24 @@ pub fn library_remove_folder(
     path: String,
     keep: bool,
 ) -> Result<(), ErrorCode> {
-    let list: Vec<String> = folders(&app).into_iter().filter(|f| *f != path).collect();
+    let chosen = folders(&app);
+    let at = chosen.iter().position(|f| *f == path);
+    let list: Vec<String> = chosen.into_iter().filter(|f| *f != path).collect();
     set_folders(&app, list.clone())?;
     state.lib.lock().unlist_folder(&path, &list)?;
     if keep {
         let mut unlinked = state.unlinked.lock();
-        if !unlinked.contains(&path) {
-            unlinked.push(path.clone());
-        }
+        unlinked.retain(|(f, _)| *f != path);
+        unlinked.push((path.clone(), at.unwrap_or(list.len())));
     }
     if emudome_platform::is_content_uri(&path) {
         state.trees.lock().remove(&path);
         if keep {
-            let mut held = read_held(&state.held_file);
-            if !held.contains(&path) {
-                held.push(path.clone());
-            }
-            write_held(&state.held_file, &held);
+            change_held(&state.held_file, |held| {
+                if !held.contains(&path) {
+                    held.push(path.clone());
+                }
+            });
         } else {
             emudome_platform::release_document_tree(&path);
         }
@@ -1490,34 +1505,54 @@ pub fn library_remove_folder(
     Ok(())
 }
 
-/// «Annulla» of «Scollega» (#471): the folder unlinked this run joins `library.folders` again,
-/// then a scan. A path not unlinked this run is ignored (logged): the interface only sends back
-/// the one its Snackbar is about.
+/// «Annulla» of «Scollega» (#471): the folder unlinked this run joins `library.folders` again at
+/// the place it left (the end, if the list has shrunk since), then a scan. A path not unlinked this
+/// run is ignored (logged): the interface only sends back the one its Snackbar is about. It stays
+/// restorable until the setting is written: a failure reaches the user and «Annulla» still works.
 #[tauri::command]
 pub fn library_restore_folder(
     app: AppHandle,
     state: State<'_, LibraryState>,
     path: String,
 ) -> Result<(), ErrorCode> {
-    {
-        let mut unlinked = state.unlinked.lock();
-        let Some(at) = unlinked.iter().position(|f| *f == path) else {
-            log::warn!("library: a folder not unlinked this run was asked back; ignored");
-            return Ok(());
-        };
-        unlinked.remove(at);
+    let at = {
+        let unlinked = state.unlinked.lock();
+        unlinked.iter().find(|(f, _)| *f == path).map(|(_, at)| *at)
+    };
+    let Some(at) = at else {
+        log::warn!("library: a folder not unlinked this run was asked back; ignored");
+        return Ok(());
+    };
+    if let Some(list) = put_back(folders(&app), &path, at) {
+        set_folders(&app, list)?;
+        refresh_watch(&app);
     }
-    add_folders(&app, std::slice::from_ref(&path))?;
+    state.unlinked.lock().retain(|(f, _)| *f != path);
     start_user_scan(&app);
     emit_all(&app, &state);
     Ok(())
 }
 
+/// `list` with `path` back at `at` (clamped to its length); None when it is there already.
+fn put_back(mut list: Vec<String>, path: &str, at: usize) -> Option<Vec<String>> {
+    if list.iter().any(|f| f == path) {
+        return None;
+    }
+    list.insert(at.min(list.len()), path.to_owned());
+    Some(list)
+}
+
 /// The Snackbar of «Scollega» is gone (#471): no «Annulla» any more for `path`, and a picked tree
 /// (Android) that did not come back gives its read permission back.
+///
+/// shortcut: a picked tree chosen again through the picker while its Snackbar is still up, with
+/// this release landing between the picker's grant and the folder's `add_folders`, sees the tree
+/// as not chosen and gives the new grant back (the folder then reads `permissionLost`, E01, and is
+/// chosen again from there). A narrow window, Android only. Upgrade when it is seen on a device:
+/// `choose_folder` drops the path from `unlinked` and the held file before taking the grant.
 #[tauri::command]
 pub fn library_release_folder(app: AppHandle, state: State<'_, LibraryState>, path: String) {
-    state.unlinked.lock().retain(|f| *f != path);
+    state.unlinked.lock().retain(|(f, _)| *f != path);
     if emudome_platform::is_content_uri(&path) {
         release_trees(&app, &state, &[path]);
     }
@@ -1530,27 +1565,37 @@ fn release_trees(app: &AppHandle, state: &LibraryState, trees: &[String]) {
     for tree in trees.iter().filter(|t| !chosen.contains(t)) {
         emudome_platform::release_document_tree(tree);
     }
-    let held: Vec<String> = read_held(&state.held_file)
-        .into_iter()
-        .filter(|t| !trees.contains(t))
-        .collect();
-    write_held(&state.held_file, &held);
+    change_held(&state.held_file, |held| held.retain(|t| !trees.contains(t)));
 }
 
-/// The trees held for «Annulla» ([`LibraryState::held_file`]); none when it is missing. An
-/// unreadable file is logged and read as none: it holds no user data, at worst a permission stays.
-fn read_held(file: &Path) -> Vec<String> {
+/// The trees held for «Annulla» ([`LibraryState::held_file`]); none when it is missing. None when
+/// it is there but cannot be read (logged): it holds no user data, at worst a permission stays,
+/// and it is never written over ([`change_held`]).
+fn read_held(file: &Path) -> Option<Vec<String>> {
     match std::fs::read(file) {
-        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
-            log::warn!("library: {} unreadable: {e}", file.display());
-            Vec::new()
-        }),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|e| log::warn!("library: {} unreadable: {e}", file.display()))
+            .ok(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(Vec::new()),
         Err(e) => {
             log::warn!("library: {} not read: {e}", file.display());
-            Vec::new()
+            None
         }
     }
+}
+
+/// Changes the held trees with `change` and writes them; a file that cannot be read is left as it
+/// is (logged), never replaced.
+fn change_held(file: &Path, change: impl FnOnce(&mut Vec<String>)) {
+    let Some(mut held) = read_held(file) else {
+        log::warn!(
+            "library: {} left as it is: it cannot be read",
+            file.display()
+        );
+        return;
+    };
+    change(&mut held);
+    write_held(file, &held);
 }
 
 /// Writes the held trees (the file removed when none is left); a failure is logged: the next
@@ -1918,8 +1963,8 @@ pub fn library_set_name(
 #[cfg(test)]
 mod tests {
     use super::{
-        folder_dto, openable_folder, played_more, read_held, screenshot_file, user_cover_file,
-        write_held, FolderAccess, TreeSeen,
+        change_held, folder_dto, openable_folder, played_more, put_back, read_held,
+        screenshot_file, user_cover_file, write_held, FolderAccess, TreeSeen,
     };
     use emudome_core::library::PlayElsewhere;
     use emudome_core::ErrorCode;
@@ -1997,6 +2042,39 @@ mod tests {
         let unseen = folder_dto(bare.clone(), &HashMap::new(), &HashMap::new());
         assert_eq!(unseen.name.as_deref(), Some("EmuDomeTest"));
         assert_eq!(unseen.access, FolderAccess::Reachable);
+        // #471: its own name is the display name, and it has no path to show.
+        let picked = folder_dto(read.clone(), &trees, &remembered);
+        assert_eq!(picked.title.as_deref(), Some("From the provider"));
+        assert!(picked.picked);
+    }
+
+    /// #471: a folder on disk is listed by its last part (a root by its path), with its path.
+    #[test]
+    fn a_folder_on_disk_is_titled_by_its_last_part() {
+        let none = HashMap::new();
+        let gba = std::env::temp_dir().join("ROM").join("GBA");
+        let dto = folder_dto(gba.to_string_lossy().into_owned(), &none, &HashMap::new());
+        assert_eq!(dto.title.as_deref(), Some("GBA"));
+        assert_eq!(dto.name, Some(gba.to_string_lossy().into_owned()));
+        assert!(!dto.picked);
+        let root = folder_dto("/".to_owned(), &none, &HashMap::new());
+        assert_eq!(root.title.as_deref(), Some("/"));
+    }
+
+    /// #471 «Annulla»: the folder goes back where it was, at the end when the list shrank.
+    #[test]
+    fn an_unlinked_folder_goes_back_to_its_place() {
+        let list = |l: &[&str]| l.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            put_back(list(&["a", "c"]), "b", 1),
+            Some(list(&["a", "b", "c"]))
+        );
+        assert_eq!(
+            put_back(list(&["a", "c"]), "b", 0),
+            Some(list(&["b", "a", "c"]))
+        );
+        assert_eq!(put_back(list(&["a"]), "b", 5), Some(list(&["a", "b"])));
+        assert_eq!(put_back(list(&["a", "b"]), "b", 0), None);
     }
 
     #[test]
@@ -2087,19 +2165,27 @@ mod tests {
     fn held_trees_are_kept_until_none_is_left() {
         let dir = std::env::temp_dir().join(format!("emudome-held-{}", std::process::id()));
         let file = dir.join("library").join("held-trees.json");
-        assert!(read_held(&file).is_empty());
+        assert_eq!(read_held(&file), Some(Vec::new()));
         let held = vec![
             "content://a/tree/1".to_owned(),
             "content://a/tree/2".to_owned(),
         ];
         write_held(&file, &held);
-        assert_eq!(read_held(&file), held);
-        write_held(&file, &[]);
+        assert_eq!(read_held(&file).as_ref(), Some(&held));
+        change_held(&file, |h| h.retain(|t| t != "content://a/tree/1"));
+        assert_eq!(
+            read_held(&file),
+            Some(vec!["content://a/tree/2".to_owned()])
+        );
+        change_held(&file, Vec::clear);
         assert!(!file.exists());
-        // A file that cannot be parsed reads as none.
+        // A file that cannot be parsed reads as none, and is never written over.
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, b"{not json").unwrap();
-        assert!(read_held(&file).is_empty());
+        assert_eq!(read_held(&file), None);
+        change_held(&file, |h| h.push("content://a/tree/3".to_owned()));
+        change_held(&file, Vec::clear);
+        assert_eq!(std::fs::read(&file).unwrap(), b"{not json");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -7,7 +7,7 @@ export type FolderState = 'ok' | 'searching' | Exclude<LibraryFolder['access'], 
 
 export interface FolderRow {
   path: string
-  /** Its name: the last part of a path on disk, a picked Android folder's display name. */
+  /** Its name: the folder's own (`LibraryFolder.title`, Rust's). */
   name: string
   /** The path under the name (a computer's folder; none for a picked Android folder). */
   shownPath: string | null
@@ -15,16 +15,11 @@ export interface FolderRow {
   state: FolderState
 }
 
-/** The last part of a path on disk (`D:\ROM\GBA` → `GBA`; a drive's root stays itself). */
-export function lastPart(path: string): string {
-  const parts = path.split(/[\\/]+/).filter(p => p !== '')
-  return parts.at(-1) ?? path
-}
-
 /**
  * The rows of the folders `paths` (the setting, in its order): `folders` the library's, `games`
  * its games, `scanning` whether a search runs (every folder that can be read is searched again),
- * `unnamed` the words of a folder with no name.
+ * `unnamed` the words of a folder with no name. A folder the library has not listed yet shows no
+ * path: whether it is a picked one is Rust's to say.
  */
 export function folderRows(
   paths: readonly string[],
@@ -35,12 +30,11 @@ export function folderRows(
 ): FolderRow[] {
   return paths.map(path => {
     const f = folders.find(x => x.path === path)
-    const onDisk = !path.startsWith('content://')
     const access = f?.access ?? 'reachable'
     return {
       path,
-      name: onDisk ? lastPart(path) : (f?.name ?? unnamed),
-      shownPath: onDisk ? path : null,
+      name: f?.title ?? unnamed,
+      shownPath: f && !f.picked ? path : null,
       games: gamesIn(games, path),
       state: access !== 'reachable' ? access : scanning ? 'searching' : 'ok',
     }
