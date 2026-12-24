@@ -1,17 +1,25 @@
-// The Saves section's settings at «Tutti i giochi»: how many quick save slots there are
-// (`saves.slots`) and how often the auto quick save runs (`saves.autoq`, E03's sentence).
+// The Saves section's settings: how many quick save slots there are (`saves.slots`, «Tutti i
+// giochi») and how often the auto quick save runs (`saves.autoq`, E03's sentence): the game's own
+// when the section is opened for one game, else «Tutti i giochi».
 import { ref } from 'vue'
+import type { GameId } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
-import { readSetting } from '@/lib/settingsModel'
+import { gameScopeOf } from '@/lib/gameDetails'
+import { library } from '@/lib/library'
+import { GLOBAL, readSetting } from '@/lib/settingsModel'
 import { DEFAULT_SLOT_COUNT, loadSlotCount } from '@/components/details/gameSaves'
 
-export function useSavesSettings(fail: ErrorSink) {
+export function useSavesSettings(fail: ErrorSink, game: GameId | null = null) {
   const slotCount = ref(DEFAULT_SLOT_COUNT)
   const autoq = ref('5min')
 
   async function load() {
     try {
-      const [slots, q] = await Promise.all([loadSlotCount(), readSetting('saves.autoq')])
+      const g = game ? library.games.find(x => x.id === game) : undefined
+      const [slots, q] = await Promise.all([
+        loadSlotCount(),
+        readSetting('saves.autoq', g ? gameScopeOf(g) : GLOBAL),
+      ])
       slotCount.value = slots
       if (typeof q?.value === 'string') autoq.value = q.value
     } catch (e) {
