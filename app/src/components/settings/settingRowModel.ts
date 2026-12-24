@@ -13,6 +13,7 @@ import type {
 import { backendKey, type MessageKey } from '@/i18n/typed'
 import { lockReason, notYetWired, platformIncludes } from '@/lib/settingsModel'
 import { BUILTIN_BACKGROUNDS, SURROUND_CARDS } from '@/lib/surround'
+import { nativeAvailable, pathOption, videoMode } from '@/lib/videoMode'
 
 export interface RowState {
   /** i18n key of why the row cannot be changed at this level, or null. */
@@ -94,6 +95,8 @@ export function runtimeOptions(fixed: string[], found: string[]): string[] {
 
 /** The value a row shows: the stored one, else the schema's default. */
 export function rowValue(entry: SettingEntry, row: SettingRow | undefined): SettingValue | null {
+  // Locked with no Accelerated method here: the row shows the method in use, not the one stored.
+  if (entry.key === 'video.path' && !nativeAvailable.value) return pathOption(videoMode.value)
   return row?.value ?? entry.default
 }
 

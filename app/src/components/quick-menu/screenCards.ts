@@ -11,6 +11,7 @@ import type {
 } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 import { msg } from '@/lib/settingsModel'
+import { pathOption } from '@/lib/videoMode'
 import type { Message } from '@/i18n/message'
 
 /** The line under a card's value: where the value comes from. */
@@ -199,7 +200,7 @@ export function videoPathCard(c: VideoPathInput): ScreenCard {
     key: 'video.path',
     name: { key: 'settings.video.path.name' },
     value: {
-      key: `settings.video.path.option.${c.mode === 'native' ? 'accelerated' : 'compatible'}`,
+      key: `settings.video.path.option.${pathOption(c.mode)}`,
     },
     sub: c.nativeAvailable
       ? { key: `settingsUi.onlyHere.${c.phone ? 'phone' : 'desktop'}` }
