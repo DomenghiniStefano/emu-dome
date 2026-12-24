@@ -967,8 +967,9 @@ before changing it, and keep it current in the same commit.
     system can draw under the webview (`emudome_platform::native_video_default`: not Linux/GTK) and `video.path`
     (Global, per device) picks where the game starts. The quick menu's card switches live (`set_video_mode`) and
     saves `video.path`; a change from Settings switches live the same way (`useVideoMode.ts`, on
-    `settings://changed`). Without a renderer (Linux, or its start failed: `nativeVideoFallback`) the row and the
-    card are locked and the setting is left as the user chose it.
+    `settings://changed`, newest change only). Without a renderer (Linux, or its start failed: `nativeVideoFallback`,
+    told only when the game was meant to start native) the row and the card are locked, the row showing Compatibile,
+    and the setting is left as the user chose it. Both names map in one place (`lib/videoMode.ts`, `VideoPath::from_option`).
   - **Smoothing** (`video.filter`, `emudome_core::effects::Smoothing`): «none» nearest, «light» sharp bilinear (each
     pixel enlarged by the largest whole scale that fits along the frame's axes, blended only across what is left),
     «soft» bilinear. Native: one linear sampler, the shader picks the sample point per screen (`game_uv`, the

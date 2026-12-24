@@ -5,7 +5,7 @@
 // effects exist only on the Accelerated method, X05).
 import { emu, type VideoMode } from '@/emu'
 import { pageBackground } from './session'
-import { nativeAvailable, videoMode } from '@/lib/videoMode'
+import { modeOfPath, nativeAvailable, pathOption, videoMode } from '@/lib/videoMode'
 import { GLOBAL, readSetting } from '@/lib/settingsModel'
 import { onSettingsChanged } from '@/composables/useSettingsChanged'
 import { useListeners } from '@/composables/useListeners'
@@ -34,19 +34,29 @@ export function useVideoMode(toasts: Toasts) {
   async function setVideoMode(mode: VideoMode) {
     try {
       await switchTo(mode)
-      await emu.settings.set('video.path', GLOBAL, mode === 'native' ? 'accelerated' : 'compatible')
+      await emu.settings.set('video.path', GLOBAL, pathOption(mode))
     } catch (e) {
       toasts.failWith(e)
     }
   }
 
   /** `video.path` changed (Settings): the game follows at once where the native renderer exists
-   * (without it the row is locked, `lockReason`). The quick menu's own save finds it done. */
-  async function follow() {
+   * (without it the row is locked, `lockReason`). The quick menu's own save finds it done. Only
+   * the newest change is applied (rule 7): the runs go one after the other, so each compares with
+   * the mode the one before left, and a run a newer change overtook stops after its read. A value
+   * not read switches nothing. */
+  let followSeq = 0
+  let following = Promise.resolve()
+  function follow() {
+    const seq = ++followSeq
+    following = following.then(() => followRun(seq))
+    return following
+  }
+  async function followRun(seq: number) {
     try {
-      const path = (await readSetting('video.path'))?.value
-      const mode: VideoMode = path === 'compatible' ? 'webview' : 'native'
-      if (mode === videoMode.value || (mode === 'native' && !nativeAvailable.value)) return
+      const mode = modeOfPath((await readSetting('video.path'))?.value)
+      if (seq !== followSeq || !mode || mode === videoMode.value) return
+      if (mode === 'native' && !nativeAvailable.value) return
       await switchTo(mode)
     } catch (e) {
       toasts.failWith(e)

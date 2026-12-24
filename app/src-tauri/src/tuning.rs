@@ -40,14 +40,29 @@ pub enum VideoPath {
     Webview,
 }
 
-/// The video at startup: whether the native renderer is made, and whether the game starts on it.
-/// `EMUDOME_VIDEO` (`env`) wins; otherwise the renderer is made where the system can draw under
-/// the webview (`system_native`, not Linux/GTK), so the quick menu can switch live, and
-/// `video.path` (`setting`) picks where the game starts. A fallback at run time never rewrites it.
+impl VideoPath {
+    /// `video.path`'s option: `accelerated` is native, `compatible` the webview; `None` for an
+    /// option this build does not know (the caller keeps its default).
+    pub fn from_option(id: &str) -> Option<Self> {
+        match id {
+            "accelerated" => Some(Self::Native),
+            "compatible" => Some(Self::Webview),
+            _ => None,
+        }
+    }
+}
+
+/// The video at startup, as `(renderer made, game starts on it)`. `EMUDOME_VIDEO` (`env`) wins;
+/// otherwise the renderer is made where the system can draw under the webview (`system_native`,
+/// not Linux/GTK), so the quick menu can switch live, and `video.path` (`setting`, its option)
+/// picks where the game starts. A fallback at run time never rewrites it.
 pub fn startup_video(env: Option<VideoPath>, setting: &str, system_native: bool) -> (bool, bool) {
     match env {
         Some(p) => (p == VideoPath::Native, p == VideoPath::Native),
-        None => (system_native, system_native && setting != "compatible"),
+        None => (
+            system_native,
+            system_native && VideoPath::from_option(setting) != Some(VideoPath::Webview),
+        ),
     }
 }
 
@@ -294,6 +309,9 @@ mod tests {
         // `EMUDOME_VIDEO` wins over the setting and the system.
         assert_eq!(startup_video(native, "compatible", false), (true, true));
         assert_eq!(startup_video(webview, "accelerated", true), (false, false));
+        // An option this build does not know keeps the default (Accelerated).
+        assert_eq!(VideoPath::from_option("future"), None);
+        assert_eq!(startup_video(None, "future", true), (true, true));
     }
 
     #[test]

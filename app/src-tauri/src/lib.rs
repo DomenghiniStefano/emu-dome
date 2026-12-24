@@ -460,10 +460,13 @@ pub fn run() {
                     Ok(r) => Some(r),
                     Err(e) => {
                         log::error!("native video unavailable, using the webview: {e:#}");
-                        health.set(
-                            health::Part::NativeVideo,
-                            Some(ErrorCode::NativeVideoFallback),
-                        );
+                        // A fallback only for a game meant to start native (`video.path`).
+                        if start_native {
+                            health.set(
+                                health::Part::NativeVideo,
+                                Some(ErrorCode::NativeVideoFallback),
+                            );
+                        }
                         // The bench report's copy (`bench.rs`), not the interface's.
                         native_error = Some(format!("{e:#}"));
                         None
