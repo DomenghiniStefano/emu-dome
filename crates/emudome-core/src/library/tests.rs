@@ -1622,11 +1622,15 @@ fn the_time_elsewhere_is_refused_while_the_database_cannot_be_read() {
 
 /// A folder on disk seen as a document tree: `content://fake/tree/root`, its documents
 /// `<tree>/document/<relative path>`. Counts the documents opened; `reachable` off answers every
-/// listing with an error (permission given back).
+/// listing with an error (permission given back). `loading` answers a folder's listing (its
+/// relative path, "" for the root) «still loading» that many more times; `waits` records the
+/// pauses asked for, without pausing.
 struct FakeTree {
     root: PathBuf,
     reachable: std::cell::Cell<bool>,
     opened: std::cell::Cell<usize>,
+    loading: std::cell::RefCell<std::collections::HashMap<String, usize>>,
+    waits: std::cell::RefCell<Vec<std::time::Duration>>,
 }
 
 const TREE: &str = "content://fake/tree/root";
@@ -1637,7 +1641,14 @@ impl FakeTree {
             root,
             reachable: std::cell::Cell::new(true),
             opened: std::cell::Cell::new(0),
+            loading: Default::default(),
+            waits: Default::default(),
         }
+    }
+
+    /// The folder `rel` ("" for the root) answers «still loading» `times` more times.
+    fn load_slowly(&self, rel: &str, times: usize) {
+        self.loading.borrow_mut().insert(rel.to_owned(), times);
     }
 
     fn file_of(&self, uri: &str) -> PathBuf {
@@ -1657,6 +1668,16 @@ impl super::Documents for FakeTree {
             return Err(super::DocumentError::other(format!(
                 "{tree}: permission gone"
             )));
+        }
+        let rel = dir.map_or("", |d| {
+            d.strip_prefix(&format!("{TREE}/document/")).unwrap()
+        });
+        if let Some(left) = self.loading.borrow_mut().get_mut(rel).filter(|n| **n > 0) {
+            *left -= 1;
+            return Err(super::DocumentError {
+                kind: std::io::ErrorKind::WouldBlock,
+                detail: format!("{tree}: {rel} still loading"),
+            });
         }
         let folder = dir.map_or_else(|| self.root.clone(), |d| self.file_of(d));
         let entries = fs::read_dir(&folder).map_err(doc_error)?;
@@ -1693,6 +1714,10 @@ impl super::Documents for FakeTree {
             mtime: 1000,
             dir: meta.is_dir(),
         })
+    }
+
+    fn wait(&self, pause: std::time::Duration) {
+        self.waits.borrow_mut().push(pause);
     }
 
     fn open(&self, uri: &str) -> Result<super::OpenedDocument, super::DocumentError> {
@@ -1799,6 +1824,126 @@ fn an_unreachable_tree_keeps_its_games() {
     tree.reachable.set(true);
     assert_eq!(scan_tree(&mut lib, &tree).added, 0);
     assert!(lib.game(&id).unwrap().available);
+}
+
+#[test]
+fn a_listing_still_loading_is_asked_again_after_a_pause() {
+    let dir = TestDir::new("lib-tree-loading");
+    write(&dir, "roms/a.gba", &gba_rom("ONE", 0));
+    let tree = FakeTree::new(dir.path("roms"));
+    tree.load_slowly("", 2);
+    let mut lib = Library::open(&dir.path("db"));
+    let report = scan_tree(&mut lib, &tree);
+    assert_eq!((report.found, report.added), (1, 1));
+    assert_eq!(*tree.waits.borrow(), secs(&[1, 2]));
+}
+
+/// Pauses of whole seconds.
+fn secs(each: &[u64]) -> Vec<std::time::Duration> {
+    each.iter()
+        .map(|s| std::time::Duration::from_secs(*s))
+        .collect()
+}
+
+#[test]
+fn the_folders_of_a_tree_share_one_loading_budget() {
+    let dir = TestDir::new("lib-tree-budget");
+    write(&dir, "roms/a/a.gba", &gba_rom("ONE", 0));
+    write(&dir, "roms/b/b.gba", &gba_rom("TWO", 0));
+    let tree = FakeTree::new(dir.path("roms"));
+    tree.load_slowly("a", 1);
+    tree.load_slowly("b", 1);
+    let mut lib = Library::open(&dir.path("db"));
+    assert_eq!(scan_tree(&mut lib, &tree).found, 2);
+    assert_eq!(*tree.waits.borrow(), secs(&[1, 1]));
+}
+
+#[test]
+fn a_deep_tree_still_loading_stops_waiting_once_its_budget_is_spent() {
+    let dir = TestDir::new("lib-tree-budget-spent");
+    let mut lib = Library::open(&dir.path("db"));
+    for i in 0..9u8 {
+        write(&dir, &format!("roms/f{i}/g.gba"), &gba_rom("ONE", i));
+    }
+    let tree = FakeTree::new(dir.path("roms"));
+    assert_eq!(scan_tree(&mut lib, &tree).found, 9);
+    for i in 0..9 {
+        tree.load_slowly(&format!("f{i}"), 1);
+    }
+    let outcome = super::scan_with_documents(
+        ScanInput {
+            folders: Vec::new(),
+            trees: vec![TREE.to_owned()],
+            files: Vec::new(),
+            documents: Vec::new(),
+            cache: lib.cache().clone(),
+        },
+        &tree,
+        &mut |_, _| {},
+    );
+    // One second for each of the first seven folders, then none for the last two.
+    assert_eq!(*tree.waits.borrow(), secs(&[1; 7]));
+    assert_eq!(outcome.not_ready, vec![TREE.to_owned()]);
+    assert_eq!(outcome.found.len(), 7);
+    lib.apply_scan(outcome, 0).unwrap();
+    assert!(lib.games().all(|g| g.available));
+}
+
+#[test]
+fn a_tree_still_loading_keeps_its_games_and_is_not_unreachable() {
+    let dir = TestDir::new("lib-tree-not-ready");
+    write(&dir, "roms/a.gba", &gba_rom("ONE", 0));
+    let tree = FakeTree::new(dir.path("roms"));
+    let mut lib = Library::open(&dir.path("db"));
+    assert_eq!(scan_tree(&mut lib, &tree).found, 1);
+
+    // The library holds the tree's game: a scan while it is still loading loses none.
+    tree.load_slowly("", usize::MAX);
+    let report = scan_tree(&mut lib, &tree);
+    assert!(report.unreachable.is_empty());
+    assert_eq!(report.found, 0);
+    assert!(lib.games().next().unwrap().available);
+    assert_eq!(lib.cache().len(), 1, "kept for the next scan");
+    assert_eq!(*tree.waits.borrow(), secs(&[1, 2, 4]));
+
+    // A folder just added while its provider is still loading: no game yet, and no error.
+    let empty = TestDir::new("lib-tree-not-ready-new");
+    let mut fresh = Library::open(&empty.path("db"));
+    let report = scan_tree(&mut fresh, &tree);
+    assert_eq!((report.found, report.unreachable.len()), (0, 0));
+}
+
+#[test]
+fn a_subfolder_still_loading_keeps_the_trees_games() {
+    let dir = TestDir::new("lib-tree-sub-not-ready");
+    write(&dir, "roms/a.gba", &gba_rom("ONE", 0));
+    write(&dir, "roms/sub/b.nds", &nds_rom());
+    write(&dir, "roms/sub2/c.gba", &gba_rom("TWO", 0));
+    let tree = FakeTree::new(dir.path("roms"));
+    let mut lib = Library::open(&dir.path("db"));
+    assert_eq!(scan_tree(&mut lib, &tree).found, 3);
+
+    tree.load_slowly("sub", usize::MAX);
+    tree.load_slowly("sub2", usize::MAX);
+    let outcome = super::scan_with_documents(
+        ScanInput {
+            folders: Vec::new(),
+            trees: vec![TREE.to_owned()],
+            files: Vec::new(),
+            documents: Vec::new(),
+            cache: lib.cache().clone(),
+        },
+        &tree,
+        &mut |_, _| {},
+    );
+    assert_eq!(outcome.not_ready, vec![TREE.to_owned()]);
+    assert!(outcome.unreachable.is_empty());
+    // The first folder spends the tree's budget: the second is not waited for.
+    assert_eq!(*tree.waits.borrow(), secs(&[1, 2, 4]));
+    let report = lib.apply_scan(outcome, 0).unwrap();
+    assert_eq!(report.found, 1);
+    assert!(lib.games().all(|g| g.available));
+    assert_eq!(lib.cache().len(), 3);
 }
 
 #[test]
@@ -1929,6 +2074,8 @@ struct TwoProviders {
     local: PathBuf,
     cloud: PathBuf,
     stuck: std::cell::Cell<bool>,
+    /// The cloud tree answers every listing «still loading».
+    cloud_loading: std::cell::Cell<bool>,
     /// The modification time every document shows: bumped, a file counts as changed.
     mtime: std::cell::Cell<u64>,
     cloud_opens: std::cell::Cell<usize>,
@@ -1944,6 +2091,7 @@ impl TwoProviders {
             local: dir.path("local"),
             cloud: dir.path("cloud"),
             stuck: std::cell::Cell::new(false),
+            cloud_loading: std::cell::Cell::new(false),
             mtime: std::cell::Cell::new(1000),
             cloud_opens: std::cell::Cell::new(0),
             local_opens: std::cell::Cell::new(0),
@@ -1970,6 +2118,12 @@ impl super::Documents for TwoProviders {
         tree: &str,
         dir: Option<&str>,
     ) -> Result<Vec<super::DocEntry>, super::DocumentError> {
+        if tree == CLOUD_TREE && self.cloud_loading.get() {
+            return Err(super::DocumentError {
+                kind: std::io::ErrorKind::WouldBlock,
+                detail: format!("{tree}: still loading"),
+            });
+        }
         let root = self.root_of(tree);
         let folder = dir.map_or_else(|| root.to_path_buf(), |d| self.file_of(d));
         let mut entries = Vec::new();
@@ -1994,6 +2148,8 @@ impl super::Documents for TwoProviders {
     fn entry(&self, uri: &str) -> Result<super::DocEntry, super::DocumentError> {
         Err(super::DocumentError::other(format!("{uri}: not used here")))
     }
+
+    fn wait(&self, _pause: std::time::Duration) {}
 
     fn open(&self, uri: &str) -> Result<super::OpenedDocument, super::DocumentError> {
         if uri.starts_with(CLOUD_TREE) {
@@ -2032,6 +2188,28 @@ fn scan_providers(lib: &mut Library, docs: &TwoProviders) -> super::ScanReport {
         &mut |_, _| {},
     );
     lib.apply_scan(outcome, 0).unwrap()
+}
+
+#[test]
+fn a_tree_still_loading_does_not_keep_a_ready_trees_missing_game() {
+    let dir = TestDir::new("lib-tree-loading-beside-ready");
+    write(&dir, "cloud/c.gba", &gba_rom("ONE", 0));
+    write(&dir, "local/l.gba", &gba_rom("TWO", 1));
+    let docs = TwoProviders::new(&dir);
+    let mut lib = Library::open(&dir.path("db"));
+    assert_eq!(scan_providers(&mut lib, &docs).found, 2);
+
+    fs::remove_file(dir.path("local/l.gba")).unwrap();
+    docs.cloud_loading.set(true);
+    scan_providers(&mut lib, &docs);
+    let available = |tree: &str| {
+        lib.games()
+            .find(|g| g.folder.as_deref() == Some(tree))
+            .unwrap()
+            .available
+    };
+    assert!(available(CLOUD_TREE), "still loading: kept");
+    assert!(!available(LOCAL_TREE), "ready, and its file gone");
 }
 
 #[test]
