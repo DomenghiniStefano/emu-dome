@@ -13,13 +13,17 @@ export function useSavesSettings(fail: ErrorSink, game: GameId | null = null) {
   const slotCount = ref(DEFAULT_SLOT_COUNT)
   const autoq = ref('5min')
 
+  // Rule 7: a load overtaken by a newer one (a setting changed meanwhile) drops its answer.
+  let loads = 0
   async function load() {
+    const seq = ++loads
     try {
       const g = game ? library.games.find(x => x.id === game) : undefined
       const [slots, q] = await Promise.all([
         loadSlotCount(),
         readSetting('saves.autoq', g ? gameScopeOf(g) : GLOBAL),
       ])
+      if (seq !== loads) return
       slotCount.value = slots
       if (typeof q?.value === 'string') autoq.value = q.value
     } catch (e) {

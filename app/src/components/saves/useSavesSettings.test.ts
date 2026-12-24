@@ -34,6 +34,19 @@ describe('useSavesSettings (#474)', () => {
     expect(s.autoq.value).toBe('never')
   })
 
+  it('drops the answer of a load a newer one overtook', async () => {
+    let answerOld!: (v: { value: string }) => void
+    mocks.readSetting
+      .mockReturnValueOnce(new Promise(r => (answerOld = r)))
+      .mockResolvedValueOnce({ value: '1min' })
+    const s = useSavesSettings(vi.fn(), kirby.id)
+    const old = s.load()
+    await s.load()
+    answerOld({ value: 'never' })
+    await old
+    expect(s.autoq.value).toBe('1min')
+  })
+
   it('reads «Tutti i giochi» without a game, or for a game not in the library', async () => {
     mocks.readSetting.mockResolvedValue({ value: '1min' })
     await useSavesSettings(vi.fn()).load()
