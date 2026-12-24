@@ -3226,6 +3226,55 @@ fn the_entries_not_wired_yet_are_these() {
 }
 
 #[test]
+fn every_wired_setting_has_a_reader() {
+    // A wired entry is read by Rust (a typed key of keys.rs), by a core (a rule of core_values)
+    // or by the interface (its list in app/src/lib/settingReaders.ts, held by its own Vitest).
+    // Blind spots: a keys.rs constant nothing uses, a list entry whose file only names the key,
+    // and whether the reader honours every level and applies when the row says: review.
+    let quoted = |text: &'static str, open: &'static str, close: char| -> Vec<&'static str> {
+        text.split(open)
+            .skip(1)
+            .filter_map(|s| s.split(close).next())
+            .collect()
+    };
+    let rust = quoted(include_str!("keys.rs"), "::new(\"", '"');
+    let ui_file = include_str!("../../../../app/src/lib/settingReaders.ts");
+    let ui_list = ui_file
+        .split("INTERFACE_READS = [")
+        .nth(1)
+        .and_then(|s| s.split(']').next())
+        .expect("settingReaders.ts holds INTERFACE_READS = [ ... ]");
+    let ui: Vec<&str> = ui_list.split('\'').skip(1).step_by(2).collect();
+    let cores: HashSet<&str> = super::core_values::TABLES
+        .iter()
+        .flat_map(|t| t.rules.iter().map(|r| r.setting))
+        .collect();
+    // Wired with no reader: each one is a problem of the settings audit (#380's report), kept
+    // here so the check holds for every other entry. Wiring one (or marking it not_wired)
+    // removes it from this list.
+    let known_missing = ["video.path"]; // #472
+    let wired: Vec<&str> = ENTRIES
+        .iter()
+        .filter(|e| e.has_value() && e.wired)
+        .map(|e| e.key)
+        .collect();
+    let rust_reads = |k: &str| rust.contains(&k) || cores.contains(k);
+    let unread: Vec<&str> = wired
+        .iter()
+        .copied()
+        .filter(|k| !rust_reads(k) && !ui.contains(k))
+        .collect();
+    assert_eq!(unread, known_missing, "wired entries with no reader");
+    // The interface's list names wired entries no Rust code reads.
+    for k in &ui {
+        assert!(
+            wired.contains(k) && !rust_reads(k),
+            "{k} in settingReaders.ts"
+        );
+    }
+}
+
+#[test]
 fn set_many_writes_every_value_or_none() {
     let dir = TestDir::new("set-many");
     let mut s = settings(&dir);

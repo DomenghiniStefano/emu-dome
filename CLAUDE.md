@@ -498,8 +498,12 @@ page, section and group has its texts and no text is left for a key the catalogu
 names a key (F9, L3 + X…) only in its `keys.keyboard` / `keys.controller` part, which the row shows only for an input
 that is there (#148, `descWithKeys`; `speed.ffmode`, the Tab key's own setting, excepted); the keys the Rust code reads
 exist with the kind it reads (at compile time, `settings/keys.rs`); the catalogue entries nothing reads are an exact
-list in a test and shown disabled. Seen failing once on a new `ErrorCode` variant, a renamed key, a missing key and a
-key of the wrong kind.
+list in a test and shown disabled; every wired entry has a reader (`every_wired_setting_has_a_reader`: a typed key of
+`settings/keys.rs`, a core option rule of `settings/core_values`, or the interface's list `app/src/lib/settingReaders.ts`,
+whose Vitest checks each key is still named by an interface file outside the settings screens; the entries wired with
+no reader yet are an exact list in that test; blind spots: a typed key nothing uses, a file that names a key without
+reading it, whether the reader honours every level). Seen failing once on a new `ErrorCode` variant, a renamed key, a
+missing key, a key of the wrong kind and a reader taken out of the interface's list.
 
 **Checked by the typecheck** (`vue-tsc`, `app/src/i18n/typed.ts`): every `t()` key is a `MessageKey`, the paths of
 en.json taken as a type (no generated file), so a typo or a text removed from en.json does not compile, in scripts and
@@ -521,8 +525,8 @@ checked; `te()` and `<I18nT keypath>` take any string.
 - Features live in the shell, not in the cores; a feature a core cannot support is shown disabled with the reason.
 - Settings come from the single schema in Rust, never written by hand (keys are typed; which ones a screen picks,
   e.g. the quick menu's rows, is still written in the interface).
-- A new reader of a setting marks it wired (`.not_wired()` removed in catalog.rs): the test lists the unwired ones,
-  it cannot see a reader that is missing.
+- A setting's reader does what its row says, at every level the row offers, live or at the next start as the row
+  tells: the reader check sees that something reads the key, not what it does with it.
 - A control does what it says: the `dead-button` scanner rule sees that an action is bound, not that the handler
   does something or that a parent listens to the event it emits; a feature not ready is disabled with its reason.
 - Every action the user starts says how it ended: done (a toast saying what happened), stopped by its X, or its

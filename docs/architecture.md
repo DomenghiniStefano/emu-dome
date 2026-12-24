@@ -861,7 +861,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          components/ the components, one folder per Kit card, brand/ EmuDome's mark; imports
                          nothing of the app but nav.ts and generated/; the only design system),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
-                         lib/settingsModel.ts),
+                         lib/settingsModel.ts, lib/settingReaders.ts the settings only the interface reads),
                          i18n/ (index.ts vue-i18n setup and locale choice, en.json, it.json, labels.ts codes → text);
                          the startup splash (#101) is plain HTML/CSS in
                          app/index.html (the mark on graphite from the first paint, the bar after 2 s;
@@ -1147,7 +1147,8 @@ before changing it, and keep it current in the same commit.
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
   (a row of another device is shown disabled with the reason, except `Platform::Keyboard`, left out of the phone's
   schema altogether: `speed.ffmode`), phase, `show_if` on another row's value, `wired`: whether anything
-  reads it, the unwired ones shown disabled with «arrives in a future update», `consoles`: the consoles whose
+  reads it, the unwired ones shown disabled with «arrives in a future update» (a wired one needs a reader:
+  `every_wired_setting_has_a_reader`), `consoles`: the consoles whose
   games it is about, every one unless restricted (`for_consoles`: the DS / 3DS screens' rows and `pad.lid` the
   two-screen ones, `TWO_SCREENS`)); the interface builds its
   pages from `settings_schema` and never lists settings by hand. A page's console level offers only the consoles
