@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n/typed'
 import { useSay } from '@/i18n/message'
 import {
   emu,
+  type ConsoleId,
   type SettingEntry,
   type SettingRow,
   type SettingsSchema,
@@ -14,7 +15,7 @@ import {
 } from '@/emu'
 import { EVERY_SETTING, useSettingsChanged } from '@/composables/useSettingsChanged'
 import type { ErrorSink } from '@/i18n/labels'
-import { isShown, loadSchema } from '@/lib/settingsModel'
+import { isShown, loadSchema, showIfHolds } from '@/lib/settingsModel'
 import { trialNames, trialTitle } from './trial'
 import { SESSION_PAGES, SESSION_ROWS, type QuickMenuView } from './view'
 
@@ -72,13 +73,17 @@ export function useTrialSession(onError: ErrorSink) {
     return say(trialTitle(names.value))
   })
 
-  /** The entries a page shows at the Session level. */
-  function entriesOf(view: QuickMenuView): SettingEntry[] {
+  /** The entries a page shows at the Session level for a game of `console`: those about its
+   * games (the DS / 3DS screens) whose `show_if` holds with the values in force. */
+  function entriesOf(view: QuickMenuView, console: ConsoleId): SettingEntry[] {
     const s = schema.value
     if (!s) return []
     return (SESSION_ROWS[view] ?? [])
       .map(key => entry(key))
-      .filter((e): e is SettingEntry => !!e && isShown(e, s))
+      .filter(
+        (e): e is SettingEntry =>
+          !!e && isShown(e, s) && e.consoles.includes(console) && showIfHolds(e, value),
+      )
   }
 
   /** Reads the schema and the rows; every change from then on reads the rows again. */

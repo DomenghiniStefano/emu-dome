@@ -10,7 +10,7 @@ import type {
   VideoMode,
 } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
-import { msg } from '@/lib/settingsModel'
+import { msg, optionNotYet } from '@/lib/settingsModel'
 import type { Message } from '@/i18n/message'
 
 /** The line under a card's value: where the value comes from. */
@@ -82,7 +82,8 @@ export interface SettingCardInput {
   /** A touch placement saved in C06 places the screens now (`ScreenStatus.phonePlacement`). */
   phonePlacement?: boolean
   consoleName: string
-  set: (id: string) => void
+  /** An option id, or a slider's number. */
+  set: (v: string | number) => void
 }
 
 /** The settings a touch placement makes moot: the screens go where it puts them, at their size
@@ -104,15 +105,22 @@ function heldByPhone(key: string, name: Message): ScreenCard {
   }
 }
 
+/** The option that needs a file chosen in Settings first, and that file's setting. */
+const NEEDS_FILE: Partial<Record<SettingKey, [option: string, file: SettingKey]>> = {
+  'fx.fxpick': ['file', 'fx.fxfile'],
+  'video.surround': ['image', 'video.surroundImg'],
+}
+
 /**
  * Options that need something chosen elsewhere first: «Effetto da file» only once a file was
- * chosen in Settings (`fx.fxfile`).
+ * chosen in Settings (`fx.fxfile`), «Immagine tua» once an image was (`video.surroundImg`).
  */
 export function unavailableOptions(
   key: SettingKey,
   value: (key: SettingKey) => SettingValue | null,
 ): string[] {
-  return key === 'fx.fxpick' && !value('fx.fxfile') ? ['file'] : []
+  const needs = NEEDS_FILE[key]
+  return needs && !value(needs[1]) ? [needs[0]] : []
 }
 
 /**
@@ -126,22 +134,50 @@ export function menuReason(reason: MessageKey): MessageKey {
     : reason
 }
 
-/** The card of a choice setting. */
+/** A slider's ‹ ›: one step down or up, null at the ends. */
+function numberStepper(
+  v: number,
+  kind: { min: number; max: number; step: number },
+  set: (v: number) => void,
+): Pick<ScreenCard, 'prev' | 'next'> {
+  return {
+    prev: v > kind.min ? () => set(Math.max(kind.min, v - kind.step)) : null,
+    next: v < kind.max ? () => set(Math.min(kind.max, v + kind.step)) : null,
+  }
+}
+
+/** The card of a choice or a slider setting. */
 export function settingCard(c: SettingCardInput): ScreenCard {
   if (c.phonePlacement && PLACED_BY_PHONE.includes(c.entry.key))
     return heldByPhone(c.entry.key, { key: msg.name(c.entry.key) })
   const kind = c.entry.kind
-  const skip = [...c.entry.hiddenOptions, ...(c.unavailable ?? [])]
-  const ids = kind.type === 'choice' ? kind.options.filter(id => !skip.includes(id)) : []
-  const current = String(c.value ?? '')
-  return {
+  const base = {
     key: c.entry.key,
     name: { key: msg.name(c.entry.key) },
-    value: current ? { key: msg.option(c.entry.key, current) } : null,
     sub: c.reason ? { key: menuReason(c.reason) } : sourceLine(c.row, c.consoleName),
     trial: c.row?.source === 'session',
     locked: c.reason !== null,
-    ...(c.reason ? { prev: null, next: null } : stepper(ids, current, c.set)),
+  }
+  const still = { prev: null, next: null }
+  if (kind.type === 'slider') {
+    const v = Number(c.value ?? kind.min)
+    return {
+      ...base,
+      value: { key: `settingsUi.unit.${kind.unit}`, params: { v } },
+      ...(c.reason ? still : numberStepper(v, kind, c.set)),
+    }
+  }
+  const skip = [...c.entry.hiddenOptions, ...(c.unavailable ?? [])]
+  // An option not ready yet (`video.surround`'s «Gioco sfocato») is not stepped to.
+  const ids =
+    kind.type === 'choice'
+      ? kind.options.filter(id => !skip.includes(id) && !optionNotYet(c.entry, id))
+      : []
+  const current = String(c.value ?? '')
+  return {
+    ...base,
+    value: current ? { key: msg.option(c.entry.key, current) } : null,
+    ...(c.reason ? still : stepper(ids, current, c.set)),
   }
 }
 

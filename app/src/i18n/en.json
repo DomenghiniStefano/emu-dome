@@ -2840,7 +2840,8 @@
     "prev": "{name}: previous",
     "next": "{name}: next",
     "source": {
-      "game": "This game only"
+      "game": "This game only",
+      "reopen": "This game only, from when it opens again"
     },
     "tab": {
       "audio": "Audio"

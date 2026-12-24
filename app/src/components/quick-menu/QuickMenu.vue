@@ -106,12 +106,15 @@ import { useQuickSlots } from './useQuickSlots'
 import { useSay } from '@/i18n/message'
 import { useTrialSession } from './useTrialSession'
 import { useSavedSnackbar } from './useSavedSnackbar'
+import MenuList from './MenuList.vue'
 import SessionSettingRows from './SessionSettingRows.vue'
 import {
   FocusMark,
   QuickMenuView,
+  GAME_VIEWS,
   SESSION_VIEWS,
   SUB_PAGE_TITLE,
+  gameViewOf,
   isSubPage,
   phoneParent,
 } from './view'
@@ -512,18 +515,31 @@ const cards = computed<ScreenCard[]>(() => {
           }),
         ]
       : []),
-    ...entriesOf(QuickMenuView.Screens).map(e =>
+    ...entriesOf(QuickMenuView.Screens, props.game.consoleId).map(e =>
       settingCard({
         entry: e,
         row: sessionRows.value[e.key],
         value: settingValue(e.key),
-        reason: lockReason(e, s, 'session'),
+        reason: lockReason(e, s, 'session', props.game.consoleId),
         unavailable: unavailableOptions(e.key, settingValue),
         phonePlacement: !!screens?.phonePlacement,
         consoleName: consoleName.value,
         set: id => void setSession(e.key, id),
       }),
     ),
+    // The Game Boy palette (#475), set for the game at once: a core option the game takes when it
+    // opens again, which its line says.
+    ...gameEntries(QuickMenuView.Screens, s, props.game.consoleId).map(e => ({
+      ...settingCard({
+        entry: e,
+        row: gameRows.value[e.key],
+        value: gameRows.value[e.key]?.value ?? e.default,
+        reason: lockReason(e, s, 'game', props.game.consoleId),
+        consoleName: consoleName.value,
+        set: v => void setGame(e.key, v),
+      }),
+      sub: { key: 'qm.source.reopen' as const },
+    })),
     videoPathCard({
       mode: props.videoMode,
       nativeAvailable: props.nativeAvailable,
@@ -554,12 +570,19 @@ async function applyPick(id: ScreenPickId) {
 const volumeEntries = computed(() =>
   gameEntries(QuickMenuView.Audio, schema.value, props.game.consoleId),
 )
+/** The automatic save's period (#475): «Tutti gli slot»'s game row. */
+const savesEntries = computed(() =>
+  gameEntries(QuickMenuView.Slots, schema.value, props.game.consoleId),
+)
 
 // ---- The search everywhere (X01, #32) ----
-/** The settings the menu's pages show «in prova», and the game's volume. */
+/** The settings the menu's pages show «in prova», and those they set for the game. */
+const gameSettings = computed(() =>
+  GAME_VIEWS.flatMap(v => gameEntries(v, schema.value, props.game.consoleId).map(e => e.key)),
+)
 const menuSettings = computed(() => [
-  ...SESSION_VIEWS.flatMap(v => entriesOf(v).map(e => e.key)),
-  ...volumeEntries.value.map(e => e.key),
+  ...SESSION_VIEWS.flatMap(v => entriesOf(v, props.game.consoleId).map(e => e.key)),
+  ...gameSettings.value,
 ])
 const { openSearch } = useMenuSearch({
   root,
@@ -592,7 +615,7 @@ const { openSearch } = useMenuSearch({
     openGame: g => emit('openGame', g),
   },
   openPage: v => open(v, null),
-  gameRowView: key => (volumeEntries.value.some(e => e.key === key) ? QuickMenuView.Audio : null),
+  gameRowView: key => (gameSettings.value.includes(key) ? gameViewOf(key) : null),
 })
 // L and R do nothing in the menu (Kit «QuickMenu» «Tastiera e controller»).
 useNavScope(root, { back, autofocus: true, search: openSearch })
@@ -740,7 +763,17 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @make-quick="emit('quickSlot', chosen)"
         @undo-save="undoSave"
         @undo-load="emit('undoLoad')"
-      />
+      >
+        <MenuList v-if="schema && savesEntries.length">
+          <SessionSettingRows
+            :entries="savesEntries"
+            :rows="gameRows"
+            :schema="schema"
+            level="game"
+            @set="setGame"
+          />
+        </MenuList>
+      </PhoneSaves>
 
       <template v-else-if="view === QuickMenuView.Slots">
         <QuickSlots
@@ -758,11 +791,20 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           @save="save()"
         />
         <BackupRow />
+        <MenuList v-if="schema && savesEntries.length">
+          <SessionSettingRows
+            :entries="savesEntries"
+            :rows="gameRows"
+            :schema="schema"
+            level="game"
+            @set="setGame"
+          />
+        </MenuList>
       </template>
 
       <SpeedPage
         v-else-if="view === QuickMenuView.Speed"
-        :entries="entriesOf(QuickMenuView.Speed)"
+        :entries="entriesOf(QuickMenuView.Speed, game.consoleId)"
         :rows="sessionRows"
         :schema="schema"
         @set="setSession"
@@ -805,7 +847,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       <ControlsPage
         v-else-if="view === QuickMenuView.Controls"
         :controller="controller"
-        :entries="entriesOf(QuickMenuView.Controls)"
+        :entries="entriesOf(QuickMenuView.Controls, game.consoleId)"
         :rows="sessionRows"
         :schema="schema"
         :modifier="modifier"
@@ -813,6 +855,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         :touch="layout.coarse"
         :device-entries="deviceEntries(QuickMenuView.Controls, schema)"
         :device-rows="deviceRows"
+        :console-id="game.consoleId"
         @set="setSession"
         @set-device="setDevice"
         @shortcuts="e => open(QuickMenuView.Shortcuts, e)"

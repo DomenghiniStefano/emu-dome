@@ -255,6 +255,11 @@ before working on any area listed here, and update it in the same commit as a ch
   `st_dev` on Unix, the drive prefix on Windows, so a folder mounted inside a drive is not told apart; a game whose
   volume is unknown, a picked document, counts here), the others stay in the list.
 - Audio off 1× follows `audio.ff` for fast forward and slow motion alike (no separate slow-motion setting).
+- The quick menu's everyday settings (#475): «Rimappa per questo gioco» stays «Prossimamente» there (C02 lives in
+  the shell, which a running game does not show); `video.surroundImg` is picked in Settings only (its «Immagine
+  tua» is offered once one is chosen); the Game Boy palette card is set for the game but applies when the game
+  opens again, with no way to reopen it from the menu («Riavvia» resets the core, which keeps its restart options);
+  a slider card steps by the setting's own step (`screens.gap`: 1 px a press, 120 to cross).
 - Search and notifications (#32): one palette opens from the shell and from the quick menu (Y, Ctrl + K; the
   hint in the menu's foot). In the shell the controller's shortcuts are disabled with «Apri un gioco per usarla»
   (only fullscreen runs) and a setting opens at «Tutti i giochi». In the quick menu the shortcuts run as the

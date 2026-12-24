@@ -1,13 +1,23 @@
 <script setup lang="ts">
 // G10 «Controlli» (frames r06-g10-controlli-del-gioco-d / -p / -t): the controller in use, the
 // controller shortcuts, remapping (not yet), on a touch screen the row to the C06 touch controls
-// editor (#29), then the rows the frames do not draw, kept reachable: the touch controls' settings
-// «in prova», the rows set for this device at once (`touch.tvib`). On a touch screen with no
+// editor (#29), then the rows the frames do not draw, kept reachable: the controller's and the touch
+// controls' settings «in prova», the rows set for this device at once (the touch controls' style,
+// vibration and hiding, #475). Remapping for the open game stays «not yet» here: C02 lives in the
+// shell, which a running game does not show. On a touch screen with no
 // controller the line names the touch controls and the shortcuts wait for a controller (#150,
 // controlsPage.ts); the editor's row is then the first to take the focus.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { Pos, SettingEntry, SettingKey, SettingRow, SettingsSchema, SettingValue } from '@/emu'
+import type {
+  ConsoleId,
+  Pos,
+  SettingEntry,
+  SettingKey,
+  SettingRow,
+  SettingsSchema,
+  SettingValue,
+} from '@/emu'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SettingRow as SettingRowView } from '@/design-system/components/setting-row'
 import { posName } from '@/lib/controls'
@@ -30,6 +40,8 @@ const props = defineProps<{
   /** The rows set for this device at once (`touch.tvib`, #114) and their Global values. */
   deviceEntries: SettingEntry[]
   deviceRows: Record<string, SettingRow>
+  /** The open game's console: an option its games cannot use is disabled with the reason. */
+  consoleId: ConsoleId
 }>()
 const emit = defineEmits<{
   set: [SettingKey, SettingValue]
@@ -73,6 +85,7 @@ const touchEditMarks = computed(() => ({
       :entries="entries"
       :rows="rows"
       :schema="schema"
+      :console="consoleId"
       @set="(key, v) => emit('set', key, v)"
     />
     <SessionSettingRows
@@ -81,6 +94,7 @@ const touchEditMarks = computed(() => ({
       :rows="deviceRows"
       :schema="schema"
       level="global"
+      :console="consoleId"
       @set="(key, v) => emit('setDevice', key, v)"
     />
   </MenuList>

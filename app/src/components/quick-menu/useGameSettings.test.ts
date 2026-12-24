@@ -113,8 +113,12 @@ describe('useGameSettings', () => {
     expect(bridge.page.mock.calls.length).toBe(calls)
     bridge.changed.forEach(cb => cb({ key: 'audio.vol', level: 'game' } as SettingsChanged))
     await new Promise(r => setTimeout(r, 0))
-    // One read of the one page the game's rows are on: audio.
-    expect(bridge.page.mock.calls.length).toBe(calls + 1)
+    // One read of each page the game's rows are on: audio, saves, consoles.
+    expect(bridge.page.mock.calls.slice(calls).map(c => c[0])).toEqual([
+      'audio',
+      'saves',
+      'consoles',
+    ])
   })
 
   it('reports a failed read or write', async () => {

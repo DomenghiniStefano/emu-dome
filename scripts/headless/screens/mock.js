@@ -196,8 +196,20 @@
       ? []
       : [
           scenario.android
-            ? { path: TREE, name: "ROMs", title: "ROMs", picked: true, access: "reachable" }
-            : { path: "C:/Games", name: null, title: "Games", picked: false, access: "reachable" },
+            ? {
+                path: TREE,
+                name: "ROMs",
+                title: "ROMs",
+                picked: true,
+                access: "reachable",
+              }
+            : {
+                path: "C:/Games",
+                name: null,
+                title: "Games",
+                picked: false,
+                access: "reachable",
+              },
           ...(scenario.unreachableFolder
             ? [
                 {
@@ -233,7 +245,11 @@
     });
     library.folders = scenario.android
       ? [tree("Giochi"), tree("GBA"), tree("3DS", "unreachable")]
-      : [disk("D:\\Giochi"), disk("E:\\ROM\\GBA"), disk("F:\\Emulazione\\3DS", "unreachable")];
+      : [
+          disk("D:\\Giochi"),
+          disk("E:\\ROM\\GBA"),
+          disk("F:\\Emulazione\\3DS", "unreachable"),
+        ];
     library.games.forEach((g, i) => {
       g.folder = library.folders[i % 3].path;
     });
@@ -450,6 +466,133 @@
       entry("speed.rew", "speed", { type: "toggle" }, !!scenario.rewind),
     );
   }
+  // `qmRows` (#475): the rows the quick menu gained, as the catalogue has them (the DS / 3DS
+  // screens about those consoles only, the background's set and dimming behind `show_if`).
+  if (scenario.game && scenario.qmRows) {
+    const slider = (min, max, step, unit = "percent") => ({
+      type: "slider",
+      min,
+      max,
+      step,
+      unit,
+    });
+    const two = { consoles: ["nds", "3ds"], perDevice: true };
+    entries.push(
+      entry(
+        "video.aspect",
+        "video",
+        choice("list", ["original", "4_3", "16_9"]),
+        "original",
+      ),
+      entry(
+        "video.surround",
+        "video",
+        choice("cards", ["black", "cover", "blur", "builtin", "image"]),
+        "black",
+      ),
+      entry(
+        "video.surroundSet",
+        "video",
+        choice("cards", [
+          "aurora",
+          "sunset",
+          "night",
+          "forest",
+          "graphite",
+          "grid",
+        ]),
+        "aurora",
+        { showIf: { key: "video.surround", values: ["builtin"], not: false } },
+      ),
+      entry("video.surroundImg", "video", { type: "file" }, "", {
+        showIf: { key: "video.surround", values: ["image"], not: false },
+      }),
+      entry("video.surroundDim", "video", slider(0, 80, 5), 40, {
+        showIf: { key: "video.surround", values: ["black"], not: true },
+      }),
+      entry("fx.fxint", "fx", slider(0, 100, 5), 60, {
+        needsNativeVideo: true,
+      }),
+      entry("fx.fxbright", "fx", slider(80, 150, 5), 110, {
+        needsNativeVideo: true,
+      }),
+      entry("screens.ratio", "screens", slider(50, 90, 5), 70, two),
+      entry("screens.gap", "screens", slider(0, 120, 1, "px"), 0, two),
+      entry(
+        "screens.rot",
+        "screens",
+        choice("segments", ["none", "left", "right", "flip"]),
+        "none",
+        {
+          ...two,
+          levels: ["default", "game", "session"],
+        },
+      ),
+      // «Controlli»: the controller's rows «in prova», the touch controls' set for the device.
+      entry("pad.rumble", "pad", slider(0, 100, 10), 70, {
+        levels: ["default", "global", "game", "session"],
+      }),
+      entry(
+        "pad.gyro",
+        "pad",
+        choice("list", ["controller", "phone", "mouse", "right_stick", "off"]),
+        "controller",
+        {
+          levels: ["default", "console", "game", "session"],
+          hiddenOptions: scenario.phone ? ["mouse"] : ["phone"],
+        },
+      ),
+      entry(
+        "pad.pointer",
+        "pad",
+        choice("list", ["mouse", "right_stick", "touch"]),
+        "mouse",
+        {
+          levels: ["default", "console", "game", "session"],
+          hiddenOptions: scenario.phone ? [] : ["touch"],
+          unavailableOptions: [{ option: "right_stick", consoles: ["3ds"] }],
+        },
+      ),
+      entry(
+        "touch.tskin",
+        "touch",
+        choice("cards", ["smoke", "outline"]),
+        "smoke",
+        { levels: ["default", "global"], platform: "phone" },
+      ),
+      entry("touch.tvib", "touch", { type: "toggle" }, true, {
+        levels: ["default", "global"],
+        platform: "phone",
+      }),
+      entry(
+        "touch.thide",
+        "touch",
+        choice("segments", ["never", "5s", "10s"]),
+        "never",
+        {
+          levels: ["default", "global"],
+          platform: "phone",
+        },
+      ),
+      // The saves' period and the Game Boy palette, set for the game at once (G3).
+      entry(
+        "saves.autoq",
+        "saves",
+        choice("segments", ["1min", "5min", "never"]),
+        "5min",
+      ),
+      entry(
+        "consoles.gbpal",
+        "consoles",
+        choice("list", ["green", "pocket", "light", "gbc"]),
+        "green",
+        {
+          levels: ["default", "console", "game", "session"],
+          consoles: ["gb", "gbc"],
+        },
+      ),
+    );
+  }
   // Changes «in prova» (Session level) in the quick menu.
   // `trial: "crt"`: the quick pick «TV CRT» applied (fit, no smoothing, the CRT effect).
   const trial =
@@ -461,7 +604,8 @@
   const schema = {
     // `device` (the shell's phone first run) or `phone` (the quick menu's sheet).
     device: scenario.device ?? (scenario.phone ? "phone" : "desktop"),
-    currentPhase: 1,
+    // `qmRows`: the app's phase (3), so the quick menu shows what a build shows (`pad.rumble` is phase 2).
+    currentPhase: scenario.qmRows ? 3 : 1,
     pages: ["general", "a11y"],
     groups: [{ id: "app", pages: ["general", "a11y"] }],
     sections: [
@@ -666,13 +810,21 @@
           id: 7,
           at: minutes(12),
           read: false,
-          notice: { kind: "savesNotUploaded", game: "gba:01", title: "Pocket Quest Advance" },
+          notice: {
+            kind: "savesNotUploaded",
+            game: "gba:01",
+            title: "Pocket Quest Advance",
+          },
         },
         {
           id: 6,
           at: minutes(60),
           read: false,
-          notice: { kind: "savesConflict", game: "nds:02", title: "Dual Screen Tales" },
+          notice: {
+            kind: "savesConflict",
+            game: "nds:02",
+            title: "Dual Screen Tales",
+          },
         },
         {
           id: 5,
@@ -692,8 +844,18 @@
             minutes: 40,
           },
         },
-        { id: 3, at: minutes(200), read: true, notice: { kind: "gamesFound", count: 3 } },
-        { id: 2, at: minutes(26 * 60), read: true, notice: { kind: "news", version: "0.0.31" } },
+        {
+          id: 3,
+          at: minutes(200),
+          read: true,
+          notice: { kind: "gamesFound", count: 3 },
+        },
+        {
+          id: 2,
+          at: minutes(26 * 60),
+          read: true,
+          notice: { kind: "news", version: "0.0.31" },
+        },
         {
           id: 1,
           at: minutes(28 * 60),
@@ -1641,10 +1803,46 @@
     // «Licenze» and the engines rows of «Informazioni» (Ridisegno 25f): Rust always answers a list
     // (`about_licences`), EmuDome, the cores this build ships and the other components.
     about_licences: [
-      { id: "emudome", kind: "app", name: "EmuDome", consoles: "", spdx: "GPL-3.0-or-later", version: "0.0.34", source: "https://github.com/", files: ["LICENSE"] },
-      { id: "mgba", kind: "core", name: "mGBA", consoles: "GB, GBC, GBA", spdx: "MPL-2.0", version: "0.11-212-7a12d6d", source: "https://github.com/libretro/mgba", files: ["LICENSE"] },
-      { id: "melondsds", kind: "core", name: "melonDS DS", consoles: "NDS", spdx: "GPL-3.0-or-later", version: "1.2.0", source: "https://github.com/JesseTG/melonds-ds", files: ["LICENSE"] },
-      { id: "components", kind: "components", name: "", consoles: "", spdx: "", version: "", source: "", files: ["THIRD_PARTY.md"] },
+      {
+        id: "emudome",
+        kind: "app",
+        name: "EmuDome",
+        consoles: "",
+        spdx: "GPL-3.0-or-later",
+        version: "0.0.34",
+        source: "https://github.com/",
+        files: ["LICENSE"],
+      },
+      {
+        id: "mgba",
+        kind: "core",
+        name: "mGBA",
+        consoles: "GB, GBC, GBA",
+        spdx: "MPL-2.0",
+        version: "0.11-212-7a12d6d",
+        source: "https://github.com/libretro/mgba",
+        files: ["LICENSE"],
+      },
+      {
+        id: "melondsds",
+        kind: "core",
+        name: "melonDS DS",
+        consoles: "NDS",
+        spdx: "GPL-3.0-or-later",
+        version: "1.2.0",
+        source: "https://github.com/JesseTG/melonds-ds",
+        files: ["LICENSE"],
+      },
+      {
+        id: "components",
+        kind: "components",
+        name: "",
+        consoles: "",
+        spdx: "",
+        version: "",
+        source: "",
+        files: ["THIRD_PARTY.md"],
+      },
     ],
     notifications_list: notifications,
     notifications_remove: null,
@@ -1749,19 +1947,31 @@
     const HOUR = 3600000;
     const mode = scenario.cloud ?? "out";
     // Ridisegno 23: "expired" (E08) and "full" (E09, Drive with no room left) too.
-    const signedIn = ["in", "conflict", "offline", "folder", "expired", "full"].includes(mode);
+    const signedIn = [
+      "in",
+      "conflict",
+      "offline",
+      "folder",
+      "expired",
+      "full",
+    ].includes(mode);
     const offline = { code: "cloudOffline" };
     const failure = {
       offline,
       expired: { code: "cloudAccessExpired" },
-      full: { code: "cloudQuotaFull", params: { needed: 524288, available: 0 } },
+      full: {
+        code: "cloudQuotaFull",
+        params: { needed: 524288, available: 0 },
+      },
     };
     const status = {
       configured: mode !== "notConfigured",
       supported: true,
       signedIn,
       account: signedIn ? { name: "Stefano D.", email: null } : null,
-      quota: signedIn ? { limit: 15 * GB, usage: mode === "full" ? 15 * GB : 5.6 * GB } : null,
+      quota: signedIn
+        ? { limit: 15 * GB, usage: mode === "full" ? 15 * GB : 5.6 * GB }
+        : null,
       emudomeBytes: signedIn ? 2.1 * GB : null,
       syncing: false,
       lastSync: signedIn ? FIXED - HOUR : null,
@@ -2193,6 +2403,17 @@
       // The library's Lista / Griglia (#29) reads back what it wrote.
       if (cmd === "settings_set" && args.key === "library.view")
         values["library.view"] = args.value;
+      // `qmRows` (#475): a quick menu change «in prova» is kept and told, as Rust does.
+      if (cmd === "settings_set" && scenario.qmRows) {
+        if (args.scope?.level === "session") trial[args.key] = args.value;
+        else values[args.key] = args.value;
+        const level = args.scope?.level ?? "global";
+        setTimeout(
+          () => window.__emit("settings://changed", { key: args.key, level }),
+          10,
+        );
+        return null;
+      }
       if (cmd === "settings_page")
         return rich ? rich.rowsAt(args.page, args.scope) : rows(args.page);
       if (cmd === "library_scan") return null;
@@ -2425,7 +2646,10 @@
         );
       // The keyboard's remap (E05, «Tastiera»): key codes, as Rust sends them, not a pad's positions.
       if (cmd === "controls_bindings" && args.family === "keyboard")
-        return { ...JSON.parse(JSON.stringify(bindings)), remap: keyboardRemap };
+        return {
+          ...JSON.parse(JSON.stringify(bindings)),
+          remap: keyboardRemap,
+        };
       // «Scollega» and its «Annulla» (#471): the folder leaves and comes back at its place, as
       // Rust says it.
       if (cmd === "library_remove_folder" || cmd === "library_restore_folder") {

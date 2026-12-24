@@ -972,12 +972,15 @@ pub static ENTRIES: &[Entry] = &[
         "auto",
         CG,
     ),
+    // About the black-and-white games only (mGBA's rule: GB and GBC): the quick menu offers it
+    // for those games alone (#475).
     sel(
         "consoles.gbpal",
         &["green", "pocket", "light", "gbc"],
         "green",
         CG,
-    ),
+    )
+    .for_consoles(&[ConsoleId::Gb, ConsoleId::Gbc]),
     sw("consoles.sgb", true, CG),
     seg("consoles.dsmode", &["auto", "ds", "dsi"], "auto", GM).phase(2),
     // Empty = the OS user name, resolved when the DS core arrives.
