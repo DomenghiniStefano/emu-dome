@@ -82,7 +82,7 @@ use crate::game_session::{GameSession, Hooks};
 /// (`examples/headless_gpu.rs`).
 pub use crate::hw_render::headless_setup;
 pub(crate) use crate::protocol::response_error;
-use crate::tuning::{Tuning, VideoPath};
+use crate::tuning::{startup_video, Tuning};
 
 /// The active session, read by renderer, audio and controllers: an `ArcSwapOption`, so the audio
 /// callback and the controller thread read it without a lock (Trello #79).
@@ -410,14 +410,6 @@ pub fn run() {
             }
 
             let current: CurrentShared = Arc::default();
-            // The native renderer is created only where it can sit under the webview:
-            // where it covers the interface (Linux/GTK) the game goes into the webview's canvas.
-            let native = tuning
-                .video
-                .path
-                .map_or_else(emudome_platform::native_video_default, |p| {
-                    p == VideoPath::Native
-                });
             // Android: the back button (as the controller's menu button / B), the launch
             // intent's game and the games of the intents that arrive while the app runs
             // (`emu://open-game`); nothing on the desktop.
@@ -441,6 +433,14 @@ pub fn run() {
             let api = global.text(emudome_core::settings::keys::VIDEO_API);
             let (gpu, api_problem) = video::GpuService::with_api(video::GraphicsApi::from_id(&api));
             health.set(health::Part::GraphicsApi, api_problem);
+            // The native renderer is created only where it can sit under the webview: where it
+            // covers the interface (Linux/GTK) the game goes into the webview's canvas.
+            // `video.path` picks where the game starts (`EMUDOME_VIDEO` wins, `startup_video`).
+            let (native, start_native) = startup_video(
+                tuning.video.path,
+                &global.text(emudome_core::settings::keys::VIDEO_PATH),
+                emudome_platform::native_video_default(),
+            );
             let mut native_error = None;
             let renderer = if native {
                 let spawned = if emudome_platform::EXTERNAL_SURFACE {
@@ -473,7 +473,7 @@ pub fn run() {
                 log::info!("video in the webview (canvas)");
                 None
             };
-            let mode = if renderer.is_some() {
+            let mode = if renderer.is_some() && start_native {
                 VideoMode::Native
             } else {
                 VideoMode::Webview

@@ -6,7 +6,7 @@
 //!
 //! | Variable | Values | Default | What it changes |
 //! | --- | --- | --- | --- |
-//! | `EMUDOME_VIDEO` | `native`, `webview` | per OS (`emudome_platform::native_video_default`) | where the game is drawn |
+//! | `EMUDOME_VIDEO` | `native`, `webview` | the `video.path` setting where the OS can draw natively (`emudome_platform::native_video_default`), else `webview` | where the game is drawn ([`startup_video`]) |
 //! | `EMUDOME_PRESENT_MODE` | `fifo`, `fiforelaxed`, `mailbox`, `immediate`, `autovsync`, `autonovsync` | the `video.vsync` setting (on: `autovsync`, off: `autonovsync`) | wgpu present mode of the native surface |
 //! | `EMUDOME_FRAME_LATENCY` | `1`..`3` | `1` | frames the GPU may queue ahead (`desired_maximum_frame_latency`) |
 //! | `EMUDOME_AUDIO_TARGET_MS` | `10`..`500` | the `audio.lat` setting (Balanced: `60`) | audio queue fill the resampler steers towards |
@@ -38,6 +38,17 @@ pub enum VideoPath {
     Native,
     /// A canvas inside the webview.
     Webview,
+}
+
+/// The video at startup: whether the native renderer is made, and whether the game starts on it.
+/// `EMUDOME_VIDEO` (`env`) wins; otherwise the renderer is made where the system can draw under
+/// the webview (`system_native`, not Linux/GTK), so the quick menu can switch live, and
+/// `video.path` (`setting`) picks where the game starts. A fallback at run time never rewrites it.
+pub fn startup_video(env: Option<VideoPath>, setting: &str, system_native: bool) -> (bool, bool) {
+    match env {
+        Some(p) => (p == VideoPath::Native, p == VideoPath::Native),
+        None => (system_native, system_native && setting != "compatible"),
+    }
 }
 
 /// Present mode of the native surface, mirror of `wgpu::PresentMode` (the core does not
@@ -269,6 +280,20 @@ mod tests {
         assert_eq!(t.audio.channels, None);
         assert!(t.bench.is_none());
         assert!(t.warnings.is_empty());
+    }
+
+    #[test]
+    fn the_startup_video_follows_the_setting_unless_emudome_video_is_set() {
+        let native = Some(VideoPath::Native);
+        let webview = Some(VideoPath::Webview);
+        // `video.path`, where the system can draw natively: the renderer is there either way.
+        assert_eq!(startup_video(None, "accelerated", true), (true, true));
+        assert_eq!(startup_video(None, "compatible", true), (true, false));
+        // Linux/GTK: no renderer, whatever the setting says.
+        assert_eq!(startup_video(None, "accelerated", false), (false, false));
+        // `EMUDOME_VIDEO` wins over the setting and the system.
+        assert_eq!(startup_video(native, "compatible", false), (true, true));
+        assert_eq!(startup_video(webview, "accelerated", true), (false, false));
     }
 
     #[test]
