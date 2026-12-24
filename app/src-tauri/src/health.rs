@@ -8,10 +8,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
-use emudome_core::notifications::{Matter, Notice, ProblemPart};
+use emudome_core::notifications::{Matter, ProblemPart};
 use emudome_core::ErrorCode;
 use parking_lot::Mutex;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 /// The pieces of EmuDome that report here, each with at most one code at a time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -61,6 +61,13 @@ impl Part {
     }
 }
 
+/// How long after the app is there the start is taken as having tried every part (the video, the
+/// audio device, the controllers' thread): a part not failing by then counts as recovered.
+/// shortcut: a fixed wait, not a signal from each part; a part that fails only later (a 3DS game's
+/// GPU) counts as recovered at each start, so each run's failure is a new notice; upgrade if parts
+/// ever report «working» explicitly.
+const START_SETTLE: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// Sends the whole list to the interface, with the parts it is about.
 type Sink = Box<dyn Fn(Vec<ErrorCode>, BTreeSet<Part>) + Send + Sync>;
 
@@ -103,35 +110,57 @@ impl Health {
     }
 
     /// The app is there: what was reported before is sent. Each part that stops working becomes
-    /// a notification (#386), settled once it works again; at start the ones an earlier run left
-    /// are settled unless their part is still not working.
+    /// a notification (#386), settled once it works again; one an earlier run reported and that
+    /// never recovered is not recorded again (`report_problem`). Once the start has had time to
+    /// try every part ([`START_SETTLE`]), the problems an earlier run left are settled unless their
+    /// part is still not working.
     pub fn attach(&self, app: AppHandle) {
-        let told: Mutex<Option<BTreeSet<ProblemPart>>> = Mutex::new(None);
+        let told: Mutex<BTreeSet<ProblemPart>> = Mutex::new(BTreeSet::new());
+        let settle_app = app.clone();
         let sink: Sink = Box::new(move |list, parts| {
             if let Err(e) = app.emit(crate::events::HEALTH, list) {
                 log::warn!("emu://health not sent: {e}");
             }
             let now: BTreeSet<ProblemPart> = parts.into_iter().map(Part::problem).collect();
             let mut told = told.lock();
-            let before = told.take();
-            if before.is_none() {
-                let kept = now.clone();
-                crate::notifications::settle(&app, move |m| match m {
-                    Matter::Problem(part) => kept.contains(part),
-                    Matter::SavesNotUploaded(_) | Matter::SavesConflict(_) => true,
-                });
+            for part in now.difference(&told) {
+                crate::notifications::report_problem(&app, *part);
             }
-            let before = before.unwrap_or_default();
-            for part in now.difference(&before) {
-                crate::notifications::record(&app, Notice::Problem { part: *part });
-            }
-            for part in before.difference(&now) {
+            for part in told.difference(&now) {
                 crate::notifications::resolve(&app, Matter::Problem(*part));
             }
-            *told = Some(now);
+            *told = now;
         });
         if self.sink.set(sink).is_ok() {
             self.emit();
+        }
+        let spawned = std::thread::Builder::new()
+            .name("emudome-health-start".into())
+            .spawn(move || {
+                std::thread::sleep(START_SETTLE);
+                let Some(health) = settle_app
+                    .try_state::<SharedHealth>()
+                    .map(|s| s.inner().clone())
+                else {
+                    return;
+                };
+                // Read in the notifications' job, after every record already queued.
+                crate::notifications::settle_with(&settle_app, move || {
+                    let failing: BTreeSet<ProblemPart> = health
+                        .issues
+                        .lock()
+                        .keys()
+                        .copied()
+                        .map(Part::problem)
+                        .collect();
+                    move |m: &Matter| match m {
+                        Matter::Problem(part) => failing.contains(part),
+                        Matter::SavesNotUploaded(_) | Matter::SavesConflict(_) => true,
+                    }
+                });
+            });
+        if let Err(e) = spawned {
+            log::warn!("an earlier run's problems not settled: {e}");
         }
     }
 

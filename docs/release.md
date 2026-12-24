@@ -76,9 +76,9 @@ to end yet: no release exists.
   its release `cores-azahar-219d743` holds the library, the licences and that tarball (the source offer). Its Windows entry
   is `ship_debug`: a desktop debug build finds the DLL in `cores/` (`./scripts/fetch-cores.ps1 -Cores azahar`), built
   with MSVC cl 19.44 of the Visual Studio 2022 Build Tools (the MSVC STL refuses the NDK's clang 18) from the same
-  source; that DLL is in the same release, not yet rebuilt from the cleaned tarball (it was built from the official one
-  with the same patches). The desktop packages carry no 3DS core: their bundle lists are derived from the `ship` cores
-  without their `ship_debug` entries, and `node scripts/cores.mjs check` fails if one names a `ship_debug` file.
+  source; that DLL is in the same release. The desktop packages carry no 3DS core: their bundle lists are derived from
+  the `ship` cores without their `ship_debug` entries, and `node scripts/cores.mjs check` fails if one names a
+  `ship_debug` file.
 - **Signing.** No Windows code signing for now (#50): the installer is unsigned and Windows SmartScreen warns on
   first run. Android release builds are signed with the project's release keystore, kept outside the repository.
   Desktop updates are signed with the project's update key (below).

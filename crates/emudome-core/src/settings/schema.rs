@@ -406,7 +406,8 @@ pub struct Entry {
     /// Something reads the value (or, for an action, carries it out). An entry that is not wired
     /// is shown disabled with «This arrives in a future update» (X05), so a setting the user can
     /// change never does nothing silently (engineering rule 5). The list is held by
-    /// `settings::tests::the_entries_not_wired_yet_are_these`.
+    /// `settings::tests::the_entries_not_wired_yet_are_these`; that a wired one has a reader by
+    /// `settings::tests::every_wired_setting_has_a_reader`.
     pub wired: bool,
     /// The consoles whose games the entry is about (the DS / 3DS screens: the two-screen ones);
     /// empty: every console. A page's console level offers only the consoles of its entries.

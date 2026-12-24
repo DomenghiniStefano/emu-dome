@@ -30,7 +30,7 @@ import { useNotifications } from './useNotifications'
 
 export function useNoticeRows() {
   const i18n = useI18n()
-  const { list, unread, markRead, markAllRead, remove, clearRead } = useNotifications()
+  const { list, unread, markRead, markAllRead, remove, clearRead, clearAll } = useNotifications()
   const jump = useShellJump()
   const offer = useUpdateOffer()
   const sync = useCloudSync()
@@ -131,5 +131,6 @@ export function useNoticeRows() {
     remove: (n: Notification) => remove([n.id]),
     markAllRead,
     clearRead,
+    clearAll,
   }
 }

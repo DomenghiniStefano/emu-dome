@@ -76,6 +76,14 @@ export function useNotifications() {
     }
   }
 
+  async function clearAll() {
+    try {
+      await emu.notifications.clearAll()
+    } catch (e) {
+      failWith(e)
+    }
+  }
+
   return {
     list,
     loaded,
@@ -84,5 +92,6 @@ export function useNotifications() {
     markAllRead,
     remove,
     clearRead,
+    clearAll,
   }
 }

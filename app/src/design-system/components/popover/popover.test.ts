@@ -4,7 +4,8 @@ import { mount } from '@vue/test-utils'
 import { RotateCcw } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
 import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
+import { Dialog, DialogTone } from '@/design-system/components/dialog'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Switch } from '@/design-system/components/switch'
 import GroupLabel from './GroupLabel.vue'
@@ -149,6 +150,72 @@ describe('Popover on the desktop', () => {
     await settle()
     expect(open.value).toBe(false)
     expect(document.activeElement).toBe(trigger)
+  })
+
+  // #470: a Danger Dialog (alertdialog) opened from the panel's body takes the focus: the panel
+  // stays and gets the focus back when it closes; a Dialog mounted elsewhere still closes it.
+  it('a Dialog opened from inside the panel keeps it open; one mounted elsewhere closes it', async () => {
+    const asked = ref(false)
+    const actions = [
+      { label: 'Annulla', emphasis: ButtonEmphasis.Medium, run: () => (asked.value = false) },
+      {
+        label: 'Elimina tutte',
+        emphasis: ButtonEmphasis.High,
+        tone: ButtonTone.Danger,
+        loses: true,
+        run: () => (asked.value = false),
+      },
+    ]
+    const { open } = await screen(() => [
+      h(Button, { onClick: () => (asked.value = true) }, () => 'Chiedi'),
+      h(Dialog, {
+        open: asked.value,
+        'onUpdate:open': (v: boolean) => (asked.value = v),
+        title: 'Eliminare tutte?',
+        tone: DialogTone.Danger,
+        icon: false,
+        actions,
+      }),
+    ])
+    dispatchNav('confirm')
+    await settle()
+    const focused: string[] = []
+    const log = (e: FocusEvent) => focused.push((e.target as HTMLElement).textContent?.trim() ?? '')
+    document.addEventListener('focusin', log)
+    button('Chiedi')!.focus()
+    dispatchNav('confirm')
+    await settle()
+    expect(document.querySelector('[role=alertdialog]')).not.toBeNull()
+    expect(focused).toContain('Annulla')
+    expect(open.value).toBe(true)
+    button('Annulla')!.click()
+    await settle()
+    expect(document.querySelector('[role=alertdialog]')).toBeNull()
+    expect(open.value).toBe(true)
+    expect(focused.at(-1)).toBe('Chiedi')
+    document.removeEventListener('focusin', log)
+
+    // A Dialog that is not the panel's (the TV question, the close question) closes it.
+    const elsewhere = ref(false)
+    track(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            h(Dialog, {
+              open: elsewhere.value,
+              'onUpdate:open': (v: boolean) => (elsewhere.value = v),
+              title: 'Passare alla modalità TV?',
+              actions: [{ label: 'Resta', emphasis: ButtonEmphasis.Medium, run: () => {} }],
+            }),
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await settle()
+    elsewhere.value = true
+    await settle()
+    expect(document.activeElement?.textContent?.trim()).toBe('Resta')
+    expect(open.value).toBe(false)
   })
 })
 

@@ -1277,6 +1277,34 @@ SCENARIOS["notice-bell-todo"] = {
   steps: [openBell, `[...document.querySelectorAll('button')].find(b => /^Da fare/.test(b.textContent.trim())).click()`],
 };
 SCENARIOS["notice-phone"] = { ...NOTICE_PHONE, steps: [openBell] };
+// #386: «Elimina tutte» and its confirm, on the computer and the phone (upright and on its side);
+// TV's head with the bell, and its panel.
+const toClearAll = `([...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elimina tutte').scrollIntoView(), true)`;
+const askClearAll = `[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elimina tutte').click()`;
+SCENARIOS["notice-clear-all"] = { ...NOTICE_DESK, steps: [openBell, toClearAll] };
+SCENARIOS["notice-clear-all-ask"] = { ...NOTICE_DESK, steps: [openBell, askClearAll] };
+// Confirmed: `notifications_clear_all` among the calls printed (the mock keeps its list).
+SCENARIOS["notice-clear-all-done"] = {
+  ...NOTICE_DESK,
+  steps: [openBell, askClearAll, `[...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Elimina tutte').at(-1).click()`],
+};
+SCENARIOS["notice-clear-all-phone"] = { ...NOTICE_PHONE, steps: [openBell, toClearAll] };
+SCENARIOS["notice-clear-all-ask-phone"] = { ...NOTICE_PHONE, steps: [openBell, askClearAll] };
+SCENARIOS["notice-clear-all-ask-side"] = { ...NOTICE_PHONE, width: 780, height: 360, steps: [openBell, askClearAll] };
+SCENARIOS["notice-clear-all-side"] = { ...NOTICE_PHONE, width: 780, height: 360, steps: [openBell, toClearAll] };
+const NOTICE_TV = { mock: { lang: "it", notifications: true, ui: "tv", pads: true, theme: "dark" }, tv: true, width: 1920, height: 1080 };
+SCENARIOS["notice-tv-head"] = { ...NOTICE_TV, steps: [] };
+// #470 fix round: real pointer presses. `-press-ask`: the question over the panel, still open;
+// `-press-done`: confirmed, the list empty and the focus on the filters (PROBE the focus).
+const byText = (t, last) =>
+  `[...document.querySelectorAll('button')].filter(b => b.textContent.trim() === '${t}')${last ? '.at(-1)' : '[0]'}`;
+const pressAsk = [openBell, toClearAll, { press: byText("Elimina tutte") }];
+for (const [name, base] of [["desk", NOTICE_DESK], ["phone", NOTICE_PHONE], ["side", { ...NOTICE_PHONE, width: 780, height: 360 }]]) {
+  SCENARIOS[`notice-press-ask-${name}`] = { ...base, steps: pressAsk };
+  SCENARIOS[`notice-press-done-${name}`] = { ...base, steps: [...pressAsk, { press: byText("Elimina tutte", true) }] };
+  SCENARIOS[`notice-press-cancel-${name}`] = { ...base, steps: [...pressAsk, { press: byText("Annulla", true) }] };
+}
+SCENARIOS["notice-tv-open"] = { ...NOTICE_TV, steps: [openBell] };
 SCENARIOS["notice-banner"] = { ...NOTICE_DESK, steps: [arriving] };
 SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
 // Ridisegno 27: X06 on the phone, its Dialog (the desk's Banner is `desk-update`, TV `tv-update`).
@@ -1331,7 +1359,7 @@ SCENARIOS["r27-swipe-up-phone"] = {
 };
 // Ridisegno 27: every frame of the card (X01, X02, X03, X06) in the three themes, desk and phone:
 // `r27-<screen>-<theme>-<desk|phone>`; TV: `r27-<screen>-tv` (the search opened by Y, its nav
-// action; TV has no bell in its bar).
+// action; the bell at the head's end, #386).
 const R27 = {
   results: { mock: { search: true }, steps: [openSearch, typeQuery("schermi")] },
   none: { mock: { search: true }, steps: [openSearch, typeQuery("qwxz")] },
@@ -1355,7 +1383,6 @@ for (const [screen, s] of Object.entries(R27)) {
       height: 780,
     };
   }
-  if (screen === "bell") continue;
   SCENARIOS[`r27-${screen}-tv`] = {
     steps: s.steps.map((step) => (step === openSearch ? nav("search") : step)),
     mock: { ...s.mock, ui: "tv", pads: true, theme: "dark", lang: "it" },
@@ -1626,8 +1653,7 @@ for (const [density, mock, width, height] of [
     width,
     height,
   };
-  // TV has no bell in its bar: no bell walk there.
-  if (density !== "tv") SCENARIOS[`r27-walk-bell-${density}`] = {
+  SCENARIOS[`r27-walk-bell-${density}`] = {
     mock: { notifications: true, lang: "it", ...mock },
     steps: [openBell, ...["down", "down", "right", "right", "down", "down", "down", "down", "up", "back"].map(rowStep)],
     stepMs: 200,
@@ -1636,6 +1662,30 @@ for (const [density, mock, width, height] of [
     height,
   };
 }
+// #386: TV, the bell reached with the d-pad from the page (up to the head, right to its end), opened
+// with A, a step into the list, B back to the bell.
+SCENARIOS["notice-tv-walk"] = {
+  mock: { lang: "it", notifications: true, ui: "tv", pads: true, theme: "dark" },
+  steps: ["up", "up", "right", "right", "right", "right", "right", "confirm", "down", "back"].map(walkStep),
+  stepMs: 200,
+  tv: true,
+  width: 1920,
+  height: 1080,
+};
+// #470 fix round: TV, the bell walked to and opened, «Elimina tutte» reached by focus and asked with
+// A, B in the question: only the question closes, the sheet stays (`__walk` says where the focus is).
+SCENARIOS["notice-tv-ask-back"] = {
+  mock: { lang: "it", notifications: true, ui: "tv", pads: true, theme: "dark" },
+  steps: [
+    ...["up", "up", "right", "right", "right", "right", "right", "confirm"].map(walkStep),
+    `([...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elimina tutte').focus(), true)`,
+    ...["confirm", "back"].map(walkStep),
+  ],
+  stepMs: 200,
+  tv: true,
+  width: 1920,
+  height: 1080,
+};
 // Streamer mode (#243): Cloud, its «Cosa sincronizzare» (the Drive folder) and details › Informazioni,
 // off and on, on the desktop and on the phone (360 × 780). The details' file path and the Drive
 // folder are what show.
@@ -1898,6 +1948,19 @@ async function act(p, step) {
       await sleep(16);
     }
     await p.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    return;
+  }
+  // #470: a real pointer press (down and up at its middle, so the focus moves as a mouse moves it)
+  // on the element `press` (an expression) gives.
+  if (step.press) {
+    const r = await p.send("Runtime.evaluate", {
+      expression: `(() => { const r = (${step.press}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`,
+      returnByValue: true,
+    });
+    const [x, y] = r.result.result.value;
+    await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    for (const type of ["mousePressed", "mouseReleased"])
+      await p.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
     return;
   }
   if (step.key) {

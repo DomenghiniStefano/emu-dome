@@ -1649,6 +1649,7 @@
     notifications_list: notifications,
     notifications_remove: null,
     notifications_clear_read: null,
+    notifications_clear_all: null,
     // A build that cannot update itself (#44), as a dev build: no update card, no failure.
     updates_status: {
       state: { state: "unavailable" },
@@ -2195,6 +2196,12 @@
       if (cmd === "settings_page")
         return rich ? rich.rowsAt(args.page, args.scope) : rows(args.page);
       if (cmd === "library_scan") return null;
+      // «Elimina tutte» (#470): the list empties, as Rust's `notifications://changed` says.
+      if (cmd === "notifications_clear_all") {
+        answers.notifications_list = [];
+        setTimeout(() => window.__emit("notifications://changed", []), 30);
+        return null;
+      }
       if (cmd === "screens_placements")
         // No game picture: nothing to place (never null: Rust always answers placements).
         return scenario.frame

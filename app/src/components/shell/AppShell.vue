@@ -6,8 +6,8 @@
 // - Phone upright: the bar with the place's title, the lens and the bell; the tab bar at the
 //   bottom. On its side: the Navigation a column on the left (`rail`). No haze.
 // - TV: the tabs in the head with the controller's shoulder keys at their sides (L / R step
-//   through the four sections, never round the ends) and the controller's name at the end; the
-//   keys' bar (ButtonBar) at the bottom; no search field and no bell in the head.
+//   through the four sections, never round the ends), the controller's name and the bell at the
+//   end (#386, decision 74); the keys' bar (ButtonBar) at the bottom; no search field in the head.
 // Hidden while a game is open: App.vue keeps the route, so closing the game comes back to it.
 //
 // Where the shell is, is one typed `Route` (route.ts), held by App.vue: each move is one of its
@@ -300,8 +300,9 @@ const hints = computed(() =>
           </KbdRow>
         </InputTrigger>
       </template>
-      <template v-if="!uiMode.tv" #end>
-        <CloudSyncSign />
+      <!-- TV: the bell alone, the head's right icon (r14 TV), at the TV sizes. -->
+      <template #end>
+        <CloudSyncSign v-if="!uiMode.tv" />
         <NotificationBell />
       </template>
 
