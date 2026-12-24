@@ -754,8 +754,8 @@ async fn the_wait_for_an_answer_includes_the_time_the_buffered_tail_needs() {
     assert!(moving.overdue().is_none());
     moving.handed(128 * 1024);
     tokio::time::sleep(Duration::from_millis(80)).await;
+    // The last piece: the connection asks for nothing more (it stops at the Content-Length).
     moving.handed(128 * 1024);
-    moving.drained();
     let allowed = moving
         .deadline()
         .saturating_duration_since(tokio::time::Instant::now());
@@ -790,11 +790,13 @@ const BODY: usize = 2 * 1024 * 1024;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_multipart_body_on_a_slow_line_that_keeps_moving_goes_through() {
-    // The server takes 16 KiB every 25 ms (about 600 KiB/s): the body needs several windows
-    // (1 s, wide enough for a loaded machine whose threads are late) in all, and never stops for
-    // one. No total time may end it.
+    // The server takes 16 KiB every 100 ms (about 150 KiB/s): the body needs several windows
+    // (1 s) in all, and never stops for one. No total time may end it. The buffers ahead of the
+    // line hold more than one window of it when the last piece is taken: the wait for the answer
+    // must allow for them (#476: it did not, and the body was lost at its very end).
+    let body = 640 * 1024;
     let server = MockServer::start_paced(
-        Pace::new(16 * 1024, |_, _| Duration::from_millis(25)),
+        Pace::new(16 * 1024, |_, _| Duration::from_millis(100)),
         multipart_server(|_| false),
     )
     .await;
@@ -805,7 +807,7 @@ async fn a_multipart_body_on_a_slow_line_that_keeps_moving_goes_through() {
             "p",
             "q.state",
             &Properties::new(),
-            Content::Bytes(vec![7; BODY]),
+            Content::Bytes(vec![7; body]),
         )
         .await
         .unwrap();
@@ -818,7 +820,7 @@ async fn a_multipart_body_on_a_slow_line_that_keeps_moving_goes_through() {
     let sent = uploads(&server);
     assert_eq!(sent.len(), 1, "one attempt was enough");
     assert_eq!(sent[0].connection, 0);
-    assert!(sent[0].body.len() > BODY, "the whole body arrived");
+    assert!(sent[0].body.len() > body, "the whole body arrived");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
