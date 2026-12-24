@@ -74,11 +74,21 @@ function resume(why: string) {
 const root = ref<HTMLElement | null>(null)
 let cameFrom: HTMLElement | null = null
 
-/** Shows `item`, or queues it behind the one shown. */
+/** The items of `before` no longer in the queue, but for `kept` (an item updated in place keeps
+ * the `gone` it brings again). */
+function replaced(before: SnackbarQueue, kept: SnackbarItem) {
+  const now = new Set([queue.value.current, ...queue.value.waiting])
+  return [before.current, ...before.waiting].filter(
+    (i): i is SnackbarItem => !!i && !now.has(i) && i.gone !== kept.gone,
+  )
+}
+/** Shows `item`, or queues it behind the one shown. One it replaces (the same key, or a plain
+ * outcome a system event takes the place of) is gone. */
 function show(item: SnackbarItem) {
-  const before = queue.value.current
+  const before = queue.value
   queue.value = enqueue(queue.value, item)
-  if (queue.value.current !== before) arm()
+  if (queue.value.current !== before.current) arm()
+  replaced(before, item).forEach(i => i.gone?.())
 }
 /** The one shown leaves; the next comes. */
 function dismiss() {
@@ -113,9 +123,13 @@ function focusOut(e: FocusEvent) {
 }
 const background = () => (document.hidden ? pause('window') : resume('window'))
 onMounted(() => document.addEventListener('visibilitychange', background))
+// Unmounted with items shown or waiting: they are gone too.
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', background)
   stop()
+  const { current, waiting } = queue.value
+  queue.value = EMPTY_QUEUE
+  ;[current, ...waiting].forEach(i => i?.gone?.())
 })
 
 defineExpose({ show, dismiss, withdraw })
