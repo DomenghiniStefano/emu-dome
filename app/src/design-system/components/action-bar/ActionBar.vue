@@ -8,7 +8,8 @@ defineProps<{ note?: string }>()
 </script>
 
 <template>
-  <div data-slot="ed-actionbar" :class="ACTION_BAR">
+  <!-- `data-nav-sticky-foot`: the rows scroll under it, and a step brings the focused one out (nav.ts). -->
+  <div data-slot="ed-actionbar" data-nav-sticky-foot :class="ACTION_BAR">
     <p v-if="note" data-slot="ed-actionbar__note" :class="ACTION_BAR_NOTE">{{ note }}</p>
     <slot />
   </div>
