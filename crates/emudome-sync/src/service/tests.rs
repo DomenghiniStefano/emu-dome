@@ -23,6 +23,11 @@ use crate::test_http::TestDir;
 use crate::time::now_ms;
 use crate::SyncError;
 
+/// The bound on waiting for a step that takes milliseconds on an idle machine and never comes
+/// when the code is wrong (a call that hangs, a run held up by one that hangs): generous, since
+/// a machine loaded by parallel builds and tests made a pull of a few files take 12 s.
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// One device: its folders, its service on the shared Drive, and what it told the interface.
 struct Peer {
     dir: TestDir,
@@ -523,8 +528,9 @@ async fn a_push_whose_process_dies_on_the_wire_stays_pending_and_the_next_start_
             let s = s.clone();
             tokio::spawn(async move { s.push_after_exit(&prefs, &game()).await })
         };
-        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        tokio::time::timeout(PATIENCE, async {
             while drive.hung() == 0 {
+                assert!(!pushing.is_finished(), "{hangs}: the push ended before it");
                 tokio::time::sleep(std::time::Duration::from_millis(5)).await;
             }
         })
@@ -2111,16 +2117,15 @@ async fn a_push_of_one_game_hanging_in_the_network_does_not_delay_the_pull_of_an
         tokio::spawn(async move { d.push_game(&Prefs::default(), &other_game()).await })
     };
     while drive.hung() == 0 {
+        assert!(!pushing.is_finished(), "B's push ended before its create");
         tokio::time::sleep(std::time::Duration::from_millis(5)).await;
     }
-    // The pull of A goes through meanwhile: it is not kept waiting for B's push.
-    let out = tokio::time::timeout(
-        std::time::Duration::from_secs(5),
-        d.pull_game(&prefs, &game()),
-    )
-    .await
-    .expect("the pull of another game is not held up by the push")
-    .unwrap();
+    // The pull of A goes through meanwhile: it is not kept waiting for B's push, which never
+    // ends (a pull held up by it would never end either).
+    let out = tokio::time::timeout(PATIENCE, d.pull_game(&prefs, &game()))
+        .await
+        .expect("the pull of another game is not held up by the push")
+        .unwrap();
     assert_eq!(out.pulled, vec!["gba/1a2b/game.sav".to_owned()]);
     assert_eq!(deck.read("game.sav").unwrap(), b"a-1");
     // Its entry is in the index on disk while B's push still hangs.

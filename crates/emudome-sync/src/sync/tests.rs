@@ -1275,9 +1275,12 @@ async fn a_big_save_moves_the_push_progress_piece_by_piece() {
         told.windows(2).all(|w| w[0].0 <= w[1].0),
         "never back: {told:?}"
     );
+    // The pieces go through a `watch`, which keeps the newest value only: on a busy machine two
+    // pieces can be told as one step (#477), so the test asks for a step inside the big file,
+    // not for every piece.
     assert!(
-        told.windows(2).all(|w| w[1].0 - w[0].0 <= PIECE + 512),
-        "never more than a piece (and the small file) at once: {told:?}"
+        told.iter().any(|t| t.0 > 0 && t.0 < big.len() as u64),
+        "moves inside the big file: {told:?}"
     );
     // The data: Drive holds every byte, the index says what Drive holds.
     assert_eq!(
