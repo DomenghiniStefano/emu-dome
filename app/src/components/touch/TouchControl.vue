@@ -6,7 +6,7 @@
 // the C06 editor. The part keeps the Kit's size (`--pk-*`), so the screens measure its box from
 // the element (`data-touch-control`, `offsetWidth` ignores the scale).
 // Playing (`interactive`): a button reports its presses, the d-pad its directions, a stick its
-// place, the menu opens the quick menu (its key shows `speed` while the game is not at 1×). In
+// place, the menu opens the quick menu (its key badges `speed` while the game is not at 1×). In
 // the C06 editor it only draws, the chosen one ringed (a key's own focus ring, the cross's and a
 // stick's around their box); the editor takes the pointer on the wrapper.
 import { computed } from 'vue'
@@ -28,7 +28,7 @@ const props = defineProps<{
   latched?: boolean
   /** The C06 editor's chosen control. */
   selected?: boolean
-  /** The speed the menu key shows in place of its glyph («4×»); none at 1×. */
+  /** The speed badged on the menu key («4×»); none at 1×. */
   speed?: string
 }>()
 const emit = defineEmits<{
