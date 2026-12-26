@@ -2,14 +2,14 @@
 // in. Under «Riduci le animazioni» only the fades are left (styles.css, `motion-ok:`).
 
 /** A panel over the game (the quick menu) opening and closing, through Vue's `<Transition>` on its
- * layer: it rises `rise-enter` while fading in, in `duration-panel`; it leaves the same way,
- * quicker. The layer moves and its children fade (the panel, the veil): an opacity on the layer
+ * layer: it rises `rise-enter` while fading in, in `duration-menu`; it leaves the same way,
+ * quicker (`duration-menu-out`). The layer moves and its children fade (the panel, the veil): an opacity on the layer
  * would cut the glass's blur off from the game behind until the end, then show it at once. The
  * layer's own duration is the one Vue waits for. */
 export const PANEL_ENTER =
-  'transition duration-panel ease-out *:transition *:duration-panel *:ease-out'
+  'transition duration-menu ease-out *:transition *:duration-menu *:ease-out'
 export const PANEL_LEAVE =
-  'transition duration-fast ease-out *:transition *:duration-fast *:ease-out'
+  'transition duration-menu-out ease-out *:transition *:duration-menu-out *:ease-out'
 export const PANEL_HIDDEN = '*:opacity-0 motion-ok:translate-y-(--rise-enter)'
 /** A leaving panel takes no press and no focus while it fades (`@before-leave`). */
 export const inertWhileLeaving = (el: Element) => {
