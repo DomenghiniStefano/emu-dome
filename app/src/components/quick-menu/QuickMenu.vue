@@ -100,6 +100,8 @@ import { quickTools, ToolId, type Tool } from './tools'
 import { useControllerShortcuts } from './useControllerShortcuts'
 import { useMenuInset } from './useMenuInset'
 import { useMenuSearch } from './useMenuSearch'
+import { PAGES_IN, travelStyle } from '@/lib/motion'
+import { outsideTap } from './outsideTap'
 
 import { useQuickMenuNavigation } from './useQuickMenuNavigation'
 import { useQuickSlots } from './useQuickSlots'
@@ -235,7 +237,7 @@ const phone = computed(() => layout.device.value === 'phone')
 /** The phone held upright: the bottom sheet; on its side, the side panel (the same content). */
 const sheet = layout.phone
 const tv = computed(() => uiMode.tv && !phone.value)
-const { view, open, back, focusChosenSlot } = useQuickMenuNavigation(root, {
+const { view, direction, open, back, focusChosenSlot } = useQuickMenuNavigation(root, {
   resume: () => emit('resume'),
   home: () => void loadSlots(),
   // The phone's levels: the pages «Altro» opens go back to it (frames r06-g07-altro-p / -l).
@@ -280,7 +282,11 @@ const veiled = computed(
 const BAND_MIN = 320
 const band = props.playInset.bottom
 const inBand = computed(() => sheet.value && band >= BAND_MIN)
-const panelStyle = computed(() => (inBand.value ? { height: `${band}px` } : undefined))
+/** Its pages come in from the side they were reached from (lib/motion.ts). */
+const panelStyle = computed(() => ({
+  ...travelStyle(direction.value),
+  ...(inBand.value ? { height: `${band}px` } : {}),
+}))
 /** What the menu keeps clear of the game: the sheet under it, a side panel beside it, nothing
  * under the floating panel (#29, #381). */
 const insetKind = computed<MenuInset>(() =>
@@ -293,6 +299,11 @@ const insetKind = computed<MenuInset>(() =>
         : form.value === QuickMenuForm.Side
           ? MenuInset.Side
           : MenuInset.None,
+)
+/** The phone: a tap on the game outside the panel resumes, as B / Esc (outsideTap.ts). */
+const tapOutside = outsideTap(
+  () => phone.value,
+  () => emit('resume'),
 )
 useMenuInset(
   root,
@@ -654,22 +665,27 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
     />
   </div>
 
-  <!-- The layer takes every press over the game: on the phone a touch above the sheet no longer
-       resumes (Kit: the DS's lower screen is played by touch). -->
+  <!-- The layer takes every press over the game, so none reaches the touch controls or the game; on
+       the phone a tap on it outside the panel resumes (outsideTap.ts). -->
   <!-- G11: the Dialog alone over the game, its scrim the veil; back leads to the opener. -->
-  <RestartConfirm
-    v-else-if="view === QuickMenuView.Restart"
-    :restarting="menuAction === 'restart'"
-    :waiting="menuAction !== null && menuAction !== 'restart'"
-    @cancel="back"
-    @confirm="restart"
-  />
+  <!-- In an element, as the editors: the menu's opening and closing (App.vue's Transition) need one. -->
+  <div v-else-if="view === QuickMenuView.Restart" class="contents">
+    <RestartConfirm
+      :restarting="menuAction === 'restart'"
+      :waiting="menuAction !== null && menuAction !== 'restart'"
+      @cancel="back"
+      @confirm="restart"
+    />
+  </div>
 
-  <div v-else :class="layer">
+  <div v-else :class="layer" @pointerdown="tapOutside.down" @click="tapOutside.click">
     <div v-if="veiled" class="absolute inset-0 bg-scrim-game" aria-hidden="true" />
-    <Panel :ref="bindRoot" :form="form" :title="panelTitle" :style="panelStyle">
+    <!-- Each page's parts are the panel's children: those a page change mounts come in (PAGES_IN),
+         its head with them (keyed by the page); the foot and the changes «in prova» stay still. -->
+    <Panel :ref="bindRoot" :form="form" :title="panelTitle" :class="PAGES_IN" :style="panelStyle">
       <QuickMenuLevel
         v-if="view !== QuickMenuView.Home && !sideTitle"
+        :key="view"
         :title="pageTitle"
         :resume="phone"
         @back="back"

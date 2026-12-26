@@ -3,6 +3,7 @@
 // the page was opened from (the chosen slot for a page the search opened); from the main screen
 // they resume the game.
 import { nextTick, ref, type Ref } from 'vue'
+import type { Travel } from '@/lib/motion'
 import { FocusMark, QuickMenuView } from './view'
 
 const CONTROL = 'button, input, select, [tabindex]'
@@ -23,6 +24,9 @@ type Opener = { id: string | null; el: HTMLElement }
 
 export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: NavigationHooks) {
   const view = ref<QuickMenuView>(QuickMenuView.Home)
+  /** Where the page shown came from (lib/motion.ts): forward on opening, back on the way back;
+   * in place when the menu opens. */
+  const direction = ref<Travel>(0)
   /**
    * The control each level opened its page from, focused again on the way back: by its
    * `FocusMark.Opener` identity, since the level is unmounted while the page shows and the
@@ -67,6 +71,7 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
   function open(next: QuickMenuView, e: Event | null) {
     if (parentOf(next) === view.value) openers.set(view.value, openerOf(e))
     if (next === QuickMenuView.TouchEditor) touchEditorFrom = view.value
+    direction.value = 1
     view.value = next
     void nextTick(focusPage)
   }
@@ -75,6 +80,7 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
 
   function back() {
     if (view.value === QuickMenuView.Home) return hooks.resume()
+    direction.value = -1
     if (view.value === QuickMenuView.Shortcuts) {
       view.value = QuickMenuView.Controls
       void nextTick(() => find(`[${FocusMark.Shortcuts}]`)?.focus())
@@ -110,6 +116,7 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
 
   /** Back to the main screen without moving the focus (Riavvia confirmed). */
   function home() {
+    direction.value = -1
     view.value = QuickMenuView.Home
   }
 
@@ -123,5 +130,5 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
     target?.focus({ preventScroll: true })
   }
 
-  return { view, open, back, home, focusChosenSlot }
+  return { view, direction, open, back, home, focusChosenSlot }
 }

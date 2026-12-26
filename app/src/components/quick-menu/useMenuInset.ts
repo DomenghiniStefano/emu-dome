@@ -20,7 +20,11 @@ export function useMenuInset(
     const el = panel.value
     if (!el || k === MenuInset.None) return emit(NO_INSET)
     const r = el.getBoundingClientRect()
-    emit(panelInset(k, r, { width: window.innerWidth, height: window.innerHeight }))
+    // Measured from its layer, which covers the window (fixed, inset 0) and moves with it while the
+    // menu opens (lib/motion.ts PANEL_HIDDEN): the opening rise is left out of the game's place.
+    const layer = el.parentElement?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    const at = { left: r.left - layer.left, top: r.top - layer.top }
+    emit(panelInset(k, at, { width: window.innerWidth, height: window.innerHeight }))
   }
   /** After the panel's classes for the new layout or page are applied. */
   const later = () => void nextTick(report)

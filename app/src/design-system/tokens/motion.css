@@ -113,15 +113,18 @@
   }
 }
 
-/* Ridisegno 29: a section's page coming in (the shell's `<main>`, mounted again at each change)
-   fades in rising `rise-enter`, in `duration-fast` (FOUNDATIONS «Movimento»: what appears fades
-   with 4 px of rise). Callers put it under `motion-ok:`. Name not in the Kit. */
+/* A page coming in (the shell's `<main>` mounted again at each change, the quick menu's pages): it
+   fades in moving twice `rise-enter` in the direction of travel, `--page-dir` on an ancestor (1
+   forward, from the right; -1 back, from the left; 0 or unset a fade in place), in
+   `duration-panel` (lib/motion.ts). The direction is a variable, not two animations, so a page
+   that stays mounted never starts again when it changes. Callers put it under `motion-ok:`. Name
+   not in the Kit. */
 @theme static {
-  --animate-rise-in: rise-in var(--duration-fast) var(--ease-out);
-  @keyframes rise-in {
+  --animate-page-in: page-in var(--duration-panel) var(--ease-out);
+  @keyframes page-in {
     from {
       opacity: 0;
-      translate: 0 var(--rise-enter);
+      translate: calc(var(--page-dir, 0) * 2 * var(--rise-enter)) 0;
     }
   }
 }
