@@ -114,6 +114,8 @@ useDensity(layout.touchDensity)
 // Touch screen: on-screen buttons while playing, and E14 (components/touch, #29). Always on the
 // phone, even where its WebView does not report the touch screen as the main pointer.
 const touch = computed(() => coarsePointer() || layout.device.value === 'phone')
+// The touch controls on screen (TouchLayer's `shown`): the HUD keeps the speed clear of them.
+const touchTop = ref<number | null>(null)
 // Dialogs over a running game are solid (tokens/colors.css).
 useInGame(computed(() => !!game.value))
 // TV mode (#30): `general.ui`, or at Automatica the answer to the TV question (TvModeDialog).
@@ -197,6 +199,7 @@ onMounted(async () => {
       :menu-open="menuOpen"
       :mode="videoMode"
       :inset="videoInset"
+      :touch-top="touchTop"
       :game-size="session.gameSize.value"
       :game-id="game.id"
       @overlay="open => report(session.setOverlay(open))"
@@ -215,6 +218,7 @@ onMounted(async () => {
       @menu="session.setMenu(true)"
       @placement="s => session.setPlacement('layer', s)"
       @inset="session.setInset"
+      @shown="top => (touchTop = top)"
       @paused="p => (session.paused.value = p)"
     />
     <KeyTable

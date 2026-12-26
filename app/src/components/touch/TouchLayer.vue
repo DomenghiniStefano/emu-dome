@@ -42,6 +42,8 @@ const emit = defineEmits<{
   menu: []
   /** The edges the controls keep clear of the game, CSS px (none while hidden). */
   inset: [InsetPx]
+  /** The controls are on screen (faded too): the safe top, CSS px; null: they are not. */
+  shown: [number | null]
   /** Where the layout in use puts the game's screens (none: the game's own layout). */
   placement: [CustomScreen[]]
   /** E14 paused the game, or let it go on. */
@@ -107,6 +109,11 @@ const latched = (c: Control) => {
 
 // Nothing stays pressed when the controls go away (the menu, a controller, the game closing).
 watch(shown, on => on || play.releaseAll())
+watch(
+  () => (shown.value ? (area.value.safe?.top ?? 0) : null),
+  top => emit('shown', top),
+  { immediate: true },
+)
 
 // The placement goes before the inset of the same change; the menu does not hold it back.
 watch(
@@ -133,6 +140,7 @@ onBeforeUnmount(() => {
   play.releaseAll()
   emit('placement', [])
   emit('inset', NO_INSET)
+  emit('shown', null)
 })
 </script>
 

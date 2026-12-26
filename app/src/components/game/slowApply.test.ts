@@ -68,6 +68,7 @@ async function mountHud(banner: boolean) {
           menuOpen: banner && menu.value,
           mode: 'webview',
           inset: NO_INSET,
+          touchTop: null,
           gameSize: { w: 240, h: 160 },
           gameId: 'gba:1234',
           onOverlay: (open: boolean) => overlays.value.push(open),
