@@ -80,6 +80,9 @@ describe('themeKeys', () => {
       'full',
     ])
     expect(themeKeys(motion, ThemeNamespace.TransitionDuration)).toEqual([
+      // The quick menu and the pages moving (lib/motion.ts).
+      'menu',
+      'menu-out',
       'fast',
       'panel',
       'scene',

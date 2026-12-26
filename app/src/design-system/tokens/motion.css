@@ -18,7 +18,15 @@
   --scale-press: 0.97;
   --scale-focus-tv: 1.05;
 }
+/* The quick menu and the pages moving (lib/motion.ts): the Kit's panel and fast durations half again
+   as long, so a page change reads as a movement. Names not in the Kit. */
+:root {
+  --duration-menu: calc(var(--duration-panel) * 1.5);
+  --duration-menu-out: calc(var(--duration-fast) * 1.5);
+}
 @theme inline reference {
+  --transition-duration-menu: var(--duration-menu);
+  --transition-duration-menu-out: var(--duration-menu-out);
   --transition-duration-fast: var(--duration-fast);
   --transition-duration-panel: var(--duration-panel);
   --transition-duration-scene: var(--duration-scene);
@@ -116,11 +124,11 @@
 /* A page coming in (the shell's `<main>` mounted again at each change, the quick menu's pages): it
    fades in moving twice `rise-enter` in the direction of travel, `--page-dir` on an ancestor (1
    forward, from the right; -1 back, from the left; 0 or unset a fade in place), in
-   `duration-panel` (lib/motion.ts). The direction is a variable, not two animations, so a page
+   `duration-menu` (lib/motion.ts). The direction is a variable, not two animations, so a page
    that stays mounted never starts again when it changes. Callers put it under `motion-ok:`. Name
    not in the Kit. */
 @theme static {
-  --animate-page-in: page-in var(--duration-panel) var(--ease-out);
+  --animate-page-in: page-in var(--duration-menu) var(--ease-out);
   @keyframes page-in {
     from {
       opacity: 0;
