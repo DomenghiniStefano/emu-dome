@@ -1,4 +1,14 @@
 {
+  "0.0.42": {
+    "en": [
+      "The pause menu and the pages move a little more slowly.",
+      "On the phone, the chosen speed in the pause menu no longer spills out of its bar."
+    ],
+    "it": [
+      "Il menu di pausa e le pagine si muovono un po’ più lentamente.",
+      "Sul telefono, la velocità scelta nel menu di pausa non esce più dalla sua barra."
+    ]
+  },
   "0.0.41": {
     "en": [
       "The pause menu opens and closes with a short animation, and its pages slide in; the app's sections too.",
