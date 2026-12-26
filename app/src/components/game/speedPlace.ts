@@ -1,7 +1,6 @@
 // Where the speed Badge goes: never over the game's picture, but in the band the letterbox leaves
-// free around it (the window minus what the quick menu or the touch controls keep clear). With
-// the touch controls on screen only the band above the game counts: they may sit in any other, and
-// the inset does not always say so (a layout that places the screens keeps none).
+// free around it (the window minus what the quick menu keeps clear). Not used while the touch
+// controls are on screen: their menu key shows the speed.
 import type { GameRect } from './useGameRect'
 
 /** What the Badge needs, in CSS px: its size and the HUD's edge around it. */
@@ -21,8 +20,8 @@ export const speedRoom = (tvScale: number | null): SpeedRoom =>
 
 /** The style of the box the Badge sits in: the band with the most room to spare (on a tie: left,
  * above, right, below), the Badge in its corner nearest the game's top left. Null: no band holds
- * it. `area` is what is not kept clear; `aboveOnly`: no band but the one above the game. */
-export function speedPlace(area: GameRect, game: GameRect, room: SpeedRoom, aboveOnly = false) {
+ * it. `area` is what is not kept clear. */
+export function speedPlace(area: GameRect, game: GameRect, room: SpeedRoom) {
   const right = area.left + area.width
   const bottom = area.top + area.height
   const gameRight = game.left + game.width
@@ -52,18 +51,13 @@ export function speedPlace(area: GameRect, game: GameRect, room: SpeedRoom, abov
   const belowH = bottom - gameBottom
   const beside = { top: game.top, height: bottom - game.top }
   const along = { left: game.left, width: right - game.left }
-  const above = band(
-    { ...along, top: area.top, height: aboveH },
-    aboveH - needH,
-    'flex-start',
-    'flex-end',
-  )
-  const bands = [
+  const [best] = [
     band({ ...beside, left: area.left, width: leftW }, leftW - needW, 'flex-end', 'flex-start'),
-    above,
+    band({ ...along, top: area.top, height: aboveH }, aboveH - needH, 'flex-start', 'flex-end'),
     band({ ...beside, left: gameRight, width: rightW }, rightW - needW, 'flex-start', 'flex-start'),
     band({ ...along, top: gameBottom, height: belowH }, belowH - needH, 'flex-start', 'flex-start'),
   ]
-  const [best] = (aboveOnly ? [above] : bands).filter(b => b.fits).sort((a, b) => b.spare - a.spare)
+    .filter(b => b.fits)
+    .sort((a, b) => b.spare - a.spare)
   return best?.style ?? null
 }

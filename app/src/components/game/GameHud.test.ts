@@ -9,6 +9,8 @@ import { flow } from './gameFlow'
 import GameHud from './GameHud.vue'
 import { NO_INSET } from './inset'
 
+const game = vi.hoisted(() => ({ x: 40, y: 0, w: 1200, h: 800 }))
+
 vi.mock('@/emu', () => ({
   emu: {
     screens: {
@@ -16,14 +18,12 @@ vi.mock('@/emu', () => ({
         Promise.resolve({
           frameWidth: 240,
           frameHeight: 160,
-          placements: [{ id: 'main', src: {}, dst: { x: 40, y: 0, w: 1200, h: 800 } }],
+          placements: [{ id: 'main', src: {}, dst: { ...game } }],
         }),
       onChanged: () => Promise.resolve(() => {}),
     },
   },
 }))
-
-const ONE = { kind: 'factor', value: 1 } as const
 
 // The preset's confirmation talks to Rust: here only whether it is shown.
 vi.mock('@/components/settings/PresetConfirmDialog.vue', async () => {
@@ -45,6 +45,7 @@ beforeEach(() => {
   i18n.global.locale.value = 'en'
   flow.slow = null
   flow.hint = false
+  Object.assign(game, { x: 40, y: 0, w: 1200, h: 800 })
 })
 afterEach(() => {
   wrapper?.unmount()
@@ -53,7 +54,8 @@ afterEach(() => {
 
 async function hud(
   stats: { emuFps: number; targetFps: number } | null = null,
-  speed: { kind: 'factor'; value: number } = ONE,
+  speed?: string,
+  touchControls = false,
 ) {
   toasts = createToasts()
   const Root = defineComponent({
@@ -62,16 +64,14 @@ async function hud(
       return () =>
         h(GameHud, {
           speed,
-          turboHeld: false,
-          ffSpeed: ONE,
           paused: false,
           rewinding: false,
           fps: null,
-          stats: stats && { speed: ONE, measuredSpeed: null, ...stats },
+          stats,
           menuOpen: false,
           mode: 'webview',
           inset: NO_INSET,
-          touchTop: null,
+          touchControls,
           gameSize: { w: 240, h: 160 },
           gameId: 'gba:1234',
           onOverlay: (open: boolean) => overlays.push(open),
@@ -95,11 +95,23 @@ describe('GameHud', () => {
   })
 
   it('a game with no free band around it: the speed is announced, not drawn', async () => {
-    const w = await hud(null, { kind: 'factor', value: 4 })
+    const w = await hud(null, '4×')
     const speed = w.find('[data-slot="ed-hud-speed"]')
     expect(speed.text()).toContain('4')
     expect(speed.classes()).toContain('sr-only')
     expect(w.find('[data-slot="ed-hud"]').text()).not.toContain('4')
+  })
+
+  it('a free band around the game: drawn there, but not with the touch controls on screen', async () => {
+    // jsdom's window is 1024 × 768: a game from x 200 leaves a band on its left.
+    Object.assign(game, { x: 200, w: 600 })
+    const bare = await hud(null, '4×')
+    expect(bare.find('[data-slot="ed-hud-speed"]').classes()).not.toContain('sr-only')
+    bare.unmount()
+    const touch = await hud(null, '4×', true)
+    const speed = touch.find('[data-slot="ed-hud-speed"]')
+    expect(speed.classes()).toContain('sr-only')
+    expect(speed.text()).toContain('4')
   })
 
   it('E12: the live frames per second as an indicator, and one Snackbar when it starts', async () => {

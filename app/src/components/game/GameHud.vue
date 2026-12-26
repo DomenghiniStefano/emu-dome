@@ -4,8 +4,8 @@
 // r05-e12-il-gioco-non-va-a-velocita-piena): Badges at the top left of the game's rectangle (not
 // the window's, useGameRect) and the quick menu's hint at the top centre. The speed alone never
 // goes over the picture: it sits in the band left free beside, above or below the game
-// (speedPlace.ts; with the touch controls on screen only above the game, under the camera), and
-// with no room it is only announced (the quick menu shows it).
+// (speedPlace.ts), and with no room it is only announced (the quick menu shows it). With the
+// touch controls on screen it is only announced too: their menu key shows it (TouchLayer).
 // - the speed when it is not 1× (the one the game reaches when it stays well under it, #256),
 //   «In pausa» (L3 + A, menu closed), «Riavvolgimento» while rewind plays back (not in the
 //   design: kept), E12's «41 FPS su 60» while the game is not at full speed, the FPS (L3 + Y, F10);
@@ -15,10 +15,9 @@
 //   with «Applica «Prestazioni massime»»; the indicator goes when the game is back at speed.
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { Speed, Stats, VideoMode } from '@/emu'
+import type { Stats, VideoMode } from '@/emu'
 import PresetConfirmDialog from '@/components/settings/PresetConfirmDialog.vue'
 import { presetName } from '@/components/settings/presetChanges'
-import { speedLabel } from '@/i18n/labels'
 import { uiZoom } from '@/lib/appearance'
 import { tvScale } from '@/lib/uiMode'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
@@ -30,30 +29,27 @@ import { GameHud } from '@/design-system/components/game-hud'
 import { flow } from './gameFlow'
 import type { InsetPx } from './inset'
 import { quickMenuHintKeys } from './quickMenuHint'
-import { hudSpeed, speedShown } from './session'
 import { SLOW_PRESET, askSlowApply, slowConfirm } from './slowApply'
 import { speedPlace, speedRoom } from './speedPlace'
 import { useGameRect } from './useGameRect'
 
 const props = defineProps<{
-  speed: Speed
-  /** Fast forward held (Tab, or the controller's turbo): `ffSpeed` is shown instead. */
-  turboHeld: boolean
-  ffSpeed: Speed
+  /** The speed to say («4×», session.ts `shownSpeed`); none at 1×. */
+  speed?: string
   paused: boolean
   /** Rewind is playing back (menu closed). */
   rewinding: boolean
   /** The emulated FPS, when the counter is on; null: off. */
   fps: number | null
-  /** The open game's last stats: the speed it reaches (`hudSpeed`), E12's frames per second. */
-  stats: Pick<Stats, 'speed' | 'measuredSpeed' | 'emuFps' | 'targetFps'> | null
+  /** The open game's last stats: E12's frames per second. */
+  stats: Pick<Stats, 'emuFps' | 'targetFps'> | null
   /** The quick menu is open: no hint. */
   menuOpen: boolean
   mode: VideoMode
   /** The edges the quick menu or the touch controls keep clear of the game. */
   inset: InsetPx
-  /** The touch controls are on screen: the CSS px the system keeps at the top; null: they are not. */
-  touchTop: number | null
+  /** The touch controls are on screen: the speed is theirs to show. */
+  touchControls: boolean
   /** The frame size (the core's `started` event); null until known. */
   gameSize: { w: number; h: number } | null
   /** The open game's id: E12's Snackbar is about it. */
@@ -84,28 +80,19 @@ const place = computed(() => {
 // rectangle, so the window is read again.
 const speedAt = computed(() => {
   const r = rect.value
-  if (!r) return null
+  if (!r || props.touchControls) return null
   const z = uiZoom.value
-  const tv = uiMode.tv ? tvScale(window.innerWidth, window.innerHeight) : null
-  const room = speedRoom(tv)
-  const { left, right, bottom } = props.inset
-  // The system's top (camera, status bar) stands in for the Badge's own edge there, not on top of
-  // it: a phone's band above the game is short.
-  const top = Math.max(props.inset.top, (props.touchTop ?? 0) - room.edge)
+  const { left, top, right, bottom } = props.inset
   const area = {
     left: left / z,
     top: top / z,
     width: (window.innerWidth - left - right) / z,
     height: (window.innerHeight - top - bottom) / z,
   }
-  return speedPlace(area, r, room, props.touchTop !== null)
+  const tv = uiMode.tv ? tvScale(window.innerWidth, window.innerHeight) : null
+  return speedPlace(area, r, speedRoom(tv))
 })
 
-const speedText = computed(() =>
-  speedShown(props.turboHeld, props.speed)
-    ? speedLabel(hudSpeed(props.turboHeld ? props.ffSpeed : props.speed, props.stats))
-    : undefined,
-)
 const fpsText = computed(() =>
   props.fps === null
     ? undefined
@@ -175,7 +162,7 @@ const hint = computed(() => {
 <template>
   <div class="pointer-events-none fixed inset-0">
     <GameHud
-      :speed="speedText"
+      :speed="speed"
       :speed-at="speedAt"
       :paused="paused"
       :fps="fpsText"

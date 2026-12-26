@@ -31,7 +31,8 @@ import { createCoverRequest } from '@/components/cover/useCoverRequest'
 import CoverCropDialog from '@/components/cover/CoverCropDialog.vue'
 import { report, setErrorSink, settle } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
-import { gamepadName } from '@/i18n/labels'
+import { gamepadName, speedLabel } from '@/i18n/labels'
+import { shownSpeed } from '@/components/game/session'
 import { useVideoMode } from '@/components/game/useVideoMode'
 import AppShell from '@/components/shell/AppShell.vue'
 import ClosingOverlay from '@/components/closing/ClosingOverlay.vue'
@@ -114,8 +115,13 @@ useDensity(layout.touchDensity)
 // Touch screen: on-screen buttons while playing, and E14 (components/touch, #29). Always on the
 // phone, even where its WebView does not report the touch screen as the main pointer.
 const touch = computed(() => coarsePointer() || layout.device.value === 'phone')
-// The touch controls on screen (TouchLayer's `shown`): the HUD keeps the speed clear of them.
-const touchTop = ref<number | null>(null)
+// The touch controls on screen (TouchLayer's `shown`): their menu key shows the speed, the HUD
+// only announces it.
+const touchControls = ref(false)
+const speedText = computed(() => {
+  const s = shownSpeed(session.turboHeld.value, speed.value, settings.value.ffSpeed, stats.value)
+  return s ? speedLabel(s) : undefined
+})
 // Dialogs over a running game are solid (tokens/colors.css).
 useInGame(computed(() => !!game.value))
 // TV mode (#30): `general.ui`, or at Automatica the answer to the TV question (TvModeDialog).
@@ -189,9 +195,7 @@ onMounted(async () => {
       surround
     />
     <GameHud
-      :speed="speed"
-      :turbo-held="session.turboHeld.value"
-      :ff-speed="settings.ffSpeed"
+      :speed="speedText"
       :paused="paused && !menuOpen"
       :rewinding="session.rewinding.value && !menuOpen"
       :fps="showFps && stats ? stats.emuFps : null"
@@ -199,7 +203,7 @@ onMounted(async () => {
       :menu-open="menuOpen"
       :mode="videoMode"
       :inset="videoInset"
-      :touch-top="touchTop"
+      :touch-controls="touchControls"
       :game-size="session.gameSize.value"
       :game-id="game.id"
       @overlay="open => report(session.setOverlay(open))"
@@ -218,7 +222,8 @@ onMounted(async () => {
       @menu="session.setMenu(true)"
       @placement="s => session.setPlacement('layer', s)"
       @inset="session.setInset"
-      @shown="top => (touchTop = top)"
+      :speed="speedText"
+      @shown="on => (touchControls = on)"
       @paused="p => (session.paused.value = p)"
     />
     <KeyTable
