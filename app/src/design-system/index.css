@@ -94,6 +94,12 @@
    in the quick menu, bundle.css 1010); `qm-actions:` the saves' actions right inside (TV's column,
    1908); `in-qm-foot:` inside the quick menu's foot (the status in its middle, 1252). */
 @custom-variant seg-opts (& [data-slot='ed-seg__opt']);
+/* `seg-track:` every Segmented's track inside (it grows with the stacked options on the phone, as
+   bundle.css's `.ed-seg`, which has no height of its own). */
+@custom-variant seg-track (& [data-slot='ed-seg']);
+/* `seg-hinted-opts:` the options inside holding a quick menu's factor (QuickMenuHint): only those
+   break their line on the phone. */
+@custom-variant seg-hinted-opts (& [data-slot='ed-seg__opt']:has([data-slot='ed-qm__hint']));
 @custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
 @custom-variant in-qm-foot ([data-slot='ed-qm__foot'] &);
 /* Ridisegno 25f: `qm-foot:` the quick menu's foot right inside (TV's side panel carries its ground

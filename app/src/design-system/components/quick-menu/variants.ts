@@ -21,11 +21,14 @@ export type QuickMenuForm = (typeof QuickMenuForm)[keyof typeof QuickMenuForm]
 
 // What the panel gives what it holds (bundle.css's `.ed-qm …` rules, read by the parts through
 // `data-slot`): on the phone the tools before the tiles (1561, 1562); the slots, the quick settings
-// and the choice rows keep their height (1342); the Segmented's options stacked on the phone (1010);
+// and the choice rows keep their height (1342); the Segmented's options stacked on the phone (1010):
+// the tick stays on the name's line and the factor wraps under both (the Kit's column put the tick
+// above the name), 4 in at the sides so the tick and the name fit a third of the phone, an option
+// with no factor growing rather than breaking, the track growing with them;
 // the choice rows two per row on the phone (1354). The slots by `data-slots`: under a ChoiceGroup
 // `as-child` their `data-slot` is the group's.
 const CONTEXT =
-  '*:data-slots:flex-none *:data-[slot=ed-qset]:flex-none *:data-[slot=ed-choicerows]:flex-none touch:*:data-[slot=ed-tools]:order-1 touch:*:data-tiles:order-2 touch:seg-opts:h-auto touch:seg-opts:min-h-(--d-ctl) touch:seg-opts:flex-col touch:seg-opts:gap-0 touch:seg-opts:py-1 touch:seg-opts:leading-stacked touch:**:data-[slot=ed-choicerows]:grid-cols-2'
+  '*:data-slots:flex-none *:data-[slot=ed-qset]:flex-none *:data-[slot=ed-choicerows]:flex-none touch:*:data-[slot=ed-tools]:order-1 touch:*:data-tiles:order-2 touch:seg-opts:h-auto touch:seg-opts:min-h-(--d-ctl) touch:seg-track:h-auto touch:seg-opts:px-1 touch:seg-hinted-opts:flex-wrap touch:seg-opts:content-center touch:seg-opts:gap-0 touch:seg-opts:py-1 touch:seg-opts:leading-stacked touch:**:data-[slot=ed-choicerows]:grid-cols-2'
 
 /** On the phone, what the first level draws right under its tools (the changes «in prova», UX item
  * 39): the tools' order, later in the panel than they are. Not every Banner's: on the other pages
@@ -119,7 +122,7 @@ export const QM_SHORT = 'touch:hidden'
 // A speed's multiplier in the Segmented («Veloce 4×»): at the caption's weight, 4 after the name,
 // under it on the phone, fainter on the chosen option (1011-1013).
 export const QM_HINT =
-  'ml-1 font-inherit font-normal tabular-nums touch:ml-0 in-aria-checked:opacity-hint'
+  'ml-1 font-inherit font-normal tabular-nums touch:ml-0 touch:basis-full touch:text-center in-aria-checked:opacity-hint'
 
 // What just happened, with its way back (1015-1017, 1000): the success icon, the words, a Low that
 // undoes it; in the foot, in its middle (1252). Empty (kept mounted, no words yet) it takes no room.
