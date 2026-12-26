@@ -306,9 +306,9 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          a game is open, `SystemBridge.setImmersive`; nothing on the desktop),
                          `set_orientation` (`video.orient`: the screen locked while a game is open,
                          `SystemBridge.setRequestedOrientation`; nothing on the desktop);
-                         android/ is the Gradle library (Kotlin NativeSurface: SurfaceView under the WebView;
-                         SystemBridge: the back button, the launch intent's game and the games of later intents
-                         (`onNewIntent`, `emu://open-game`), `content://` documents,
+                         android/ is the Gradle library (Kotlin NativeSurface: SurfaceView under the WebView,
+                         whose own haptics it turns off; SystemBridge: the back button, the launch intent's game
+                         and the games of later intents (`onNewIntent`, `emu://open-game`), `content://` documents,
                          the folder / file / image pickers and the tree listing (#47);
                          GamepadInput: the controllers' key / motion events and device list, and their vibration
                          (`rumble`, #262: `InputDevice.getVibratorManager()` from Android 12, `getVibrator()` before);

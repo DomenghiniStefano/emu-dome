@@ -102,6 +102,11 @@ current in the same commit.
   open, the quick menu and its editors included (a hook of `game_hooks`), and while C06 / C09 are open from Settings
   (`set_immersive` command, `composables/useImmersive.ts`), so the editors place things as a game is placed. Applied
   again each time the window gets the focus back.
+- No long-press buzz: `NativeSurface.attach` turns the WebView's own haptics off (`isHapticFeedbackEnabled = false`,
+  not long-clickable) and the touch layer cancels `contextmenu` (`TouchLayer.vue`), so a held touch control does not
+  buzz about a second in as Chromium's long press. A touch control's press vibration (`touch.thapt`) goes through the
+  Vibrator service (`SystemBridge.vibrate`), not View haptics, and is unaffected; the page still gets `contextmenu`
+  from a long press elsewhere.
 - The screen's orientation (#313, `video.orient`, phone only: `emudome_platform::set_orientation` →
   `SystemBridge.setRequestedOrientation`): while a game is open it is locked to the game's setting (portrait or
   landscape, each following the sensor both ways up; `auto` leaves the system's choice), a hook of `game_hooks` reading
