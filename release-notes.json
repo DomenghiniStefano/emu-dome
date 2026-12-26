@@ -1,4 +1,16 @@
 {
+  "0.0.39": {
+    "en": [
+      "In game the speed (4×) no longer covers the picture: it sits in the band beside the game, or only in the pause menu when there is none.",
+      "On the phone, holding a touch button no longer buzzes after a second.",
+      "«Save for all games» in the pause menu now also applies to the game you are playing."
+    ],
+    "it": [
+      "In gioco la velocità (4×) non copre più l’immagine: sta nella banda accanto al gioco, o solo nel menu di pausa se la banda non c’è.",
+      "Sul telefono, tenere premuto un pulsante touch non vibra più dopo un secondo.",
+      "«Salva per tutti i giochi» nel menu di pausa vale anche per il gioco aperto."
+    ]
+  },
   "0.0.38": {
     "en": [
       "On the phone, notices that arrive while EmuDome is in the background show as system notifications, with the cover and their button.",
