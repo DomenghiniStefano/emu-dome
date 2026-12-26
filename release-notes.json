@@ -1,4 +1,14 @@
 {
+  "0.0.41": {
+    "en": [
+      "The pause menu opens and closes with a short animation, and its pages slide in; the app's sections too.",
+      "On the phone, a tap on the game outside the pause menu closes it."
+    ],
+    "it": [
+      "Il menu di pausa si apre e si chiude con una breve animazione, e le sue pagine scorrono; anche le sezioni dell’app.",
+      "Sul telefono, un tocco sul gioco fuori dal menu di pausa lo chiude."
+    ]
+  },
   "0.0.40": {
     "en": [
       "On the phone, the speed (4×) shows in a small badge on the menu key, never over the game."
