@@ -1239,7 +1239,7 @@ before changing it, and keep it current in the same commit.
   its own; 4 → 5 moves `general.accent`'s earlier swatches to the Kit's five accents, and every read does it again, since an older version may sync one back; 5 → 6 drops the touchpad's
   `touch.tfree` / `touch.tbpad` and their change times, from a synced file and from each of device.json's layers) and is read again before use when its mtime or size changed. The
   sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
-  in memory, bound to the open game, committed to Game or Console (all or nothing), dropped on close.
+  in memory, bound to the open game, committed to Game (all or nothing) or «for every game» (each value to the console, else Global for an entry with no console level, and the open game's own value of those keys removed so it sees them), dropped on close.
   A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path
   is identified first (the library's hash cache, else hashed, with no lock held). Option ids, slider ranges and chips defaults are the final ones (Trello #41, #26); search synonyms
   live in `SYNONYMS` (catalog.rs).

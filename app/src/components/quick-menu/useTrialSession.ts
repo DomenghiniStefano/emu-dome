@@ -1,6 +1,6 @@
 // The settings the quick menu changes «in prova» (Session level): read for the open game, set
-// live, listed, then saved for this game or its console (all or nothing) or undone. Closing the
-// game drops them (the backend).
+// live, listed, then saved for this game (all or nothing) or for every game of its console (the
+// open game included), or undone. Closing the game drops them (the backend).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useSay } from '@/i18n/message'

@@ -553,12 +553,13 @@ fn per_device_values_never_reach_the_synced_files() {
     let device: serde_json::Value = serde_json::from_str(&dir.read("local/device.json")).unwrap();
     assert_eq!(device["global"][key], json!(false));
     assert_eq!(device["console"]["gba"][key], json!(true));
-    assert_eq!(device["game"][game().file_stem()][key], json!(false));
+    // Saved for the console, the game's own value went with it.
+    assert!(device["game"][game().file_stem()].get(key).is_none());
     // And it reads back from a fresh start.
     let mut fresh = settings(&dir);
     assert_eq!(
         value_of(&mut fresh, key, &game_scope()),
-        (Some(Value::Bool(false)), Level::Game)
+        (Some(Value::Bool(true)), Level::Console)
     );
 }
 
@@ -1165,20 +1166,62 @@ fn commit_to_the_console_saves_for_every_game_of_it() {
 }
 
 #[test]
+fn saving_for_every_game_also_holds_for_the_game_that_saved() {
+    let dir = TestDir::new("session-commit-console-own");
+    let mut s = settings(&dir);
+    s.begin_session(ConsoleId::Gba, game());
+    // The game had values of its own: saving for every game must not leave them in the way.
+    s.set("video.scale", &game_scope(), option("video.scale", 1))
+        .unwrap();
+    s.set("audio.vol", &game_scope(), Value::Int(30)).unwrap();
+    s.set("video.scale", &Scope::Session, option("video.scale", 2))
+        .unwrap();
+    // `audio.vol` has no console level: it is saved for every game instead.
+    s.set("audio.vol", &Scope::Session, Value::Int(50)).unwrap();
+    assert_eq!(
+        s.commit_session(CommitTarget::Console),
+        Ok((Level::Console, vec!["audio.vol", "video.scale"]))
+    );
+    assert_eq!(
+        value_of(&mut s, "video.scale", &game_scope()),
+        (Some(option("video.scale", 2)), Level::Console)
+    );
+    assert_eq!(
+        value_of(&mut s, "audio.vol", &game_scope()),
+        (Some(Value::Int(50)), Level::Global)
+    );
+    let other = Scope::Game {
+        console: ConsoleId::Gba,
+        game: GameKey::parse("gba:0de7").unwrap(),
+    };
+    assert_eq!(
+        value_of(&mut s, "audio.vol", &other),
+        (Some(Value::Int(50)), Level::Global)
+    );
+    // Nothing left «in prova».
+    assert!(s.discard_session().unwrap().is_empty());
+}
+
+#[test]
 fn a_commit_is_all_or_nothing() {
     let dir = TestDir::new("session-commit-refused");
     let mut s = settings(&dir);
     s.begin_session(ConsoleId::Gba, game());
-    // `audio.vol` accepts global and game, not console.
-    s.set("audio.vol", &Scope::Session, Value::Int(50)).unwrap();
+    // `consoles.dsname` is the console's only, never one game's.
+    s.set(
+        "consoles.dsname",
+        &Scope::Session,
+        Value::Text("Ada".into()),
+    )
+    .unwrap();
     s.set("video.scale", &Scope::Session, option("video.scale", 2))
         .unwrap();
     assert_eq!(
-        s.commit_session(CommitTarget::Console),
+        s.commit_session(CommitTarget::Game),
         Err(ErrorCode::SettingLevelRefused {
-            key: "audio.vol".into(),
-            level: Level::Console,
-            levels: vec![Level::Global, Level::Game],
+            key: "consoles.dsname".into(),
+            level: Level::Game,
+            levels: vec![Level::Console],
         })
     );
     assert!(!dir.path("synced").exists());
