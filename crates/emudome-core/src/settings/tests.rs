@@ -1178,9 +1178,19 @@ fn saving_for_every_game_also_holds_for_the_game_that_saved() {
         .unwrap();
     // `audio.vol` has no console level: it is saved for every game instead.
     s.set("audio.vol", &Scope::Session, Value::Int(50)).unwrap();
+    // `screens.rot` is one game's only: it stays with the game.
+    s.set("screens.rot", &Scope::Session, option("screens.rot", 1))
+        .unwrap();
     assert_eq!(
         s.commit_session(CommitTarget::Console),
-        Ok((Level::Console, vec!["audio.vol", "video.scale"]))
+        Ok((
+            Level::Console,
+            vec!["audio.vol", "screens.rot", "video.scale"]
+        ))
+    );
+    assert_eq!(
+        value_of(&mut s, "screens.rot", &game_scope()),
+        (Some(option("screens.rot", 1)), Level::Game)
     );
     assert_eq!(
         value_of(&mut s, "video.scale", &game_scope()),

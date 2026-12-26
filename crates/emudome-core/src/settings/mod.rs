@@ -386,8 +386,7 @@ impl Settings {
                         });
                     }
                 }
-                let mut keys: Vec<&'static str> = values.iter().map(|(e, _)| e.key).collect();
-                keys.sort_unstable();
+                let keys = values.iter().map(|(e, _)| e.key).collect();
                 if !on_console.is_empty() {
                     self.store.apply(&FileId::Console(console), &on_console)?;
                 }
