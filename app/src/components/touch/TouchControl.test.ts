@@ -70,6 +70,19 @@ describe('a touch control', () => {
     expect(w.emitted('menu')).toHaveLength(1)
   })
 
+  it('the menu key shows the speed in place of its glyph, its name unchanged', async () => {
+    const w = draw('menu')
+    const key = w.find('[data-slot="ed-pad__key"]')
+    const name = key.attributes('aria-label')
+    expect(key.find('svg').exists()).toBe(true)
+    await w.setProps({ speed: '4×' })
+    expect(key.text()).toBe('4×')
+    expect(key.find('svg').exists()).toBe(false)
+    expect(key.attributes('aria-label')).toBe(name)
+    await w.setProps({ speed: undefined })
+    expect(key.find('svg').exists()).toBe(true)
+  })
+
   it('in the editor it only draws: no press, the menu out of the Tab order', async () => {
     const w = draw('menu', { interactive: false, selected: true })
     const key = w.find('[data-slot="ed-pad__key"]')

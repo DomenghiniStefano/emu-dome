@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A touch key (Kit `.ed-pad__key`): A B X Y round, L R and Select / Start pills, the quick menu
-// round with its glyph. The screen gives `held` (what its touch handling reads) and its pointer
+// round with its glyph (or the short text the screen puts in its slot, in the system keys' type).
+// The screen gives `held` (what its touch handling reads) and its pointer
 // handlers, which fall through to the button. Only the quick menu is reachable by a screen reader
 // and named; the others serve to play, hidden from it and out of the Tab order. `chosen`: the key
 // picked in the layout editor, with the focus ring. In a PadFaces, `data-key` (A B X Y) places it.
@@ -25,7 +26,9 @@ const texts = useDsTexts()
     :aria-label="texts.padMenu"
     :class="padKeyVariants({ kind, chosen })"
   >
-    <Menu :class="PAD_MENU_ICON" aria-hidden="true" />
+    <!-- A screen's short text (the speed) stands in for the glyph; the name stays the menu's. -->
+    <span v-if="$slots.default" aria-hidden="true"><slot /></span>
+    <Menu v-else :class="PAD_MENU_ICON" aria-hidden="true" />
   </button>
   <button
     v-else

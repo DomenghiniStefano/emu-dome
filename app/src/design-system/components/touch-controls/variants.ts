@@ -22,7 +22,7 @@ export const PadKeyKind = {
   Shoulder: 'shoulder',
   // Select, Start (`ed-pad__system`): a pill 60 × 32.
   System: 'system',
-  // The quick menu (`ed-pad__menu`): a circle 36 holding the `menu` glyph.
+  // The quick menu (`ed-pad__menu`): a circle 36 holding the `menu` glyph, or a short text.
   Menu: 'menu',
 } as const
 export type PadKeyKind = (typeof PadKeyKind)[keyof typeof PadKeyKind]
@@ -42,7 +42,7 @@ export const padKeyVariants = cva(
         [PadKeyKind.Face]: 'size-(--pk-face) text-pad-face',
         [PadKeyKind.Shoulder]: 'pad-target h-(--pk-sh-h) w-(--pk-sh-w) text-pad-shoulder',
         [PadKeyKind.System]: 'pad-target h-(--pk-sys-h) w-(--pk-sys-w) text-pad-system',
-        [PadKeyKind.Menu]: 'pad-target size-(--pk-menu)',
+        [PadKeyKind.Menu]: 'pad-target size-(--pk-menu) text-pad-system',
       },
       // The key chosen in the layout editor (`is-focus`): the focus ring.
       chosen: {

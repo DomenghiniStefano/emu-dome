@@ -31,8 +31,6 @@ vi.mock('@/components/settings/usePresetConfirm', async () => {
   }
 })
 
-const ONE = { kind: 'factor', value: 1 } as const
-
 let wrapper: ReturnType<typeof mount> | null = null
 let toasts: Toasts
 const overlays = ref<boolean[]>([])
@@ -58,9 +56,6 @@ async function mountHud(banner: boolean) {
       provideToasts(toasts)
       return () => [
         h(GameHud, {
-          speed: ONE,
-          turboHeld: false,
-          ffSpeed: ONE,
           paused: false,
           rewinding: false,
           fps: null,
@@ -68,7 +63,7 @@ async function mountHud(banner: boolean) {
           menuOpen: banner && menu.value,
           mode: 'webview',
           inset: NO_INSET,
-          touchTop: null,
+          touchControls: false,
           gameSize: { w: 240, h: 160 },
           gameId: 'gba:1234',
           onOverlay: (open: boolean) => overlays.value.push(open),

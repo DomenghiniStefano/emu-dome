@@ -9,6 +9,8 @@
 // - The layout keeps its part of the window clear of the game (`inset`, App.vue's
 //   `session.setInset`, as the quick menu does): upright the band at the bottom, the game right
 //   above it; on its side the two columns, the game between them (#29).
+// - The speed (`speed`, while the game is not at 1×) shows on the menu key; `shown` tells the HUD
+//   the controls are on screen, so it draws none of its own.
 // - E14: the last controller gone while playing (ControllerLostDialog, useControllerLoss).
 // - A held control is not a long press: the layer cancels `contextmenu`, which Chromium sends about
 //   a second into a hold and follows with a long-press buzz (the WebView's own haptics are off too,
@@ -37,13 +39,13 @@ import { useTouchPlay } from './useTouchPlay'
 import { useTouchSetup } from './useTouchSetup'
 import { useArea, useControlBoxes, useIdleFade } from './useTouchView'
 
-const props = defineProps<{ console: ConsoleId; menuOpen: boolean }>()
+const props = defineProps<{ console: ConsoleId; menuOpen: boolean; speed?: string }>()
 const emit = defineEmits<{
   menu: []
   /** The edges the controls keep clear of the game, CSS px (none while hidden). */
   inset: [InsetPx]
-  /** The controls are on screen (faded too): the safe top, CSS px; null: they are not. */
-  shown: [number | null]
+  /** The controls are on screen (faded too). */
+  shown: [boolean]
   /** Where the layout in use puts the game's screens (none: the game's own layout). */
   placement: [CustomScreen[]]
   /** E14 paused the game, or let it go on. */
@@ -109,11 +111,7 @@ const latched = (c: Control) => {
 
 // Nothing stays pressed when the controls go away (the menu, a controller, the game closing).
 watch(shown, on => on || play.releaseAll())
-watch(
-  () => (shown.value ? (area.value.safe?.top ?? 0) : null),
-  top => emit('shown', top),
-  { immediate: true },
-)
+watch(shown, on => emit('shown', on), { immediate: true })
 
 // The placement goes before the inset of the same change; the menu does not hold it back.
 watch(
@@ -140,7 +138,7 @@ onBeforeUnmount(() => {
   play.releaseAll()
   emit('placement', [])
   emit('inset', NO_INSET)
-  emit('shown', null)
+  emit('shown', false)
 })
 </script>
 
@@ -164,6 +162,7 @@ onBeforeUnmount(() => {
         :skin="prefs.skin"
         :opacity="prefs.opacity"
         :latched="latched(c)"
+        :speed="speed"
         interactive
         @down="b => play.down(b, behaviour(c))"
         @up="b => play.up(b, behaviour(c))"

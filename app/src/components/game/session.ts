@@ -31,6 +31,16 @@ export function hudSpeed(
   return { kind: 'factor', value: Math.round(reached * 10) / 10 }
 }
 
+/** The speed to write over the game (the HUD, the touch menu key); null: nothing to say. */
+export function shownSpeed(
+  turboHeld: boolean,
+  speed: Speed,
+  ffSpeed: Speed,
+  stats: Pick<Stats, 'speed' | 'measuredSpeed'> | null,
+): Speed | null {
+  return speedShown(turboHeld, speed) ? hudSpeed(turboHeld ? ffSpeed : speed, stats) : null
+}
+
 /** The open game's settings the shell itself shows or applies (session level, «in prova»
  * included). Fast forward and rewind themselves run in Rust (the keys and the controllers). */
 export interface GameSettings {

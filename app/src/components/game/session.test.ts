@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { GameInfo, Stats } from '@/emu'
 import { FF_DEFAULT } from '@/lib/speeds'
-import { crashReport, gameSettingsFrom, hudSpeed, pageBackground, speedShown } from './session'
+import {
+  crashReport,
+  gameSettingsFrom,
+  hudSpeed,
+  pageBackground,
+  shownSpeed,
+  speedShown,
+} from './session'
 
 describe('pageBackground', () => {
   it('is transparent over the native video, the ground in the webview', () => {
@@ -43,6 +50,22 @@ describe('speedShown', () => {
     expect(speedShown(false, { kind: 'factor', value: 2 })).toBe(true)
     expect(speedShown(false, { kind: 'max' })).toBe(true)
     expect(speedShown(true, { kind: 'factor', value: 1 })).toBe(true)
+  })
+})
+
+describe('shownSpeed', () => {
+  const one = { kind: 'factor', value: 1 } as const
+  const four = { kind: 'factor', value: 4 } as const
+  it('says nothing at 1×', () => {
+    expect(shownSpeed(false, one, four, null)).toBeNull()
+  })
+  it('names the speed set, or fast forward’s while held, as the game reaches it', () => {
+    expect(shownSpeed(false, four, one, null)).toEqual(four)
+    expect(shownSpeed(true, one, four, null)).toEqual(four)
+    expect(shownSpeed(true, one, four, { speed: four, measuredSpeed: 1.1 })).toEqual({
+      kind: 'factor',
+      value: 1.1,
+    })
   })
 })
 
