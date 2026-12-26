@@ -22,7 +22,7 @@ export const PadKeyKind = {
   Shoulder: 'shoulder',
   // Select, Start (`ed-pad__system`): a pill 60 × 32.
   System: 'system',
-  // The quick menu (`ed-pad__menu`): a circle 36 holding the `menu` glyph, or a short text.
+  // The quick menu (`ed-pad__menu`): a circle 36 holding the `menu` glyph, a short text badged on it.
   Menu: 'menu',
 } as const
 export type PadKeyKind = (typeof PadKeyKind)[keyof typeof PadKeyKind]
@@ -55,6 +55,9 @@ export const padKeyVariants = cva(
 )
 // The quick menu's glyph, 18.
 export const PAD_MENU_ICON = 'icon size-(--pk-menu-icon)'
+// Its badge, as a notification count: from the key's centre rightwards and above the glyph, so a
+// longer text grows outwards and never covers it.
+export const PAD_MENU_BADGE = 'pointer-events-none absolute bottom-3/4 left-1/2'
 
 // The face keys (`.ed-pad__faces`): Nintendo's rhombus, X on top, Y left, A right, B below; with
 // two keys (`ed-pad__faces--two`) A up right and B down left. Each key is placed by its `data-key`.
