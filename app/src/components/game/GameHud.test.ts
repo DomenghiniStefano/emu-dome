@@ -71,6 +71,7 @@ async function hud(
           menuOpen: false,
           mode: 'webview',
           inset: NO_INSET,
+          touchTop: null,
           gameSize: { w: 240, h: 160 },
           gameId: 'gba:1234',
           onOverlay: (open: boolean) => overlays.push(open),

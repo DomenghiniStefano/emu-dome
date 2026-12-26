@@ -48,6 +48,20 @@ describe('speedPlace', () => {
     expect(speedPlace(at(0, 0, 800, 500), at(25, 0, 750, 500), room)).toBeNull()
   })
 
+  it('touch controls on screen: above the game, even with more room below', () => {
+    const area = at(0, 0, 360, 780)
+    const game = at(0, 100, 360, 240)
+    expect(speedPlace(area, game, room)?.top).toBe('340px')
+    expect(speedPlace(area, game, room, true)).toMatchObject({ top: '0px', height: '100px' })
+  })
+
+  it('touch controls on screen, no room above (phone on its side): not drawn', () => {
+    const area = at(0, 0, 780, 360)
+    const game = at(120, 0, 540, 360)
+    expect(speedPlace(area, game, room)).not.toBeNull()
+    expect(speedPlace(area, game, room, true)).toBeNull()
+  })
+
   it('TV asks for more room, with its scale', () => {
     const game = at(150, 0, 1620, 1080)
     expect(speedPlace(at(0, 0, 1920, 1080), game, speedRoom(1))).toBeNull()

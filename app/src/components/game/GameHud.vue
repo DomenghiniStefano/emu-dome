@@ -4,7 +4,8 @@
 // r05-e12-il-gioco-non-va-a-velocita-piena): Badges at the top left of the game's rectangle (not
 // the window's, useGameRect) and the quick menu's hint at the top centre. The speed alone never
 // goes over the picture: it sits in the band left free beside, above or below the game
-// (speedPlace.ts), and with no room it is only announced (the quick menu shows it).
+// (speedPlace.ts; with the touch controls on screen only above the game, under the camera), and
+// with no room it is only announced (the quick menu shows it).
 // - the speed when it is not 1× (the one the game reaches when it stays well under it, #256),
 //   «In pausa» (L3 + A, menu closed), «Riavvolgimento» while rewind plays back (not in the
 //   design: kept), E12's «41 FPS su 60» while the game is not at full speed, the FPS (L3 + Y, F10);
@@ -51,6 +52,8 @@ const props = defineProps<{
   mode: VideoMode
   /** The edges the quick menu or the touch controls keep clear of the game. */
   inset: InsetPx
+  /** The touch controls are on screen: the CSS px the system keeps at the top; null: they are not. */
+  touchTop: number | null
   /** The frame size (the core's `started` event); null until known. */
   gameSize: { w: number; h: number } | null
   /** The open game's id: E12's Snackbar is about it. */
@@ -83,15 +86,19 @@ const speedAt = computed(() => {
   const r = rect.value
   if (!r) return null
   const z = uiZoom.value
-  const { left, top, right, bottom } = props.inset
+  const tv = uiMode.tv ? tvScale(window.innerWidth, window.innerHeight) : null
+  const room = speedRoom(tv)
+  const { left, right, bottom } = props.inset
+  // The system's top (camera, status bar) stands in for the Badge's own edge there, not on top of
+  // it: a phone's band above the game is short.
+  const top = Math.max(props.inset.top, (props.touchTop ?? 0) - room.edge)
   const area = {
     left: left / z,
     top: top / z,
     width: (window.innerWidth - left - right) / z,
     height: (window.innerHeight - top - bottom) / z,
   }
-  const tv = uiMode.tv ? tvScale(window.innerWidth, window.innerHeight) : null
-  return speedPlace(area, r, speedRoom(tv))
+  return speedPlace(area, r, room, props.touchTop !== null)
 })
 
 const speedText = computed(() =>
