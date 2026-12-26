@@ -48,5 +48,11 @@ object NativeSurface {
         )
         // The system bars are hidden only while a game is open (SystemBridge.setImmersive).
         webView.setBackgroundColor(Color.TRANSPARENT)
+        // An app, not a page: a held touch control must not buzz as a long press about a second
+        // in (the page also cancels `contextmenu` on the controls, TouchLayer.vue). Only the View's
+        // own haptics go; the press vibration (`touch.thapt`) is the Vibrator's
+        // (SystemBridge.vibrate), unaffected. The page's long-press `contextmenu` still arrives.
+        webView.isHapticFeedbackEnabled = false
+        webView.isLongClickable = false
     }
 }

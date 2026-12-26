@@ -10,6 +10,9 @@
 //   `session.setInset`, as the quick menu does): upright the band at the bottom, the game right
 //   above it; on its side the two columns, the game between them (#29).
 // - E14: the last controller gone while playing (ControllerLostDialog, useControllerLoss).
+// - A held control is not a long press: the layer cancels `contextmenu`, which Chromium sends about
+//   a second into a hold and follows with a long-press buzz (the WebView's own haptics are off too,
+//   NativeSurface.kt). The press's own vibration (`touch.thapt`) is the Vibrator's, unaffected.
 // App.vue mounts it on a touch screen while a game is open.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -139,6 +142,7 @@ onBeforeUnmount(() => {
     class="pointer-events-none fixed inset-0 touch-none select-none"
     role="group"
     :aria-label="t('touch.label')"
+    @contextmenu.prevent
   >
     <div
       v-if="shown"

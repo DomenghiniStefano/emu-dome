@@ -47,6 +47,20 @@ describe('GameHud', () => {
     expect(box?.contains(root.querySelector('[aria-live="polite"]'))).toBe(false)
   })
 
+  it('the speed goes in the box it is given, or is only announced when there is none', async () => {
+    const speedAt = ref<Record<string, string> | null>({ left: '7px' })
+    const root = await scope(() => [h(GameHud, { speed: '4×', speedAt: speedAt.value })])
+    const box = root.querySelector<HTMLElement>('[data-slot="ed-hud-speed"]')!
+    expect(box.getAttribute('role')).toBe('status')
+    expect(box.style.left).toBe('7px')
+    expect(root.querySelector('[data-slot="ed-hud"]')?.textContent).not.toContain('4×')
+    speedAt.value = null
+    await nextTick()
+    expect(root.querySelector('[data-slot="ed-hud-speed"]')).toBe(box)
+    expect(box.classList).toContain('sr-only')
+    expect(box.textContent).toContain('4×')
+  })
+
   it('the quick menu’s hint: its keys joined by «or», in a polite region, while it is asked for', async () => {
     const hint = ref<string[] | undefined>(['Esc', 'Home'])
     const root = await scope(() => [h(GameHud, { hint: hint.value })])

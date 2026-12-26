@@ -10,6 +10,10 @@ export const HUD_ROW = 'flex flex-wrap items-center gap-(--d-hud-gap) tabular-nu
 // Speed and pause are announced when they change; the frames per second stay out of it.
 // Its own box (never `display: contents`, which some engines strip of its role), in the row.
 export const HUD_STATUS = 'inline-flex flex-wrap items-center gap-(--d-hud-gap)'
+// The speed out of the game's rectangle: in the box the caller gives, at the HUD's edge inside it.
+export const HUD_SPEED = 'absolute flex p-(--d-hud-edge) tabular-nums'
+// No room for it: not drawn, still announced.
+export const HUD_SPEED_UNSEEN = 'sr-only'
 // The quick menu's hint: a Snackbar over the game, top centre of the layer (the Snackbar host
 // `--game`'s place, bundle.css 1741: the window's top, 16 in), at the indicators' height. The
 // caller decides whether it shows: on the phone only with a keyboard or a controller (frames

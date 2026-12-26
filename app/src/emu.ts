@@ -485,7 +485,7 @@ export const emu = {
       invoke<void>('settings_set', { key, scope, value }),
     reset: (key: SettingKey, scope: SettingsScope) =>
       invoke<void>('settings_reset', { key, scope }),
-    /** Saves the changes «in prova» for this game or its console (all or nothing). */
+    /** Saves the changes «in prova» for this game, or for every game of its console and this one too. */
     commitSession: (target: 'game' | 'console') =>
       invoke<void>('settings_session_commit', { target }),
     discardSession: () => invoke<void>('settings_session_discard'),

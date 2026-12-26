@@ -313,43 +313,92 @@ impl Settings {
     }
 
     /// Saves the session's changes to the game or its console, then empties the session.
-    /// All or nothing: if one entry does not accept the target, nothing is saved.
+    ///
+    /// `Game`: all or nothing, an entry that cannot be stored for a game refuses the whole commit.
+    /// `Console` («per tutti»): each value goes to the widest level the entry takes for the open
+    /// game's console, the console, else every game (an entry such as `audio.vol` that has no
+    /// console level), else the game itself; and the open game's own value of each key is removed,
+    /// so the game that saved keeps what it was trying instead of going back to an older value of
+    /// its own. The shared files are written first, the game's file last.
     pub fn commit_session(
         &mut self,
         target: CommitTarget,
     ) -> Result<(Level, Vec<&'static str>), ErrorCode> {
         let session = self.session.as_ref().ok_or(ErrorCode::NoGame)?;
-        let (level, file) = match target {
-            CommitTarget::Game => (Level::Game, FileId::Game(session.game.clone())),
-            CommitTarget::Console => (Level::Console, FileId::Console(session.console)),
+        let (console, game) = (session.console, session.game.clone());
+        let game_scope = Scope::Game {
+            console,
+            game: game.clone(),
         };
-        let scope = match target {
-            CommitTarget::Game => Scope::Game {
-                console: session.console,
-                game: session.game.clone(),
-            },
-            CommitTarget::Console => Scope::Console {
-                console: session.console,
-            },
-        };
-        let at = (self.clock)();
         let values = session
             .values
             .iter()
-            .map(|(key, value)| {
-                let entry = known(key)?;
-                if !entry.levels.accepts(level) {
-                    return Err(level_refused(entry, level));
-                }
-                Ok((entry, value.clone()))
-            })
+            .map(|(key, value)| Ok((known(key)?, value.clone())))
             .collect::<Result<Vec<_>, ErrorCode>>()?;
-        let mut changes: Vec<Change<'static>> = Vec::with_capacity(values.len());
-        for (entry, value) in &values {
-            changes.push(self.change_to_store(entry, &scope, value, at)?);
-        }
-        let keys = changes.iter().map(|c| c.key).collect();
-        self.store.apply(&file, &changes)?;
+        let at = (self.clock)();
+        let (level, keys) = match target {
+            CommitTarget::Game => {
+                if let Some((entry, _)) =
+                    values.iter().find(|(e, _)| !e.levels.accepts(Level::Game))
+                {
+                    return Err(level_refused(entry, Level::Game));
+                }
+                let mut changes = Vec::with_capacity(values.len());
+                for (entry, value) in &values {
+                    changes.push(self.change_to_store(entry, &game_scope, value, at)?);
+                }
+                self.store.apply(&FileId::Game(game), &changes)?;
+                (Level::Game, changes.iter().map(|c| c.key).collect())
+            }
+            CommitTarget::Console => {
+                let console_scope = Scope::Console { console };
+                let mut on_console = Vec::new();
+                let mut on_global = Vec::new();
+                let mut on_game = Vec::new();
+                for (entry, value) in &values {
+                    if entry.levels.accepts(Level::Console) {
+                        on_console.push(self.change_to_store(entry, &console_scope, value, at)?);
+                    } else if entry.levels.accepts(Level::Global) {
+                        on_global.push(self.change_to_store(entry, &Scope::Global, value, at)?);
+                    } else {
+                        on_game.push(self.change_to_store(entry, &game_scope, value, at)?);
+                    }
+                }
+                // The game's own values of the keys now saved for every game go, so it sees them.
+                // Only the keys it holds: a removal records a change time, which «recent» lists.
+                let game_file = FileId::Game(game);
+                for entry in on_console
+                    .iter()
+                    .chain(&on_global)
+                    .filter_map(|c| known(c.key).ok())
+                {
+                    if entry.levels.accepts(Level::Game)
+                        && self
+                            .store
+                            .get(&game_file, entry.per_device, entry.key)
+                            .is_some()
+                    {
+                        on_game.push(Change {
+                            key: entry.key,
+                            per_device: entry.per_device,
+                            value: None,
+                            at: Some(at),
+                        });
+                    }
+                }
+                let keys = values.iter().map(|(e, _)| e.key).collect();
+                if !on_console.is_empty() {
+                    self.store.apply(&FileId::Console(console), &on_console)?;
+                }
+                if !on_global.is_empty() {
+                    self.store.apply(&FileId::Global, &on_global)?;
+                }
+                if !on_game.is_empty() {
+                    self.store.apply(&game_file, &on_game)?;
+                }
+                (Level::Console, keys)
+            }
+        };
         self.session_mut()?.values.clear();
         Ok((level, keys))
     }

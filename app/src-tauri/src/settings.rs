@@ -404,7 +404,7 @@ pub fn settings_preset_apply(
     Ok(changes)
 }
 
-/// Saves the changes «in prova» for this game or for its console (all or nothing).
+/// Saves the changes «in prova» for this game, or for every game of its console and this one too.
 #[tauri::command]
 pub fn settings_session_commit(
     app: AppHandle,

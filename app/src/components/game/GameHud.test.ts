@@ -51,14 +51,17 @@ afterEach(() => {
   wrapper = null
 })
 
-async function hud(stats: { emuFps: number; targetFps: number } | null = null) {
+async function hud(
+  stats: { emuFps: number; targetFps: number } | null = null,
+  speed: { kind: 'factor'; value: number } = ONE,
+) {
   toasts = createToasts()
   const Root = defineComponent({
     setup() {
       provideToasts(toasts)
       return () =>
         h(GameHud, {
-          speed: ONE,
+          speed,
           turboHeld: false,
           ffSpeed: ONE,
           paused: false,
@@ -90,16 +93,24 @@ describe('GameHud', () => {
     expect((w.find('[data-slot="ed-hud-layer"]').element as HTMLElement).style.left).toBe('')
   })
 
+  it('a game with no free band around it: the speed is announced, not drawn', async () => {
+    const w = await hud(null, { kind: 'factor', value: 4 })
+    const speed = w.find('[data-slot="ed-hud-speed"]')
+    expect(speed.text()).toContain('4')
+    expect(speed.classes()).toContain('sr-only')
+    expect(w.find('[data-slot="ed-hud"]').text()).not.toContain('4')
+  })
+
   it('E12: the live frames per second as an indicator, and one Snackbar when it starts', async () => {
     const w = await hud({ emuFps: 41.2, targetFps: 59.7 })
     expect(toasts.list.value).toHaveLength(0)
     flow.slow = { fps: 40, target: 60 }
     await w.vm.$nextTick()
-    expect(w.find('[role="status"]').text()).toContain('41 FPS of 60')
+    expect(w.find('[data-slot="ed-hud"] [role="status"]').text()).toContain('41 FPS of 60')
     expect(toasts.list.value.map(t => t.text)).toEqual(['The game isn’t running at full speed'])
     flow.slow = null
     await w.vm.$nextTick()
-    expect(w.find('[role="status"]').text()).not.toContain('FPS of')
+    expect(w.find('[data-slot="ed-hud"] [role="status"]').text()).not.toContain('FPS of')
     expect(toasts.list.value).toHaveLength(1)
   })
 

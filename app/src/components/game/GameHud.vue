@@ -2,7 +2,9 @@
 // In game there is no interface, except what the design system's GameHud draws over the game's
 // picture (frames r05-g06-indicatori-in-gioco, r05-g06-suggerimento-del-menu-rapido,
 // r05-e12-il-gioco-non-va-a-velocita-piena): Badges at the top left of the game's rectangle (not
-// the window's, useGameRect) and the quick menu's hint at the top centre.
+// the window's, useGameRect) and the quick menu's hint at the top centre. The speed alone never
+// goes over the picture: it sits in the band left free beside, above or below the game
+// (speedPlace.ts), and with no room it is only announced (the quick menu shows it).
 // - the speed when it is not 1× (the one the game reaches when it stays well under it, #256),
 //   «In pausa» (L3 + A, menu closed), «Riavvolgimento» while rewind plays back (not in the
 //   design: kept), E12's «41 FPS su 60» while the game is not at full speed, the FPS (L3 + Y, F10);
@@ -16,6 +18,8 @@ import type { Speed, Stats, VideoMode } from '@/emu'
 import PresetConfirmDialog from '@/components/settings/PresetConfirmDialog.vue'
 import { presetName } from '@/components/settings/presetChanges'
 import { speedLabel } from '@/i18n/labels'
+import { uiZoom } from '@/lib/appearance'
+import { tvScale } from '@/lib/uiMode'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useToasts } from '@/composables/useToasts'
 import { uiMode } from '@/composables/useUiMode'
@@ -27,6 +31,7 @@ import type { InsetPx } from './inset'
 import { quickMenuHintKeys } from './quickMenuHint'
 import { hudSpeed, speedShown } from './session'
 import { SLOW_PRESET, askSlowApply, slowConfirm } from './slowApply'
+import { speedPlace, speedRoom } from './speedPlace'
 import { useGameRect } from './useGameRect'
 
 const props = defineProps<{
@@ -70,6 +75,23 @@ const place = computed(() => {
   const r = rect.value
   if (!r) return undefined
   return { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` }
+})
+
+// The window and the inset in the layer's px, as the game's rectangle is; a resize gives a new
+// rectangle, so the window is read again.
+const speedAt = computed(() => {
+  const r = rect.value
+  if (!r) return null
+  const z = uiZoom.value
+  const { left, top, right, bottom } = props.inset
+  const area = {
+    left: left / z,
+    top: top / z,
+    width: (window.innerWidth - left - right) / z,
+    height: (window.innerHeight - top - bottom) / z,
+  }
+  const tv = uiMode.tv ? tvScale(window.innerWidth, window.innerHeight) : null
+  return speedPlace(area, r, speedRoom(tv))
 })
 
 const speedText = computed(() =>
@@ -145,7 +167,14 @@ const hint = computed(() => {
 
 <template>
   <div class="pointer-events-none fixed inset-0">
-    <GameHud :speed="speedText" :paused="paused" :fps="fpsText" :hint="hint" :game="place">
+    <GameHud
+      :speed="speedText"
+      :speed-at="speedAt"
+      :paused="paused"
+      :fps="fpsText"
+      :hint="hint"
+      :game="place"
+    >
       <Badge v-if="rewinding" :tone="BadgeTone.Cover">{{ t('hud.rewinding') }}</Badge>
       <Badge v-if="slowText" :tone="BadgeTone.Cover">{{ slowText }}</Badge>
     </GameHud>

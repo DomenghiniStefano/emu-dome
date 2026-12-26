@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // What EmuDome writes over the game while it runs (Kit «GameHud», `ed-hud`): no parts of its own,
 // Badges over the cover (`BadgeTone.Cover`) and a Snackbar. The layer covers the window; the
-// indicators go over the game's rectangle (`game`), the hint at the window's top centre.
+// indicators go over the game's rectangle (`game`), the hint at the window's top centre; the speed
+// can be put apart from them, outside that rectangle (`speedAt`).
 //
 // - `speed` («4×», lib/formats.ts `speedText`), `paused`, `fps` («59,7 FPS»): each only when it
 //   says something (a speed other than 1×, the game paused, «Mostra i fotogrammi al secondo» on).
@@ -24,7 +25,16 @@ import {
   snackbarFromVariants,
 } from '@/design-system/components/snackbar/variants'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
-import { HUD, HUD_GAME, HUD_HINT, HUD_KEYS, HUD_ROW, HUD_STATUS } from './variants'
+import {
+  HUD,
+  HUD_GAME,
+  HUD_HINT,
+  HUD_KEYS,
+  HUD_ROW,
+  HUD_SPEED,
+  HUD_SPEED_UNSEEN,
+  HUD_STATUS,
+} from './variants'
 
 defineProps<{
   speed?: string
@@ -34,6 +44,9 @@ defineProps<{
   /** The game's rectangle in the layer (CSS lengths: left, top, width, height), where the
    * indicators go; the hint stays at the layer's top. Not given: the whole layer. */
   game?: { left: string; top: string; width: string; height: string }
+  /** The speed apart from the other indicators: the style of the box it sits in (place and flex
+   * alignment), or null when there is no room for it (only announced). Not given: in the row. */
+  speedAt?: Record<string, string> | null
 }>()
 
 const texts = useDsTexts()
@@ -45,10 +58,19 @@ const hintFrom = snackbarFromVariants({ form: SnackbarHostForm.Game })
   <div data-slot="ed-hud-layer" :class="HUD">
     <!-- Always there, empty when there is nothing to say: a status region mounted with its first
          words is not announced, so the first pause would be silent. -->
+    <span
+      v-if="speedAt !== undefined"
+      data-slot="ed-hud-speed"
+      role="status"
+      :class="speedAt ? HUD_SPEED : HUD_SPEED_UNSEEN"
+      :style="speedAt ?? undefined"
+    >
+      <Badge v-if="speed" :tone="BadgeTone.Cover">{{ speed }}</Badge>
+    </span>
     <div :class="HUD_GAME" :style="game">
       <div data-slot="ed-hud" :class="HUD_ROW">
         <span role="status" :class="HUD_STATUS">
-          <Badge v-if="speed" :tone="BadgeTone.Cover">{{ speed }}</Badge>
+          <Badge v-if="speed && speedAt === undefined" :tone="BadgeTone.Cover">{{ speed }}</Badge>
           <Badge v-if="paused" :tone="BadgeTone.Cover">{{ texts.hudPaused }}</Badge>
           <slot />
         </span>
