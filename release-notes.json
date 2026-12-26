@@ -1,4 +1,12 @@
 {
+  "0.0.40": {
+    "en": [
+      "On the phone, the speed (4×) shows in a small badge on the menu key, never over the game."
+    ],
+    "it": [
+      "Sul telefono la velocità (4×) compare in un piccolo bollino sul tasto del menu, mai sopra il gioco."
+    ]
+  },
   "0.0.39": {
     "en": [
       "In game the speed (4×) no longer covers the picture: it sits in the band beside the game, or only in the pause menu when there is none.",
