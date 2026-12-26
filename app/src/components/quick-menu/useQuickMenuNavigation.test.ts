@@ -109,6 +109,17 @@ describe('quick menu navigation', () => {
     expect(focused()).toBe('shortcuts')
   })
 
+  it('says where each page comes from: in place on opening, forward, then back', async () => {
+    const { wrapper, nav } = harness()
+    mounted = wrapper
+    expect(nav().direction.value).toBe(0)
+    nav().open(QuickMenuView.Controls, null)
+    expect(nav().direction.value).toBe(1)
+    nav().back()
+    expect(nav().direction.value).toBe(-1)
+    await nextTick()
+  })
+
   it('falls back to the back button on a page with no mark', async () => {
     const { wrapper } = harness()
     mounted = wrapper

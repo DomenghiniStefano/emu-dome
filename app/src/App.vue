@@ -48,6 +48,7 @@ import KeyTable from '@/components/key-table/KeyTable.vue'
 import ToolbarLayer from '@/components/toolbar/ToolbarLayer.vue'
 import LibraryDropTarget from '@/components/library/LibraryDropTarget.vue'
 import QuickMenu from '@/components/quick-menu/QuickMenu.vue'
+import { PANEL_ENTER, PANEL_HIDDEN, PANEL_LEAVE, inertWhileLeaving } from '@/lib/motion'
 import SearchPalette from '@/components/search/SearchPalette.vue'
 import ToastStack from '@/components/toasts/ToastStack.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
@@ -251,45 +252,55 @@ onMounted(async () => {
       :key-table="keyTable"
       :input-display="inputDisplay"
     />
-    <QuickMenu
-      v-if="menuOpen && !flow.ending"
-      :game="game"
-      :speed="speed"
-      :video-mode="videoMode"
-      :native-available="nativeAvailable"
-      :controller="uiMode.pad ? gamepadName(uiMode.pad) : null"
-      :current-slot="session.comboSlot.value"
-      :undo-load-slot="settings.undoAllowed ? session.undoLoadSlot.value : null"
-      :undo-load-resumed="session.undoLoadResumed.value"
-      :load-line-seen="session.loadLineSeen.value"
-      :muted="session.muted.value"
-      :fullscreen="session.fullscreen.value"
-      :screens="screens.shown.value"
-      :rewind-seconds="stats?.rewindSeconds ?? 0"
-      :play-inset="videoInset"
-      @video-mode="setVideoMode"
-      @resume="session.setMenu(false)"
-      @speed="session.setSpeed"
-      @save="session.save"
-      @quick-slot="session.setQuickSlot"
-      @scrub="session.scrub"
-      @load="session.loadFromMenu"
-      @undo-load="session.undoLoad"
-      @reset="session.restart"
-      @close="session.requestClose"
-      @mute="session.setMuted"
-      @fullscreen="session.toggleFullscreen"
-      @key-table="showKeyTable"
-      @screenshot="session.screenshot"
-      @inset="session.setInset"
-      @placement="s => session.setPlacement('editor', s)"
-      @swap-screens="screens.swap"
-      @toggle-lid="screens.toggleLid"
-      @layout="screens.setLayout"
-      @fps="session.toggleFps"
-      @next-layout="screens.nextLayout"
-      @open-game="launch.switchToLibraryGame"
-    />
+    <!-- The quick menu opens rising while it fades in, and closes the same way, quicker
+         (lib/motion.ts); while it leaves it takes no press and no focus. -->
+    <Transition
+      :enter-active-class="PANEL_ENTER"
+      :leave-active-class="PANEL_LEAVE"
+      :enter-from-class="PANEL_HIDDEN"
+      :leave-to-class="PANEL_HIDDEN"
+      @before-leave="inertWhileLeaving"
+    >
+      <QuickMenu
+        v-if="menuOpen && !flow.ending"
+        :game="game"
+        :speed="speed"
+        :video-mode="videoMode"
+        :native-available="nativeAvailable"
+        :controller="uiMode.pad ? gamepadName(uiMode.pad) : null"
+        :current-slot="session.comboSlot.value"
+        :undo-load-slot="settings.undoAllowed ? session.undoLoadSlot.value : null"
+        :undo-load-resumed="session.undoLoadResumed.value"
+        :load-line-seen="session.loadLineSeen.value"
+        :muted="session.muted.value"
+        :fullscreen="session.fullscreen.value"
+        :screens="screens.shown.value"
+        :rewind-seconds="stats?.rewindSeconds ?? 0"
+        :play-inset="videoInset"
+        @video-mode="setVideoMode"
+        @resume="session.setMenu(false)"
+        @speed="session.setSpeed"
+        @save="session.save"
+        @quick-slot="session.setQuickSlot"
+        @scrub="session.scrub"
+        @load="session.loadFromMenu"
+        @undo-load="session.undoLoad"
+        @reset="session.restart"
+        @close="session.requestClose"
+        @mute="session.setMuted"
+        @fullscreen="session.toggleFullscreen"
+        @key-table="showKeyTable"
+        @screenshot="session.screenshot"
+        @inset="session.setInset"
+        @placement="s => session.setPlacement('editor', s)"
+        @swap-screens="screens.swap"
+        @toggle-lid="screens.toggleLid"
+        @layout="screens.setLayout"
+        @fps="session.toggleFps"
+        @next-layout="screens.nextLayout"
+        @open-game="launch.switchToLibraryGame"
+      />
+    </Transition>
   </template>
 
   <LibraryDropTarget v-if="drop.dragOver.value && !game" />

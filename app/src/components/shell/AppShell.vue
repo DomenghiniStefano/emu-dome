@@ -83,7 +83,8 @@ import {
   upTo,
   type Route,
 } from './route'
-import { SECTION_ICONS, SECTIONS, sectionOf, type Section } from './sections'
+import { SECTION_ICONS, SECTIONS, sectionOf, type Place, type Section } from './sections'
+import { PAGE_IN, travel, travelStyle, type Travel } from '@/lib/motion'
 import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
@@ -221,6 +222,17 @@ function pick(id: string) {
   go(pickSection(route.value, s))
 }
 
+/** The places in the order a page comes in by (lib/motion.ts): the Navigation's, «Controller e
+ * tastiera» past Settings; a game's details come in forward, the way back from them back; the
+ * place picked again in place. Set before the page mounts again (a `pre` watch). */
+const PLACES: readonly Place[] = [...SECTIONS, 'controls']
+const pageTravel = ref<Travel>(0)
+watch([section, details, visits], ([s, d], [was, wasDetails]) => {
+  if (s !== was) pageTravel.value = travel(PLACES, was, s)
+  else if (d !== wasDetails) pageTravel.value = d ? 1 : -1
+  else pageTravel.value = 0
+})
+
 // A library game that cannot start: why, and the way back (the library and the details ask it).
 const unavailable = provideGameUnavailable()
 
@@ -308,15 +320,16 @@ const hints = computed(() =>
 
       <!-- E13 (#29): the phone almost full, at the top of the page. -->
       <StorageWarning v-if="touch" />
-      <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col">
+      <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col" :style="travelStyle(pageTravel)">
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
              picked again, mounts again at its root. Each page keeps its own margins and scrolls
-             by itself; it comes in fading with 4 px of rise (tokens/motion.css `rise-in`). The page
+             by itself; it comes in fading from the side it was reached from (PAGE_IN). The page
              takes the whole room (`*:flex-1`), so its empty state sits in the middle (r02 L02). -->
         <main
           ref="main"
           :key="`${details ?? section}:${visits}`"
-          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden motion-ok:animate-rise-in *:flex-1"
+          :class="PAGE_IN"
+          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden *:flex-1"
         >
           <GameDetails
             v-if="details"
