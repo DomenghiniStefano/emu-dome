@@ -19,13 +19,34 @@ useNavHarness()
 const undo = { label: 'Annulla', run: () => {} }
 
 describe('the queue', () => {
-  it('Ridisegno 2 · 02: one at a time, the new replaces the old, even one with «Annulla»', () => {
-    const a = { text: 'Slot 2 eliminato', action: undo }
+  it('Ridisegno 2 · 02: one at a time, the new replaces a plain one', () => {
+    const a = { text: 'Copertina cambiata' }
     const b = { text: '3 giochi aggiunti' }
     const q = enqueue(enqueue(EMPTY_QUEUE, a), b)
     expect(q.current).toBe(b)
     expect(q.waiting).toEqual([])
     expect(dequeue(q).current).toBeNull()
+  })
+
+  it('fix round: one with «Annulla», in progress or an error is never replaced: the new one waits', () => {
+    const later = { text: '3 giochi aggiunti' }
+    for (const shown of [
+      { text: 'Slot 2 eliminato', action: undo },
+      { text: 'Salvataggio in corso', busy: true },
+      { text: 'Audio non disponibile', tone: SnackbarTone.Error },
+    ]) {
+      const q = enqueue(enqueue(EMPTY_QUEUE, shown), later)
+      expect(q.current).toBe(shown)
+      expect(q.waiting).toEqual([later])
+    }
+  })
+
+  it('fix round: one not drawn yet (`fresh`) is not replaced: both are shown, in order', () => {
+    const a = { text: 'Copertina cambiata' }
+    const b = { text: '3 giochi aggiunti' }
+    const q = enqueue(enqueue(EMPTY_QUEUE, a), b, true)
+    expect(q.current).toBe(a)
+    expect(dequeue(q).current).toBe(b)
   })
 
   it('an item with the key of one shown or waiting updates it in place', () => {
@@ -89,7 +110,12 @@ describe('SnackbarHost', () => {
       await nextTick()
     }
     const text = () => root.querySelector('[data-slot="ed-snackbar"]')?.textContent?.trim()
-    return { root, show, text }
+    // Several in one tick, as a source that tells all its news at once.
+    const showAll = async (...items: SnackbarItem[]) => {
+      items.forEach(i => api.value!.show(i))
+      await nextTick()
+    }
+    return { root, show, showAll, text }
   }
   const later = async (ms: number) => {
     vi.advanceTimersByTime(ms)
@@ -148,6 +174,38 @@ describe('SnackbarHost', () => {
     expect(document.activeElement).toBe(before)
   })
 
+  it('fix round: two health errors told together are both shown, in turn', async () => {
+    const { showAll, text } = await host()
+    await showAll(
+      { text: 'Nessun dispositivo audio', tone: SnackbarTone.Error },
+      { text: 'Controller non disponibili', tone: SnackbarTone.Error },
+    )
+    expect(text()).toContain('Nessun dispositivo audio')
+    await later(8000)
+    await later(200)
+    expect(text()).toContain('Controller non disponibili')
+  })
+
+  it('fix round: two plain outcomes told together are both shown, in order', async () => {
+    const { showAll, text } = await host()
+    await showAll({ text: 'Copertina cambiata' }, { text: '3 giochi aggiunti' })
+    expect(text()).toBe('Copertina cambiata')
+    await later(4000)
+    await later(200)
+    expect(text()).toBe('3 giochi aggiunti')
+  })
+
+  it('fix round: the focused one updated by its key loses its button: the focus goes back', async () => {
+    const { root, show } = await host()
+    const before = root.querySelector<HTMLElement>('[data-before]')!
+    await show({ key: 'sync', text: 'Copia non riuscita', tone: SnackbarTone.Error, action: undo })
+    ;[...root.querySelectorAll<HTMLElement>('button')]
+      .find(b => b.textContent?.trim() === 'Annulla')!
+      .focus()
+    await show({ key: 'sync', text: 'Copia completata' })
+    expect(document.activeElement).toBe(before)
+  })
+
   it('a recoverable error stays, as an alert, until closed with its ×', async () => {
     const { root, show, text } = await host()
     await show({ text: 'Sincronizzazione non riuscita', tone: SnackbarTone.Error, action: undo })
@@ -193,14 +251,15 @@ describe('SnackbarHost', () => {
     expect(text()).toContain('B')
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).not.toHaveBeenCalled()
-    // One updated in place bringing its own `gone` again; the one it took the place of is gone.
+    // A waiting one (behind one with «Annulla») updated in place bringing its own `gone` again,
+    // then replaced by its key.
     const updated = vi.fn()
     await show({ key: 'w', text: 'Copia in corso', gone: updated })
-    expect(second).toHaveBeenCalledTimes(1)
     await show({ key: 'w', text: 'Copia completata', gone: updated })
     expect(updated).not.toHaveBeenCalled()
     await show({ key: 'w', text: 'Copia non riuscita', gone: vi.fn() })
     expect(updated).toHaveBeenCalledTimes(1)
+    expect(second).not.toHaveBeenCalled()
   })
 
   it('unmounted with one shown and one waiting: both are gone (#471)', async () => {

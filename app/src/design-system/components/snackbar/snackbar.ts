@@ -68,17 +68,19 @@ export const OUTCOME_UNDO_MS = 8000
 const plain = (item: SnackbarItem) => !item.action && !item.busy && item.tone !== SnackbarTone.Error
 
 /** The queue with `item` added. Ridisegno 2 · 02 (DS.md §4 «Snackbar»: «una alla volta, la nuova
- * sostituisce la vecchia»): an outcome takes the place of the one shown. A system event («Controller
- * collegato», nobody's action) is the one exception: it replaces only a plain outcome and waits
- * behind one with an action, in progress or an error, so it never hides an «Annulla», a «non
- * spegnere» or a «Riprova». */
-export function enqueue(q: SnackbarQueue, item: SnackbarItem): SnackbarQueue {
+ * sostituisce la vecchia»): a new item takes the place of a plain outcome shown. One with an
+ * action, in progress or an error is never replaced (CLAUDE.md rule 6: an error nobody saw must not
+ * vanish; an «Annulla» or a «non spegnere» must not be hidden): the new one waits its turn, a system
+ * event before the plain outcomes waiting. `fresh`: the one shown arrived in this same tick and was
+ * never drawn (the host says it): it is not replaced either, so several pushed together are all
+ * shown, in order. */
+export function enqueue(q: SnackbarQueue, item: SnackbarItem, fresh = false): SnackbarQueue {
   const same = (other: SnackbarItem) => item.key !== undefined && other.key === item.key
   if (!q.current || same(q.current)) return { current: item, waiting: q.waiting }
   if (q.waiting.some(same))
     return { current: q.current, waiting: q.waiting.map(w => (same(w) ? item : w)) }
-  if (!item.system || plain(q.current)) return { current: item, waiting: q.waiting }
-  const at = q.waiting.findIndex(plain)
+  if (!fresh && plain(q.current)) return { current: item, waiting: q.waiting }
+  const at = item.system ? q.waiting.findIndex(plain) : -1
   const waiting = [...q.waiting]
   waiting.splice(at < 0 ? waiting.length : at, 0, item)
   return { current: q.current, waiting }

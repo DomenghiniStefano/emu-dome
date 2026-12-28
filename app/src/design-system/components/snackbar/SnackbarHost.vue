@@ -7,7 +7,7 @@
 // the window is in the background. `hold` (the screen reader, «Tempi più lunghi»): one with an
 // action stays. Pressing its action runs it and dismisses it; the focus, if it was there, goes back
 // where it came from. `role="status"`: a reader hears it.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   EMPTY_QUEUE,
   type SnackbarItem,
@@ -75,12 +75,22 @@ function replaced(before: SnackbarQueue, kept: SnackbarItem) {
     (i): i is SnackbarItem => !!i && !now.has(i) && i.gone !== kept.gone,
   )
 }
+/** The one shown came in this tick and was never drawn: it is not replaced (snackbar.ts). */
+let fresh = false
 /** Shows `item`, or queues it behind the one shown. One it replaces (the same key, or a plain
- * outcome a system event takes the place of) is gone. */
+ * outcome) is gone; the focus, if it was on the one replaced, goes back where it came from. */
 function show(item: SnackbarItem) {
   const before = queue.value
-  queue.value = enqueue(queue.value, item)
-  if (queue.value.current !== before.current) arm()
+  queue.value = enqueue(queue.value, item, fresh)
+  if (queue.value.current !== before.current) {
+    if (before.current && root.value?.contains(document.activeElement)) {
+      holds.delete('focus')
+      if (cameFrom?.isConnected) cameFrom.focus()
+    }
+    arm()
+    fresh = true
+    void nextTick(() => (fresh = false))
+  }
   replaced(before, item).forEach(i => i.gone?.())
 }
 /** The one shown leaves; the next comes. */
@@ -103,10 +113,18 @@ function withdraw(gone: (item: SnackbarItem) => boolean) {
   dropped.forEach(w => w.gone?.())
   if (shown && gone(shown)) dismiss()
 }
-function act(item: SnackbarItem) {
-  item.action?.run()
-  dismiss()
-}
+// The handlers are made at render for the item drawn: the bar leaving (`out-in`) stays clickable
+// for its exit, and its «Annulla» must not run the action of the one that replaced it.
+const handlersOf = (item: SnackbarItem) => ({
+  onAction() {
+    if (queue.value.current !== item) return
+    item.action?.run()
+    dismiss()
+  },
+  onClose() {
+    if (queue.value.current === item) dismiss()
+  },
+})
 function focusIn(e: FocusEvent) {
   if (!holds.has('focus') && e.relatedTarget instanceof HTMLElement) cameFrom = e.relatedTarget
   pause('focus')
@@ -152,8 +170,7 @@ defineExpose({ show, dismiss, withdraw })
         :busy="current.busy"
         :action="current.action"
         :form
-        @action="act(current)"
-        @close="dismiss"
+        v-bind="handlersOf(current)"
       />
     </Transition>
   </div>
