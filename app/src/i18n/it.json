@@ -3704,10 +3704,6 @@
     "nav": {
       "badgeName": "{name}: {n} da leggere"
     },
-    "modcount": {
-      "text": "{n} modificata | {n} modificate",
-      "name": "{n} impostazione modificata | {n} impostazioni modificate"
-    },
     "dialog": {
       "cancel": "Annulla"
     },

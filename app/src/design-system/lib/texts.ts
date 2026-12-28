@@ -164,10 +164,6 @@ export interface DsTexts {
   cloudLabel: CloudTexts
   /** A section with things waiting (Navigation's badge): «{name}: {n} da leggere». */
   navBadgeName: string
-  /** A settings category's changed rows (`ed-modcount`): «1 modificata», and its accessible name
-   * «1 impostazione modificata». */
-  modcount: (n: number) => string
-  modcountName: (n: number) => string
   /** The full-screen Dialog's × on the phone (`ed-dialog--fullscreen`): «Annulla». */
   dialogCancel: string
   /** A Banner's × (`ed-banner__close`): «Chiudi l’avviso». */

@@ -27,11 +27,6 @@ export const SIDENAV = 'flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden'
 // `sidenav-scroll`): no bar, 32 of fade where it goes on, the current item kept clear of it.
 export const SIDENAV_GROUPS = 'flex flex-1 flex-col gap-5 sidenav-scroll tv:gap-8'
 
-/** Ridisegno 2 · 02: how many settings of the category differ (`ed-modcount`, «● 1 modificata» in
- * `danger`), on the line under its name. */
-export const SIDENAV_MODCOUNT = 'modcount'
-/** The count's full words for a screen reader («1 impostazione modificata»), hidden on screen. */
-export const SR_ONLY = 'sr-only'
 /** The fade's depth at the list's edges, which the current item is kept clear of (bundle.css 2203). */
 export const SIDENAV_FADE = 32
 export const SIDENAV_GROUP = 'flex flex-col gap-2 tv:gap-3'

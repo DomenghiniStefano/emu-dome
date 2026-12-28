@@ -3704,10 +3704,6 @@
     "nav": {
       "badgeName": "{name}: {n} unread"
     },
-    "modcount": {
-      "text": "{n} changed | {n} changed",
-      "name": "{n} setting changed | {n} settings changed"
-    },
     "dialog": {
       "cancel": "Cancel"
     },

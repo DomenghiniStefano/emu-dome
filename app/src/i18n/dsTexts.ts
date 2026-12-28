@@ -116,8 +116,6 @@ export const dsTexts = (): DsTexts => ({
     attention: t('ds.cloud.label.attention'),
   },
   navBadgeName: t('ds.nav.badgeName', { name: '{name}', n: '{n}' }),
-  modcount: (n: number) => t('ds.modcount.text', { n }, n),
-  modcountName: (n: number) => t('ds.modcount.name', { n }, n),
   dialogCancel: t('ds.dialog.cancel'),
   bannerClose: t('ds.banner.close'),
   // Ridisegno 2 · 03

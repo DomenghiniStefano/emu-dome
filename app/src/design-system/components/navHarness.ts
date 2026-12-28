@@ -137,8 +137,6 @@ export const TEST_TEXTS: DsTexts = {
     attention: 'Cloud to check',
   },
   navBadgeName: '{name}: {n} unread',
-  modcount: (n: number) => `${n} changed`,
-  modcountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
   dialogCancel: 'Cancel',
   bannerClose: 'Close the notice',
   // Ridisegno 2 · 03
@@ -166,7 +164,7 @@ export const TEST_TEXTS: DsTexts = {
   speedFast: 'Fast',
   speedOf: '{mode} speed',
   modCount: (n: number) => `${n} changed`,
-  modCountName: (n: number) => `${n} settings changed`,
+  modCountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

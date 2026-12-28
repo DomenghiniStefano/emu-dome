@@ -576,28 +576,6 @@
 @utility badge-soon-flow {
   animation: ed-soon-flow 9s linear infinite;
 }
-/* A settings category's changed rows (`ed-modcount`, bundle.css 2811-2812, 3298-3300): «● 1
-   modificata», the dot and the words in `danger`, the caption at 500. */
-@utility modcount {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1\.5);
-  font-family: var(--font-sans);
-  font-size: var(--d-caption-fs);
-  line-height: var(--d-caption-lh);
-  font-weight: 500;
-  color: var(--danger);
-  white-space: nowrap;
-  &::before {
-    content: '';
-    flex: none;
-    /* bundle.css 2812: `var(--d-dot, 6px)`, 6 · 8 · 12. */
-    width: var(--d-dot);
-    height: var(--d-dot);
-    border-radius: var(--radius-full);
-    background: currentColor;
-  }
-}
 /* The SideNav's part that scrolls (`ed-sidenav__scroll`, bundle.css 2199-2209): no bar, the scroll
    kept in it, 32 of fade at an edge where it goes on (a scroll timeline; a WebView without one
    draws no fade, as bundle.css),

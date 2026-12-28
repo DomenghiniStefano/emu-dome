@@ -11,12 +11,10 @@
 // The default slot is the header above the groups (the section's title, its search on the
 // desktop), 12 above them.
 import { nextTick, ref, watch } from 'vue'
-import { useDsTexts } from '@/design-system/lib/texts'
+import { ModCount } from '@/design-system/components/setting-row'
 import {
   SIDENAV,
   SIDENAV_FADE,
-  SIDENAV_MODCOUNT,
-  SR_ONLY,
   SIDENAV_GROUP,
   SIDENAV_GROUP_LABEL,
   SIDENAV_GROUPS,
@@ -37,7 +35,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ pick: [id: string] }>()
 
-const texts = useDsTexts()
 const list = ref<HTMLElement | null>(null)
 // The current item stays in view, whole: only the column's own list scrolls (`scrollIntoView` would
 // scroll every ancestor too, the page's `main` included).
@@ -92,10 +89,7 @@ watch(
               <span :class="SIDENAV_TITLE">{{ item.label }}</span>
               <span v-if="item.sub" :class="SIDENAV_SUB">{{ item.sub }}</span>
               <span v-if="item.count" :class="SIDENAV_SUB">
-                <span data-slot="ed-modcount" :class="SIDENAV_MODCOUNT"
-                  ><span :class="SR_ONLY">{{ texts.modcountName(item.count) }}</span
-                  ><span aria-hidden="true">{{ texts.modcount(item.count) }}</span></span
-                >
+                <ModCount :count="item.count" />
               </span>
             </span>
           </button>
