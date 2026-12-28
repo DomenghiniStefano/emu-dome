@@ -328,3 +328,12 @@
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: calc(100% / 32) calc(100% / 32);
 }
+/* Ridisegno 2 · 03: a game's picture keeps its pixels sharp (bundle.css `:is(.ed-slot__shot,
+   .ed-continue__shot,.ed-card__media) > img`), and a choice card's preview of the smoothing
+   (`.ed-card__media--soft`). Names not in the package. */
+@utility pixelated {
+  image-rendering: pixelated;
+}
+@utility card-media-soft {
+  filter: blur(1.6px) saturate(0.95);
+}

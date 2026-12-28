@@ -19,9 +19,10 @@ export const CHOICE_HINT =
   'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 
 // A box or a circle at rest: the `outline` edge (the strong one in TV) on `tonal`; chosen it fills
-// with `surface-inverse` (clear, never the accent), the mark in `ink-inverse`.
+// with the accent, the mark in `on-accent` (Ridisegno 2 · 03, DS.md «Lo scelto usa l'accento»,
+// bundle.css `:checked + .ed-check`); in Chiaro its edge is `accent-text`.
 export const CHOICE_BOX =
   'box-border size-(--d-box) flex-none border-(length:--d-box-border) border-solid border-outline bg-tonal'
 // Chosen (`data-state` on the row: `on`, or `mixed` for a Checkbox).
 export const CHOICE_ON =
-  'choice-mixed:border-surface-inverse choice-mixed:bg-surface-inverse choice-on:border-surface-inverse choice-on:bg-surface-inverse'
+  'choice-mixed:border-accent choice-mixed:bg-accent choice-on:border-accent choice-on:bg-accent light:choice-mixed:border-accent-text light:choice-on:border-accent-text'

@@ -318,3 +318,8 @@
     var(--size-snackbar-tv-bottom) + var(--d-snack-h) + var(--spacing-4)
   );
 }
+/* Ridisegno 2 · 03: the phone's strip of choice cards, 124 columns (bundle.css
+   `[data-density="touch"] .ed-choices {grid-auto-columns:124px}`). Name not in the package. */
+@theme static {
+  --grid-auto-columns-choice-strip: 124px;
+}
