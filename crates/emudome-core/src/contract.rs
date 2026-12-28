@@ -13,6 +13,9 @@
 //!   `code`, `action`, `status`), which the interface lists (C01, C03, G12).
 //! - `console-buttons.json`: the game buttons each console uses ([`crate::bindings::console_buttons`]),
 //!   which the key table lists (G12).
+//! - `save-slots.json`: the automatic saves' slots and the user's last slot.
+//! - `close-flow.json`: `savedPartyMs`, how long «Saved» stays before the app exits
+//!   ([`crate::close_flow::SAVED_PARTY`]), the closing scene's party length in the design system.
 //!
 //! The generated files are committed. A test of each crate builds them again and fails when they
 //! differ from the committed ones ([`check_generated`]): a changed type, a renamed setting key or a
@@ -583,6 +586,10 @@ mod tests {
                 "last": crate::quick_slot::LAST,
             })),
         );
+        // How long «Saved» stays before the app exits: G14's whole party, which the design
+        // system's closing scene reads as its own length (`CLOSE_DONE_MS`), never types again.
+        let party = u64::try_from(crate::close_flow::SAVED_PARTY.as_millis()).unwrap();
+        g.file("close-flow.json", pretty(&json!({ "savedPartyMs": party })));
         g
     }
 

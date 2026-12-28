@@ -30,9 +30,10 @@ use crate::ErrorCode;
 /// closing scene up longer by itself, for its party (`CLOSE_DONE_MS`, game-open's `variants.ts`).
 pub const SAVED_VISIBLE: Duration = Duration::from_millis(600);
 
-/// How long «Saved» stays before the app exits: the closing scene's whole party (`is-done`,
-/// `CLOSE_DONE_MS` in the design system's game-open `variants.ts`, timed from its CSS), since the
-/// window is gone after it and nothing else can keep the scene up.
+/// How long «Saved» stays before the app exits: the closing scene's whole party (`is-done`), since
+/// the window is gone after it and nothing else can keep the scene up. The one source of that
+/// length: the contract writes it (`close-flow.json`, `savedPartyMs`), the design system reads it
+/// as `CLOSE_DONE_MS`, and its test holds it against game-open.css (the second ring's burst).
 pub const SAVED_PARTY: Duration = Duration::from_millis(3950);
 
 /// How long «Saved» stays for a close for `purpose` ([`Action::HoldSaved`]).

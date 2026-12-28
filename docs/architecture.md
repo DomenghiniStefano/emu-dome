@@ -1325,7 +1325,8 @@ before changing it, and keep it current in the same commit.
   open, a worker waits for the session's thread (`Session::stop` / `Session::wait`, which never lets it go by
   itself), `emu://closing` reports `phase` (`saving` / `saved` / `timeout` / `failed` / `closed`) and `purpose`
   (`game` / `quit`), «Saved» stays `saved_hold(purpose)`: for a quit `SAVED_PARTY` (3950 ms, G14's whole `is-done`
-  party, the design system's `CLOSE_DONE_MS`), then the app exits (with the exit code asked for); for a game
+  party; written into the contract as `close-flow.json`, read by the design system as `CLOSE_DONE_MS` and held
+  against game-open.css by its test), then the app exits (with the exit code asked for); for a game
   `SAVED_VISIBLE` (600 ms), the interface keeping G14 up until its party ended (`useGameEnding`, `flow.savedAt`).
   `RunEvent::Exit`, which cannot be prevented, closes what is left in place (`Session::close`, also a dropped
   `Session`): it waits while a save write is in progress (`Shared::writing`, counted by a `Writing` guard around
