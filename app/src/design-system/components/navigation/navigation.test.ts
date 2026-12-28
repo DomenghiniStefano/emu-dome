@@ -170,3 +170,45 @@ describe('Navigation', () => {
     expect(tabStop([], null, null)).toBeNull()
   })
 })
+
+describe('Navigation’s badge (Ridisegno 2 · 02)', () => {
+  const three: NavigationItem[] = [
+    { id: 'library', label: 'Library', icon: Library },
+    { id: 'notices', label: 'Notifications', icon: Cloud, badge: 12 },
+    { id: 'settings', label: 'Settings', icon: Settings, badge: true },
+  ]
+
+  it('says the number in the item’s name, shows «9+» past 9, the dot with no number', async () => {
+    const root = await scope(() => [
+      h(Navigation, { items: three, current: 'library', label: 'Sections' }),
+    ])
+    const buttons = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')]
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
+      null,
+      'Notifications: 12 unread',
+      null,
+    ])
+    const badges = [...root.querySelectorAll('[data-slot="ed-nav__badge"]')]
+    expect(badges.map(b => b.textContent)).toEqual(['9+', ''])
+    expect(badges.every(b => b.getAttribute('aria-hidden') === 'true')).toBe(true)
+  })
+
+  it('a badged item is reached and picked like the others', async () => {
+    const picked: string[] = []
+    const root = await scope(() => [
+      h(Navigation, {
+        items: three,
+        current: 'library',
+        label: 'Sections',
+        onPick: (id: string) => picked.push(id),
+      }),
+    ])
+    const buttons = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')]
+    buttons.forEach((el, i) => place(el, i * 100, 0))
+    buttons[0]!.focus()
+    dispatchNav('right')
+    expect(document.activeElement).toBe(buttons[1])
+    dispatchNav('confirm')
+    expect(picked).toEqual(['notices'])
+  })
+})

@@ -1,5 +1,5 @@
-/** A category in the column (Kit «SideNav»): its name, translated; a line under it («Prossimamente»);
- * the Count badge of the settings changed in it. */
+/** A category in the column (Kit «SideNav»): its name, translated; a line under it («Prossimamente»,
+ * the Cloud's state); how many settings are changed in it (`ed-modcount` on the line under it). */
 export interface SideNavItem {
   id: string
   label: string
@@ -23,7 +23,17 @@ export const SIDENAV = 'flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden'
 // The list's rows (bundle.css `.ed-sidenav*`, the ListItem v2): groups 20 apart (TV 32), a title 8
 // above its items (TV 12), items 2 apart. The list takes the room the header leaves and scrolls in
 // it (`flex-1`, a zero basis): the header (a title, a search field) keeps its height.
-export const SIDENAV_GROUPS = 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto tv:gap-8'
+// Ridisegno 2 · 02: the list is the part that scrolls (`ed-sidenav__scroll`, utilities.css
+// `sidenav-scroll`): no bar, 32 of fade where it goes on, the current item kept clear of it.
+export const SIDENAV_GROUPS = 'flex flex-1 flex-col gap-5 sidenav-scroll tv:gap-8'
+
+/** Ridisegno 2 · 02: how many settings of the category differ (`ed-modcount`, «● 1 modificata» in
+ * `danger`), on the line under its name. */
+export const SIDENAV_MODCOUNT = 'modcount'
+/** The count's full words for a screen reader («1 impostazione modificata»), hidden on screen. */
+export const SR_ONLY = 'sr-only'
+/** The fade's depth at the list's edges, which the current item is kept clear of (bundle.css 2203). */
+export const SIDENAV_FADE = 32
 export const SIDENAV_GROUP = 'flex flex-col gap-2 tv:gap-3'
 export const SIDENAV_ITEMS = 'flex flex-col gap-0.5'
 
@@ -42,7 +52,7 @@ export const SIDENAV_ITEM =
 export const SIDENAV_TITLE =
   'line-clamp-2 text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book'
 
-/** The title and its line, the row's width less the Badge. */
+/** The title and its line. */
 export const SIDENAV_TEXT = 'flex min-w-0 flex-1 flex-col'
 
 export const SIDENAV_SUB =

@@ -2,7 +2,7 @@
 // Kit «AppShell» (project/components/AppShell/preview.html): the frame outside the game at each
 // density, with a settings page in it. The cover in front gives the haze its colours (written on
 // the stage here, at run time by the app). Each sample only at its own density.
-import { Bell, Cloud, Library, Plus, Save, Search, Settings } from '@lucide/vue'
+import { Bell, Library, Plus, Search, Settings } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { CloudState, CloudStatus } from '@/design-system/components/cloud-status'
 import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
@@ -25,10 +25,14 @@ const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
 const stage = 'flex overflow-hidden rounded-lg border border-outline-variant'
 const fill = 'flex-1'
 
+// Two sections on the desktop and in TV, three on the phone (package DS.md §4 «Navigation»).
 const items: NavigationItem[] = [
   { id: 'library', label: 'Libreria', icon: Library },
-  { id: 'saves', label: 'Salvataggi', icon: Save },
-  { id: 'cloud', label: 'Cloud', icon: Cloud },
+  { id: 'settings', label: 'Impostazioni', icon: Settings },
+]
+const phone: NavigationItem[] = [
+  { id: 'library', label: 'Libreria', icon: Library },
+  { id: 'notices', label: 'Notifiche', icon: Bell, badge: 2 },
   { id: 'settings', label: 'Impostazioni', icon: Settings },
 ]
 // The cover in front: Pocket Quest Advance's colours (fake data).
@@ -106,7 +110,7 @@ const go = () => {}
         <div :class="stage" :style="size(360, 640)">
           <AppShell title="Impostazioni" :class="fill">
             <template #nav>
-              <Navigation :items="items" current="settings" label="Sezioni" />
+              <Navigation :items="phone" current="settings" label="Sezioni" />
             </template>
             <template #bar>
               <Button :emphasis="ButtonEmphasis.Low" :icon="Search" label="Cerca" @click="go" />
@@ -126,15 +130,15 @@ const go = () => {}
           </AppShell>
         </div>
         <span :class="cap"
-          >In alto il titolo della pagina, la lente e la campanella; la pagina scorre; in fondo la
-          barra a schede</span
+          >In alto il titolo della pagina e la lente (44); la pagina scorre; in fondo la barra a tre
+          schede con il badge su Notifiche</span
         >
       </div>
       <div v-if="upright(kit)" :class="ex">
         <div :class="stage" :style="size(360, 640)">
           <AppShell title="Libreria" game :class="fill">
             <template #nav>
-              <Navigation :items="items" current="library" label="Sezioni" />
+              <Navigation :items="phone" current="library" label="Sezioni" />
             </template>
             <template #bar>
               <Button

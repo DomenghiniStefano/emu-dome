@@ -115,4 +115,7 @@ export const dsTexts = (): DsTexts => ({
     offline: t('ds.cloud.label.offline'),
     attention: t('ds.cloud.label.attention'),
   },
+  navBadgeName: t('ds.nav.badgeName', { name: '{name}', n: '{n}' }),
+  modcount: (n: number) => t('ds.modcount.text', { n }, n),
+  modcountName: (n: number) => t('ds.modcount.name', { n }, n),
 })

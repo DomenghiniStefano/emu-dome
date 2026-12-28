@@ -91,7 +91,7 @@ describe('Button states', () => {
     expect(el.textContent).toBe('')
   })
 
-  it('with a count: the number after the icon, and in the name the label gives', () => {
+  it('with a count: the number on the icon, «9+» past 9, hidden; the label says it', () => {
     const w = track(
       mount(Button, {
         props: { icon: Bell, label: 'Notifications: 3 unread', count: 3 },
@@ -100,7 +100,25 @@ describe('Button states', () => {
     )
     const el = w.get('button').element
     expect(el.getAttribute('aria-label')).toBe('Notifications: 3 unread')
-    expect(el.querySelector('[data-slot="ed-badge"]')?.textContent).toBe('3')
+    const badge = el.querySelector('[data-slot="ed-btn__badge"]')
+    expect(badge?.textContent).toBe('3')
+    expect(badge?.getAttribute('aria-hidden')).toBe('true')
+    // Still the icon alone: no words of the slot.
+    expect(el.querySelector('span:not([data-slot])')).toBeNull()
+  })
+
+  it('a count past 9 reads «9+»; `dot` draws the circle with no number', async () => {
+    const w = track(
+      mount(Button, {
+        props: { icon: Bell, label: 'Notifications: 12 unread', count: 12 },
+        attrs: { onClick: () => {} },
+      }),
+    )
+    expect(w.get('[data-slot="ed-btn__badge"]').text()).toBe('9+')
+    await w.setProps({ count: undefined, dot: true })
+    expect(w.get('[data-slot="ed-btn__badge"]').text()).toBe('')
+    await w.setProps({ dot: false })
+    expect(w.find('[data-slot="ed-btn__badge"]').exists()).toBe(false)
   })
 
   it('shrink: it may get narrower than its words, and so may its label', () => {

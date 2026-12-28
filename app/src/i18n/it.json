@@ -3669,6 +3669,13 @@
         "offline": "Cloud non raggiungibile",
         "attention": "Cloud da controllare"
       }
+    },
+    "nav": {
+      "badgeName": "{name}: {n} da leggere"
+    },
+    "modcount": {
+      "text": "{n} modificata | {n} modificate",
+      "name": "{n} impostazione modificata | {n} impostazioni modificate"
     }
   },
   "format": {

@@ -145,6 +145,14 @@ export const buttonVariants = cva(
         tone: ButtonTone.DangerInk,
         class: 'text-danger not-aria-disabled:not-aria-pressed:pointer-hover:bg-tonal-hover',
       },
+      // Ridisegno 2 · 02: an icon alone in the shell's top bar (`in-shell-bar`, the bar is its
+      // context) is 44 on the phone (bundle.css 1942, `--d-bar-icon`: the density's control
+      // elsewhere); a small one keeps its size (the package's phone bars draw no large one).
+      {
+        iconOnly: true,
+        size: ButtonSize.Medium,
+        class: 'in-shell-bar:h-(--d-bar-icon)',
+      },
       // Ridisegno 2 · 02: a High that cannot act is drawn as a Medium that cannot act (bundle.css
       // 2246): the tonal veil, `ink`, the unavailable opacity; never the faded accent.
       {
@@ -178,6 +186,12 @@ export const BUTTON_ICON = 'icon size-(--d-icon)'
 
 /** Ridisegno 2 · 02: the way back's arrow, 18 · 20 (bundle.css 1930, 1932). */
 export const BUTTON_BACK_ICON = 'size-(--d-btn-back-icon)'
+
+/** Ridisegno 2 · 02: the count on the icon's corner (`ed-btn__badge`, utilities.css `badge-count`),
+ * and the dot alone (`ed-btn__badge--dot`). Every count is red (bundle.css 2336 makes `--neutral`
+ * red too). */
+export const BUTTON_BADGE = 'badge-count badge-on-icon'
+export const BUTTON_BADGE_DOT = 'badge-count badge-dot badge-on-icon'
 
 /** The words of the slot (and a Kbd after them), spaced as the button's own children. */
 export const BUTTON_LABEL = 'inline-flex items-center gap-(--d-gap)'

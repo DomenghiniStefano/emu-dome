@@ -136,6 +136,9 @@ export const TEST_TEXTS: DsTexts = {
     offline: 'Cloud not reachable',
     attention: 'Cloud to check',
   },
+  navBadgeName: '{name}: {n} unread',
+  modcount: (n: number) => `${n} changed`,
+  modcountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

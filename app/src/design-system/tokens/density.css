@@ -884,6 +884,33 @@
 [data-layout='tv'] {
   --d-shell-end-gap: calc(24px * var(--tv-scale));
 }
+/* The count on an icon (`ed-btn__badge`, `ed-nav__badge`; bundle.css 1962-1970, 2240-2244): its
+   size, padding, figures, ring and dot, 16 · 18 · 22, 4 · 5 · 6, 10 · 11 · 15, 2 · 2 · 3, 8 · 8 · 10
+   (names not in the package: `--d-badge-h`, `-px`, `-fs`, `-ring`, `-dot`). The phone's top bar's
+   icon buttons are 44 (`--d-bar-icon`, 1942; the density's control elsewhere). */
+:root,
+[data-density],
+[data-layout] {
+  --d-badge-h: 16px;
+  --d-badge-px: var(--spacing-1);
+  --d-badge-fs: 10px;
+  --d-badge-ring: 2px;
+  --d-badge-dot: 8px;
+  --d-bar-icon: var(--d-ctl);
+}
+[data-density='touch'] {
+  --d-badge-h: 18px;
+  --d-badge-px: 5px;
+  --d-badge-fs: 11px;
+  --d-bar-icon: 44px;
+}
+[data-layout='tv'] {
+  --d-badge-h: calc(22px * var(--tv-scale));
+  --d-badge-px: calc(6px * var(--tv-scale));
+  --d-badge-fs: calc(15px * var(--tv-scale));
+  --d-badge-ring: calc(3px * var(--tv-scale));
+  --d-badge-dot: calc(10px * var(--tv-scale));
+}
 /* The phone with no section bar (a subpage, the search, a flow): nothing to keep clear under the
    page, so a Snackbar comes down to 8 over the safe area (bundle.css 1947). */
 [data-density='touch']:not(:has([data-slot='ed-nav'])) {
