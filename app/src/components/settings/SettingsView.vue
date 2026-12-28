@@ -109,6 +109,7 @@ import {
   NO_FILTER,
   OVERVIEW,
   RESULTS,
+  SCOPELESS_PAGES,
   changedCount,
   onFoldersPage,
   pageNote,
@@ -184,7 +185,9 @@ const searching = computed(() => query.value.trim() !== '')
 const byKey = computed(() => new Map((schema.value?.entries ?? []).map(e => [e.key, e])))
 const pageEntries = computed(() => (schema.value ? shownOn(schema.value, page.value) : []))
 
-const scopeBar = useSettingsScope(pageEntries, gameFocus)
+// Video and Controlli touch have no ScopeBar (SCOPELESS_PAGES): no levels offered, «Tutti i giochi».
+const scopeEntries = computed(() => (SCOPELESS_PAGES.has(page.value) ? [] : pageEntries.value))
+const scopeBar = useSettingsScope(scopeEntries, gameFocus)
 const { effective, scope, levelName } = scopeBar
 const store = useSettingsValues(schema, byKey, scope, useErrorSink())
 const { values } = store
