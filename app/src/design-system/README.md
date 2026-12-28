@@ -47,7 +47,9 @@ design-system/
                      app's own switch in styles.css); the package's enter / exit classes
                      (`ed-enter-sheet` … `ed-stagger`) with their 120 ms fades under «reduce motion»
     scenes.css       the designer's scenes (Domì, game opening and closing, games search, live empty
-                     states, first run), vendored byte for byte, imported last; not Prettier-formatted
+                     states, first run), vendored byte for byte, imported last; not Prettier-formatted.
+                     Its 7 `prefers-reduced-motion` blocks follow the system, not the app's switch
+    scenes-fallback.css  plain colours for scenes.css's `oklch(from …)` where a WebView lacks them
   lib/
     cn.ts            merges class lists, knowing the token names (read from tokens/ by themeKeys.ts)
     themeKeys.ts     the token names each Tailwind namespace declares, read from the CSS itself
