@@ -5,6 +5,7 @@
 // - desktop and TV: every change a 160 fade with 8 from below (`fade`).
 // The classes are the `ed-page-*` utilities of design-system/styles/motion.css: transitions, not
 // keyframes, so a change that comes while one runs reverses from where it is.
+import { inertWhileLeaving } from '@/lib/motion'
 import { sectionOf } from './sections'
 import type { Route } from './route'
 
@@ -72,4 +73,15 @@ export const PAGE_TRANSITION: Record<
     leaveActiveClass: 'ed-page-fade-leave',
     leaveToClass: 'ed-page-fade-to',
   },
+}
+
+/**
+ * `<Transition>`'s `before-leave` for a page: the focus leaves it (else the new page's first focus
+ * sees a moved focus and gives up, and the focus falls to `<body>` when the old page goes) and it
+ * takes no press or focus while it goes.
+ */
+export function releaseLeaving(el: Element) {
+  const active = document.activeElement
+  if (active instanceof HTMLElement && el.contains(active)) active.blur()
+  inertWhileLeaving(el)
 }

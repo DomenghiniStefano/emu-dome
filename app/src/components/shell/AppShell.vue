@@ -94,7 +94,7 @@ import {
   type Route,
 } from './route'
 import { SECTION_ICONS, SECTIONS, navSections, sectionOf, type Section } from './sections'
-import { PAGE_TRANSITION, pageMotion, pageMove, type PageMove } from './pageMotion'
+import { PAGE_TRANSITION, pageMotion, pageMove, releaseLeaving, type PageMove } from './pageMotion'
 import { barParts } from './shellBar'
 import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
@@ -416,7 +416,7 @@ const hints = computed(() =>
              here). The page takes the whole room (`*:flex-1`), so its empty state sits in the
              middle (r02 L02). -->
         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <Transition v-bind="pageClasses">
+          <Transition v-bind="pageClasses" @before-leave="releaseLeaving">
             <main
               :key="`${details ?? section}:${visits}`"
               class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden *:flex-1"
