@@ -10,7 +10,8 @@
 //   `name`, a `short` one for the phone («Tutti», «Gioco»), its `hint` line; the console's level
 //   has `consoles`: its name is then a Select in the line («Console: Nintendo DS», `v-model:console`,
 //   their `short` names on the phone), and choosing a console chooses that level too.
-// - `note`: what changes at this level, under the levels (`role="status"`: a new level is said).
+// - `note`: what changes at this level, under the levels (`role="status"`: a new level is said);
+//   with no levels, the line in their place (default: «Valgono per tutta l'app.»).
 // - `filter`: «Solo le modificate» (`v-model:changedOnly`), right of the label (at the bottom on
 //   the phone).
 // - No levels: the row that takes the bar's place, «Valgono per tutta l'app.», with the filter if
@@ -85,7 +86,9 @@ defineExpose({ step })
     <!-- With no levels the note alone, or beside the filter: one line either way. -->
     <div data-slot="ed-scope__top" data-nav-row :class="SCOPE_TOP">
       <p v-if="none" data-slot="ed-scope__note" :class="SCOPE_NONE_NOTE">
-        <Info :class="SCOPE_NONE_ICON" aria-hidden="true" /><span>{{ texts.scopeAppWide }}</span>
+        <Info :class="SCOPE_NONE_ICON" aria-hidden="true" /><span>{{
+          note ?? texts.scopeAppWide
+        }}</span>
       </p>
       <p v-else :id="ids.label" data-slot="ed-scope__label" :class="SCOPE_LABEL">
         {{ texts.scopeLabel }}

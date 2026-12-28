@@ -1009,37 +1009,37 @@
   },
   "settings": {
     "pages": {
-      "video": {
-        "name": "Video",
-        "summary": "Come si vede il gioco sullo schermo"
-      },
-      "fx": {
-        "name": "Effetti schermo",
-        "summary": "Pronti o da file, e quanto si vedono"
+      "cloud": {
+        "name": "Cloud",
+        "summary": "Account Google, cosa e quando sincronizzare"
       },
       "screens": {
-        "name": "Schermi di DS e 3DS",
-        "summary": "Come si dispongono i due schermi"
+        "name": "Schermi e immagine",
+        "summary": "Preset, effetto, dimensione, schermi di DS e 3DS"
+      },
+      "video": {
+        "name": "Video",
+        "summary": "Finestra e metodo di visualizzazione"
       },
       "audio": {
         "name": "Audio",
-        "summary": "Cosa senti e con che ritardo"
+        "summary": "Volume, uscita e latenza"
       },
       "speed": {
         "name": "Velocità di gioco",
-        "summary": "Veloce, Lento e riavvolgimento"
+        "summary": "Lento, Veloce e riavvolgimento"
       },
       "saves": {
         "name": "Salvataggi",
-        "summary": "Orologio, backup, importazione, slot"
+        "summary": "Slot, salvataggio automatico, orologio, backup"
+      },
+      "touch": {
+        "name": "Controlli touch",
+        "summary": "Posizione dei pulsanti, aspetto, vibrazione"
       },
       "pad": {
         "name": "Controller e tastiera",
         "summary": "Rimappatura, scorciatoie, stick e grilletti"
-      },
-      "touch": {
-        "name": "Controlli touch",
-        "summary": "Disposizione, aspetto, vibrazione"
       },
       "general": {
         "name": "Generale",
@@ -1049,53 +1049,49 @@
         "name": "Libreria",
         "summary": "Cartelle, giochi nascosti, copertine"
       },
-      "cloud": {
-        "name": "Cloud",
-        "summary": "Account Google, cosa e quando sincronizzare"
-      },
       "a11y": {
         "name": "Accessibilità",
         "summary": "Testo, animazioni, colori per il daltonismo"
       },
-      "presets": {
-        "name": "Preimpostazioni",
-        "summary": "Configurazioni pronte e file di impostazioni"
+      "about": {
+        "name": "Informazioni",
+        "summary": "Versione, aggiornamenti, licenze, registro"
       },
       "bios": {
         "name": "BIOS e firmware",
-        "summary": "File di sistema delle console"
+        "summary": "Sostituti integrati in uso"
       },
       "consoles": {
         "name": "Opzioni per console",
-        "summary": "Game Boy, Game Boy Advance, DS e 3DS"
+        "summary": "Colori, sensori e modelli delle console"
       },
-      "advanced": {
-        "name": "Avanzate",
-        "summary": "Salto dei fotogrammi e opzioni dei motori"
+      "engine": {
+        "name": "Motore di emulazione",
+        "summary": "Salto dei fotogrammi e opzioni di mGBA"
       },
       "online": {
         "name": "Online e integrazioni",
         "summary": "Gioco online con i giochi DS"
-      },
-      "about": {
-        "name": "Informazioni",
-        "summary": "Versione, aggiornamenti, licenze, registro"
       }
     },
     "sections": {
-      "video": {
-        "image": "Immagine",
-        "window": "Finestra",
-        "gpu": "Scheda video di questo dispositivo",
-        "3d": "Giochi 3D (Nintendo DS e 3DS)"
-      },
-      "fx": {
-        "effect": "Effetto",
-        "adjust": "Regolazioni dell’effetto"
+      "cloud": {
+        "account": "Google Drive",
+        "what": "Cosa sincronizzare",
+        "when": "Quando"
       },
       "screens": {
-        "layout": "Disposizione",
-        "other": "Altro"
+        "layout": "Disposizione degli schermi",
+        "effect": "Effetto",
+        "image": "Immagine",
+        "screens": "Schermi di DS e 3DS",
+        "surround": "Sfondo ai lati"
+      },
+      "video": {
+        "window": "Finestra",
+        "screen": "Schermo",
+        "gpu": "Grafica",
+        "3d": "Giochi 3D (Nintendo DS e 3DS)"
       },
       "audio": {
         "audio": "Audio"
@@ -1104,9 +1100,15 @@
         "speed": "Velocità di gioco"
       },
       "saves": {
-        "quick": "Salvataggi rapidi",
-        "ingame": "Salvataggio del gioco",
-        "folder": "Cartella e spazio"
+        "manage": "I tuoi salvataggi",
+        "settings": "Impostazioni dei salvataggi",
+        "game": "Salvataggio del gioco",
+        "folder": "Cartella"
+      },
+      "touch": {
+        "layout": "Pulsanti sullo schermo",
+        "response": "Risposta al tocco",
+        "behaviour": "Comportamento"
       },
       "pad": {
         "devices": "Dispositivi collegati",
@@ -1115,31 +1117,22 @@
         "sticks": "Stick, grilletti e vibrazione",
         "menus": "Menu"
       },
-      "touch": {
-        "layout": "Disposizione",
-        "response": "Risposta al tocco",
-        "behaviour": "Comportamento"
-      },
       "general": {
         "look": "Aspetto",
-        "behaviour": "Comportamento"
+        "behaviour": "Comportamento",
+        "presets": "Preimpostazioni",
+        "file": "File di impostazioni"
       },
       "library": {
         "folders": "Cartelle dei giochi",
         "search": "Ricerca",
         "view": "Visualizzazione"
       },
-      "cloud": {
-        "account": "Google Drive",
-        "what": "Cosa sincronizzare",
-        "when": "Quando"
-      },
       "a11y": {
         "a11y": "Accessibilità"
       },
-      "presets": {
-        "ready": "Preimpostazioni pronte",
-        "file": "File di impostazioni"
+      "about": {
+        "about": "Informazioni"
       },
       "bios": {
         "gb": "Game Boy e Game Boy Color",
@@ -1153,7 +1146,7 @@
         "nds": "Nintendo DS",
         "3ds": "Nintendo 3DS"
       },
-      "advanced": {
+      "engine": {
         "mgba": "mGBA",
         "perf": "Prestazioni",
         "melonds": "melonDS DS",
@@ -1162,15 +1155,12 @@
       },
       "online": {
         "online": "Online"
-      },
-      "about": {
-        "about": "Informazioni"
       }
     },
     "video": {
       "scale": {
         "name": "Dimensione dell’immagine",
-        "desc": "Pixel interi mantiene tutti i pixel della stessa grandezza e lascia bordi ai lati.",
+        "desc": "Con «Pixel interi» i pixel sono tutti uguali, ma possono restare bordi ai lati.",
         "option": {
           "fit": "Adatta",
           "integer": "Pixel interi",
@@ -1355,9 +1345,9 @@
         },
         "optionDesc": {
           "lcd": "Righe sottili come sul Game Boy Advance",
-          "lcd_grid": "Ogni pixel separato, come da vicino",
+          "lcd_grid": "Ogni pixel separato, come visto da vicino",
           "crt": "Linee orizzontali e colori caldi",
-          "crt_curved": "Tubo catodico con bordi curvi",
+          "crt_curved": "Come una vecchia TV, con i bordi curvi",
           "soft_pixels": "Ingrandimento che arrotonda i bordi",
           "file": "Il file .slangp che hai scelto in «Aggiungi un effetto da file»"
         }
@@ -1443,11 +1433,11 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Indipendente dal volume del sistema."
+        "desc": "Non cambia il volume del sistema."
       },
       "ff": {
-        "name": "Audio in «Veloce»",
-        "desc": "Cosa senti mentre il gioco va più veloce.",
+        "name": "Audio fuori da 1×",
+        "desc": "Come suona il gioco fuori da 1×.",
         "option": {
           "mute": "Muto",
           "pitch_up": "Più acuto",
@@ -1489,7 +1479,7 @@
     "speed": {
       "spstart": {
         "name": "Velocità all’avvio",
-        "desc": "La velocità con cui parte ogni gioco.",
+        "desc": "Vale dal prossimo avvio di un gioco.",
         "option": {
           "1": "1×",
           "2": "2×",
@@ -1535,7 +1525,7 @@
         }
       },
       "rewlen": {
-        "name": "Quanto si può riavvolgere",
+        "name": "Quanto puoi riavvolgere",
         "desc": "Più secondi usano più memoria del dispositivo."
       },
       "runahead": {
@@ -1582,7 +1572,7 @@
       },
       "resume": {
         "name": "All’avvio del gioco",
-        "desc": "Quando apri un gioco già giocato. «Riprendi» parte dall’ultimo salvataggio, rapido o automatico.",
+        "desc": "Vale dal prossimo avvio di un gioco.",
         "option": {
           "ask": "Chiedi",
           "always": "Riprendi",
@@ -1898,7 +1888,7 @@
     "general": {
       "lang": {
         "name": "Lingua",
-        "desc": "I giochi restano nella loro lingua.",
+        "desc": "Non cambia la lingua dei giochi.",
         "option": {
           "system": "Come il sistema ({language})",
           "it": "Italiano",
@@ -1907,7 +1897,7 @@
       },
       "theme": {
         "name": "Tema",
-        "desc": "Nero spegne i pixel sugli schermi OLED.",
+        "desc": "«Nero» spegne i pixel sugli schermi OLED.",
         "option": {
           "system": "Come il sistema",
           "dark": "Scuro",
@@ -1917,7 +1907,7 @@
       },
       "accent": {
         "name": "Colore d’accento",
-        "desc": "Il colore di «Gioca» e «Riprendi» e dei segni di dove sei.",
+        "desc": "EmuDome usa questo colore per «Gioca», «Riprendi» e la voce selezionata.",
         "option": {
           "violet": "Viola",
           "blue": "Blu",
@@ -1935,7 +1925,7 @@
       },
       "ui": {
         "name": "Interfaccia",
-        "desc": "Modalità TV ha menu più grandi, da usare con il controller. Automatica te lo chiede quando colleghi un controller.",
+        "desc": "La modalità TV ha menu più grandi, da usare con il controller. Con «Automatica» EmuDome propone la modalità TV quando colleghi un controller.",
         "option": {
           "auto": "Automatica",
           "desktop": "Modalità desktop",
@@ -1961,11 +1951,11 @@
         }
       },
       "bgpause": {
-        "name": "Metti in pausa quando EmuDome non è in primo piano",
+        "name": "Metti in pausa quando cambi app o finestra",
         "desc": "Il gioco si ferma se passi a un’altra finestra o app."
       },
       "confirmdel": {
-        "name": "Conferma prima di eliminare",
+        "name": "Chiedi conferma prima di eliminare",
         "desc": "Per salvataggi, slot e giochi su Google Drive."
       },
       "updates": {
@@ -2034,7 +2024,7 @@
       },
       "hidden": {
         "name": "Giochi nascosti",
-        "desc": "Tolti dalla libreria, non cancellati.",
+        "desc": "Tolti dalla Libreria, non cancellati.",
         "button": "Mostra i giochi nascosti",
         "value": {
           "count": "{n} gioco | {n} giochi",
@@ -2179,7 +2169,7 @@
       },
       "export": {
         "name": "Esporta le impostazioni",
-        "desc": "Un file da tenere da parte o da condividere.",
+        "desc": "Un file da tenere come copia o da passare a qualcuno.",
         "button": "Esporta…"
       },
       "importset": {
@@ -2432,7 +2422,7 @@
     },
     "cores": {
       "mgbabios": {
-        "name": "Usa il BIOS se presente",
+        "name": "Usa il BIOS, se c’è",
         "desc": "Altrimenti usa il sostituto integrato. Si applica quando riapri il gioco."
       },
       "mgbaskip": {
@@ -2614,22 +2604,49 @@
       }
     },
     "groups": {
+      "top": "Cloud e impostazioni più usate",
       "game": "Gioco",
       "controls": "Controlli",
       "app": "App",
-      "system": "Sistema"
+      "advanced": "Avanzate"
+    },
+    "groupSubs": {
+      "advanced": "BIOS, opzioni per console, emulazione"
     }
   },
   "settingsUi": {
     "title": "Impostazioni",
     "allSaves": "Tutti i salvataggi",
+    "elsewhere": {
+      "title": "Altrove",
+      "video": {
+        "title": "Dimensione, smussatura ed effetti",
+        "sub": "Spostate in Schermi e immagine"
+      },
+      "audio": {
+        "title": "Audio fuori da 1×",
+        "sub": "Spostato in Velocità di gioco, con Lento e Veloce"
+      }
+    },
+    "speedRange": {
+      "name": "Lento e Veloce (scorciatoie)",
+      "desc": "Le velocità che usano le scorciatoie del controller e della tastiera."
+    },
+    "nextGameShort": "vale dal prossimo avvio di un gioco",
     "searchPlaceholder": "Cerca nelle impostazioni",
     "categories": "Categorie delle impostazioni",
     "scope": {
       "global": "Tutti i giochi",
       "console": "Giochi {console}",
       "globalLine": "Console e giochi con un valore proprio lo tengono.",
+      "pageNote": {
+        "games": "Queste impostazioni valgono per tutti i giochi.",
+        "desktop": "Queste impostazioni valgono per tutti i giochi e restano solo su questo computer, anche se usi il Cloud.",
+        "phone": "Queste impostazioni valgono per tutti i giochi e restano solo su questo telefono, anche se usi il Cloud."
+      },
       "consoleLine": "Cambi solo i giochi {console}.",
+      "gameSearch": "Cerca un gioco",
+      "gameNoMatch": "Nessun gioco corrisponde",
       "gameLine": "Cambi solo «{title}»."
     },
     "sameAs": "Come in «{level}»",
@@ -2682,9 +2699,9 @@
       "session": "le modifiche in prova"
     },
     "overview": {
-      "name": "In primo piano",
+      "name": "Impostazioni più usate",
+      "lead": "Queste impostazioni valgono per tutti i giochi. Nella pagina di ognuna puoi scegliere un valore diverso per una console.",
       "mostUsed": "Usate più spesso",
-      "mostUsedNote": "Valgono per tutti i giochi. Per uno solo: dettagli del gioco › Impostazioni.",
       "recent": "Modificate di recente"
     },
     "lockedNoUpdates": "Questa versione di EmuDome non si aggiorna da sola."
@@ -3658,7 +3675,7 @@
     },
     "order": {
       "edit": "Modifica l’elenco",
-      "hint": "Si alternano in quest’ordine. Per spostarne uno usa «…».",
+      "hint": "Passi da un filtro all’altro in quest’ordine. Con «…» cambi l’ordine.",
       "more": "Altre azioni: {name}",
       "up": "Sposta su",
       "down": "Sposta giù"
@@ -3666,7 +3683,7 @@
     "scope": {
       "label": "Stai cambiando le impostazioni di",
       "changedOnly": "Solo le modificate",
-      "appWide": "Valgono per tutta l’app.",
+      "appWide": "Queste impostazioni valgono per tutta l’app, non per un gioco solo.",
       "console": "Console: {name}",
       "for": "Valgono per",
       "all": "Tutti i giochi",

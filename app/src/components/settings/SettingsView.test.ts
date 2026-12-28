@@ -38,10 +38,17 @@ const SCHEMA = {
   currentPhase: 1,
   pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'],
   groups: [
-    { id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'] },
+    // The untitled first group: «Impostazioni più usate» after its pages (none here).
+    { id: 'top', pages: [], untitled: true, folded: false },
+    {
+      id: 'game',
+      pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'],
+      untitled: false,
+      folded: false,
+    },
   ],
   sections: [
-    { page: 'video', id: 'image', keys: ['video.fps', 'video.surround'], untitled: false },
+    { page: 'video', id: 'screen', keys: ['video.fps', 'video.surround'], untitled: false },
     // `audio.out`: a computer's row, left out on the phone.
     { page: 'audio', id: 'audio', keys: ['audio.ff', 'audio.out'], untitled: true },
     { page: 'saves', id: 'folder', keys: ['saves.savedir'], untitled: false },
@@ -184,6 +191,15 @@ function showInShell(outside: HTMLElement) {
   )
 }
 
+/** The desk's or TV's column: picks the category of `page` (TV opens on «Impostazioni più usate»). */
+async function openTvCategory(page: string) {
+  ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+    .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
+    .click()
+  await flushPromises()
+  await nextTick()
+}
+
 const rect = (x: number, y: number) =>
   ({
     left: x,
@@ -296,19 +312,6 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  it('«Tutti i salvataggi» names its page; back from Saves that page opens again', async () => {
-    const w = show({ startPage: 'saves' })
-    await flushPromises()
-    // The phone opens on the page, not on the list.
-    const all = [...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')].find(el =>
-      el.textContent?.includes(i18n.global.t('settingsUi.allSaves')),
-    )!
-    expect(all).toBeDefined()
-    all.click()
-    expect(w.findComponent(SettingsView).emitted('openSaves')).toEqual([['saves']])
-    w.unmount()
-  })
-
   it('desk: a category picked from Controls names its page, for Settings to open on it', async () => {
     layout.phone = false
     const w = show({ inControls: true })
@@ -362,7 +365,7 @@ describe('SettingsView', () => {
     }
     const head = () => document.querySelector('[data-slot="ed-block__head"]')
     for (const [page, section] of [
-      ['video', 'image'],
+      ['video', 'screen'],
       ['online', 'online'],
     ] as const) {
       await open(page)
@@ -465,7 +468,7 @@ describe('SettingsView', () => {
     }
     const audio = i18n.global.t('settings.pages.audio.name')
     await open(i18n.global.t('settings.pages.video.name'))
-    expect(blockTitles()).toContainEqual([i18n.global.t('settings.sections.video.image'), false])
+    expect(blockTitles()).toContainEqual([i18n.global.t('settings.sections.video.screen'), false])
     await open(audio)
     expect(blockTitles()).toContainEqual([audio, true])
     w.unmount()
@@ -489,7 +492,7 @@ describe('SettingsView', () => {
     layout.tv = true
     const w = show()
     await flushPromises()
-    await nextTick()
+    await openTvCategory('video')
     const sw = document.querySelector<HTMLElement>('[data-setting-key] input')!
     sw.focus()
     dispatchNav('right')
@@ -504,7 +507,7 @@ describe('SettingsView', () => {
     document.documentElement.dataset.layout = 'tv'
     const w = show()
     await flushPromises()
-    await nextTick()
+    await openTvCategory('video')
     const at = async (el: HTMLElement) => {
       el.focus()
       await nextTick()
@@ -521,6 +524,61 @@ describe('SettingsView', () => {
     // Back to the categories with the controller: the bar names theirs again.
     expect(await at(category)).toMatchObject({ inNav: true })
     w.unmount()
+  })
+
+  it('desk: «Avanzate» lists its pages; one opens with a way back to it, its row still lit (a11-104)', async () => {
+    layout.phone = false
+    const groups = SCHEMA.groups
+    // A folded group holding «Online», taken out of «Gioco» for this test.
+    SCHEMA.groups = [
+      groups[0]!,
+      { ...groups[1]!, pages: groups[1]!.pages.filter(p => p !== 'online') },
+      { id: 'advanced', pages: ['online'], untitled: false, folded: true },
+    ]
+    try {
+      const w = show()
+      await flushPromises()
+      const advanced = i18n.global.t('settings.groups.advanced')
+      const item = () =>
+        [...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')].find(el =>
+          el.textContent?.includes(advanced),
+        )!
+      item().click()
+      await flushPromises()
+      await nextTick()
+      const row = document.querySelector<HTMLElement>('[data-settings-page="online"]')!
+      expect(row.textContent).toContain(i18n.global.t('settings.pages.online.name'))
+      // Vue drops an event no later than its listener's attaching (same millisecond in a fast run).
+      await new Promise(r => setTimeout(r, 2))
+      row.click()
+      await flushPromises()
+      await nextTick()
+      expect(document.querySelector('[data-settings-page="online"]')).toBeNull()
+      expect(document.querySelector('[data-setting-key="online.wfc"]')).not.toBeNull()
+      expect(item().getAttribute('aria-current')).not.toBeNull()
+      document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
+      await flushPromises()
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).toBe(document.querySelector('[data-settings-page="online"]'))
+      // Picked from the list, the focus goes into the page (its row is gone), not to <body>.
+      await new Promise(r => setTimeout(r, 2))
+      document.querySelector<HTMLElement>('[data-settings-page="online"]')!.click()
+      await flushPromises()
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).not.toBe(document.body)
+      expect(document.querySelector('[data-setting-key="online.wfc"]')).not.toBeNull()
+      // B (and Esc, the same step) on that page: back to «Avanzate», on its row.
+      dispatchNav('back')
+      await flushPromises()
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).toBe(document.querySelector('[data-settings-page="online"]'))
+      w.unmount()
+    } finally {
+      SCHEMA.groups = groups
+    }
   })
 
   it('desk: ▶ from a category enters the page, never a control outside Settings', async () => {

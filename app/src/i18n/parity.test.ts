@@ -179,9 +179,16 @@ describe('the settings catalogue', () => {
     expect(missing(keys)).toEqual([])
   })
 
+  it('a group’s line under its row is for a group of the catalogue', () => {
+    const groups = new Set(catalog.groups)
+    const subs = [...files.en.keys()].filter(k => k.startsWith('settings.groupSubs.'))
+    expect(subs.length).toBeGreaterThan(0)
+    expect(subs.filter(k => !groups.has(k.split('.')[2]!))).toEqual([])
+  })
+
   it('no setting text is left for a key the catalogue does not have (a renamed key)', () => {
     const known = new Set(catalog.entries.map(e => e.key))
-    const ui = new Set(['pages', 'sections', 'groups'])
+    const ui = new Set(['pages', 'sections', 'groups', 'groupSubs'])
     const stray = new Set<string>()
     for (const key of files.en.keys()) {
       const [root, prefix, name] = key.split('.')

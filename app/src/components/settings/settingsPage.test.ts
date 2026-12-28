@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LibraryGame, SettingEntry, SettingKey, SettingsSchema } from '@/emu'
 import catalog from '@/generated/settings-catalog.json'
 import {
+  aboutOtherConsoles,
   changedCount,
   effectiveLevel,
   lastPlayedConsole,
@@ -9,7 +10,9 @@ import {
   onFoldersPage,
   pageConsole,
   pageConsoles,
+  pageNote,
   pageSections,
+  rangedSpeeds,
   RESULTS,
   rowLevel,
   scopeAt,
@@ -18,6 +21,7 @@ import {
   searchSections,
   type PageValues,
 } from './settingsPage'
+import { lockReason } from '@/lib/settingsModel'
 
 // The bridge reads Tauri's globals when it loads; these functions never call it.
 vi.mock('@/emu', () => ({ emu: {} }))
@@ -78,6 +82,27 @@ const rows = (over: Record<string, Partial<PageValues[string]>>): PageValues =>
     ]),
   )
 const keys = (secs: { entries: SettingEntry[] }[]) => secs.map(s => s.entries.map(e => e.key))
+
+describe('pageNote', () => {
+  const tree: SettingsSchema = {
+    ...schema,
+    groups: [
+      { id: 'game', pages: ['video', 'saves'], untitled: false, folded: false },
+      { id: 'app', pages: ['general'], untitled: false, folded: false },
+    ],
+  }
+  it('rows all of this device: the device’s line, on the computer and the phone', () => {
+    const device = [entry('video.fps', { perDevice: true })]
+    expect(pageNote(tree, 'video', device)).toBe('settingsUi.scope.pageNote.desktop')
+    expect(pageNote({ ...tree, device: 'phone' }, 'video', device)).toBe(
+      'settingsUi.scope.pageNote.phone',
+    )
+  })
+  it('a page of the «App» group: the bar’s own line; any other: for every game', () => {
+    expect(pageNote(tree, 'general', [theme])).toBeUndefined()
+    expect(pageNote(tree, 'saves', [entry('saves.slots')])).toBe('settingsUi.scope.pageNote.games')
+  })
+})
 
 describe('pageSections', () => {
   it('shows a row only while its showIf holds, and hides later phases', () => {
@@ -234,9 +259,10 @@ describe('levels and consoles', () => {
     }
     for (const page of catalog.pages) {
       const consoles = pageConsoles(byPage.get(page) ?? [])
-      if (page === 'screens') expect(consoles, page).toEqual(['nds', '3ds'])
-      // Every other page has rows for every console (or none per console): all of them.
-      else expect(consoles, page).toEqual(['gb', 'gbc', 'gba', 'nds', '3ds'])
+      // Every page has rows for every console (or none per console): all of them. «Schermi e
+      // immagine» too since it holds the picture (Ridisegno 2 · 11); its DS / 3DS block alone is
+      // about the two-screen consoles.
+      expect(consoles, page).toEqual(['gb', 'gbc', 'gba', 'nds', '3ds'])
     }
   })
 })
@@ -272,5 +298,46 @@ describe('the scope bar', () => {
     expect(scopeAt('console', 'gb', zelda)).toEqual({ level: 'console', console: 'gb' })
     expect(scopeAt('console', null, null)).toEqual({ level: 'global' })
     expect(scopeAt('global', 'gb', zelda)).toEqual({ level: 'global' })
+  })
+})
+
+describe('rangedSpeeds', () => {
+  // The catalogue's own levels: `speed.slow` only at «Tutti i giochi», `speed.ffval` also a game's.
+  const real = (key: SettingKey) =>
+    entry(key, {
+      levels: catalog.entries.find(e => e.key === key)!.levels as SettingEntry['levels'],
+    })
+  const sec = { id: 'speed', page: 'speed', entries: [real('speed.ffval'), real('speed.slow')] }
+  const speedSchema = { ...schema, entries: sec.entries }
+  const lockedAt = (level: 'global' | 'console' | 'game') => (e: SettingEntry) =>
+    lockReason(e, speedSchema, level, level === 'global' ? null : 'gba') !== null
+
+  it('one range row only where both speeds can change at the level edited', () => {
+    expect(rangedSpeeds(sec, lockedAt('global'))).toBe(true)
+    // A console's level: neither accepts it; a game's: «Lento» does not.
+    expect(rangedSpeeds(sec, lockedAt('console'))).toBe(false)
+    expect(rangedSpeeds(sec, lockedAt('game'))).toBe(false)
+    // A block with one of the two (a search): their own rows.
+    expect(rangedSpeeds({ ...sec, entries: [sec.entries[0]!] }, lockedAt('global'))).toBe(false)
+  })
+})
+
+describe('aboutOtherConsoles', () => {
+  const ds = (key: SettingKey) => entry(key, { consoles: ['nds', '3ds'] })
+  const screens = {
+    id: 'screens',
+    page: 'screens',
+    entries: [ds('screens.gap'), ds('screens.rot')],
+  }
+  const mixed = { ...screens, entries: [ds('screens.gap'), entry('video.scale')] }
+
+  it('leaves out the DS / 3DS blocks at a one-screen console’s level only', () => {
+    expect(aboutOtherConsoles(screens, 'gba')).toBe(true)
+    expect(aboutOtherConsoles(screens, 'gb')).toBe(true)
+    expect(aboutOtherConsoles(screens, 'nds')).toBe(false)
+    // «Tutti i giochi»: no console, every block.
+    expect(aboutOtherConsoles(screens, null)).toBe(false)
+    // A block with one row for every console stays (that row locked with its reason).
+    expect(aboutOtherConsoles(mixed, 'gba')).toBe(false)
   })
 })

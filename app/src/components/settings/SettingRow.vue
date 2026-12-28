@@ -69,13 +69,15 @@ const props = defineProps<{
   imageRow?: SettingRowData
   /** Quick menu: no per-row reset or «Come in …» (the bar at the bottom handles the changes). */
   compact?: boolean
-  /** Shown instead of the description («In primo piano»: the page the setting is on). */
+  /** Shown instead of the description («Impostazioni più usate»: the page the setting is on). */
   sub?: string
   /** A note after the description, never in place of it or of the lock line (the quick menu's
    * «Vale dalla prossima apertura del gioco»). */
   note?: string
   /** The arrival from a search: the ring on the whole row. */
   highlighted?: boolean
+  /** «Impostazioni più usate» (`ed-setting--go`): the page the whole row opens, named. */
+  go?: string
   /** Locked from outside the settings, with this reason (useSettingRow `held`). */
   held?: MessageKey | null
 }>()
@@ -92,6 +94,8 @@ const emit = defineEmits<{
   edit: []
   /** The Google account and its space (#31): open the Cloud section, where it is signed in / out. */
   openCloud: []
+  /** `go`: the row's page picked. */
+  go: []
 }>()
 
 const { t, te, locale } = useI18n()
@@ -138,8 +142,9 @@ const layout = computed(() => {
   if (k.type === 'toggle' || props.entry.page === 'about') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
-  // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p).
-  if (k.type === 'action' && props.entry.page === 'presets') return SettingLayout.Keep
+  // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p; now the end of
+  // «Generale»).
+  if (k.type === 'action' && props.entry.key.startsWith('presets.')) return SettingLayout.Keep
   // The effect file and the background image too (r11 «Effetti schermo» -p, «Video» -d).
   if (KEEP_FILES.has(props.entry.key)) return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
@@ -226,6 +231,14 @@ const sheet = computed(
     kind.value.type === 'choice' &&
     kind.value.style === 'list',
 )
+/** The phone row's line under the name (a11-007, a11-037): the chosen option alone, the
+ * description left out, «· vale dal prossimo avvio di un gioco» after it on a row read when a game
+ * starts (`nextGame`). */
+const chosenLine = computed(() =>
+  [optionText(value.value), props.entry.nextGame ? t('settingsUi.nextGameShort') : '']
+    .filter(Boolean)
+    .join(' · '),
+)
 const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
 )
@@ -285,8 +298,10 @@ function setSwatch(id: string) {
     :as="kind.type === 'toggle' || sheet ? 'label' : 'div'"
     :layout="sheet ? SettingLayout.Keep : layout"
     :title="name"
-    :chosen="sheet ? optionText(value) : undefined"
-    :desc="sub ?? (version ? undefined : [desc, note].filter(Boolean).join(' · ') || undefined)"
+    :chosen="sheet ? chosenLine : undefined"
+    :desc="
+      sub ?? (version || sheet ? undefined : [desc, note].filter(Boolean).join(' · ') || undefined)
+    "
     :modified="state.changedHere && !compact"
     :no-reset="state.noReset"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"
@@ -299,7 +314,9 @@ function setSwatch(id: string) {
     :soon="soon"
     :badge="badge"
     :highlighted="highlighted"
+    :go="go"
     @reset="emit('reset')"
+    @go="emit('go')"
   >
     <Text v-if="version" as="span" data-slot="ed-setting__value">{{ version }}</Text>
     <Switch

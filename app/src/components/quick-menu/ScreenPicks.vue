@@ -16,7 +16,11 @@ import {
 import { QM_BLOCK_TITLE } from '@/design-system/components/quick-menu'
 import type { ScreenPick, ScreenPickId } from './screenPicks'
 
-const props = defineProps<{ picks: ScreenPick[] }>()
+const props = defineProps<{
+  picks: ScreenPick[]
+  /** In a block titled by its page (Settings › Schermi e immagine): no title of its own. */
+  noTitle?: boolean
+}>()
 const emit = defineEmits<{ pick: [ScreenPickId] }>()
 
 const { t } = useI18n()
@@ -26,7 +30,7 @@ const chosen = computed(() => props.picks.find(p => p.on)?.id)
 <template>
   <div>
     <!-- The group is named by the same words for a reader. -->
-    <h3 :class="QM_BLOCK_TITLE" aria-hidden="true">{{ t('qm.picks.label') }}</h3>
+    <h3 v-if="!noTitle" :class="QM_BLOCK_TITLE" aria-hidden="true">{{ t('qm.picks.label') }}</h3>
     <ChoiceGroup
       :model-value="chosen"
       :aria-label="t('qm.picks.label')"

@@ -3,7 +3,8 @@
 // used to read and clear in its setup.
 //
 // - `section`: where the shell is, a section's root or an inner page of Settings («Controller e
-//   tastiera», Saves, Cloud: `Place`); the Navigation lights its section (`sectionOf`).
+//   tastiera»: `Place`); the Navigation lights its section (`sectionOf`). Saves and Cloud are pages of
+//   Settings (Ridisegno 2 · 11 / 2 · 12), reached through its arrival (`sub`).
 // - `details`: the game whose details the Library section shows (L04–L10, #34), null = the grid.
 //   Kept while another section is open: Android's back and «Apri la libreria» come back to them,
 //   and so does closing a game opened from them; the rail's (or a tab's) Library is the grid.
@@ -28,12 +29,6 @@ export type Arrival =
    */
   | { section: 'library'; cover?: GameId; hidden?: boolean }
   /**
-   * The Saves page (Settings › Salvataggi) on one game; `importing`: its import (V05) for that
-   * game, or with no game (Settings' `saves.import`, #112) the import with the game found from the
-   * file's name.
-   */
-  | { section: 'saves'; game: GameId | null; importing: boolean }
-  /**
    * The Settings section at «Solo questo gioco» (L06, `game`), or on one setting's page with its
    * row lit (`row`: the search everywhere, X01); `edit`: the row's layout editor or page opened at
    * once (C01's «Controlli touch», #112; E13's «Libera spazio», #29).
@@ -43,8 +38,17 @@ export type Arrival =
       game: GameFocus | null
       row: SettingKey | null
       edit?: boolean
-      /** Back from an inner page of Settings: the page it was opened from (`settingsPage`). */
+      /** Back from an inner page of Settings: the page it was opened from (`settingsPage`); or the
+       * page `sub` is on. */
       page?: string
+      /** A page under a Settings page, opened at once (`SettingsSub`); its B goes back where it was
+       * asked from. */
+      sub?: SettingsSub
+      /** With `sub` «importSave»: the game the save is for (null: found from the file's name). */
+      saveGame?: GameId | null
+      /** `sub` shown again by Back (`toPageLeft`), not opened for another screen: its B stays in
+       * Settings. */
+      returned?: boolean
     }
   /**
    * Button remapping (C02): L07 at «Solo questo gioco» (`game`), or Settings' `pad.dev1` /
@@ -52,14 +56,20 @@ export type Arrival =
    */
   | { section: 'controls'; game: GameFocus | null; keyboard?: boolean }
 
+/** The pages under Settings › Salvataggi and › Cloud a route can open (#497's): «Tutti i
+ * salvataggi», «Importa un salvataggio» (V05), «Giochi su Google Drive». */
+export type SettingsSub = 'allSaves' | 'importSave' | 'cloudGames'
+
 export interface Route {
   section: Place
   details: GameId | null
   arrival: Arrival | null
   trail: readonly Place[]
-  /** The Settings page an inner page of it (Saves, Cloud) was opened from (`fromSettingsPage`):
-   * Back to Settings opens it again (package DS.md §3, the page before «così com'è»). */
+  /** The Settings page an inner page of it («Controller e tastiera») was left for: Back to
+   * Settings opens it again (package DS.md §3, the page before «così com'è»). */
   settingsPage?: string | null
+  /** With `settingsPage`: the page under it that was left (`leftSettingsSub`), shown again too. */
+  settingsSub?: SettingsSub | null
 }
 
 export const START: Route = { section: 'library', details: null, arrival: null, trail: [] }
@@ -90,8 +100,8 @@ export function back(r: Route): Route | null {
     return toPageLeft({ ...openSection(r, previous), trail: r.trail.slice(0, -1) })
   if (showingDetails(r)) return closeDetails(r)
   const parent = sectionOf(r.section)
-  // An inner page with nothing behind it but the game's details kept (Saves reached from them,
-  // the trail's Library dropped by `moved`): back to the details.
+  // An inner page with nothing behind it but the game's details kept (the trail's Library dropped
+  // by `moved`): back to the details.
   if (parent !== r.section && r.details !== null) return openSection(r, 'library')
   if (parent !== r.section) return toPageLeft(openSection(r, parent))
   if (r.section !== 'library') return pickSection(r, 'library')
@@ -101,17 +111,33 @@ export function back(r: Route): Route | null {
 /** Back onto Settings: the page an inner page was opened from, as it was (`settingsPage`). */
 function toPageLeft(r: Route): Route {
   if (r.section !== 'settings' || !r.settingsPage) return r
+  const sub = r.settingsSub ? { sub: r.settingsSub, returned: true } : {}
   return {
     ...r,
-    arrival: { section: 'settings', game: null, row: null, page: r.settingsPage },
+    arrival: { section: 'settings', game: null, row: null, page: r.settingsPage, ...sub },
     settingsPage: null,
+    settingsSub: null,
   }
 }
 
-/** An inner page of Settings (Saves, Cloud) opened from the Settings page `page`. */
-export const fromSettingsPage = (r: Route, place: 'saves' | 'cloud', page: string): Route => ({
-  ...openSection(r, place),
+/** A place opened from a page under Settings (a game's details from «Tutti i salvataggi»): Back
+ * to Settings shows that page again (`toPageLeft`). */
+export const leftSettingsSub = (to: Route, page: string, sub: SettingsSub): Route => ({
+  ...to,
   settingsPage: page,
+  settingsSub: sub,
+})
+
+/** Settings on its page `page`, with `sub` under it opened at once (Saves, Cloud: #497). */
+export const settingsSub = (
+  r: Route,
+  page: string,
+  sub: SettingsSub | null = null,
+  saveGame: GameId | null = null,
+): Route => ({
+  ...r,
+  section: 'settings',
+  arrival: { section: 'settings', game: null, row: null, page, ...(sub ? { sub, saveGame } : {}) },
 })
 
 /**
@@ -161,6 +187,7 @@ export const pickSection = (r: Route, section: Section): Route => ({
   ...(section === 'library' && r.details !== null ? closeDetails(r) : openSection(r, section)),
   trail: [],
   settingsPage: null,
+  settingsSub: null,
 })
 
 /** L04: a game's details, in the Library section. */
@@ -179,13 +206,14 @@ export const closeDetails = (r: Route): Route => ({
   arrival: r.details ? { section: 'library', cover: r.details } : null,
 })
 
-/** The Saves page (an inner page of Settings) on a game (L01 «Salvataggi», L05 «Mostra i
- * backup»), or its import (L05). */
-export const savesFor = (r: Route, game: GameId, importing = false): Route => ({
-  ...r,
-  section: 'saves',
-  arrival: { section: 'saves', game, importing },
-})
+/** Settings › Salvataggi's «Tutti i salvataggi» (L01 «Salvataggi», L05 «Mostra i backup»), or its
+ * import for `game` (L05). */
+export const savesFor = (r: Route, game: GameId, importing = false): Route =>
+  settingsSub(r, SAVES_PAGE, importing ? 'importSave' : 'allSaves', game)
+
+/** The Settings pages of the saves and the Cloud (the catalogue's ids). */
+export const SAVES_PAGE = 'saves'
+export const CLOUD_PAGE = 'cloud'
 
 const focusOf = (g: Pick<LibraryGame, 'id' | 'console' | 'title'>): GameFocus => ({
   scope: gameScopeOf(g),
@@ -224,11 +252,11 @@ export const remapFor = (r: Route, g: Pick<LibraryGame, 'id' | 'console' | 'titl
  * (settings/rowJumps.ts, through useShellJump), and C01's «Controlli touch».
  */
 export type Jump =
-  /** The Cloud page (an inner page of Settings), whose list is «Giochi su Google Drive». */
+  /** Settings › Cloud › «Giochi su Google Drive». */
   | 'cloudGames'
   /** The library's grid with the hidden games shown. */
   | 'hiddenGames'
-  /** The Saves page's import (V05), no game chosen yet. */
+  /** Settings › Salvataggi › «Importa un salvataggio» (V05), no game chosen yet. */
   | 'importSave'
   /** C02 on the first controller, at «Tutti i giochi». */
   | 'remapPad'
@@ -244,9 +272,6 @@ export type Jump =
   /** Settings › Libreria with «Cartelle dei giochi» opened (E01's and «Aggiungi giochi»'s
    * «Gestisci cartelle», #471). */
   | 'manageFolders'
-  /** Settings › Cloud, its first sync row lit (the Cloud section's «Impostazioni di
-   * sincronizzazione»: what and when). */
-  | 'syncSettings'
   /** Settings › Informazioni with «Novità» opened (X03's notice of a new version, #209). */
   | 'news'
   /** The library (a notification of games found, #386). */
@@ -268,7 +293,7 @@ const EDITED_ROWS = {
 export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): Route {
   switch (j) {
     case 'cloudGames':
-      return openSection(r, 'cloud')
+      return settingsSub(r, CLOUD_PAGE, 'cloudGames')
     case 'hiddenGames':
       return {
         ...r,
@@ -277,7 +302,7 @@ export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): 
         arrival: { section: 'library', hidden: true },
       }
     case 'importSave':
-      return { ...r, section: 'saves', arrival: { section: 'saves', game: null, importing: true } }
+      return settingsSub(r, SAVES_PAGE, 'importSave')
     case 'remapPad':
     case 'remapKeyboard':
       return {
@@ -307,12 +332,6 @@ export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): 
           // The phone has no output row (computer only): its latency, the audio row it shows.
           row: j === 'videoSettings' ? 'video.api' : device === 'phone' ? 'audio.lat' : 'audio.out',
         },
-      }
-    case 'syncSettings':
-      return {
-        ...r,
-        section: 'settings',
-        arrival: { section: 'settings', game: null, row: 'cloud.ssaves' },
       }
     case 'touchSettings':
       return {

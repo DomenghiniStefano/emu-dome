@@ -113,8 +113,13 @@ describe('ScopeBar', () => {
   })
 
   it('no levels: the row that takes its place says the settings apply to the whole app', async () => {
-    const { root } = await bar({ levels: [], filter: false })
+    const { root } = await bar({ levels: [], filter: false, note: undefined })
     expect(root.querySelector('[role="radiogroup"]')).toBeNull()
     expect(root.textContent).toBe('They apply to the whole app.')
+  })
+
+  it('no levels, with a note: the note in that row (a page of games, a11-038)', async () => {
+    const { root } = await bar({ levels: [], filter: false, note: 'For all games.' })
+    expect(root.textContent).toBe('For all games.')
   })
 })

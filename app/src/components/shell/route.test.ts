@@ -7,13 +7,13 @@ import {
   arrived,
   back,
   closeDetails,
-  fromSettingsPage,
   jumpTo,
   openDetails,
   moved,
   openSection,
   pickSection,
   remapFor,
+  leftSettingsSub,
   savesFor,
   settingRowFor,
   settingsFor,
@@ -58,12 +58,15 @@ describe('the shell route', () => {
 
   it('the jumps from a game carry it to the section they open, typed per section', () => {
     const d = openDetails(START, id)
-    expect(arrivalFor(savesFor(d, id), 'saves')).toEqual({
-      section: 'saves',
-      game: id,
-      importing: false,
+    expect(arrivalFor(savesFor(d, id), 'settings')).toEqual({
+      section: 'settings',
+      game: null,
+      row: null,
+      page: 'saves',
+      sub: 'allSaves',
+      saveGame: id,
     })
-    expect(arrivalFor(savesFor(d, id, true), 'saves')?.importing).toBe(true)
+    expect(arrivalFor(savesFor(d, id, true), 'settings')?.sub).toBe('importSave')
     const settings = settingsFor(d, game)
     expect(settings.section).toBe('settings')
     expect(arrivalFor(settings, 'settings')?.game).toEqual({
@@ -94,14 +97,20 @@ describe('the shell route', () => {
 
   it('a jump opens the section where a feature lives, for what it is about (#112)', () => {
     const from = openSection(START, 'settings')
-    expect(jumpTo(from, 'cloudGames')).toMatchObject({ section: 'cloud', arrival: null })
+    expect(arrivalFor(jumpTo(from, 'cloudGames'), 'settings')).toMatchObject({
+      page: 'cloud',
+      sub: 'cloudGames',
+    })
     const hidden = jumpTo(openDetails(START, id), 'hiddenGames')
     expect(showingDetails(hidden)).toBe(false)
     expect(arrivalFor(hidden, 'library')).toEqual({ section: 'library', hidden: true })
-    expect(arrivalFor(jumpTo(from, 'importSave'), 'saves')).toEqual({
-      section: 'saves',
+    expect(arrivalFor(jumpTo(from, 'importSave'), 'settings')).toEqual({
+      section: 'settings',
       game: null,
-      importing: true,
+      row: null,
+      page: 'saves',
+      sub: 'importSave',
+      saveGame: null,
     })
     expect(arrivalFor(jumpTo(from, 'remapPad'), 'controls')).toEqual({
       section: 'controls',
@@ -126,12 +135,6 @@ describe('the shell route', () => {
       row: 'about.news',
       edit: true,
     })
-    // The Cloud section's «Impostazioni di sincronizzazione»: Settings › Cloud, its row lit.
-    expect(arrivalFor(jumpTo(openSection(START, 'cloud'), 'syncSettings'), 'settings')).toEqual({
-      section: 'settings',
-      game: null,
-      row: 'cloud.ssaves',
-    })
     // A notice of no audio: the output row on a computer, the latency on a phone (no output row).
     expect(arrivalFor(jumpTo(START, 'audioSettings', 'desktop'), 'settings')?.row).toBe('audio.out')
     expect(arrivalFor(jumpTo(START, 'audioSettings', 'phone'), 'settings')?.row).toBe('audio.lat')
@@ -150,9 +153,8 @@ describe('the shell route', () => {
     expect(leavesNotifications('settings', false, true)).toBe(false)
   })
 
-  it('Controller e tastiera, Saves and Cloud are inner pages of Settings, lit as Settings', () => {
-    for (const place of ['controls', 'saves', 'cloud'] as const)
-      expect(sectionOf(place)).toBe('settings')
+  it('Controller e tastiera is an inner page of Settings, Saves and Cloud pages of it', () => {
+    expect(sectionOf('controls')).toBe('settings')
     // The jumps that led to the old Saves and Cloud sections land on their pages under Settings.
     expect(sectionOf(jumpTo(START, 'remapPad').section)).toBe('settings')
     expect(sectionOf(jumpTo(START, 'cloudGames').section)).toBe('settings')
@@ -172,13 +174,13 @@ describe('the shell route', () => {
 
   it('remembers the places left, the latest last, each once (#29)', () => {
     const go = (r: Route, to: Route) => moved(r, to)
-    const saves = go(START, openSection(START, 'saves'))
-    expect(saves.trail).toEqual(['library'])
-    const cloud = go(saves, openSection(saves, 'cloud'))
-    expect(cloud.trail).toEqual(['library', 'saves'])
+    const settings = go(START, openSection(START, 'settings'))
+    expect(settings.trail).toEqual(['library'])
+    const notices = go(settings, openSection(settings, 'notifications'))
+    expect(notices.trail).toEqual(['library', 'settings'])
     // Back to a place already on the trail: it leaves its older place.
-    const again = go(cloud, openSection(cloud, 'saves'))
-    expect(again.trail).toEqual(['library', 'cloud'])
+    const again = go(notices, openSection(notices, 'settings'))
+    expect(again.trail).toEqual(['library', 'notifications'])
     // A move inside the section (a game's details in the Library) adds nothing.
     expect(moved(START, openDetails(START, id)).trail).toEqual([])
   })
@@ -186,7 +188,7 @@ describe('the shell route', () => {
   it('remembers at most TRAIL_MAX places', () => {
     let r = START
     for (let i = 0; i < 3 * TRAIL_MAX; i++)
-      r = moved(r, openSection(r, i % 2 ? 'library' : i % 3 ? 'saves' : 'cloud'))
+      r = moved(r, openSection(r, i % 2 ? 'library' : i % 3 ? 'settings' : 'notifications'))
     expect(r.trail.length).toBeLessThanOrEqual(TRAIL_MAX)
   })
 
@@ -208,7 +210,7 @@ describe('the shell route', () => {
   })
 
   it('a Navigation pick is a root: the history starts again there', () => {
-    const deep = moved(openSection(START, 'saves'), openSection(START, 'cloud'))
+    const deep = moved(openSection(START, 'controls'), openSection(START, 'notifications'))
     expect(deep.trail).not.toEqual([])
     expect(pickSection(deep, 'settings')).toMatchObject({ section: 'settings', trail: [] })
     expect(pickSection(deep, 'notifications')).toMatchObject({
@@ -219,51 +221,49 @@ describe('the shell route', () => {
 
   describe('back only navigates (package DS.md §3 «Indietro è navigazione»)', () => {
     it('an inner page goes back to the page it was opened from, as it is', () => {
-      // Settings › Salvataggi › «Tutti i salvataggi», then a game's details from its list.
+      // Settings › «Controller e tastiera», then a game's details from it.
       const settings = pickSection(START, 'settings')
-      const saves = moved(settings, openSection(settings, 'saves'))
-      const details = moved(saves, openDetails(saves, id))
-      expect(back(details)).toMatchObject({ section: 'saves', trail: ['settings'] })
+      const controls = moved(settings, openSection(settings, 'controls'))
+      const details = moved(controls, openDetails(controls, id))
+      expect(back(details)).toMatchObject({ section: 'controls', trail: ['settings'] })
       // Its details stay remembered behind it.
       expect(back(details)?.details).toBe(id)
       expect(back(back(details)!)).toMatchObject({ section: 'settings', trail: [] })
     })
 
-    it('details › backups › «Dettagli» › Back › Back lands on the details', () => {
+    it('details › backups › «Dettagli» › Back shows «Tutti i salvataggi» again', () => {
       const details = moved(START, openDetails(START, id))
       const saves = moved(details, savesFor(details, id))
-      const again = moved(saves, openDetails(saves, id))
+      const again = moved(saves, leftSettingsSub(openDetails(saves, id), 'saves', 'allSaves'))
       const one = back(again)!
-      expect(one.section).toBe('saves')
-      const two = back(one)!
-      expect(showingDetails(two)).toBe(true)
-      expect(two.details).toBe(id)
+      expect(one.section).toBe('settings')
+      // Shown again by Back: its own B stays in Settings.
+      expect(arrivalFor(one, 'settings')).toMatchObject({
+        page: 'saves',
+        sub: 'allSaves',
+        returned: true,
+      })
+      expect(one.settingsSub).toBeNull()
     })
 
-    it('Saves and Cloud go back to the Settings page they were opened from', () => {
-      // Settings › Salvataggi › «Tutti i salvataggi»; Settings › Cloud's row to the Cloud page.
+    it('a game opened from «Tutti i salvataggi» goes back to it, once', () => {
       const settings = pickSection(START, 'settings')
-      for (const [place, page] of [
-        ['saves', 'saves'],
-        ['cloud', 'cloud'],
-      ] as const) {
-        const inner = moved(settings, fromSettingsPage(settings, place, page))
-        const left = back(inner)!
-        expect(left.section).toBe('settings')
-        expect(arrivalFor(left, 'settings')).toMatchObject({ page, row: null })
-        // Read once: a later Back to Settings does not repeat it.
-        expect(left.settingsPage).toBeNull()
-      }
+      const inner = moved(settings, leftSettingsSub(openDetails(settings, id), 'saves', 'allSaves'))
+      const left = back(inner)!
+      expect(left.section).toBe('settings')
+      expect(arrivalFor(left, 'settings')).toMatchObject({ page: 'saves', sub: 'allSaves' })
+      // Read once: a later Back to Settings does not repeat it.
+      expect(left.settingsPage).toBeNull()
       // A Navigation pick forgets it.
-      const inner = moved(settings, fromSettingsPage(settings, 'saves', 'saves'))
-      expect(pickSection(inner, 'settings').settingsPage).toBeNull()
+      expect(pickSection(inner, 'settings')).toMatchObject({
+        settingsPage: null,
+        settingsSub: null,
+      })
     })
 
     it('an inner page with nothing behind it goes up to its root', () => {
-      for (const place of ['controls', 'saves', 'cloud'] as const) {
-        const lone = { ...openSection(START, place), trail: [] }
-        expect(back(lone)).toMatchObject({ section: 'settings', trail: [] })
-      }
+      const lone = { ...openSection(START, 'controls'), trail: [] }
+      expect(back(lone)).toMatchObject({ section: 'settings', trail: [] })
       // A game's details go back to the grid, on their cover.
       const d = openDetails(START, id)
       expect(showingDetails(back(d)!)).toBe(false)

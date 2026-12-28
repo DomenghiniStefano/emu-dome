@@ -20,8 +20,6 @@ export interface ScreenCard {
   sub: SourceLine
   /** A note after `sub` (never in its place): the change applies when the game opens again. */
   note?: MessageKey
-  /** Changed «in prova»: the card is marked. */
-  trial: boolean
   /** It cannot change here: no ‹ ›, `sub` says why (Kit QuickSetting `locked`). */
   locked: boolean
   /** ‹ and ›: null at the ends, or when the setting cannot change here. */
@@ -56,7 +54,6 @@ export function stepper(
 /** Where a Session row's value comes from, as the card says it. */
 export function sourceLine(row: SettingRow | undefined, consoleName: string): SourceLine {
   switch (row?.source) {
-    // «In prova» is the card's own mark (`trial`), before this line.
     case 'session':
     case 'game':
       return { key: 'qm.source.game' }
@@ -80,7 +77,6 @@ function heldByPhone(key: string, name: Message): ScreenCard {
     name,
     value: { key: 'qm.layoutPhone.value' },
     sub: { key: 'qm.layoutPhone.where' },
-    trial: false,
     locked: true,
     prev: null,
     next: null,
@@ -89,7 +85,7 @@ function heldByPhone(key: string, name: Message): ScreenCard {
 
 export interface LayoutCardInput {
   status: ScreenStatus
-  /** `screens.cycle` at the Session level: changed here, the layout card is «in prova». */
+  /** `screens.cycle` at the game's level: whose value the card's line says. */
   row: SettingRow | undefined
   consoleName: string
   set: (layout: ScreenLayoutId) => void
@@ -109,7 +105,6 @@ export function layoutCard(c: LayoutCardInput): ScreenCard {
     name: { key: 'qm.layout' },
     value: { key: msg.option('screens.cycle', layout) },
     sub: sourceLine(c.row, c.consoleName),
-    trial: c.row?.source === 'session',
     locked: false,
     ...stepper(ids, layout, id => c.set(id as ScreenLayoutId)),
   }
@@ -117,8 +112,7 @@ export function layoutCard(c: LayoutCardInput): ScreenCard {
 
 /**
  * `screens.cycle` turned to start at `layout`, its order kept (L3 + R3 steps the same way):
- * the layout a game opens with is the cycle's first, so this is what the layout card keeps «in
- * prova» and saves.
+ * the layout a game opens with is the cycle's first, so this is what the layout card saves.
  */
 export function cycleStartingAt(cycle: string[], layout: string): string[] {
   const i = cycle.indexOf(layout)

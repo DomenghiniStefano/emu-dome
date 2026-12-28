@@ -41,7 +41,8 @@ import {
 import { FieldNote } from '@/design-system/components/field'
 import { Kbd } from '@/design-system/components/kbd'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
-import { List, ListItem } from '@/design-system/components/list'
+import { List } from '@/design-system/components/list'
+import ScopeGamePicker from '@/components/settings/ScopeGamePicker.vue'
 import { ScopeBar, ScopeKind } from '@/design-system/components/scope-bar'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { SettingRow as SettingRowView } from '@/design-system/components/setting-row'
@@ -255,16 +256,7 @@ onBeforeUnmount(() => (remapSteps.value = false))
         filter
       >
         <template #game="{ close }">
-          <List>
-            <ListItem
-              v-for="(g, i) in pickable"
-              :key="g.id"
-              :title="g.title"
-              :sub="t(`console.${g.console}`)"
-              :data-nav-initial="i === 0 ? '' : undefined"
-              @click="chooseGame(g, close)"
-            />
-          </List>
+          <ScopeGamePicker :games="pickable" @pick="chooseGame($event, close)" />
         </template>
       </ScopeBar>
       <List v-if="!keyboard">

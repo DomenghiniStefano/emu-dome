@@ -7,7 +7,7 @@
 // Carica and the slot steps on the slot chosen in the menu; a held shortcut (fast forward held,
 // rewind) and the pause (the menu already pauses the game) cannot, the screen shortcuts need a
 // game with two screens, the lid a core that has one. A setting opens only where the quick menu
-// shows it «in prova»; the game being played cannot be opened again.
+// shows it on one of its pages; the game being played cannot be opened again.
 import type { GameId, SettingKey, StateLoadBlock } from '@/emu'
 import type { Message } from '@/i18n/message'
 import type { KeyAction } from '@/lib/keyboard'
@@ -24,7 +24,7 @@ export interface GameContext {
   loadBlock: StateLoadBlock | null
   /** The slot chosen in the menu (Salva and Carica act on it). */
   slot: { chosen: number; empty: boolean; auto: boolean }
-  /** The settings the quick menu shows «in prova» on one of its pages. */
+  /** The settings the quick menu shows on one of its pages. */
   settings: readonly SettingKey[]
 }
 

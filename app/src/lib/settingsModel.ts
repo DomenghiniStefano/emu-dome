@@ -69,6 +69,8 @@ export const msg = {
   summary: (page: string) => backendKey(`settings.pages.${page}.summary`),
   section: (page: string, id: string) => backendKey(`settings.sections.${page}.${id}`),
   group: (id: string) => backendKey(`settings.groups.${id}`),
+  /** A folded group's line under its row («Avanzate»: «BIOS, opzioni per console, emulazione»). */
+  groupSub: (id: string) => backendKey(`settings.groupSubs.${id}`),
 }
 
 /** An input whose keys a description can name (#148). */

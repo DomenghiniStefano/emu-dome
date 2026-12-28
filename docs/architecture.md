@@ -47,7 +47,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          being played among those with a motor, `Driver` what the device is told: only a change, and
                          again every 500 ms while it lasts (the device's duration is 1 s), a stop at once; pure,
                          unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 185 entries,
                          mod.rs levels / resolve / session, store.rs files (a synced file read again
                          with other values than the store had, a Drive pull or a hand edit, records the
                          keys that changed: `take_outside_changes`),
@@ -701,7 +701,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          components/<feature>/ one folder per feature: shell (AppShell: the design system's
                          AppShell and Navigation over the roots Libreria · Notifiche · Impostazioni on the
                          phone, Libreria · Impostazioni on the desktop and in TV (`sections.ts`; «Controller e
-                         tastiera», Salvataggi and Cloud are inner places of Settings, `Place`); the red count
+                         tastiera» an inner place of Settings, `Place`; Salvataggi and Cloud pages of it,
+                         reached by its arrival's `sub`); the red count
                          on Notifiche; the desktop's top bar with the search field (Ctrl K), the Cloud's state
                          (CloudStatus, `cloud.ts` `cloudStateOf`) and the bell, the phone's Library bar the
                          Cloud's state, TV its label beside the controller and no notifications; the
@@ -733,8 +734,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          a compact head above it once the hero has scrolled away, a change of tab keeps the
                          page, `keptScroll`), saves (the pages of Settings › Salvataggi: SavesSettingsPage,
                          AllSavesPage (every game with saves, a row opening its details) and ImportSavePage;
-                         SettingsSubpage their shared shell; SaveSlot the details' slot row; SavesView hosts
-                         them as a place of the shell until the Settings tree mounts them), settings (with
+                         SettingsSubpage their shared shell; SaveSlot the details' slot row; SettingsView
+                         shows them in the page's place, settingsSubpages.ts), settings (with
                          FoldersPage «Cartelle dei giochi», #471: a page of Settings › Libreria opened in its
                          place like «Novità», from its summary row SettingFolders, E01's and «Aggiungi giochi»'s
                          «Gestisci cartelle» through the shell's jump `manageFolders`; FolderList the rows,
@@ -858,8 +859,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (CloudStatusBanner: from local data only, the space, «Sincronizza ora», the account
                          and «Esci» at its foot, CloudAccount) and the rows that open CloudGamesPage,
                          CloudSyncPage (CloudWhat: what and «Quando», EmuDome's folder), CloudDevicesPage and
-                         CloudActivityPage; «Come funziona» (CloudHow) under both. CloudView hosts them as a
-                         place of the shell until the Settings tree mounts them. CloudGames: the games here
+                         CloudActivityPage; «Come funziona» (CloudHow) under both. SettingsView shows them in
+                         the page's place (settingsSubpages.ts). CloudGames: the games here
                          and on Drive (cloudGames.ts: the ones needing an action first, console chips and
                          search, joined with the library, pure, tested, and `placeCounts`: the games only
                          on Drive, only here and on both, for the three filters of the redesign, no screen
@@ -1085,7 +1086,9 @@ before changing it, and keep it current in the same commit.
 - Screen effects (`fx.*`): librashader 0.12 (its wgpu must stay our wgpu version) renders the game texture
   (`Rgba8Unorm`, the core's sRGB bytes as they are: the whole frame, every screen) into a texture of the frame's
   size times the largest screen's scale; our pass cuts each screen out of it like the plain image and mixes it
-  over the plain image (`fx.fxint`, `fx.fxbright`). Rows with `needs_native_video` are disabled on Compatible (X05).
+  over the plain image (`fx.fxint`, `fx.fxbright`). Rows with `needs_native_video` are disabled on Compatible (X05). Rows with `next_game` (`video.api`,
+  `speed.spstart`, `saves.resume`: read when a game starts) say «Vale dal prossimo avvio di un gioco.»; every row saves
+  at once and shows «Modificato · Ripristina» at the level it was changed.
   GPU check without a window: `cargo test -p emudome --lib gpu_tests -- --ignored` (`EMUDOME_FX_DUMP=<dir>` for PNGs).
 - Audio: a lock-free SPSC ring (`emudome_core::audio::AudioRing`, rtrb) from the emulation thread to the cpal
   callback, linear resampling to the device's rate, ±0.5% correction on the ring's fill level towards the queue
@@ -1218,7 +1221,8 @@ before changing it, and keep it current in the same commit.
   leave one to nav.ts. The focus ring (`data-nav` on `<html>`, design-system/styles/focus.css) shows only while moving without the
   mouse.
 - The shell's place is one typed `Route` (`components/shell/route.ts`: section, the game whose details show,
-  the arrival a section is opened for, the trail of places left; `back` is the one Back rule), held by App.vue and passed down as props; no module-level «mailbox»
+  the arrival a section is opened for (Settings' may name a page under Salvataggi or Cloud, `sub`), the trail of
+  places left; `back` is the one Back rule), held by App.vue and passed down as props; no module-level «mailbox»
   refs. Toasts and errors reach the user through `provide` / `inject` (`composables/useToasts.ts`:
   `useToasts`, `useErrorSink`), never through `error` / `notice` emits.
 - Streamer mode (`general.streamer`, a per-device switch on the Generale page, off by default): `App.vue` calls
@@ -1227,8 +1231,12 @@ before changing it, and keep it current in the same commit.
   `folder`: «Cartella scelta»; the account hidden while `on`), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` shows no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
-  `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 185 entries on 16 pages in `GROUPS`,
+  the package's tree: an untitled first group (Cloud), Gioco, Controlli, App, and «Avanzate» folded into one row whose
+  page lists its four pages; key `<prefix>.<key>`, page (its own field: «Motore di emulazione» keeps the `perf.` /
+  `cores.` / `adv.` keys, «Schermi e immagine» holds the `fx.` rows and the picture's `video.` rows in the quick menu's order, so a
+  reader takes a key's page from the schema, never from its prefix (`useScopedRows`), «Velocità di gioco»
+  `audio.ff`, «Generale» the `presets.` rows), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
   (a row of another device is shown disabled with the reason, except `Platform::Keyboard`, left out of the phone's

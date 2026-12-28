@@ -44,7 +44,8 @@ import { dispatchNav, useEscapeBack, useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
 import { AppShell as Frame } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
-import { InputTrigger } from '@/design-system/components/input'
+import { Input, InputTrigger, InputType } from '@/design-system/components/input'
+import { settingsSearch } from '@/components/settings/settingsSearch'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
 import { Navigation, NavigationEdge } from '@/design-system/components/navigation'
 import { gamepadName } from '@/i18n/labels'
@@ -55,7 +56,6 @@ import { cloud } from '@/components/cloud/cloudState'
 import { useNotifications } from '@/components/notifications/useNotifications'
 import { CloudStatus } from '@/design-system/components/cloud-status'
 import { cn } from '@/design-system/lib/cn'
-import CloudView from '@/components/cloud/CloudView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import type { StartAt } from '@/components/game/useGameLaunch'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
@@ -65,7 +65,6 @@ import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
-import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
 import {
   forgetResults,
@@ -85,13 +84,16 @@ import {
   arrivalFor,
   arrived,
   back,
-  fromSettingsPage,
   jumpTo,
   openDetails,
   openSection,
   pickSection,
   remapFor,
   savesFor,
+  settingsSub,
+  leftSettingsSub,
+  CLOUD_PAGE,
+  SAVES_PAGE,
   settingRowFor,
   moved,
   settingsFor,
@@ -174,8 +176,9 @@ const endShown = computed(() => {
   if (!cloudState.value) return false
   return uiMode.tv || (section.value === 'library' && details.value === null)
 })
+/** Settings › Cloud (the bar's Cloud state, a game's Drive rows). */
 function openCloud() {
-  go(openSection(route.value, 'cloud'))
+  go(settingsSub(route.value, CLOUD_PAGE))
 }
 // Notifiche is a root on the phone only (the desktop's bell opens its Popover, TV has none): a
 // window that leaves the phone's density there shows the Library, once the device is known (the
@@ -285,21 +288,22 @@ watch(
  * the bell's sheet (frame r13-x03-p), no longer a page in the sections' room.
  */
 const lit = computed<Section | null>(() => (searchState.open ? null : sectionOf(section.value)))
-/** Saves and Cloud: inner pages of Settings (their own place until #496 / #497). */
-const innerPlace = computed(
-  () => details.value === null && (section.value === 'saves' || section.value === 'cloud'),
-)
-/** The phone's bar: the section's title, an inner place's own; none on a game's details (the way
- * back alone). «Controller e tastiera» and Settings' pages tell the shell their own (innerPage). */
+/** Settings (and «Controller e tastiera», a page of it) shows, not a game's details. */
+const inSettings = computed(() => details.value === null && sectionOf(section.value) === 'settings')
+/** The phone's bar: the section's title; none on a game's details (the way back alone).
+ * «Controller e tastiera» and Settings' pages tell the shell their own (innerPage). */
 const title = computed(() => {
   if (details.value !== null) return undefined
-  return t(`shell.${innerPlace.value ? section.value : sectionOf(section.value)}`)
+  return t(`shell.${sectionOf(section.value)}`)
 })
 
 /** A move: the place left goes onto the trail (route.ts `moved`). Any move drops the search's
  * results a setting was opened from (the search remembers them after its own move). */
 function go(to: Route) {
   forgetResults()
+  // Settings reads its arrival when it mounts: one arriving while it shows mounts it again.
+  if (to.section === 'settings' && to.arrival && route.value.section === 'settings')
+    settingsVisit.value++
   route.value = moved(route.value, to)
 }
 /** The bar's «‹ Impostazioni»: a back to the section, not a move (route.ts `upTo`). */
@@ -372,7 +376,6 @@ const hints = computed(() =>
       class="min-h-0 flex-1"
       :style="hazeStyle"
       :title="title"
-      :back="innerPlace"
       :device="device"
       :rail="rail"
       :rail-end="railEnd"
@@ -424,6 +427,14 @@ const hints = computed(() =>
           :aria-expanded="searchState.open"
           @click="openSearch"
         />
+        <!-- In Settings the computer's one field searches the settings in the page (a11-033). -->
+        <Input
+          v-else-if="bar(inner).field && inSettings"
+          v-model="settingsSearch.query"
+          :type="InputType.Search"
+          :placeholder="t('settingsUi.searchPlaceholder')"
+          :aria-label="t('settingsUi.searchPlaceholder')"
+        />
         <InputTrigger
           v-else-if="bar(inner).field"
           :placeholder="t('search.field')"
@@ -472,7 +483,7 @@ const hints = computed(() =>
                 @settings="(g, key) => go(settingsFor(route, g, key ?? null))"
                 @remap="g => go(remapFor(route, g))"
                 @version="g => go(openDetails(route, g.id))"
-                @cloud="go(openSection(route, 'cloud'))"
+                @cloud="openCloud"
               />
               <LibraryView
                 v-else-if="section === 'library'"
@@ -480,13 +491,6 @@ const hints = computed(() =>
                 :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
                 @open="(g, slot) => emit('openGame', g, slot)"
                 @details="g => go(openDetails(route, g.id))"
-              />
-              <SavesView
-                v-else-if="section === 'saves'"
-                :arrival="arrivalFor(route, 'saves')"
-                @back="goBack"
-                @open-details="g => go(openDetails(route, g.id))"
-                @open-library="go(openSection(route, 'library'))"
               />
               <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
               <SettingsView
@@ -498,14 +502,18 @@ const hints = computed(() =>
                 :in-controls="section === 'controls'"
                 :controls-arrival="arrivalFor(route, 'controls')"
                 :start-page="arrivalFor(route, 'settings')?.page ?? null"
+                :sub="arrivalFor(route, 'settings')?.sub ?? null"
+                :save-game="arrivalFor(route, 'settings')?.saveGame ?? null"
+                :sub-returned="arrivalFor(route, 'settings')?.returned ?? false"
                 @open-controls="go(openSection(route, 'controls'))"
                 @leave-controls="leaveControls"
-                @open-cloud="p => go(fromSettingsPage(route, 'cloud', p))"
-                @open-saves="p => go(fromSettingsPage(route, 'saves', p))"
+                @open-details="
+                  g => go(leftSettingsSub(openDetails(route, g.id), SAVES_PAGE, 'allSaves'))
+                "
+                @open-library="go(openSection(route, 'library'))"
                 @leave="backToOpener"
               />
               <NotificationsPage v-else-if="section === 'notifications'" />
-              <CloudView v-else @back="goBack" />
             </main>
           </Transition>
         </div>
