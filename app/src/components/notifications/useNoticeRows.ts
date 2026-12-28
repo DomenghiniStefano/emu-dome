@@ -4,8 +4,8 @@
 // its button does: «Riprova» pushes the game's saves again, «Scegli» asks G04, «Aggiorna» installs
 // the update offered, «Mostra» / «Leggi» / the settings open the shell's place. Any action marks
 // the notification read; a row's × removes it, «Elimina le lette» the read ones. `now` is read
-// once per opening (`refresh`): the groups do not move while the list is shown.
-import { computed, ref } from 'vue'
+// at each opening (`refresh`) and whenever the list changes, so the groups follow the day.
+import { computed, ref, watch } from 'vue'
 import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
 import { clockLabel, whenLabel } from '@/i18n/labels'
@@ -38,6 +38,9 @@ export function useNoticeRows() {
 
   const now = ref(Date.now())
   const refresh = () => (now.value = Date.now())
+  // A notice arriving or going reads the clock again: a page left open overnight (the phone's
+  // Notifiche) never files a new one under «Prima» with yesterday's still under «Oggi».
+  watch(list, refresh)
   const filter = ref<NoticeFilter>('all')
   /** The notifications whose button is working (each turns until its action answers; the
    * others stay usable meanwhile). */
@@ -64,7 +67,6 @@ export function useNoticeRows() {
       rows: s.items.map(row),
     })),
   )
-  const hasRead = computed(() => list.value.some(n => n.read))
 
   /** Marks `n` read (choosing its row). */
   async function open(n: Notification) {
@@ -122,7 +124,6 @@ export function useNoticeRows() {
     filter,
     setFilter: (f: NoticeFilter) => (filter.value = f),
     unread,
-    hasRead,
     acting,
     /** One notification as a row (the banners'). */
     rowOf: row,
