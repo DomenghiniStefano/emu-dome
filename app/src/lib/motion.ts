@@ -16,20 +16,12 @@ export const inertWhileLeaving = (el: Element) => {
   if (el instanceof HTMLElement) el.inert = true
 }
 
-/** A page coming in, on the page's element (the shell's `<main>`, mounted again at each change). */
-export const PAGE_IN = 'motion-ok:animate-page-in'
-/** The same on each child of a container whose children are the page (the quick menu's panel):
- * only the children mounted anew come in; those that stay (its foot) do not move. */
+/** A page coming in on each child of a container whose children are the page (the quick menu's
+ * panel): only the children mounted anew come in; those that stay (its foot) do not move. The
+ * shell's pages change through components/shell/pageMotion.ts (Ridisegno 2 · 05). */
 export const PAGES_IN = '*:motion-ok:animate-page-in'
 
 /** Where a page comes from: 1 forward (from the right), -1 back (from the left), 0 in place. */
 export type Travel = -1 | 0 | 1
-/** The direction from one place to another in their order (an unknown place: in place). */
-export function travel<T>(order: readonly T[], from: T, to: T): Travel {
-  const a = order.indexOf(from)
-  const b = order.indexOf(to)
-  if (a < 0 || b < 0 || a === b) return 0
-  return b > a ? 1 : -1
-}
 /** On an ancestor of the pages: the direction they come in from (`--page-dir`). */
 export const travelStyle = (t: Travel) => ({ '--page-dir': String(t) })

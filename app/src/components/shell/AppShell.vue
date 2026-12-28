@@ -93,15 +93,8 @@ import {
   upTo,
   type Route,
 } from './route'
-import {
-  SECTION_ICONS,
-  SECTIONS,
-  navSections,
-  sectionOf,
-  type Place,
-  type Section,
-} from './sections'
-import { PAGE_IN, travel, travelStyle, type Travel } from '@/lib/motion'
+import { SECTION_ICONS, SECTIONS, navSections, sectionOf, type Section } from './sections'
+import { PAGE_TRANSITION, pageMotion, pageMove, type PageMove } from './pageMotion'
 import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
@@ -181,7 +174,6 @@ function shoulder(pos: 'l1' | 'r1') {
 const keys = computed(() => ({ prev: shoulder('l1'), next: shoulder('r1') }))
 
 const navigation = ref<InstanceType<typeof Navigation> | null>(null)
-const main = ref<HTMLElement | null>(null)
 const onNavigation = () =>
   root.value?.querySelector('[data-slot="ed-nav"]')?.contains(document.activeElement) ?? false
 function focusCurrent() {
@@ -196,7 +188,7 @@ function stepSection(dir: -1 | 1) {
   navigation.value?.step(dir)
   void nextTick(() => {
     const changed = section.value !== before
-    const focusInPage = !!main.value?.contains(document.activeElement)
+    const focusInPage = !!sectionsArea.value?.contains(document.activeElement)
     if (focusTabAfterStep({ changed, fromTabs, focusInPage })) focusCurrent()
   })
 }
@@ -290,16 +282,11 @@ function pick(id: string) {
   route.value = pickSection(route.value, s)
 }
 
-/** The places in the order a page comes in by (lib/motion.ts): the Navigation's, «Controller e
- * tastiera» past Settings; a game's details come in forward, the way back from them back; the
- * place picked again in place. Set before the page mounts again (a `pre` watch). */
-const PLACES: readonly Place[] = [...SECTIONS, 'controls', 'saves', 'cloud']
-const pageTravel = ref<Travel>(0)
-watch([section, details, visits], ([s, d], [was, wasDetails]) => {
-  if (s !== was) pageTravel.value = travel(PLACES, was, s)
-  else if (d !== wasDetails) pageTravel.value = d ? 1 : -1
-  else pageTravel.value = 0
-})
+/** How the page changes (pageMotion.ts): decided from the route before and after, before the page
+ * mounts again (a `pre` watch); the place picked again changes as a root. */
+const move = ref<PageMove>('root')
+watch(route, (to, from) => (move.value = pageMove(from, to)))
+const pageClasses = computed(() => PAGE_TRANSITION[pageMotion(touch.value, move.value)])
 
 // A library game that cannot start: why, and the way back (the library and the details ask it).
 const unavailable = provideGameUnavailable()
@@ -405,7 +392,7 @@ const hints = computed(() =>
 
       <!-- E13 (#29): the phone almost full, at the top of the page. -->
       <StorageWarning v-if="touch" />
-      <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col" :style="travelStyle(pageTravel)">
+      <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col">
         <!-- Saves and Cloud are inner pages of Settings until #496 / #497 put them in its column:
              on the desktop their way back on top (the phone's is the bar's, TV's is B). -->
         <div
@@ -416,60 +403,63 @@ const hints = computed(() =>
         </div>
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
              picked again, mounts again at its root. Each page keeps its own margins and scrolls
-             by itself; it comes in fading from the side it was reached from (PAGE_IN). The page
-             takes the whole room (`*:flex-1`), so its empty state sits in the middle (r02 L02). -->
-        <main
-          ref="main"
-          :key="`${details ?? section}:${visits}`"
-          :class="PAGE_IN"
-          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden *:flex-1"
-        >
-          <GameDetails
-            v-if="details"
-            :id="details"
-            :key="details"
-            @back="goBack"
-            @play="(g, slot) => emit('openGame', g, slot)"
-            @backups="g => go(savesFor(route, g.id))"
-            @import="g => go(savesFor(route, g.id, true))"
-            @settings="g => go(settingsFor(route, g))"
-            @remap="g => go(remapFor(route, g))"
-            @version="g => go(openDetails(route, g.id))"
-            @cloud="go(openSection(route, 'cloud'))"
-          />
-          <LibraryView
-            v-else-if="section === 'library'"
-            :return-to="arrivalFor(route, 'library')?.cover ?? null"
-            :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
-            @open="(g, slot) => emit('openGame', g, slot)"
-            @open-saves="g => go(savesFor(route, g.id))"
-            @details="g => go(openDetails(route, g.id))"
-          />
-          <SavesView
-            v-else-if="section === 'saves'"
-            :arrival="arrivalFor(route, 'saves')"
-            @open-game="(g, slot) => emit('openGame', g, slot)"
-            @open-details="g => go(openDetails(route, g.id))"
-            @open-library="go(openSection(route, 'library'))"
-          />
-          <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
-          <SettingsView
-            v-else-if="section === 'settings' || section === 'controls'"
-            :key="settingsVisit"
-            :game="arrivalFor(route, 'settings')?.game ?? null"
-            :row="arrivalFor(route, 'settings')?.row ?? null"
-            :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
-            :in-controls="section === 'controls'"
-            :controls-arrival="arrivalFor(route, 'controls')"
-            @open-controls="go(openSection(route, 'controls'))"
-            @leave-controls="up('settings')"
-            @open-cloud="go(openSection(route, 'cloud'))"
-            @open-saves="go(openSection(route, 'saves'))"
-            @leave="backToOpener"
-          />
-          <NotificationsPage v-else-if="section === 'notifications'" />
-          <CloudView v-else />
-        </main>
+             by itself; it changes as pageMotion.ts says (the leaving one over its place, clipped
+             here). The page takes the whole room (`*:flex-1`), so its empty state sits in the
+             middle (r02 L02). -->
+        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <Transition v-bind="pageClasses">
+            <main
+              :key="`${details ?? section}:${visits}`"
+              class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden *:flex-1"
+            >
+              <GameDetails
+                v-if="details"
+                :id="details"
+                :key="details"
+                @back="goBack"
+                @play="(g, slot) => emit('openGame', g, slot)"
+                @backups="g => go(savesFor(route, g.id))"
+                @import="g => go(savesFor(route, g.id, true))"
+                @settings="g => go(settingsFor(route, g))"
+                @remap="g => go(remapFor(route, g))"
+                @version="g => go(openDetails(route, g.id))"
+                @cloud="go(openSection(route, 'cloud'))"
+              />
+              <LibraryView
+                v-else-if="section === 'library'"
+                :return-to="arrivalFor(route, 'library')?.cover ?? null"
+                :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
+                @open="(g, slot) => emit('openGame', g, slot)"
+                @open-saves="g => go(savesFor(route, g.id))"
+                @details="g => go(openDetails(route, g.id))"
+              />
+              <SavesView
+                v-else-if="section === 'saves'"
+                :arrival="arrivalFor(route, 'saves')"
+                @open-game="(g, slot) => emit('openGame', g, slot)"
+                @open-details="g => go(openDetails(route, g.id))"
+                @open-library="go(openSection(route, 'library'))"
+              />
+              <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
+              <SettingsView
+                v-else-if="section === 'settings' || section === 'controls'"
+                :key="settingsVisit"
+                :game="arrivalFor(route, 'settings')?.game ?? null"
+                :row="arrivalFor(route, 'settings')?.row ?? null"
+                :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
+                :in-controls="section === 'controls'"
+                :controls-arrival="arrivalFor(route, 'controls')"
+                @open-controls="go(openSection(route, 'controls'))"
+                @leave-controls="up('settings')"
+                @open-cloud="go(openSection(route, 'cloud'))"
+                @open-saves="go(openSection(route, 'saves'))"
+                @leave="backToOpener"
+              />
+              <NotificationsPage v-else-if="section === 'notifications'" />
+              <CloudView v-else />
+            </main>
+          </Transition>
+        </div>
       </div>
 
       <template v-if="uiMode.tv" #hints>

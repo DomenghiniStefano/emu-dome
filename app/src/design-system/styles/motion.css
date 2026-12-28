@@ -374,3 +374,129 @@
     animation: ed-k-fade-out var(--dur-1) linear both !important;
   }
 }
+
+/* Ridisegno 2 · 05: the shell's page changes (DS.md §5 «Motion», ANIMAZIONI.md: «transizione della
+   navigazione, non nel bundle»; the names are not the package's, the times are). Vue <Transition>
+   classes on the shell's page (components/shell/pageMotion.ts): transitions, not keyframes, so a
+   change that comes while one runs turns back from where the page is. The leaving page lies over
+   its place (`absolute`), the container clips. Phone: an inner page from the right over the one
+   before, which goes 25 % left, 320 in, back the same backwards in 280; the bottom bar's roots fade
+   through, the old out in 90, the new from 0.92 in 210 after it. Desktop and TV: a 160 fade with 8
+   from below. «Riduci le animazioni» (`data-motion="reduce"`): a 120 fade, nothing moves. */
+/* The page over another needs its ground: the phone's (no haze there). */
+@utility ed-page-push-enter {
+  z-index: 1;
+  background-color: var(--color-bg);
+  box-shadow: var(--shadow-lg);
+  transition: transform 320ms var(--ease-enter);
+  :root[data-motion='reduce'] & {
+    box-shadow: none;
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-push-from {
+  transform: translateX(100%);
+  :root[data-motion='reduce'] & {
+    opacity: 0;
+    transform: none !important;
+  }
+}
+@utility ed-page-push-leave {
+  position: absolute;
+  inset: 0;
+  transition: transform 320ms var(--ease-enter);
+  :root[data-motion='reduce'] & {
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-push-to {
+  transform: translateX(-25%);
+  :root[data-motion='reduce'] & {
+    opacity: 0;
+    transform: none !important;
+  }
+}
+@utility ed-page-pop-enter {
+  transition: transform var(--dur-3) var(--ease-enter);
+  :root[data-motion='reduce'] & {
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-pop-from {
+  transform: translateX(-25%);
+  :root[data-motion='reduce'] & {
+    opacity: 0;
+    transform: none !important;
+  }
+}
+@utility ed-page-pop-leave {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: var(--color-bg);
+  box-shadow: var(--shadow-lg);
+  transition: transform var(--dur-3) var(--ease-enter);
+  :root[data-motion='reduce'] & {
+    box-shadow: none;
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-pop-to {
+  transform: translateX(100%);
+  :root[data-motion='reduce'] & {
+    opacity: 0;
+    transform: none !important;
+  }
+}
+@utility ed-page-through-enter {
+  transition:
+    opacity 210ms var(--ease-enter) 90ms,
+    transform 210ms var(--ease-enter) 90ms;
+  :root[data-motion='reduce'] & {
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-through-from {
+  opacity: 0;
+  transform: scale(0.92);
+  :root[data-motion='reduce'] & {
+    transform: none !important;
+  }
+}
+@utility ed-page-through-leave {
+  position: absolute;
+  inset: 0;
+  transition: opacity 90ms var(--ease-exit);
+  :root[data-motion='reduce'] & {
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-through-to {
+  opacity: 0;
+}
+@utility ed-page-fade-enter {
+  transition:
+    opacity 160ms var(--ease-enter),
+    transform 160ms var(--ease-enter);
+  :root[data-motion='reduce'] & {
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-fade-from {
+  opacity: 0;
+  transform: translateY(8px);
+  :root[data-motion='reduce'] & {
+    transform: none !important;
+  }
+}
+@utility ed-page-fade-leave {
+  position: absolute;
+  inset: 0;
+  transition: opacity 160ms var(--ease-exit);
+  :root[data-motion='reduce'] & {
+    transition: opacity var(--dur-1) linear !important;
+  }
+}
+@utility ed-page-fade-to {
+  opacity: 0;
+}
