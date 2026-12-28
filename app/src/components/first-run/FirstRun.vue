@@ -38,7 +38,7 @@ import {
 import ControllerStep from './ControllerStep.vue'
 import FoldersStep from './FoldersStep.vue'
 import LanguageMenu from './LanguageMenu.vue'
-import OnbHead from './OnbHead.vue'
+import ReadyStep from './ReadyStep.vue'
 import SavesStep from './SavesStep.vue'
 import ShowStep from './ShowStep.vue'
 import { readyCovers } from './library'
@@ -276,12 +276,14 @@ onBeforeUnmount(() => {
           :done="imports.any.value"
           @pick="imports.pick"
         />
-        <OnbHead v-else :title-id="titleId" :title="t('firstRun.ready.title')" />
+        <ReadyStep v-else :title-id="titleId" :touch />
 
+        <!-- Keyed by emphasis: the High stays the same element (and keeps the focus) while its
+             words change with the step's state. -->
         <template #foot>
           <Button
-            v-for="(b, i) in foot"
-            :key="i"
+            v-for="b in foot"
+            :key="b.emphasis"
             :emphasis="b.emphasis"
             :icon="b.icon"
             :block="form === OnbForm.Phone"
