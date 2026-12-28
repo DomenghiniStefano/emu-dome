@@ -82,7 +82,6 @@ const props = withDefaults(
 const attrs = useAttrs()
 
 const labelled = computed(() => props.label !== undefined && props.icon !== undefined)
-const iconOnly = labelled
 const badge = computed(() =>
   !labelled.value
     ? undefined
@@ -123,7 +122,10 @@ function guard(e: MouseEvent) {
     :aria-busy="busy ? 'true' : undefined"
     v-bind="bound"
     :class="
-      cn(buttonVariants({ emphasis, tone, size, iconOnly, block, shrink, back }), props.class)
+      cn(
+        buttonVariants({ emphasis, tone, size, iconOnly: labelled, block, shrink, back }),
+        props.class,
+      )
     "
     @click.capture="guard"
     v-on="listeners"
