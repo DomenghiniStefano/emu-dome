@@ -45,7 +45,6 @@ import {
   type Speed,
   type VideoMode,
 } from '@/emu'
-import ScreenEditor from '@/components/screen-editor/ScreenEditor.vue'
 import TouchEditor from '@/components/touch/TouchEditor.vue'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
 import { flow } from '@/components/game/gameFlow'
@@ -192,7 +191,6 @@ const home = computed(() => view.value === QuickMenuView.Home)
 
 /** The quick menu action the core has not answered yet («Carica», «Annulla», «Riavvia»). */
 const menuAction = computed(() => flow.menuAction)
-const editorShown = computed(() => view.value === QuickMenuView.ScreenEditor)
 const touchEditorShown = computed(() => view.value === QuickMenuView.TouchEditor)
 
 const form = computed(() => (sheet.value ? QuickMenuForm.Sheet : QuickMenuForm.Drawer))
@@ -203,11 +201,9 @@ const panelStyle = computed(() => travelStyle(direction.value))
 const insetKind = computed<MenuInset>(() =>
   touchEditorShown.value || view.value === QuickMenuView.Restart
     ? MenuInset.Own
-    : editorShown.value
-      ? MenuInset.None
-      : sheet.value
-        ? MenuInset.Sheet
-        : MenuInset.Side,
+    : sheet.value
+      ? MenuInset.Sheet
+      : MenuInset.Side,
 )
 /** The phone: a tap on the game outside the panel resumes, as B / Esc (outsideTap.ts). */
 const tapOutside = outsideTap(
@@ -345,13 +341,9 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 </script>
 
 <template>
-  <!-- C09 over the game at its real size; the menu's scope stays its parent. -->
-  <div v-if="editorShown" :ref="bindRoot" class="contents">
-    <ScreenEditor :console="game.consoleId" :scope="null" :status="screens" @close="back" />
-  </div>
-
-  <!-- C06 over the game, the same way. -->
-  <div v-else-if="touchEditorShown" :ref="bindRoot" class="contents">
+  <!-- C06 over the game at its real size; the menu's scope stays its parent. Back leads to the
+       level that opened it. -->
+  <div v-if="touchEditorShown" :ref="bindRoot" class="contents">
     <TouchEditor
       :console="game.consoleId"
       live
@@ -470,7 +462,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           :schema="schema"
           :screens="screens"
           @layout="id => emit('layout', id)"
-          @touch-edit="open(QuickMenuView.TouchEditor, null)"
+          @touch-edit="e => open(QuickMenuView.TouchEditor, e)"
         />
 
         <CheatsGamePage

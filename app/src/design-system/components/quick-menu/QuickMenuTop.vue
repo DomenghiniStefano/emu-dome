@@ -19,7 +19,8 @@ const state = inject(QM_STATE, null)
     :data-scrolled="state?.scrolled.value ? '' : undefined"
     :class="QM_TOP"
   >
-    <AppBarBack v-if="back" @back="emit('back')" />
+    <!-- `data-qm-back`: where the screen puts the focus on a level with no control yet. -->
+    <AppBarBack v-if="back" data-qm-back @back="emit('back')" />
     <h2 data-slot="ed-qm__name" :class="QM_NAME">{{ title }}</h2>
     <slot name="actions" />
   </div>

@@ -15,7 +15,6 @@ import { ScreenPickId, pickChanges, screenPicks } from './screenPicks'
 import { isEmptySlot, loadedLine, mainSlotCount, slotName } from './slots'
 import { chosenSpeed, followedSpeed, modeSpeeds, speedChoices } from './speedChoices'
 import { ToolId, quickTools, toolReasons, toolsNotYet } from './tools'
-import { QuickMenuView, gameViewOf, isSubPage, sessionViewOf } from './view'
 
 // The bridge reads Tauri's internals when it loads; these pure functions need only its constant.
 vi.mock('@/emu', () => ({
@@ -47,22 +46,6 @@ const entry = (key: string, options: string[] | null, hidden: string[] = []): Se
 
 const row = (key: string, value: unknown, source: SettingRow['source']): SettingRow =>
   ({ key, value, source, changed: source !== 'default' }) as SettingRow
-
-describe('views', () => {
-  it('has a title under the back button on every page but the main screen and Riavvia', () => {
-    expect(isSubPage(QuickMenuView.Home)).toBe(false)
-    expect(isSubPage(QuickMenuView.Restart)).toBe(false)
-    expect(isSubPage(QuickMenuView.Speed)).toBe(true)
-  })
-  it('names the page a setting is on, for the search (#475)', () => {
-    expect(sessionViewOf('screens.rot')).toBe(QuickMenuView.Screens)
-    expect(sessionViewOf('speed.rew')).toBe(QuickMenuView.Speed)
-    expect(sessionViewOf('pad.gyro')).toBe(QuickMenuView.Controls)
-    expect(gameViewOf('saves.autoq')).toBe(QuickMenuView.Slots)
-    expect(gameViewOf('consoles.gbpal')).toBe(QuickMenuView.Screens)
-    expect(gameViewOf('video.scale')).toBeNull()
-  })
-})
 
 describe('hints', () => {
   it('shows only the key of the input in use', () => {

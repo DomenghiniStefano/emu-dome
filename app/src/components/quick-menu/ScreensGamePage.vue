@@ -30,14 +30,14 @@ import { cycleStartingAt, layoutCard } from './screenCards'
 import { SCREENS_GAME_KEYS, undoSteps } from './screensGame'
 import { pickChanges, screenPicks, type ScreenPickId } from './screenPicks'
 import { useScopedRows } from './useScopedRows'
-import { FocusMark } from './view'
+import { FocusMark, openerMark } from './view'
 
 const props = defineProps<{
   game: GameInfo
   schema: SettingsSchema | null
   screens: ScreenStatus | null
 }>()
-const emit = defineEmits<{ layout: [ScreenLayoutId]; touchEdit: [] }>()
+const emit = defineEmits<{ layout: [ScreenLayoutId]; touchEdit: [Event] }>()
 
 const { t, te } = useI18n()
 const failWith = useErrorSink()
@@ -150,7 +150,9 @@ onMounted(load)
   <FieldNote>{{ t('qm.screensNote') }}</FieldNote>
   <template v-if="dualScreen && placedByTouch">
     <FieldNote>{{ t('qm.layoutPhone.why') }}</FieldNote>
-    <Button :icon="Rows2" @click="emit('touchEdit')">{{ t('qm.editLayout') }}</Button>
+    <Button :icon="Rows2" v-bind="openerMark('touch-edit')" @click="emit('touchEdit', $event)">{{
+      t('qm.editLayout')
+    }}</Button>
   </template>
   <ScreenCardView v-else-if="layout" :card="layout" />
   <ScreenPicks v-bind="{ [FocusMark.SubInitial]: '' }" :picks="picks" @pick="applyPick" />
