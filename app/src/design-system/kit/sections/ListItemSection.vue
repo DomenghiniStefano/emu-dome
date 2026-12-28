@@ -304,6 +304,16 @@ const go = () => {}
         <span :class="cap">CheatItem no-more (in gioco, senza «…»)</span>
       </div>
       <div :class="ex">
+        <div class="ed-scrollarea h-24 w-sm">
+          <List>
+            <ListItem title="Lingua" :trail="Page" @click="go" />
+            <ListItem title="Tema" :trail="Page" @click="go" />
+            <ListItem title="Colore" :trail="Page" @click="go" />
+          </List>
+        </div>
+        <span :class="cap">ed-scrollarea (spazio per l’anello in alto e in basso)</span>
+      </div>
+      <div :class="ex">
         <List class="w-sm">
           <NoticeItem
             :icon="RefreshCw"

@@ -201,6 +201,23 @@ const effects = [
   </section>
 
   <section :class="block">
+    <h3 :class="head">Scelte · ed-choices--3 · Scrivania</h3>
+    <div :class="ex">
+      <ChoiceGroup
+        default-value="lcd"
+        aria-label="Effetto schermo"
+        :columns="ChoicesColumns.Three"
+        class="w-lg"
+      >
+        <RadioGroupItem v-for="f in effects.slice(0, 3)" :key="f.value" :value="f.value" as-child>
+          <ChoiceCard :title="f.title" :text="f.text" :shot="shot" :soft="f.soft" />
+        </RadioGroupItem>
+      </ChoiceGroup>
+      <span :class="cap">Tre colonne</span>
+    </div>
+  </section>
+
+  <section :class="block">
     <h3 :class="head">Scelte · Telefono · data-density="touch"</h3>
     <div :class="ex" data-density="touch">
       <div :class="phone">
