@@ -51,7 +51,7 @@ export const PALETTE_EMPTY =
 export const PALETTE_EMPTY_TITLE =
   'm-0 text-(length:--text-heading) leading-(--text-heading--line-height) font-semibold text-ink tv:text-(length:--d-heading-fs) tv:leading-(--d-heading-lh)'
 export const PALETTE_EMPTY_TEXT =
-  'm-0 text-(length:--text-body) leading-(--text-body--line-height) text-ink-muted tv:text-(length:--d-body-fs) tv:leading-(--d-body-lh)'
+  'm-0 max-w-text-short text-(length:--text-body) leading-(--text-body--line-height) text-ink-muted tv:text-(length:--d-body-fs) tv:leading-(--d-body-lh)'
 export const PALETTE_EMPTY_ILLO = 'mb-1'
 
 // The keys at the bottom, desktop only (a line above, on the right).
