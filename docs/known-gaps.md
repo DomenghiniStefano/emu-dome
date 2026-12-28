@@ -24,7 +24,7 @@ before working on any area listed here, and update it in the same commit as a ch
   update»; the list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are
   `cloud.acct`, `cloud.space`, `saves.space`, `about.ver`, `about.news`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their
   feature lives (`settings/rowJumps.ts`, through the shell's `Jump` / `jumpTo` in `shell/route.ts`, provided by
-  AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud section (its first tab is the games),
+  AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud page (the games are its «Giochi su Google Drive» row),
   `library.hidden` the library with L03's «Nascosti» on (in TV the desk's grid: the shelves leave hidden games out),
   `saves.import` the Saves import with no game chosen, `pad.dev1` / `pad.dev2` C02 at «Tutti i giochi» on the
   first controller / the keyboard (the same test); the preset cards (`presets.preset`) apply their bundle at «Tutti i giochi» after a
