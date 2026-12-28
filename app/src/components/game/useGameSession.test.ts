@@ -197,6 +197,7 @@ describe('the quick menu over «Riprendere da dove eri?»', () => {
   it('does not open while the question is asked, and opens once it is answered', async () => {
     const { session } = setup()
     await session.begin(game('gba:01', 1), null)
+    bridge.setPaused.mockClear()
     flow.resumeAsk = true
     try {
       await session.toggleMenu()
@@ -209,5 +210,20 @@ describe('the quick menu over «Riprendere da dove eri?»', () => {
     await session.toggleMenu()
     expect(session.menuOpen.value).toBe(true)
     expect(bridge.setPaused).toHaveBeenCalledWith(true)
+  })
+})
+
+describe('the start once the opening scene has dived', () => {
+  beforeEach(() => bridge.setPaused.mockReset().mockResolvedValue(undefined))
+
+  it('lets the held game play, or keeps it held for the resume question', async () => {
+    const { session } = setup()
+    await session.begin({ ...game('gba:01', 1), resumable: false }, null)
+    expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
+    expect(flow.resumeAsk).toBe(false)
+    await session.begin({ ...game('gba:01', 1), resumable: true }, null)
+    expect(bridge.setPaused).toHaveBeenLastCalledWith(true)
+    expect(flow.resumeAsk).toBe(true)
+    flow.resumeAsk = false
   })
 })

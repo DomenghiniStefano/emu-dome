@@ -5,22 +5,27 @@
 // (closeAsk.ts), G14 closing, the resume question, E04 the in-game save cannot be read, E11 the emulator
 // stopped (E12, slower than normal, is the HUD's badge and Snackbar, not a Dialog). State in gameFlow.ts;
 // App.vue reacts to the emitted choices.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { GameInfo } from '@/emu'
+import { CoverSize, GameCover } from '@/design-system/components/game-cover'
+import { GameOpen, OpenState } from '@/design-system/components/game-open'
+import { Progress } from '@/design-system/components/progress'
 import CloudLaunchWait from '@/components/cloud/CloudLaunchWait.vue'
 import CloudPull from '@/components/cloud/CloudPull.vue'
+import { coverOf } from '@/components/cover/coverOf'
 import type { CloseAnswer } from './closeAsk'
-import { progressOf } from '@/components/cloud/cloud'
+import { progressOf, transferShare } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
-import { flow, type ResumeAnswer } from './gameFlow'
+import { flow, sceneDived, type ResumeAnswer } from './gameFlow'
+import { openStateOf } from './sceneState'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import CrashDialog from './CrashDialog.vue'
 import GameScene from './GameScene.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
-import { SCENE_STATUS } from './scene'
+import { LAUNCH_LAYER, SCENE_STATUS, sceneHaze } from './scene'
 
 defineProps<{
   /** The open game: the resume question names it, says when its save was made, and shows
@@ -45,6 +50,32 @@ const pull = computed(() => progressOf(cloud.progress, 'pulling', null))
 // #195: waiting for another device.
 const wait = computed(() => cloud.launchWait)
 
+// G01: the cover the scene builds (a file's: generated from its title), and its console.
+const launchCover = computed(() => {
+  const l = flow.launching
+  if (!l) return null
+  return l.game ? coverOf(l.game) : { title: l.title, color: l.colour ?? '' }
+})
+const launchConsole = computed(() => {
+  const id = flow.launching?.game?.console
+  return id ? t(`console.${id}`) : undefined
+})
+// G03: the quarters downloaded, kept once the pull is over (until «Pronto»), so the scene does not
+// compose again from nothing; forgotten when the launch ends.
+const pulled = ref<OpenState | null>(null)
+watch(pull, p => {
+  if (p) pulled.value = openStateOf(transferShare(p))
+})
+watch(
+  () => flow.launching,
+  l => {
+    if (!l) pulled.value = null
+  },
+)
+const openState = computed(() =>
+  flow.launching?.ready ? OpenState.Ready : (pulled.value ?? OpenState.Start),
+)
+
 // G14: what the close writes (`savedOnClose`), as the frame's bar names its step; Rust tells no
 // step while it runs, so the bar names them all.
 const closeSteps = computed(() => {
@@ -68,18 +99,26 @@ const sceneStatus = computed(() =>
 </script>
 
 <template>
-  <!-- G01: «Avvio in corso»; the waits draw their own Progress and buttons. -->
-  <GameScene
-    v-if="flow.launching"
-    :title="flow.launching.title"
-    :colour="flow.launching.colour"
-    :label="wait || pull ? undefined : t('flow.starting')"
-  >
-    <!-- #195: another device still has the game, or its saves are going up. -->
-    <CloudLaunchWait v-if="wait" :wait="wait" />
-    <!-- G03 (#31): the newest saves coming down from Google Drive first. -->
-    <CloudPull v-else-if="pull" :progress="pull" />
-  </GameScene>
+  <!-- G01: Domì builds the cover, «Avvio in corso», then «Pronto» and the dive into the game; the
+       waits draw their own Progress and buttons in the foot. -->
+  <div v-if="flow.launching && launchCover" :class="LAUNCH_LAYER">
+    <GameOpen
+      :title="flow.launching.title"
+      :console-name="launchConsole"
+      :state="openState"
+      :src="launchCover.src"
+      :style="sceneHaze(flow.launching.colour)"
+      @dived="sceneDived"
+    >
+      <template #cover><GameCover v-bind="launchCover" :size="CoverSize.Hero" /></template>
+      <!-- #195: another device still has the game, or its saves are going up. -->
+      <CloudLaunchWait v-if="wait" :wait="wait" />
+      <!-- G03 (#31): the newest saves coming down from Google Drive first. -->
+      <CloudPull v-else-if="pull" :progress="pull" />
+      <Progress v-else-if="flow.launching.ready" :label="t('flow.ready')" :value="100" />
+      <Progress v-else :label="t('flow.starting')" />
+    </GameOpen>
+  </div>
 
   <!-- Over the quick menu; gone when the game closes some other way or stops (E11). -->
   <CloseUnsavedDialog

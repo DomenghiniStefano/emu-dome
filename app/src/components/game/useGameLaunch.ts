@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
 import { report } from '@/lib/errors'
 import { clearToLaunch } from '@/components/cloud/cloudState'
-import { flow, ResumeAnswer } from './gameFlow'
+import { flow, ResumeAnswer, untilDived } from './gameFlow'
 import { launchFailure, startProblem, type Launch, type Opened } from './launch'
 import type { GameSession } from './useGameSession'
 import type { Toasts } from '@/composables/useToasts'
@@ -64,14 +64,29 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
    * back where the user was.
    */
   async function load(launch: Launch, before?: () => Promise<boolean>): Promise<GameInfo | null> {
-    const { title, colour } = launch
-    flow.launching = { title, colour }
+    const { title, colour, opened } = launch
+    flow.launching = { title, colour, game: opened.kind === 'library' ? opened.game : null }
     try {
       if (before && !(await before())) return null
-      return await openCore(launch)
+      const info = await openCore(launch)
+      if (info) await showReady()
+      return info
     } finally {
       flow.launching = null
     }
+  }
+
+  /** G01 «Pronto»: the scene dives into the cover (never before 2.1 s from its start, GameOpen's
+   * gate) and the game shows once it has; until then the core is held still, so nothing is
+   * played unseen. `session.begin` lets it go (or keeps it for the resume question). */
+  async function showReady() {
+    try {
+      await emu.setPaused(true)
+    } catch (e) {
+      toasts.failWith(e)
+    }
+    if (flow.launching) flow.launching.ready = true
+    await untilDived()
   }
 
   /** The core loads the game; a failure is G02, or E04 for an unreadable save. */

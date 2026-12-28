@@ -2711,6 +2711,7 @@
       "open": "Apri il coperchio"
     },
     "starting": "Avvio in corso",
+    "ready": "Pronto",
     "startFailed": "«{title}» non si avvia",
     "untitledGame": "questo gioco",
     "gotIt": "Ho capito",

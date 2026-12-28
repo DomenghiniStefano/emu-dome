@@ -2711,6 +2711,7 @@
       "open": "Open the lid"
     },
     "starting": "Starting",
+    "ready": "Ready",
     "startFailed": "“{title}” won’t start",
     "untitledGame": "this game",
     "gotIt": "Got it",

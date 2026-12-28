@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, watch } from 'vue'
 import type { GameInfo, LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
 import { causeText, errorText } from '@/i18n/labels'
-import { flow, ResumeAnswer } from './gameFlow'
+import { flow, ResumeAnswer, sceneDived } from './gameFlow'
 import { launchFailure, startProblem } from './launch'
 import { useGameLaunch } from './useGameLaunch'
 import type { GameSession } from './useGameSession'
@@ -80,6 +80,13 @@ function setup() {
     defineComponent({
       setup() {
         launch = useGameLaunch(session as unknown as GameSession, toasts as unknown as Toasts)
+        // GameOpen's part: the scene dives as soon as the game is ready.
+        watch(
+          () => flow.launching?.ready,
+          ready => {
+            if (ready) sceneDived()
+          },
+        )
         return () => h('div')
       },
     }),
@@ -167,7 +174,7 @@ describe('useGameLaunch', () => {
     })
     await launch.openFile('C:/roms/Minish Cap.gba')
     expect(bridge.pick).not.toHaveBeenCalled()
-    expect(shownWhileLoading).toEqual({ title: 'Minish Cap', colour: null })
+    expect(shownWhileLoading).toEqual({ title: 'Minish Cap', colour: null, game: null })
     expect(flow.launching).toBeNull()
     expect(session.begin).toHaveBeenCalledWith(info('MINISH'), null, false)
   })
@@ -351,7 +358,8 @@ describe('useGameLaunch', () => {
     expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
     expect(bridge.loadState).not.toHaveBeenCalled()
     expect(session.resumeFromSave).not.toHaveBeenCalled()
-    expect(bridge.setPaused).not.toHaveBeenCalled()
+    // Only held still behind the opening scene's dive; the session lets it go.
+    expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
   })
 
   it('the library’s «Riprendi»: no slot chosen before the open, the newest after the pull', async () => {
@@ -407,7 +415,7 @@ describe('useGameLaunch', () => {
     )
     const opening = launch.openLibraryGame(minish)
     // Nothing awaited yet: the scene is already there, over the game's colour.
-    expect(flow.launching).toEqual({ title: minish.title, colour: minish.colour })
+    expect(flow.launching).toEqual({ title: minish.title, colour: minish.colour, game: minish })
     expect(bridge.libraryOpen).not.toHaveBeenCalled()
     release(true)
     await opening
@@ -424,6 +432,24 @@ describe('useGameLaunch', () => {
     await refused
     expect(flow.launching).toBeNull()
     expect(bridge.libraryOpen).toHaveBeenCalledOnce()
+  })
+
+  it('«Pronto»: the game is held still behind the scene and begins only once it has dived', async () => {
+    const { launch, session } = setup()
+    let atBegin: unknown = 'not begun'
+    session.begin.mockImplementationOnce(async () => {
+      atBegin = flow.launching
+    })
+    let readyWhilePausing: boolean | undefined
+    bridge.setPaused.mockImplementationOnce(async () => {
+      readyWhilePausing = flow.launching?.ready
+    })
+    await launch.openLibraryGame(minish)
+    // Held before «Pronto» shows, so nothing is played unseen during the dive.
+    expect(readyWhilePausing).toBeUndefined()
+    expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
+    // The scene gone (dived) when the session begins.
+    expect(atBegin).toBeNull()
   })
 
   it('a second launch while one is opening is dropped', async () => {

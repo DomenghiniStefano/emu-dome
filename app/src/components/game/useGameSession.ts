@@ -129,12 +129,15 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     void loadSettings().then(s => {
       if (s) state.showFps.value = s.fpsCounter
     })
-    if (resumeNewest && info.newestSave !== null) {
-      await events.resumeFromSave(info.newestSave)
-    } else if (info.resumable) {
-      // `saves.resume` = ask: hold the game until the answer.
-      await emu.setPaused(true)
-      flow.resumeAsk = true
+    // `saves.resume` = ask: the game stays held until the answer.
+    const ask = !resumeNewest && info.resumable
+    try {
+      if (resumeNewest && info.newestSave !== null) await events.resumeFromSave(info.newestSave)
+    } finally {
+      // Held still behind the opening scene (useGameLaunch): played from here, or kept for the
+      // question. The first unpause also ends Rust's hold on automatic saves (`Resume::Ask`).
+      await emu.setPaused(ask)
+      flow.resumeAsk = ask
     }
   }
 

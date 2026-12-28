@@ -11,7 +11,7 @@ import { useI18n } from '@/i18n/typed'
 import { SkipForward } from '@lucide/vue'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { Progress } from '@/design-system/components/progress'
-import { SCENE_ACTIONS, SCENE_BAR, SCENE_COLUMN } from '@/components/game/scene'
+import { LAUNCH_WAIT, SCENE_ACTIONS } from '@/components/game/scene'
 import { sizeLabel } from '@/i18n/labels'
 import { useNavScope } from '@/nav'
 import { answerWait, type LaunchWait } from './cloudState'
@@ -40,8 +40,8 @@ const share = computed(() => waitShare(props.wait.done, props.wait.total))
 </script>
 
 <template>
-  <div ref="root" :class="SCENE_COLUMN">
-    <Progress :label="text" :value="share" :detail="amount" :class="SCENE_BAR" />
+  <div ref="root" data-launch-wait :class="LAUNCH_WAIT">
+    <Progress :label="text" :value="share" :detail="amount" />
     <div :class="SCENE_ACTIONS">
       <Button :emphasis="ButtonEmphasis.Low" @click="answerWait('cancel')">{{
         t('cloud.launchWait.cancel')
