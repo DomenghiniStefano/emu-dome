@@ -515,8 +515,9 @@ const hints = computed(() =>
     <UpdateReadyDialog />
     <!-- #195: a closed game's saves going up to Drive, at the bottom, inside the nav scope. -->
     <CloudPushBars />
-    <!-- #386: a notification arriving, with its action (the shell's jumps reach it here). -->
-    <NoticeBanners />
+    <!-- #386: a notification arriving, with its action (the shell's jumps reach it here). TV has
+         no notifications (no bell, no centre): no banner over its head either. -->
+    <NoticeBanners v-if="!uiMode.tv" />
     <GameUnavailableDialog
       v-if="unavailable.game.value"
       :game="unavailable.game.value"
