@@ -8,8 +8,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import type { Notification } from '@/emu'
 import { createToasts, provideToasts } from '@/composables/useToasts'
-import { dispatchNav } from '@/nav'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { dispatchNav, useNavScope } from '@/nav'
+import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
 import NotificationBell from './NotificationBell.vue'
 import { NoticeTone, type NoticeFilter } from './notifications'
 
@@ -90,13 +90,19 @@ async function bellOpen(ids: number[]) {
       defineComponent({
         setup() {
           provideToasts(createToasts())
-          return () => h(NotificationBell)
+          const root = ref<HTMLElement | null>(null)
+          useNavScope(root)
+          return () => h('main', { ref: root }, [h(NotificationBell)])
         },
       }),
       { global: { plugins: [i18n] }, attachTo: document.body },
     ),
   )
-  button('Notifications: 2 unread')?.click()
+  await settle()
+  // Vue drops a click in the millisecond its handler was attached (popover.test.ts).
+  nextMillisecond()
+  button('Notifications: 2 unread')!.focus()
+  dispatchNav('confirm')
   await settle()
   expect(panel()).not.toBeNull()
   // «…» opens its Menu over the panel; «Delete all…» asks.

@@ -75,6 +75,13 @@ async function clearAll() {
     asking.value = false
   }
 }
+/** The question closed. Emptied, the head went with «…», the Dialog's way back: the list takes the
+ * focus once the Dialog has let it go (at `closed` it still holds it). */
+async function afterAsk() {
+  if (counts.value.all > 0) return settle()
+  await nextTick()
+  emit('changed')
+}
 const askText = computed(() => {
   const n = counts.value.unread
   return n > 0 ? t('notifications.clearAllText', { n }, n) : undefined
@@ -141,6 +148,6 @@ const askActions = computed<DialogAction[]>(() => [
     :text="askText"
     :locked="clearing"
     :actions="askActions"
-    @closed="settle"
+    @closed="afterAsk"
   />
 </template>
