@@ -19,9 +19,15 @@ import {
 import Snackbar from './Snackbar.vue'
 import { SnackbarHostForm, SnackbarMotion, snackbarHostVariants } from './variants'
 
-const props = withDefaults(defineProps<{ form?: SnackbarHostForm; hold?: boolean }>(), {
-  form: SnackbarHostForm.Desk,
-})
+const props = withDefaults(
+  defineProps<{
+    form?: SnackbarHostForm
+    hold?: boolean
+    /** The action is a key, not a button (the quick menu in TV): the screen calls `act()`. */
+    keyAction?: boolean
+  }>(),
+  { form: SnackbarHostForm.Desk },
+)
 
 const queue = ref<SnackbarQueue>(EMPTY_QUEUE)
 const current = computed(() => queue.value.current)
@@ -49,7 +55,7 @@ function arm() {
   left = item
     ? snackbarDuration(item, {
         game: props.form === SnackbarHostForm.Game,
-        tv: props.form === SnackbarHostForm.Tv,
+        tv: props.form === SnackbarHostForm.Tv || props.keyAction,
         hold: props.hold,
       })
     : null
@@ -143,7 +149,18 @@ onBeforeUnmount(() => {
   ;[current, ...waiting].forEach(i => i?.gone?.())
 })
 
-defineExpose({ show, dismiss, withdraw })
+/** Runs the action of the one shown, as its button would (a key in its place): false with none. */
+function act(): boolean {
+  const item = queue.value.current
+  if (!item?.action) return false
+  item.action.run()
+  dismiss()
+  return true
+}
+/** Whether the one shown has an action (the screen shows its key). */
+const acting = computed(() => !!queue.value.current?.action)
+
+defineExpose({ show, dismiss, withdraw, act, acting })
 </script>
 
 <template>
@@ -170,6 +187,7 @@ defineExpose({ show, dismiss, withdraw })
         :busy="current.busy"
         :action="current.action"
         :form
+        :key-action
         v-bind="handlersOf(current)"
       />
     </Transition>

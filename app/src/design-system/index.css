@@ -105,6 +105,8 @@
 /* Ridisegno 25f: `qm-foot:` the quick menu's foot right inside (TV's side panel carries its ground
    down to the panel's end). */
 @custom-variant qm-foot (& > [data-slot='ed-qm__foot']);
+/* Ridisegno 2 · 10: the cue gives its place to an outcome shown over the base (bundle.css 3107). */
+@custom-variant qm-outcome-shown ([data-slot='ed-qm__base']:has([data-slot='ed-snackbar']) > &);
 
 /* Ridisegno 09: the games' components (game-cover/, cover-tile/, game-row/, continue-card/,
    details-hero/). A cover tile's open button is a sibling of its cover, a game row's and a continue

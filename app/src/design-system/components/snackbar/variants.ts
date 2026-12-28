@@ -18,6 +18,9 @@ export const SnackbarHostForm = {
   Game: 'game',
   // TV: bottom centre inside the safe area, over the ButtonBar; no action, never the focus.
   Tv: 'tv',
+  // Ridisegno 2 · 10, the quick menu's outcomes (`ed-snackbar-host--base`, bundle.css 3104-3107):
+  // inside the menu, 8 over its base, across it inside its padding; it hides the cue meanwhile.
+  QuickMenu: 'qm',
 } as const
 export type SnackbarHostForm = (typeof SnackbarHostForm)[keyof typeof SnackbarHostForm]
 
@@ -32,6 +35,7 @@ export const snackbarHostVariants = cva(
         [SnackbarHostForm.Desk]: 'right-0 bottom-6 left-nav-rail',
         [SnackbarHostForm.Game]: 'inset-x-4 top-4 snackbar-from-top',
         [SnackbarHostForm.Tv]: 'inset-x-layout-margin-tv bottom-snackbar-tv-bottom',
+        [SnackbarHostForm.QuickMenu]: 'inset-x-(--qm-pad) bottom-full mb-2 tv:mb-4',
       },
     },
     defaultVariants: { form: SnackbarHostForm.Desk },
@@ -52,6 +56,7 @@ export const snackbarVariants = cva(
         [SnackbarHostForm.Game]:
           'min-h-snackbar-game w-auto rounded-full py-0.5 text-(length:--text-body) leading-(--text-body--line-height)',
         [SnackbarHostForm.Tv]: 'w-auto',
+        [SnackbarHostForm.QuickMenu]: '',
       },
       action: { true: '', false: 'pr-4 tv:pr-8' },
     },
@@ -73,6 +78,7 @@ export const snackbarIconVariants = cva(
         [SnackbarHostForm.Desk]: 'size-icon-sm',
         [SnackbarHostForm.Game]: 'size-icon-sm',
         [SnackbarHostForm.Tv]: 'size-(--d-icon)',
+        [SnackbarHostForm.QuickMenu]: 'size-(--d-icon)',
       },
     },
   },
@@ -93,6 +99,7 @@ export const snackbarActionVariants = cva(
         [SnackbarHostForm.Desk]: 'h-snackbar-action-desk',
         [SnackbarHostForm.Game]: 'h-snackbar-action-desk',
         [SnackbarHostForm.Tv]: '',
+        [SnackbarHostForm.QuickMenu]: 'h-snackbar-action',
       },
     },
   },
@@ -121,6 +128,7 @@ export const snackbarFromVariants = cva('opacity-0', {
       [SnackbarHostForm.Desk]: 'motion-ok:translate-y-full',
       [SnackbarHostForm.Game]: 'motion-ok:-translate-y-full',
       [SnackbarHostForm.Tv]: 'motion-ok:translate-y-full',
+      [SnackbarHostForm.QuickMenu]: 'motion-ok:translate-y-full',
     },
   },
 })

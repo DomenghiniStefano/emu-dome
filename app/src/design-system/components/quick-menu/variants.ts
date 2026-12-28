@@ -212,7 +212,7 @@ export const qmBodyVariants = cva(
 // The cue over the base (630-636, 1102): a pill 28 tall on `surface-highest`, 8 above the base's
 // line, in its middle; it says the body has more («Tira su per vedere tutto» on the sheet).
 export const QM_CUE =
-  'absolute bottom-[calc(100%+var(--spacing-2))] left-1/2 z-raised inline-flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border-0 bg-surface-highest pr-3 pl-2 text-(length:--d-caption-fs) font-medium whitespace-nowrap text-ink shadow-md tv:bottom-[calc(100%+var(--spacing-4))] tv:h-12 tv:pr-5 tv:pl-4'
+  'absolute bottom-full left-1/2 z-raised mb-2 inline-flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border-0 bg-surface-highest pr-3 pl-2 text-(length:--d-caption-fs) font-medium whitespace-nowrap text-ink shadow-md qm-outcome-shown:invisible tv:mb-4 tv:h-12 tv:pr-5 tv:pl-4'
 export const QM_CUE_ICON = 'icon size-icon-sm tv:size-7'
 
 // The base (646-668): 8 between its rows, the line above it, the system's bar under the sheet.
