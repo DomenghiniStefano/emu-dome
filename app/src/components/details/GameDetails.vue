@@ -220,8 +220,10 @@ const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-
 const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
 // The sticky part: the TV's compact head over the tab row, 16 (TV 24) apart as the page's blocks,
 // as wide as the page (no edges at its sides). Only while stuck does it take the page's ground, so
-// what scrolls under it is hidden: at rest the haze runs behind the tabs (a03-002).
-const BAR = 'sticky top-0 z-sticky -mx-(--d-page-x) flex flex-col gap-4 px-(--d-page-x) tv:gap-6'
+// what scrolls under it is hidden: at rest the haze runs behind the tabs (a03-002). Two boxes: the
+// page gives its children its own width, so the margins that reach the edges go on the inner one.
+const BAR_PIN = 'sticky top-0 z-sticky'
+const BAR = '-mx-(--d-page-x) flex flex-col gap-4 px-(--d-page-x) tv:gap-6'
 const BAR_STUCK = 'bg-bg'
 /** The TV's compact head stands 40 under the sections' row (a03-027). */
 const HEAD = cn(PAGE_HEAD, 'tv:pt-(--d-shell-top)')
@@ -240,6 +242,18 @@ function onScroll() {
   scrolled.value = !!el && !!root.value && root.value.scrollTop >= el.offsetHeight
 }
 
+/** TV (a03-027): the focus gone down into a tab's content takes the page past the hero, the
+ * compact head over the tabs, and the focused row stays whole under it. */
+function onContentFocus(e: FocusEvent) {
+  const page = root.value
+  const top = rowTop()
+  if (!uiMode.tv || !page || top === null || page.scrollTop >= top) return
+  const target = e.target as HTMLElement
+  page.scrollTop = top
+  onScroll()
+  void nextTick(() => target.scrollIntoView?.({ block: 'nearest' }))
+}
+
 // ---- Mount: the focus on «Riprendi» (or the way back); B, Esc and L1 / R1 are this view's ----
 useNavSection(root, { tab: step, back: () => emit('back') })
 useEscapeBack(root, () => emit('back'))
@@ -254,7 +268,7 @@ onMounted(async () => {
   <div
     v-if="game"
     ref="root"
-    class="relative flex min-h-0 flex-1 flex-col overflow-y-auto touch:touch-pan-y touch:overscroll-contain"
+    class="relative flex min-h-0 flex-1 flex-col overflow-y-auto touch:touch-pan-y touch:overscroll-contain tv:scroll-pb-(--d-page-scroll-b)"
     @scroll.passive="onScroll"
   >
     <DetailsHero
@@ -282,34 +296,42 @@ onMounted(async () => {
          (`shell-main-bare`: the safe area and 24 more), clear of the 24 px fade at the bottom. -->
     <div data-slot="ed-page" :class="PAGE">
       <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
-      <div
-        ref="bar"
-        data-slot="ed-details__bar"
-        :data-stuck="stuck || undefined"
-        :class="[BAR, stuck && BAR_STUCK]"
-      >
-        <div
-          v-if="uiMode.tv && scrolled"
-          data-slot="ed-page__head"
-          :class="HEAD"
-          aria-hidden="true"
-        >
-          <div class="min-w-0">
-            <p data-slot="ed-page__title" :class="HEAD_TITLE">{{ game.title }}</p>
-            <p data-slot="ed-page__lead" :class="PAGE_LEAD">{{ t(`console.${game.console}`) }}</p>
+      <div ref="bar" data-slot="ed-details__bar" :data-stuck="stuck || undefined" :class="BAR_PIN">
+        <div :class="[BAR, stuck && BAR_STUCK]">
+          <div
+            v-if="uiMode.tv && scrolled"
+            data-slot="ed-page__head"
+            :class="HEAD"
+            aria-hidden="true"
+          >
+            <div class="min-w-0">
+              <p data-slot="ed-page__title" :class="HEAD_TITLE">{{ game.title }}</p>
+              <p data-slot="ed-page__lead" :class="PAGE_LEAD">{{ t(`console.${game.console}`) }}</p>
+            </div>
           </div>
+          <Tabs :model-value="current" @update:model-value="selectTab">
+            <!-- Four tabs (DS.md «Tabs»): the phone's track the whole width, the room shared. -->
+            <!-- On a narrow phone the four do not fit: the rail scrolls, `data-block` shares the
+               room while they do. -->
+            <TabsList
+              data-block
+              :aria-label="t('details.tabsLabel')"
+              :overflow="TabsOverflow.Scroll"
+            >
+              <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
+                {{ t(`details.tabs.${tab}`) }}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
-        <Tabs :model-value="current" @update:model-value="selectTab">
-          <!-- Four tabs (DS.md «Tabs»): the phone's track the whole width, the room shared. -->
-          <TabsList :aria-label="t('details.tabsLabel')" :overflow="TabsOverflow.Fit">
-            <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
-              {{ t(`details.tabs.${tab}`) }}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
       </div>
 
-      <div ref="panel" role="tabpanel" :aria-label="t(`details.tabs.${current}`)">
+      <div
+        ref="panel"
+        role="tabpanel"
+        :aria-label="t(`details.tabs.${current}`)"
+        @focusin="onContentFocus"
+      >
         <DetailsSaves
           v-if="current === 'saves'"
           :game="game"
