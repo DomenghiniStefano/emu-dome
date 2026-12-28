@@ -71,6 +71,17 @@ describe('EmptyState', () => {
     expect(root.querySelector('.ed-empty')?.classList.contains('is-drop')).toBe(true)
   })
 
+  it('in the compact shape the illustration keeps 4 below it (one root: the class reaches it)', async () => {
+    const root = await scope(() => [
+      h(EmptyState, {
+        title: 'Nessun trucco',
+        illo: IlloScene.Cheats,
+        shape: EmptyStateShape.Compact,
+      }),
+    ])
+    expect(root.querySelector('[data-slot=ed-illo]')?.classList.contains('mb-1')).toBe(true)
+  })
+
   it('every scene has its markup, with Domì in it', () => {
     for (const scene of Object.values(IlloScene)) expect(ILLO_SCENES[scene]).toContain('ed-domi')
   })

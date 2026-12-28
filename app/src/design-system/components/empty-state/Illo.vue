@@ -15,7 +15,5 @@ const classes = computed(() => illoClass(props.scene, props.size, props.still))
 </script>
 
 <template>
-  <!-- The package's static markup, generated from its files: no user data in it. -->
-  <!-- eslint-disable-next-line vue/no-v-html -->
   <div data-slot="ed-illo" :class="classes" aria-hidden="true" v-html="ILLO_SCENES[scene]"></div>
 </template>
