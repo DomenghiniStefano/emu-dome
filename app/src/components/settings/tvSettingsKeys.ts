@@ -18,8 +18,8 @@ export interface SettingsKeys {
   reset: boolean
   /** The scope bar has more than one level to step through. */
   levels: boolean
-  /** The page names Y «Cerca» (V01 «Tutti i salvataggi», a08-021). */
-  search?: boolean
+  /** V01 «Tutti i salvataggi»: its hints are «A Apri · Y Cerca · B Indietro» (a08-021). */
+  allSaves?: boolean
 }
 
 export const tvSettingsKeys = ref<SettingsKeys>({

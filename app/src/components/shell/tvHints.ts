@@ -17,6 +17,7 @@ export interface TvHint {
 }
 
 const CHOOSE: TvHint = { actions: ['confirm'], label: 'tv.hint.choose' }
+const OPEN: TvHint = { actions: ['confirm'], label: 'tv.hint.open' }
 const BACK: TvHint = { actions: ['back'], label: 'tv.hint.back' }
 const SEARCH: TvHint = { actions: ['search'], label: 'tv.hint.search' }
 const DETAILS: TvHint = { actions: ['confirm'], label: 'tv.hint.details' }
@@ -56,9 +57,9 @@ export function tvHints(
   if (keys.atConsole) return [{ actions: ['confirm'], label: 'tv.hint.console' }, BACK, levels]
   // The frames' order (Kit ButtonBar: Confirm, actions, Back, then the navigation): «B Indietro ·
   // ◀▶ Cambia · L2 R2 Livello»; A and X are kept behaviours the frames do not draw.
-  const out: TvHint[] = [CHOOSE]
+  const out: TvHint[] = [keys.allSaves ? OPEN : CHOOSE]
   if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })
-  if (keys.search) out.push(SEARCH)
+  if (keys.allSaves) out.push(SEARCH)
   out.push(BACK)
   if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
   if (keys.levels) out.push(levels)

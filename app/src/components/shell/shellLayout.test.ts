@@ -58,6 +58,15 @@ describe('tvHints', () => {
     ])
   })
 
+  it('says «Apri» and «Cerca» on All saves (a08-021)', () => {
+    const keys = { inNav: false, change: false, reset: false, levels: false, allSaves: true }
+    expect(tvHints('settings', false, 'cover', keys).map(h => h.label)).toEqual([
+      'tv.hint.open',
+      'tv.hint.search',
+      'tv.hint.back',
+    ])
+  })
+
   it('names only the Settings keys that work on the page shown', () => {
     const on = (change: boolean, reset: boolean, levels: boolean) =>
       tvHints('settings', false, 'cover', { inNav: false, change, reset, levels }).map(h => h.label)
