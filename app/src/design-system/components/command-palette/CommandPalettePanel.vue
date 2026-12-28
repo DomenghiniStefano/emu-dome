@@ -30,6 +30,7 @@ import { ListItem } from '@/design-system/components/list'
 import { ShellLayout, useShellLayout } from '@/design-system/components/app-shell/appShell'
 import { AppBarBack } from '@/design-system/components/app-shell'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
+import { ED_EMPTY, ED_EMPTY_COMPACT } from '@/design-system/components/empty-state/variants'
 import {
   PaletteGroup,
   type PaletteItem,
@@ -41,7 +42,6 @@ import {
 import {
   PALETTE,
   PALETTE_EMPTY,
-  PALETTE_EMPTY_COMPACT,
   PALETTE_EMPTY_ILLO,
   PALETTE_EMPTY_TEXT,
   PALETTE_EMPTY_TITLE,
@@ -243,7 +243,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         v-if="empty"
         data-slot="ed-empty"
         data-compact
-        :class="[PALETTE_EMPTY, PALETTE_EMPTY_COMPACT]"
+        :class="[PALETTE_EMPTY, ED_EMPTY, ED_EMPTY_COMPACT]"
       >
         <div v-if="$slots.empty" data-slot="ed-empty__illo" :class="PALETTE_EMPTY_ILLO">
           <slot name="empty" />

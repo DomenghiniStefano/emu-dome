@@ -67,10 +67,9 @@ export const PALETTE_SR = 'sr-only'
 // the opening. The phone: the field rises (`ed-enter-search`, from `--search-from-y`'s fallback),
 // the way back enters from the left after 60, the result groups rise 24 apart after 80 (the
 // literal `ed-stagger` the results' utility pairs with); the desktop and TV: the results fade in
-// rising 8 in 200. The empty state is the compact EmptyState's (`ed-empty--compact`, which sizes
-// its illustration).
+// rising 8 in 200. The empty state also carries EmptyState's own names (`ED_EMPTY`,
+// `ED_EMPTY_COMPACT`: `ed-empty--compact` sizes its illustration).
 export const PALETTE_ENTER_FIELD = 'touch:ed-enter-search'
 export const PALETTE_ENTER_BACK = 'ed-enter-search__back'
 export const PALETTE_ENTER_RESULTS = 'ed-enter-search__results'
 export const PALETTE_ENTER_STAGGER = 'ed-stagger'
-export const PALETTE_EMPTY_COMPACT = 'ed-empty ed-empty--compact'
