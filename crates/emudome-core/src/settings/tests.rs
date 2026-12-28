@@ -3357,9 +3357,9 @@ fn the_entries_not_wired_yet_are_these() {
     assert_eq!(
         unwired,
         [
-            "video.portrait",
             "screens.second",
             "screens.stereo",
+            "video.portrait",
             "speed.runahead",
             "library.group",
             "library.covers",

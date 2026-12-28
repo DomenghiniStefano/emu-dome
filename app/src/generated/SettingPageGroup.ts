@@ -3,11 +3,11 @@
 /**
  * A group of pages in the category list («Gioco», «Controlli», …).
  */
-export type SettingPageGroup = { id: string, pages: Array<string>,
+export type SettingPageGroup = { id: string, pages: Array<string>, 
 /**
  * Drawn without its title (the list's first rows: Cloud).
  */
-untitled: boolean,
+untitled: boolean, 
 /**
  * Drawn as one row of its own (`settings.groups.<id>`, «Avanzate») at the end of the group
  * before it; its pages open from that row's page.
