@@ -152,6 +152,16 @@ describe('quick menu navigation', () => {
     expect(focused()).toBe('screens')
   })
 
+  it('comes back to an opener named by its id when the press is not at hand', async () => {
+    const { wrapper, nav } = harness()
+    mounted = wrapper
+    nav().open(QuickMenuView.Slots, QuickMenuView.Slots)
+    await nextTick()
+    nav().back()
+    await settle()
+    expect(focused()).toBe('slots')
+  })
+
   it('lands on the chosen slot when the opener has no mark', async () => {
     const { wrapper, nav } = harness()
     mounted = wrapper

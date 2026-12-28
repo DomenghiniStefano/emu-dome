@@ -16,6 +16,7 @@ import { QuickMenuAction, QuickMenuActions } from '@/design-system/components/qu
 import ShortcutKeys from '@/components/controls/ShortcutKeys.vue'
 import type { MenuHints } from './hints'
 import { slotName } from './slots'
+import { FocusMark } from './view'
 
 const props = defineProps<{
   chosen: number
@@ -65,6 +66,7 @@ const undoName = computed(() =>
       ? t('qm.undoLoadNameAuto')
       : t('qm.undoLoadName', { slot: props.undoLoad }),
 )
+const loadMark = { [FocusMark.Load]: '' }
 const loadReason = computed(() => (props.loadBlock ? stateLoadBlockText(props.loadBlock) : ''))
 </script>
 
@@ -75,6 +77,7 @@ const loadReason = computed(() => (props.loadBlock ? stateLoadBlockText(props.lo
       :icon="Undo2"
       :label="phone ? t('qm.undoShort') : t('qm.undoLoad')"
       :note="phone ? t('qm.undoLoadNote') : say(slotName(undoLoad))"
+      v-bind="loadMark"
       :aria-label="undoName"
       :busy="undoing"
       @click="emit('undoLoad')"
@@ -93,6 +96,7 @@ const loadReason = computed(() => (props.loadBlock ? stateLoadBlockText(props.lo
       :icon="Upload"
       :label="t('qm.load')"
       :note="loadNote"
+      v-bind="loadMark"
       :disabled="empty"
       :busy="loading"
       @click="emit('load')"

@@ -39,6 +39,8 @@ describe('the quick menu’s slots (Ridisegno 2 · 10)', () => {
     )
     const first = w.findAll('button')[0]
     expect(first?.attributes('aria-label')).toBe('Undo the load of slot 1')
+    // The focus comes back to Carica's place when this button goes (QuickMenu, FocusMark.Load).
+    expect(first?.attributes('data-qm-load')).toBe('')
     await first?.trigger('click')
     expect(w.emitted('undoLoad')).toHaveLength(1)
     expect(w.emitted('load')).toBeUndefined()

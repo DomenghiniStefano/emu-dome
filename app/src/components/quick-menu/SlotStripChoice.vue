@@ -11,7 +11,7 @@ import { useSay } from '@/i18n/message'
 import { ChoiceGroup } from '@/design-system/components/card'
 import { SlotCell, SlotStrip, SlotTag, SlotTagKind } from '@/design-system/components/slot-tile'
 import { slotName } from './slots'
-import { FocusMark } from './view'
+import { FocusMark, openerMark } from './view'
 
 const props = defineProps<{
   slots: SlotInfo[]
@@ -48,7 +48,9 @@ const chosenMarks = { [FocusMark.ChosenSlot]: '', [FocusMark.SubInitial]: '' }
           ><SlotTag :kind="SlotTagKind.Quick">{{ t('qm.quickBadge') }}</SlotTag></template
         >
       </SlotCell>
-      <SlotCell more @open="emit('all')">{{ t('qm.allSlots') }}</SlotCell>
+      <SlotCell more v-bind="openerMark('all-slots')" @open="emit('all')">{{
+        t('qm.allSlots')
+      }}</SlotCell>
     </SlotStrip>
   </ChoiceGroup>
 </template>

@@ -35,6 +35,9 @@ export const FocusMark = {
   /** An inner level's back arrow: the focus lands there when the page has no control yet. */
   Back: 'data-qm-back',
   ChosenSlot: 'data-qm-chosen',
+  /** Carica (or «Annulla» in its place): the focus goes there when the control under it is gone,
+   * and in TV after A on a full slot (a06-205). */
+  Load: 'data-qm-load',
   /** «Riprendi»: the focus starts there when the menu opens (#381, B1). */
   Resume: 'data-qm-resume',
   /**

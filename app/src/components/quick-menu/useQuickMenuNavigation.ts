@@ -16,7 +16,7 @@ export interface NavigationHooks {
   home: () => void
 }
 
-type Opener = { id: string | null; el: HTMLElement }
+type Opener = { id: string | null; el: HTMLElement | null }
 
 export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: NavigationHooks) {
   const view = ref<QuickMenuView>(QuickMenuView.Home)
@@ -31,7 +31,8 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
    */
   const trail: { from: QuickMenuView; opener: Opener | null }[] = []
 
-  function openerOf(e: Event | null) {
+  function openerOf(e: Event | string | null): Opener | null {
+    if (typeof e === 'string') return { id: e, el: null }
     const el = e?.currentTarget instanceof HTMLElement ? e.currentTarget : null
     if (!el) return null
     const marked = el.closest<HTMLElement>(`[${FocusMark.Opener}]`)
@@ -45,7 +46,7 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
   function focusOpener(level: QuickMenuView, opener: Opener | null) {
     const target = opener?.id
       ? find(`[${FocusMark.Opener}="${CSS.escape(opener.id)}"]`)
-      : opener?.el.isConnected
+      : opener?.el?.isConnected
         ? opener.el
         : null
     if (target) target.focus()
@@ -62,8 +63,9 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
     ;(first ?? find(`[${FocusMark.Back}]`) ?? find(`[${FocusMark.Resume}]`))?.focus()
   }
 
-  /** Opens a page; `e` is the press that opened it (null: no control to come back to). */
-  function open(next: QuickMenuView, e: Event | null) {
+  /** Opens a page; `e` is the press that opened it, or the opener's `FocusMark.Opener` id when the
+   * press is not at hand (null: no control to come back to). */
+  function open(next: QuickMenuView, e: Event | string | null) {
     trail.push({ from: view.value, opener: openerOf(e) })
     direction.value = 1
     view.value = next

@@ -22,7 +22,7 @@ import { useCheatSaves } from '@/components/details/useCheatSaves'
 import { FocusMark } from './view'
 
 const props = defineProps<{ gameId: GameId }>()
-const emit = defineEmits<{ count: [number] }>()
+const emit = defineEmits<{ count: [number]; loaded: [] }>()
 const { t } = useI18n()
 const failWith = useErrorSink()
 
@@ -34,7 +34,9 @@ async function load() {
   const id = props.gameId
   try {
     const got = await emu.cheats.get(id)
-    if (props.gameId === id) list.value = got.cheats
+    if (props.gameId !== id) return
+    list.value = got.cheats
+    emit('loaded')
   } catch (e) {
     if (props.gameId === id) failWith(e)
   }

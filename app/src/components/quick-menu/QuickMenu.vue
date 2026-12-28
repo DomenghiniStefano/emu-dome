@@ -14,7 +14,15 @@
 // from any level; X undoes a load that can still be undone. Hints show only the input in use.
 //
 // This component wires the state (quick-menu/use*.ts) to the parts (quick-menu/*.vue).
-import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Gamepad2, LayoutGrid, Monitor, Play, Power, Sparkles } from '@lucide/vue'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
@@ -78,7 +86,7 @@ import { outsideTap } from './outsideTap'
 import { useQuickMenuNavigation } from './useQuickMenuNavigation'
 import { useQuickSlots } from './useQuickSlots'
 import { useSavedSnackbar } from './useSavedSnackbar'
-import { FocusMark, QuickMenuView } from './view'
+import { FocusMark, QuickMenuView, openerMark } from './view'
 
 const props = defineProps<{
   game: GameInfo
@@ -197,7 +205,7 @@ const sheet = layout.phone
 const landscape = computed(() => phone.value && !sheet.value)
 const tv = computed(() => uiMode.tv && !phone.value)
 const expanded = ref(false)
-const { view, direction, open, back, focusChosenSlot } = useQuickMenuNavigation(root, {
+const { view, direction, open, back, focusChosenSlot, focusPage } = useQuickMenuNavigation(root, {
   resume: () => emit('resume'),
   home: () => void loadSlots(),
 })
@@ -344,6 +352,36 @@ const resumeKey = computed(() =>
   tv.value ? t('flow.hintHome') : inputMode.value === 'keyboard' ? t('flow.hintEsc') : null,
 )
 
+/** The strip's «Tutti gli slot» cell, focused again on the way back. */
+const ALL_SLOTS_CELL = 'all-slots'
+
+// ---- The focus where the hand expects it when what held it goes ----
+/** `then` runs once the DOM is updated, if the focus is on no control of the menu any more (the
+ * control under it was removed) or on the back arrow of a page whose list came late. */
+function whenFocusLost(then: () => void) {
+  void nextTick(() => {
+    const at = document.activeElement
+    const lost = !at || at === document.body || !root.value?.contains(at)
+    if (lost || at?.hasAttribute(FocusMark.Back)) then()
+  })
+}
+const focusMarked = (mark: string) => () =>
+  root.value?.querySelector<HTMLElement>(`[${mark}]`)?.focus()
+// «Annulla» of a load gives its place back to Carica; «Rendi rapido» goes once the slot is quick.
+watch(undoableLoad, (now, before) => {
+  if (before !== null && now === null) whenFocusLost(focusMarked(FocusMark.Load))
+})
+watch(
+  () => props.currentSlot,
+  () => whenFocusLost(focusMarked(FocusMark.ChosenSlot)),
+)
+/** A slot chosen; in TV, A on a full one takes the focus to Carica (a06-205). */
+function pickSlot(slot: number) {
+  pick(slot)
+  const full = slots.value.some(s => s.slot === slot && s.savedAt !== null)
+  if (tv.value && full) void nextTick(focusMarked(FocusMark.Load))
+}
+
 // ---- Controller: B back; X is «Annulla» (DS.md §3, frame a06-008): the Snackbar's shown (a save,
 // a change of the picture), else the load's in the base, only where the base shows it ----
 const loadUndoShown = computed(() => showsSaves.value && undoableLoad.value !== null)
@@ -411,6 +449,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             <ListItem
               v-if="phone"
               as="button"
+              v-bind="openerMark(QuickMenuView.Slots)"
               :icon="LayoutGrid"
               :title="t('qm.allSlots')"
               :trail="ListItemTrail.Page"
@@ -418,6 +457,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             />
             <ListItem
               as="button"
+              v-bind="openerMark(QuickMenuView.Screens)"
               :icon="Monitor"
               :title="t('qm.row.screens.name')"
               :trail="ListItemTrail.Page"
@@ -426,6 +466,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             <ListItem
               v-if="cheatsSupported"
               as="button"
+              v-bind="openerMark(QuickMenuView.Cheats)"
               :icon="Sparkles"
               :title="t('qm.cheatsTitle')"
               :value="phone ? undefined : cheatsLine"
@@ -436,6 +477,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             <ListItem
               v-if="phone"
               as="button"
+              v-bind="openerMark(QuickMenuView.TouchEditor)"
               :icon="Gamepad2"
               :title="t('qm.touchControls')"
               :aria-label="t('qm.touchControlsName')"
@@ -447,6 +489,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             <ToolTile
               v-for="tool in tools"
               :key="tool.id"
+              v-bind="openerMark(tool.id)"
               :icon="tool.icon"
               :label="t(tool.short ?? tool.label)"
               :aria-label="t(tool.label)"
@@ -472,7 +515,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           :free="free"
           :auto-every="autoEvery"
           :compact="phone"
-          @pick="pick"
+          @pick="pickSlot"
           @make-quick="emit('quickSlot', chosen)"
         />
 
@@ -489,6 +532,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           v-else-if="view === QuickMenuView.Cheats"
           :game-id="game.id"
           @count="n => (cheatsOn = n)"
+          @loaded="whenFocusLost(focusPage)"
         />
 
         <ScrubBar
@@ -520,8 +564,8 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           :slots="strip"
           :chosen="chosen"
           :quick="currentSlot"
-          @pick="pick"
-          @all="open(QuickMenuView.Slots, null)"
+          @pick="pickSlot"
+          @all="open(QuickMenuView.Slots, ALL_SLOTS_CELL)"
         />
         <BaseSaves
           v-if="showsSaves"
@@ -541,6 +585,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         />
         <Button
           v-bind="{ [FocusMark.Resume]: '' }"
+          data-nav-initial
           :emphasis="ButtonEmphasis.High"
           :icon="Play"
           :aria-label="landscape && home ? t('qm.resume') : undefined"
