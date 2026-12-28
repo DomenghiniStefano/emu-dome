@@ -860,3 +860,9 @@
 /* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
    zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
 [data-layout="tv"] .ed-onb__scene{zoom:var(--tv-scale)}
+
+/* Ridisegno 2 · wave2fix: the phone's setup scenes with room to spare above their drawing give it
+   up when the text needs it (a shorter phone than the frames' 390 x 844), up to 96; the drawing
+   stays on the text, what rises goes under the bar. */
+.ed-onb--p:is(.cs-pag--vuota,.cs-pag--nessuno,.cs-pag--pronto) .ed-onb__scene{flex:0 1 auto;min-height:calc(var(--ed-onb-h) - 96px)}
+.ed-onb--p:is(.cs-pag--vuota,.cs-pag--nessuno,.cs-pag--pronto) .ed-onb__scene > .cs{top:auto;height:var(--ed-onb-h)}
