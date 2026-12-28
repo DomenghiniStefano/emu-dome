@@ -3,7 +3,8 @@
 // -l): «In primo piano», then a block per group with a row per page (its changed count under the
 // name, ModCount, the chevron); a row opens its page in the list's place. The search field over it is the host's
 // (SettingsView), kept mounted while the list turns into the results. The desk and TV have the
-// SideNav.
+// SideNav. The current page's row is the list's first focus (`data-nav-initial`), never the search
+// field above it: a field focused on the phone opens the keyboard.
 import { useI18n } from '@/i18n/typed'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
@@ -35,6 +36,7 @@ const texts = useDsTexts()
           :title="label(p)"
           :trail="ListItemTrail.Page"
           :aria-current="p.id === page ? 'page' : undefined"
+          :data-nav-initial="p.id === page ? '' : undefined"
           @click="emit('pick', p.id)"
         />
       </List>
@@ -47,6 +49,7 @@ const texts = useDsTexts()
             :sub="p.soon ? texts.bindSoon : undefined"
             :trail="ListItemTrail.Page"
             :aria-current="p.id === page ? 'page' : undefined"
+            :data-nav-initial="p.id === page ? '' : undefined"
             @click="emit('pick', p.id)"
           >
             <!-- «● 2 modificate» under the name, as the SideNav's (DS.md «ed-modcount»). -->

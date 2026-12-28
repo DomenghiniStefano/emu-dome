@@ -264,6 +264,16 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('on the phone, Settings opens with no field focused: the list’s current row has it', async () => {
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    expect(document.activeElement?.tagName).not.toBe('INPUT')
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-item')
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+    w.unmount()
+  })
+
   it('on the phone, Controls’ way back and B both return to the Settings list', async () => {
     const w = show({ inControls: true })
     await flushPromises()
