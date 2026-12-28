@@ -120,6 +120,9 @@ export interface DsTexts {
   slotShowLess: string
   /** A free slot in the quick menu's strip: «Libero». */
   slotFree: string
+  /** «Continua a giocare»'s arrows on the computer: «Scorri indietro», «Scorri avanti». */
+  carouselBack: string
+  carouselForward: string
   /** A quick setting's ‹ and ›, the setting's name in `{name}`: «Valore precedente: {name}». */
   qsetPrevious: string
   qsetNext: string

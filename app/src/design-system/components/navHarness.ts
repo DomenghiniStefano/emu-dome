@@ -102,6 +102,8 @@ export const TEST_TEXTS: DsTexts = {
   slotShowMore: (n: number) => (n === 1 ? 'Show one more' : `Show ${n} more`),
   slotShowLess: 'Show less',
   slotFree: 'Free',
+  carouselBack: 'Scroll back',
+  carouselForward: 'Scroll forward',
   qsetPrevious: 'Previous value: {name}',
   qsetNext: 'Next value: {name}',
   qsetTrial: 'On trial',

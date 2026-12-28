@@ -3627,6 +3627,10 @@
       "showLess": "Mostra meno",
       "free": "Libero"
     },
+    "carousel": {
+      "back": "Scorri indietro",
+      "forward": "Scorri avanti"
+    },
     "qset": {
       "previous": "Valore precedente: {name}",
       "next": "Valore successivo: {name}",

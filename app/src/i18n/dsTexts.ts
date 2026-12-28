@@ -76,6 +76,8 @@ export const dsTexts = (): DsTexts => ({
   slotShowMore: (n: number) => t('ds.slot.showMore', { n }, n),
   slotShowLess: t('ds.slot.showLess'),
   slotFree: t('ds.slot.free'),
+  carouselBack: t('ds.carousel.back'),
+  carouselForward: t('ds.carousel.forward'),
   qsetPrevious: t('ds.qset.previous', { name: '{name}' }),
   qsetNext: t('ds.qset.next', { name: '{name}' }),
   qsetTrial: t('ds.qset.trial'),
