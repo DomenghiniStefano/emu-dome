@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The game whose details a row opened: the page, mounted again on the way back, focuses its row. */
+let opened: GameId | null = null
+</script>
+
 <script setup lang="ts">
 // V01 «Tutti i salvataggi» (a08-000 … a08-006), a page of Impostazioni › Salvataggi: the search
 // and one GameRow `--saves` per game that has saves (what it has saved and its weight; «Messo da
@@ -8,11 +13,12 @@
 //
 // Saves are named by each library game's `GameId`: games opened from a file outside the library
 // have saves too, but are not listed here (the list is the library's).
-// Controller / keyboard: the first game takes the focus; B goes back (SettingsSubpage).
+// Controller / keyboard: the first game takes the focus, or the one whose details are left; B goes
+// back (SettingsSubpage).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Search } from '@lucide/vue'
-import type { LibraryGame } from '@/emu'
+import type { GameId, LibraryGame } from '@/emu'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useSettingsChanged } from '@/composables/useSettingsChanged'
 import { uiMode } from '@/composables/useUiMode'
@@ -50,6 +56,16 @@ const { loaded, withSaves, load, rowOf, isBroken } = useSavesOverview(settings.s
 
 const query = ref('')
 const rows = computed(() => filterByTitle(withSaves.value, query.value))
+
+const back = opened
+opened = null
+const firstRow = computed(() =>
+  rows.value.some(g => g.id === back) ? back : rows.value[0]?.id,
+)
+function openGame(game: LibraryGame) {
+  opened = game.id
+  emit('openDetails', game)
+}
 
 // ---- The phone on its side: the search is the bar's icon ----
 
@@ -106,14 +122,14 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
       </div>
       <List v-if="rows.length">
         <GameRow
-          v-for="(game, i) in rows"
+          v-for="game in rows"
           :key="game.id"
           v-bind="coverOf(game)"
           :kind="GameRowKind.Saves"
           :meta="rowOf(game)"
           :set-aside="isBroken(game)"
-          :data-nav-initial="i === 0 ? '' : undefined"
-          @open="emit('openDetails', game)"
+          :data-nav-initial="game.id === firstRow ? '' : undefined"
+          @open="openGame(game)"
         />
       </List>
       <div role="status">
