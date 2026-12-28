@@ -25,6 +25,8 @@ import {
   CHOICE_SHOT,
   CHOICE_SHOT_SOFT,
   CHOICE_TEXT,
+  CHOICE_TEXT_FADES,
+  CHOICE_TEXTS,
   CHOICE_TITLE,
   CHOICE_WHY,
   ChoiceCardLayout,
@@ -92,14 +94,18 @@ const checkbox = computed(() =>
       <slot name="media" />
     </span>
     <component :is="icon" v-if="row && icon" :class="CHOICE_ICON" aria-hidden="true" />
-    <span :class="row ? CHOICE_ROW_TEXTS : 'contents'">
+    <span data-slot="ed-choices__text" :class="row ? CHOICE_ROW_TEXTS : CHOICE_TEXTS">
       <span
         v-if="title"
         data-slot="ed-card__title"
         :class="cn(CHOICE_TITLE, row && CHOICE_ROW_TITLE)"
         >{{ title }}</span
       >
-      <span v-if="text || $slots.default" data-slot="ed-card__text" :class="CHOICE_TEXT">
+      <span
+        v-if="text || $slots.default"
+        data-slot="ed-card__text"
+        :class="why ? CHOICE_TEXT_FADES : CHOICE_TEXT"
+      >
         <slot>{{ text }}</slot>
       </span>
       <span v-if="why" data-slot="ed-card__why" :class="CHOICE_WHY">{{ why }}</span>

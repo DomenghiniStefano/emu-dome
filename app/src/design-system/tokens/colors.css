@@ -524,3 +524,20 @@
 @theme inline reference {
   --color-selected-cursor: var(--selected-cursor);
 }
+/* Ridisegno 2 · 03: a chosen choice card's description in an `ed-choices` strip, `ink` at 85 %
+   (bundle.css 2794 `.ed-choices > .ed-card--choice:has(input:checked) .ed-card__text`). Without
+   color-mix() (a custom property keeps it as text, the colour would go transparent) plain `ink`.
+   Name not in the package. */
+:root,
+[data-theme] {
+  --choice-text-chosen: color-mix(in srgb, var(--ink) 85%, transparent);
+}
+@supports not (color: color-mix(in srgb, #000, #fff)) {
+  :root,
+  [data-theme] {
+    --choice-text-chosen: var(--ink);
+  }
+}
+@theme inline reference {
+  --color-choice-text-chosen: var(--choice-text-chosen);
+}

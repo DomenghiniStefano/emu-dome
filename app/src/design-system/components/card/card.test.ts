@@ -124,7 +124,7 @@ describe('ChoiceGroup columns (Ridisegno 2 · 03, ed-choices)', () => {
         () =>
           ['a', 'b', 'c', 'd'].map(v =>
             h(RadioGroupItem, { key: v, value: v, asChild: true }, () =>
-              h(ChoiceCard, { title: v, why: v === 'c' ? 'why' : undefined }),
+              h(ChoiceCard, { title: v, text: 'desc', why: v === 'c' ? 'why' : undefined }),
             ),
           ),
       ),
@@ -158,6 +158,20 @@ describe('ChoiceGroup columns (Ridisegno 2 · 03, ed-choices)', () => {
     const { cards } = await choices()
     expect(cards[2]?.querySelector('[data-slot="ed-card__why"]')?.textContent).toBe('why')
     expect(cards[1]?.querySelector('[data-slot="ed-card__why"]')).toBeNull()
+  })
+
+  it('name, description and reason in one column with no gap; with a reason the description fades, the reason does not', async () => {
+    const { cards } = await choices()
+    const texts = cards[2]!.querySelector<HTMLElement>('[data-slot="ed-choices__text"]')!
+    expect(texts.className.split(' ')).toEqual(
+      expect.arrayContaining(['flex', 'flex-col', 'min-w-0']),
+    )
+    expect(texts.className).not.toMatch(/\bgap-/)
+    const fades = (el: Element | null | undefined) =>
+      el?.className.includes('group-disabled/choice:opacity-disabled')
+    expect(fades(cards[2]!.querySelector('[data-slot="ed-card__text"]'))).toBe(true)
+    expect(fades(cards[2]!.querySelector('[data-slot="ed-card__why"]'))).toBe(false)
+    expect(fades(cards[1]!.querySelector('[data-slot="ed-card__text"]'))).toBe(false)
   })
 })
 

@@ -95,7 +95,8 @@ export const choiceCardVariants = cva(
 )
 export type ChoiceCardVariants = VariantProps<typeof choiceCardVariants>
 
-/** What fades on an unavailable choice card (its reason, the description, does not). */
+/** What fades on an unavailable choice card (never its reason; the description when the reason is
+ * apart, `CHOICE_TEXT_FADES`). */
 const FADES = 'group-disabled/choice:opacity-disabled'
 
 export const CHOICE_MEDIA = `block aspect-video mb-1 overflow-hidden rounded-(--d-choice-media-r) bg-tonal ${FADES}`
@@ -105,16 +106,23 @@ export const CHOICE_SHOT = `block w-full h-auto aspect-3/2 object-cover pixelate
 export const CHOICE_SHOT_SOFT = 'card-media-soft'
 // Ridisegno 2 · 03 (`ed-card__why`): why an unavailable card is so, at full opacity in `ink`.
 export const CHOICE_WHY =
-  'mt-0.5 block px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink'
+  'mt-0.5 block text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink'
 // In an `ed-choices` strip the name keeps two lines (three in TV), never more.
 export const CHOICE_TITLE = `block px-1 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-normal in-data-[slot=ed-choices]:line-clamp-2 tv:in-data-[slot=ed-choices]:line-clamp-3 ${FADES}`
 /** A row's name: one line with the ellipsis on the desktop (the whole name in `title`); two lines
  * on the phone and in TV, where `title` is not seen. */
 export const CHOICE_ROW_TITLE =
   'truncate touch:line-clamp-2 touch:whitespace-normal tv:line-clamp-2 tv:whitespace-normal'
+// The description; chosen in an `ed-choices` strip `ink` at 85 % (bundle.css 2794).
 export const CHOICE_TEXT =
-  'block px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'block px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted in-data-[slot=ed-choices]:group-data-[state=checked]/choice:text-choice-text-chosen'
+// The same on a card with its reason (`why`): it fades with the card, the reason alone stays full
+// (bundle.css 2806 `.ed-card__text:not(.ed-card__why)`). Without `why` a caller may still hold the
+// reason in the description, which then stays full.
+export const CHOICE_TEXT_FADES = `${CHOICE_TEXT} ${FADES}`
 export const CHOICE_ROW_TEXTS = 'flex min-w-0 flex-1 flex-col gap-0.5'
+// A stacked card's name, description and reason (`ed-choices__text`): one column with no gap.
+export const CHOICE_TEXTS = 'flex min-w-0 flex-1 flex-col'
 export const CHOICE_ICON = `icon flex-none size-(--d-icon-solo) text-ink-muted ${FADES}`
 
 // The check: an `accent` disc with the `on-accent` tick (Ridisegno 2 · 03, DS.md «Card»), in Chiaro
