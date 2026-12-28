@@ -1,0 +1,223 @@
+// The pages under Salvataggi and Cloud (#497's, stubbed here) in the page's place: opened from
+// their row, B shows the page again with the focus on that row; opened for another screen's
+// button, B goes back there (`leave`); the import from «Tutti i salvataggi» closes back to it; a
+// row's jump that lands under a page is carried out here, not by the shell.
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
+import { createToasts, provideToasts } from '@/composables/useToasts'
+import type { SettingEntry, SettingsSchema } from '@/emu'
+import { i18n } from '@/i18n'
+import { dsTexts } from '@/i18n/dsTexts'
+import { DS_TEXTS } from '@/design-system/lib/texts'
+import { useNavHarness } from '@/design-system/components/navHarness'
+import { provideShellJump } from '@/components/shell/useShellJump'
+import SettingsView from './SettingsView.vue'
+
+useNavHarness()
+
+const entry = (key: string, page: string): SettingEntry =>
+  ({
+    key,
+    page,
+    kind: { type: 'toggle' },
+    default: false,
+    levels: ['default', 'global'],
+    perDevice: false,
+    platform: 'all',
+    phase: 0,
+    hiddenOptions: [],
+    synonyms: [],
+    mostUsed: false,
+    needsNativeVideo: false,
+    wired: true,
+    unsupportedConsoles: [],
+    consoles: ['gb', 'gbc', 'gba', 'nds', '3ds'],
+  }) as unknown as SettingEntry
+
+const SCHEMA = {
+  device: 'desktop',
+  currentPhase: 1,
+  pages: ['cloud', 'saves'],
+  groups: [
+    { id: 'top', pages: ['cloud'], untitled: true, folded: false },
+    { id: 'game', pages: ['saves'], untitled: false, folded: false },
+  ],
+  sections: [
+    { page: 'cloud', id: 'what', keys: ['cloud.ssaves'], untitled: false },
+    { page: 'saves', id: 'manage', keys: ['saves.import'], untitled: true },
+    { page: 'saves', id: 'settings', keys: ['saves.autoexit'], untitled: false },
+  ],
+  entries: [
+    entry('cloud.ssaves', 'cloud'),
+    { ...entry('saves.import', 'saves'), kind: { type: 'action', style: 'button' } },
+    entry('saves.autoexit', 'saves'),
+  ],
+} as unknown as SettingsSchema
+
+vi.mock('@/emu', () => ({
+  emu: {
+    settings: {
+      schema: () => Promise.resolve(SCHEMA),
+      page: () => Promise.resolve([]),
+      recent: () => Promise.resolve([]),
+      set: () => Promise.resolve(),
+      reset: () => Promise.resolve(),
+      gameScope: () => Promise.resolve(null),
+      onChanged: () => Promise.resolve(() => {}),
+    },
+    library: {},
+  },
+}))
+vi.mock('@/composables/useDeviceLayout', async importOriginal => {
+  const { computed } = await import('vue')
+  return {
+    ...(await importOriginal<object>()),
+    useDeviceLayout: () => ({
+      touchDensity: computed(() => false),
+      device: computed(() => 'desktop'),
+    }),
+  }
+})
+
+/** A stub page: a button per event it emits, named by the page and the event. */
+function stub(name: string, events: string[]) {
+  return {
+    default: defineComponent({
+      name,
+      emits: events,
+      setup:
+        (_, { emit }) =>
+        () =>
+          h(
+            'div',
+            { 'data-stub': name },
+            events.map(e => h('button', { 'data-ev': `${name}:${e}`, onClick: () => emit(e) }, e)),
+          ),
+    }),
+  }
+}
+vi.mock('@/components/saves/SavesSettingsPage.vue', () =>
+  stub('SavesSettingsPage', ['openAll', 'openImport']),
+)
+vi.mock('@/components/saves/AllSavesPage.vue', () =>
+  stub('AllSavesPage', ['close', 'openImport', 'openLibrary']),
+)
+vi.mock('@/components/saves/ImportSavePage.vue', () => stub('ImportSavePage', ['close']))
+vi.mock('@/components/cloud/CloudGamesPage.vue', () => stub('CloudGamesPage', ['close']))
+vi.mock('@/components/cloud/CloudSyncPage.vue', () => stub('CloudSyncPage', ['close']))
+vi.mock('@/components/cloud/CloudDevicesPage.vue', () => stub('CloudDevicesPage', ['close']))
+vi.mock('@/components/cloud/CloudActivityPage.vue', () => stub('CloudActivityPage', ['close']))
+vi.mock('@/components/cloud/CloudSettingsPage.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    default: defineComponent({
+      name: 'CloudSettingsPage',
+      emits: ['open'],
+      setup:
+        (_, { emit }) =>
+        () =>
+          h('div', { 'data-stub': 'CloudSettingsPage' }, [
+            h(
+              'button',
+              { 'data-ev': 'cloud:devices', onClick: () => emit('open', 'devices') },
+              'd',
+            ),
+          ]),
+    }),
+  }
+})
+
+const jumps: string[] = []
+function show(props: Record<string, unknown> = {}) {
+  return mount(
+    defineComponent(() => {
+      provideToasts(createToasts())
+      provideShellJump(j => jumps.push(j))
+      return () => h(SettingsView, { game: null, ...props })
+    }),
+    {
+      attachTo: document.body,
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+    },
+  )
+}
+const press = async (ev: string) => {
+  // Vue ignores an event older than its listener: the button was drawn in this millisecond.
+  await new Promise(r => setTimeout(r, 2))
+  document.querySelector<HTMLElement>(`[data-ev="${ev}"]`)!.click()
+  await flushPromises()
+  await nextTick()
+}
+const shown = (name: string) => !!document.querySelector(`[data-stub="${name}"]`)
+
+beforeEach(() => {
+  i18n.global.locale.value = 'en'
+  jumps.length = 0
+  document.body.innerHTML = ''
+})
+
+describe('SettingsView, the pages under Salvataggi and Cloud', () => {
+  it('Cloud draws #497’s page; a row’s page closes back to it, the focus on the row', async () => {
+    const w = show({ startPage: 'cloud' })
+    await flushPromises()
+    expect(shown('CloudSettingsPage')).toBe(true)
+    // Not the catalogue's rows: they are on «Cosa sincronizzare».
+    expect(document.querySelector('[data-setting-key="cloud.ssaves"]')).toBeNull()
+    const row = document.querySelector<HTMLElement>('[data-ev="cloud:devices"]')!
+    row.focus()
+    await press('cloud:devices')
+    expect(shown('CloudDevicesPage')).toBe(true)
+    expect(shown('CloudSettingsPage')).toBe(false)
+    await press('CloudDevicesPage:close')
+    expect(shown('CloudSettingsPage')).toBe(true)
+    expect(document.activeElement?.getAttribute('data-ev')).toBe('cloud:devices')
+    expect(w.findComponent(SettingsView).emitted('leave')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('Salvataggi: its own top instead of the import row; the import returns to the list', async () => {
+    const w = show({ startPage: 'saves' })
+    await flushPromises()
+    expect(shown('SavesSettingsPage')).toBe(true)
+    expect(document.querySelector('[data-setting-key="saves.import"]')).toBeNull()
+    expect(document.querySelector('[data-setting-key="saves.autoexit"]')).not.toBeNull()
+    await press('SavesSettingsPage:openAll')
+    expect(shown('AllSavesPage')).toBe(true)
+    await press('AllSavesPage:openImport')
+    expect(shown('ImportSavePage')).toBe(true)
+    await press('ImportSavePage:close')
+    expect(shown('AllSavesPage')).toBe(true)
+    await press('AllSavesPage:close')
+    expect(shown('SavesSettingsPage')).toBe(true)
+    expect(w.findComponent(SettingsView).emitted('leave')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('opened for another screen’s button, B goes back there', async () => {
+    const w = show({ startPage: 'saves', sub: 'importSave', saveGame: 'gba:01' })
+    await flushPromises()
+    expect(shown('ImportSavePage')).toBe(true)
+    await press('ImportSavePage:close')
+    expect(w.findComponent(SettingsView).emitted('leave')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('shown again by Back, its B stays in Settings', async () => {
+    const w = show({ startPage: 'saves', sub: 'allSaves', subReturned: true })
+    await flushPromises()
+    await press('AllSavesPage:close')
+    expect(shown('SavesSettingsPage')).toBe(true)
+    expect(w.findComponent(SettingsView).emitted('leave')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('«Tutti i salvataggi»’s E03 «Apri la Libreria» reaches the shell', async () => {
+    const w = show({ startPage: 'saves', sub: 'allSaves' })
+    await flushPromises()
+    await press('AllSavesPage:openLibrary')
+    expect(w.findComponent(SettingsView).emitted('openLibrary')).toHaveLength(1)
+    expect(jumps).toEqual([])
+    w.unmount()
+  })
+})

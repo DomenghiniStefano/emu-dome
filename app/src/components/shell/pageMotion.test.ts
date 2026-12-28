@@ -35,9 +35,9 @@ describe('pageMove', () => {
   })
 
   it('back from an inner page to the Library pops, never fades through', () => {
-    // Library › the Cloud's state › Cloud, then Back; Library › «Salvataggi» › Saves, then Back.
-    for (const place of ['cloud', 'saves'] as const) {
-      const inner = moved(START, openSection(START, place))
+    // Library › a jump to «Controller e tastiera», then Back.
+    {
+      const inner = moved(START, openSection(START, 'controls'))
       expect(pageMove(START, inner)).toBe('forward')
       expect(step(inner, back(inner))).toBe('back')
       expect(pageMotion(true, step(inner, back(inner)))).toBe(PageMotion.Pop)
@@ -50,7 +50,7 @@ describe('pageMove', () => {
 
   it('a move into a page is forward, Back from it back', () => {
     const settings = pickSection(START, 'settings')
-    const saves = moved(settings, openSection(settings, 'saves'))
+    const saves = moved(settings, openSection(settings, 'controls'))
     expect(pageMove(settings, saves)).toBe('forward')
     expect(step(saves, back(saves))).toBe('back')
     const details = moved(START, openDetails(START, game))

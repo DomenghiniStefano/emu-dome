@@ -20,15 +20,14 @@ export const leavesNotifications = (p: Place, phone: boolean, known: boolean): b
   known && !phone && p === 'notifications'
 
 /**
- * Where the shell is: a section's root, or an inner page of Settings that the shell shows in
- * Settings' place: «Controller e tastiera» (`controls`), and the Saves and Cloud pages (`saves`,
- * `cloud`), no longer sections of their own (package SCHERMATE.md «00»).
+ * Where the shell is: a section's root, or the inner page of Settings that the shell shows in
+ * Settings' place, «Controller e tastiera» (`controls`). Saves and Cloud are pages of Settings
+ * (package SCHERMATE.md «00», «11»), opened through its arrival.
  */
-export type Place = Section | 'controls' | 'saves' | 'cloud'
+export type Place = Section | 'controls'
 
 /** The section a place belongs to: the one the Navigation shows as current, its parent. */
-export const sectionOf = (p: Place): Section =>
-  p === 'controls' || p === 'saves' || p === 'cloud' ? 'settings' : p
+export const sectionOf = (p: Place): Section => (p === 'controls' ? 'settings' : p)
 
 /** Each section's icon in the Navigation (the package's Lucide names). */
 export const SECTION_ICONS: Record<Section, Component> = {

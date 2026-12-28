@@ -312,19 +312,6 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  it('«Tutti i salvataggi» names its page; back from Saves that page opens again', async () => {
-    const w = show({ startPage: 'saves' })
-    await flushPromises()
-    // The phone opens on the page, not on the list.
-    const all = [...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')].find(el =>
-      el.textContent?.includes(i18n.global.t('settingsUi.allSaves')),
-    )!
-    expect(all).toBeDefined()
-    all.click()
-    expect(w.findComponent(SettingsView).emitted('openSaves')).toEqual([['saves']])
-    w.unmount()
-  })
-
   it('desk: a category picked from Controls names its page, for Settings to open on it', async () => {
     layout.phone = false
     const w = show({ inControls: true })

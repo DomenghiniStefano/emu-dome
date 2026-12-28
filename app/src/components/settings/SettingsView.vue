@@ -17,12 +17,40 @@
 // the shell's, TV's sections). In TV the first
 // page opens on «Impostazioni più usate» too (a11-003), B from the page goes back to its category, and ◀ ▶ change
 // a switch or a short list in place (the Kit's SettingRow steps the radios and resets on X).
-import { computed, nextTick, onMounted, provide, ref, useId, watch, watchEffect } from 'vue'
+import {
+  computed,
+  nextTick,
+  onMounted,
+  provide,
+  ref,
+  useId,
+  watch,
+  watchEffect,
+  type Component,
+} from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { ConsoleId, SettingEntry, SettingKey, SettingRecent, SettingsSchema } from '@/emu'
+import type {
+  ConsoleId,
+  GameId,
+  LibraryGame,
+  SettingEntry,
+  SettingKey,
+  SettingRecent,
+  SettingsSchema,
+} from '@/emu'
 import LicencesPage from '@/components/about/LicencesPage.vue'
 import NewsPage from '@/components/about/NewsPage.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
+import CloudActivityPage from '@/components/cloud/CloudActivityPage.vue'
+import CloudDevicesPage from '@/components/cloud/CloudDevicesPage.vue'
+import CloudGamesPage from '@/components/cloud/CloudGamesPage.vue'
+import CloudSettingsPage, { type CloudPage } from '@/components/cloud/CloudSettingsPage.vue'
+import CloudSyncPage from '@/components/cloud/CloudSyncPage.vue'
+import AllSavesPage from '@/components/saves/AllSavesPage.vue'
+import ImportSavePage from '@/components/saves/ImportSavePage.vue'
+import SavesSettingsPage from '@/components/saves/SavesSettingsPage.vue'
+import { CLOUD_PAGE, SAVES_PAGE, type SettingsSub } from '@/components/shell/route'
+import { provideShellJump, useShellJump } from '@/components/shell/useShellJump'
 import { remapSteps } from '@/components/controls/remapSteps'
 import StoragePage from '@/components/storage/StoragePage.vue'
 import { STORAGE_FOOT } from '@/components/storage/storage'
@@ -59,6 +87,15 @@ import SpeedRangeRow from './SpeedRangeRow.vue'
 import ScreenPicks from '@/components/quick-menu/ScreenPicks.vue'
 import { pickChanges, screenPicks, type ScreenPickId } from '@/components/quick-menu/screenPicks'
 import ElsewhereBlock from './ElsewhereBlock.vue'
+import {
+  drawnByPage,
+  isCloudPage,
+  LOCAL_JUMPS,
+  ROUTE_SUBPAGES,
+  subpageForRow,
+  type Subpage,
+} from './settingsSubpages'
+import { useCloudNavLine } from './useCloudNavLine'
 import FoldersPage from './FoldersPage.vue'
 import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
@@ -100,8 +137,17 @@ const props = defineProps<{
   inControls?: boolean
   /** That place's arrival (Game details › Controlli, a jump to C02), read when its page mounts. */
   controlsArrival?: { game: GameFocus | null; keyboard?: boolean } | null
-  /** Back from Saves or Cloud: the page they were opened from, shown again (read on mount). */
+  /** The page to open on (read on mount): picked from «Controller e tastiera», or the page `sub`
+   * is under. */
   startPage?: string | null
+  /** A page under Salvataggi or Cloud opened at once, for another screen's button (read on mount):
+   * its B goes back there. */
+  sub?: SettingsSub | null
+  /** With `sub` «importSave»: the game the save is for. */
+  saveGame?: GameId | null
+  /** `sub` shown again by Back (a game's details opened from «Tutti i salvataggi»): its B stays
+   * here. */
+  subReturned?: boolean
 }>()
 const emit = defineEmits<{
   /** «Controller e tastiera» picked: the shell's place becomes `controls`. */
@@ -109,16 +155,16 @@ const emit = defineEmits<{
   /** «Controller e tastiera» left: the shell's place is Settings again, on `page` when one was
    * picked (the SideNav: Settings mounts again, so it opens there), else on the phone's list. */
   leaveControls: [page: string | null]
-  /** The Cloud page opened from a row; `page`: the page the row is on, for Back. */
-  openCloud: [page: string]
-  /** «Tutti i salvataggi» picked: the shell's place becomes `saves` (Ridisegno 2 · 05). */
-  openSaves: [page: string]
+  /** «Tutti i salvataggi»: a game's row opens its details, E03's «Apri la Libreria» the library. */
+  openDetails: [LibraryGame]
+  openLibrary: []
   /** The editor or page this section was opened for from another (`editRow`) is closed: the
    * shell goes back to where it came from (#144: C01's «Controlli touch» back to Controls). */
   leave: []
 }>()
 const { t, te } = useI18n()
 const texts = useDsTexts()
+const cloudLine = useCloudNavLine()
 
 const schema = ref<SettingsSchema | null>(null)
 const page = ref(props.inControls ? PAD : (props.startPage ?? OVERVIEW))
@@ -149,7 +195,9 @@ const sections = computed(() => {
     )} ${e.key} ${e.synonyms.join(' ')}`
   if (searching.value) return searchSections(s, query.value, values, byKey.value, words)
   const onlyAt = onlyChanged.value ? effective.value : null
-  return pageSections(s, page.value, values, byKey.value, onlyAt).filter(sec => !onFoldersPage(sec))
+  return pageSections(s, page.value, values, byKey.value, onlyAt).filter(
+    sec => !onFoldersPage(sec) && !drawnByPage(sec.page, sec.id),
+  )
 })
 /** «Cartelle dei giochi»'s block of rows («Ricerca», #471). */
 const folderSections = computed(() =>
@@ -164,7 +212,14 @@ const parent = computed(() => foldedParent(groups.value, page.value))
 /** A page of rows from the schema (not «Impostazioni più usate», «Controller e tastiera»,
  * «Spazio» or «Avanzate»). */
 const schemaPage = computed(
-  () => page.value !== OVERVIEW && page.value !== PAD && page.value !== SPACE && !folded.value,
+  () =>
+    page.value !== OVERVIEW &&
+    page.value !== PAD &&
+    page.value !== SPACE &&
+    // Cloud's page and the pages under Salvataggi and Cloud are #497's, writing their own rows.
+    page.value !== CLOUD_PAGE &&
+    !subpage.value &&
+    !folded.value,
 )
 
 // ---- The categories
@@ -191,7 +246,7 @@ const sideGroups = computed<SideNavGroup[]>(() =>
     items: g.pages.map(p => ({
       id: p.id,
       label: pageLabel(p),
-      sub: p.soon ? texts.value.bindSoon : undefined,
+      sub: p.soon ? texts.value.bindSoon : p.id === CLOUD_PAGE ? cloudLine.value : undefined,
       count: changedOn(p.id) || undefined,
     })),
   })),
@@ -263,6 +318,78 @@ async function applyPick(id: ScreenPickId) {
   }
   for (const [k, v] of pickChanges(id, value)) await store.set(k, v)
 }
+// ---- The pages under Salvataggi and Cloud (#497), in the page's place ----
+
+const CLOUD_SUBPAGES: Record<CloudPage, Component> = {
+  games: CloudGamesPage,
+  sync: CloudSyncPage,
+  devices: CloudDevicesPage,
+  activity: CloudActivityPage,
+}
+const subpage = ref<Subpage | null>(props.sub ? ROUTE_SUBPAGES[props.sub] : null)
+const cloudSubpage = computed(() =>
+  subpage.value && isCloudPage(subpage.value) ? CLOUD_SUBPAGES[subpage.value] : null,
+)
+/** The game an arriving import is for (a game's details' «Importa…»); none once it closes. */
+const saveGame = ref<GameId | null>(props.sub === 'importSave' ? (props.saveGame ?? null) : null)
+/** Opened for another screen's button: its B goes back there (`leave`), as SavesView did. */
+let subArrived = subpage.value !== null && !props.subReturned
+/** «Importa» from «Tutti i salvataggi»: B comes back to it. */
+let subUnder: Subpage | null = null
+/** The row that opened the subpage and where the page was scrolled: both come back on close. */
+let subRow: Element | null = null
+let subScroll = 0
+const scrollBox = () => (oneColumn.value ? mainBox.value : pageColumn.value)
+function openSubpage(s: Subpage) {
+  if (subpage.value) subUnder = subpage.value
+  else {
+    subRow = document.activeElement
+    subScroll = scrollBox()?.scrollTop ?? 0
+  }
+  scrollBox()?.scrollTo({ top: 0 })
+  subpage.value = s
+}
+async function closeSubpage() {
+  saveGame.value = null
+  if (subUnder) {
+    subpage.value = subUnder
+    subUnder = null
+    return
+  }
+  subpage.value = null
+  if (subArrived) {
+    subArrived = false
+    emit('leave')
+    return
+  }
+  await nextTick()
+  const box = scrollBox()
+  if (box) box.scrollTop = subScroll
+  if (subRow instanceof HTMLElement && subRow.isConnected) subRow.focus({ preventScroll: true })
+  else if (pageColumn.value) focusInitial(pageColumn.value)
+}
+// Another page picked (the SideNav, the search): the subpage was this page's.
+watch(page, () => {
+  subpage.value = null
+  subUnder = null
+  subArrived = false
+  saveGame.value = null
+})
+// `saves.import`, `cloud.sgames`: their jump lands under a page of this section, carried out here
+// so B comes back to the row; the others are the shell's.
+const shellJump = useShellJump()
+if (shellJump)
+  provideShellJump(j => {
+    const local = LOCAL_JUMPS[j]
+    if (!local) return shellJump(j)
+    const row = document.activeElement
+    if (page.value !== local.page) pickPage(local.page)
+    void nextTick(() => {
+      openSubpage(local.sub)
+      subRow = row
+    })
+  })
+
 /** The line of a page with one level (settingsPage's `pageNote`). */
 const noteKey = computed(() =>
   schema.value ? pageNote(schema.value, page.value, pageEntries.value) : undefined,
@@ -534,6 +661,13 @@ async function lightRow(): Promise<boolean> {
   const e = litRow ? byKey.value.get(litRow) : undefined
   if (!e) return false
   pick(e.page)
+  // A Cloud row: the subpage that holds it (the page draws #497's, not the catalogue's rows).
+  if (e.page === CLOUD_PAGE) {
+    await nextTick()
+    const sub = subpageForRow(e.key)
+    if (sub) subpage.value = sub
+    return false
+  }
   // A row of «Cartelle dei giochi» (#471): that page, over Libreria.
   if (schema.value?.sections.some(s => onFoldersPage(s) && s.keys.includes(e.key))) {
     asideRow = 'library.folders'
@@ -723,7 +857,9 @@ watchEffect(() => {
             "
           >
             <Transition
-              v-bind="innerSlide(oneColumn, (page === SPACE || aside !== null) && !searching)"
+              v-bind="
+                innerSlide(oneColumn, (page === SPACE || aside !== null || !!subpage) && !searching)
+              "
             >
               <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
               <ControlsView
@@ -755,6 +891,24 @@ watchEffect(() => {
                   </List>
                 </LabelledBlock>
               </FoldersPage>
+              <!-- #497's pages under Salvataggi and Cloud, in the page's place (their own head). -->
+              <AllSavesPage
+                v-else-if="subpage === 'allSaves' && !searching"
+                @close="closeSubpage"
+                @open-details="g => emit('openDetails', g)"
+                @open-library="emit('openLibrary')"
+                @open-import="openSubpage('importSave')"
+              />
+              <ImportSavePage
+                v-else-if="subpage === 'importSave' && !searching"
+                :game="saveGame"
+                @close="closeSubpage"
+              />
+              <component
+                :is="cloudSubpage"
+                v-else-if="cloudSubpage && !searching"
+                @close="closeSubpage"
+              />
               <SectionPage
                 v-else
                 as="div"
@@ -775,6 +929,12 @@ watchEffect(() => {
                   @open-recent="openRecent"
                   @set="store.set"
                   @reset="store.reset"
+                />
+                <!-- a10-000: the Cloud page is #497's (the status card, four rows, «Come funziona»);
+                     its settings' rows are on «Cosa sincronizzare». -->
+                <CloudSettingsPage
+                  v-else-if="page === CLOUD_PAGE && !searching"
+                  @open="openSubpage"
                 />
                 <!-- T14 «Avanzate»: a row per page, its summary under the name (a11-103, a11-104). -->
                 <List v-else-if="folded && !searching">
@@ -806,15 +966,12 @@ watchEffect(() => {
                     <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
                     <Banner v-if="intro">{{ t(intro) }}</Banner>
                     <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickPage" />
-                    <!-- Ridisegno 2 · 05: Salvataggi is no longer a section; its page («Tutti i
-                     salvataggi») opens from here as an inner page, until card #496 moves it in. -->
-                    <List v-if="page === 'saves'">
-                      <ListItem
-                        :title="t('settingsUi.allSaves')"
-                        :trail="ListItemTrail.Page"
-                        @click="emit('openSaves', page)"
-                      />
-                    </List>
+                    <!-- a11-037: «Tutti i salvataggi» and «Importa un salvataggio…» first. -->
+                    <SavesSettingsPage
+                      v-if="page === SAVES_PAGE"
+                      @open-all="openSubpage('allSaves')"
+                      @open-import="openSubpage('importSave')"
+                    />
                   </template>
                   <template v-for="sec in sections" :key="`${sec.page}.${sec.id}`">
                     <!-- «Schermi e immagine»: «Preset» before the effect, the quick menu's cards (a11-010). -->
@@ -859,7 +1016,7 @@ watchEffect(() => {
                             @set="v => store.set(e.key, v)"
                             @reset="store.reset(e.key)"
                             @open="pick(PAD)"
-                            @open-cloud="emit('openCloud', page)"
+                            @open-cloud="pickPage(CLOUD_PAGE)"
                             @choose="choose(e.key)"
                             @edit="editScreens(e.key)"
                           />
