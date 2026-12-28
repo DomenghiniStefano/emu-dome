@@ -3593,7 +3593,7 @@
       "slow": "Slow",
       "normal": "Normal",
       "fast": "Fast",
-      "of": "Speed of {mode}"
+      "of": "{mode} speed"
     },
     "modCount": {
       "shown": "{n} changed | {n} changed",

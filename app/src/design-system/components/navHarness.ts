@@ -150,7 +150,7 @@ export const TEST_TEXTS: DsTexts = {
   speedSlow: 'Slow',
   speedNormal: 'Normal',
   speedFast: 'Fast',
-  speedOf: 'Speed of {mode}',
+  speedOf: '{mode} speed',
   modCount: (n: number) => `${n} changed`,
   modCountName: (n: number) => `${n} settings changed`,
 }

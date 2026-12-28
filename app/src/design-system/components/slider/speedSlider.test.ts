@@ -286,8 +286,8 @@ describe('SpeedSlider (Ridisegno 2 · 03)', () => {
       }),
     ])
     const [lo, hi] = [...root.querySelectorAll<HTMLElement>('[role="slider"]')]
-    expect(lo!.getAttribute('aria-label')).toBe('Speed of Slow')
-    expect(hi!.getAttribute('aria-label')).toBe('Speed of Fast')
+    expect(lo!.getAttribute('aria-label')).toBe('Slow speed')
+    expect(hi!.getAttribute('aria-label')).toBe('Fast speed')
     press(lo!, 'End')
     press(hi!, 'Home')
     await nextTick()
