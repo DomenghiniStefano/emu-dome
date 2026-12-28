@@ -133,4 +133,8 @@
    live empty states and the first run (`ed-domi`, `ed-open`, `ed-close`, `ed-scan`, `ed-illo`,
    `ed-splash`, `ed-onb`, `cs-*`). Its own classes, written by the scenes' markup; loaded after the
    rest, as the package says. Unlayered, so its rules beat the utilities where they meet. */
-@import './styles/scenes.css';
+/* Ridisegno 2 · 04: scenes.css split by family. Domì stays global (every scene puts it in its
+   markup; components/domi/); the other families
+   are loaded by the component that draws them (empty-state/illo.css, scan/scan.css,
+   game-open/game-open.css, onboarding/onboarding.css), so Vite keeps them out of the startup CSS. */
+@import './components/domi/domi.css';
