@@ -229,6 +229,41 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('on the phone, back from a page the list is where it was, on that page’s row', async () => {
+    const w = show()
+    await flushPromises()
+    // jsdom keeps no scroll: the phone's scrolling column remembers what it is given.
+    const main = document.querySelector<HTMLElement>('main')!
+    let top = 0
+    Object.defineProperty(main, 'scrollTop', {
+      get: () => top,
+      set: (v: number) => (top = v),
+      configurable: true,
+    })
+    main.scrollTo = (o?: ScrollToOptions | number) => {
+      if (typeof o === 'object') top = o.top ?? top
+    }
+    top = 340
+    const audio = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')].find(el =>
+        el.textContent?.includes(i18n.global.t('settings.pages.audio.name')),
+      )
+    audio()!.click()
+    await flushPromises()
+    await nextTick()
+    expect(top).toBe(0)
+    // The page column leaves as the pop's `absolute` element: no position of its own beats it.
+    const column = main.firstElementChild!.lastElementChild!
+    expect(column.querySelector('h2')).not.toBeNull()
+    expect(column.classList.contains('relative')).toBe(false)
+    dispatchNav('back')
+    await flushPromises()
+    await nextTick()
+    expect(top).toBe(340)
+    expect(document.activeElement).toBe(audio())
+    w.unmount()
+  })
+
   it('on the phone, Controls’ way back and B both return to the Settings list', async () => {
     const w = show({ inControls: true })
     await flushPromises()
