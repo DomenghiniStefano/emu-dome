@@ -234,9 +234,10 @@ describe('levels and consoles', () => {
     }
     for (const page of catalog.pages) {
       const consoles = pageConsoles(byPage.get(page) ?? [])
-      if (page === 'screens') expect(consoles, page).toEqual(['nds', '3ds'])
-      // Every other page has rows for every console (or none per console): all of them.
-      else expect(consoles, page).toEqual(['gb', 'gbc', 'gba', 'nds', '3ds'])
+      // Every page has rows for every console (or none per console): all of them. «Schermi e
+      // immagine» too since it holds the picture (Ridisegno 2 · 11); its DS / 3DS block alone is
+      // about the two-screen consoles.
+      expect(consoles, page).toEqual(['gb', 'gbc', 'gba', 'nds', '3ds'])
     }
   })
 })

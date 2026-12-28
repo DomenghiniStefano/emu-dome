@@ -1003,37 +1003,37 @@
   },
   "settings": {
     "pages": {
-      "video": {
-        "name": "Video",
-        "summary": "Come si vede il gioco sullo schermo"
-      },
-      "fx": {
-        "name": "Effetti schermo",
-        "summary": "Pronti o da file, e quanto si vedono"
+      "cloud": {
+        "name": "Cloud",
+        "summary": "Account Google, cosa e quando sincronizzare"
       },
       "screens": {
-        "name": "Schermi di DS e 3DS",
-        "summary": "Come si dispongono i due schermi"
+        "name": "Schermi e immagine",
+        "summary": "Preset, effetto, dimensione, schermi di DS e 3DS"
+      },
+      "video": {
+        "name": "Video",
+        "summary": "Finestra e metodo di visualizzazione"
       },
       "audio": {
         "name": "Audio",
-        "summary": "Cosa senti e con che ritardo"
+        "summary": "Volume, uscita e latenza"
       },
       "speed": {
         "name": "Velocità di gioco",
-        "summary": "Veloce, Lento e riavvolgimento"
+        "summary": "Lento, Veloce e riavvolgimento"
       },
       "saves": {
         "name": "Salvataggi",
-        "summary": "Orologio, backup, importazione, slot"
+        "summary": "Slot, salvataggio automatico, orologio, backup"
+      },
+      "touch": {
+        "name": "Controlli touch",
+        "summary": "Posizione dei pulsanti, aspetto, vibrazione"
       },
       "pad": {
         "name": "Controller e tastiera",
         "summary": "Rimappatura, scorciatoie, stick e grilletti"
-      },
-      "touch": {
-        "name": "Controlli touch",
-        "summary": "Disposizione, aspetto, vibrazione"
       },
       "general": {
         "name": "Generale",
@@ -1043,53 +1043,48 @@
         "name": "Libreria",
         "summary": "Cartelle, giochi nascosti, copertine"
       },
-      "cloud": {
-        "name": "Cloud",
-        "summary": "Account Google, cosa e quando sincronizzare"
-      },
       "a11y": {
         "name": "Accessibilità",
         "summary": "Testo, animazioni, colori per il daltonismo"
       },
-      "presets": {
-        "name": "Preimpostazioni",
-        "summary": "Configurazioni pronte e file di impostazioni"
+      "about": {
+        "name": "Informazioni",
+        "summary": "Versione, aggiornamenti, licenze, registro"
       },
       "bios": {
         "name": "BIOS e firmware",
-        "summary": "File di sistema delle console"
+        "summary": "Sostituti integrati in uso"
       },
       "consoles": {
         "name": "Opzioni per console",
-        "summary": "Game Boy, Game Boy Advance, DS e 3DS"
+        "summary": "Colori, sensori e modelli delle console"
       },
-      "advanced": {
-        "name": "Avanzate",
-        "summary": "Salto dei fotogrammi e opzioni dei motori"
+      "engine": {
+        "name": "Motore di emulazione",
+        "summary": "Salto dei fotogrammi e opzioni di mGBA"
       },
       "online": {
         "name": "Online e integrazioni",
         "summary": "Gioco online con i giochi DS"
-      },
-      "about": {
-        "name": "Informazioni",
-        "summary": "Versione, aggiornamenti, licenze, registro"
       }
     },
     "sections": {
-      "video": {
-        "image": "Immagine",
-        "window": "Finestra",
-        "gpu": "Scheda video di questo dispositivo",
-        "3d": "Giochi 3D (Nintendo DS e 3DS)"
-      },
-      "fx": {
-        "effect": "Effetto",
-        "adjust": "Regolazioni dell’effetto"
+      "cloud": {
+        "account": "Google Drive",
+        "what": "Cosa sincronizzare",
+        "when": "Quando"
       },
       "screens": {
-        "layout": "Disposizione",
-        "other": "Altro"
+        "screens": "Schermi di DS e 3DS",
+        "effect": "Effetto",
+        "image": "Immagine",
+        "surround": "Sfondo ai lati"
+      },
+      "video": {
+        "window": "Finestra",
+        "screen": "Schermo",
+        "gpu": "Grafica",
+        "3d": "Giochi 3D (Nintendo DS e 3DS)"
       },
       "audio": {
         "audio": "Audio"
@@ -1098,9 +1093,15 @@
         "speed": "Velocità di gioco"
       },
       "saves": {
-        "quick": "Salvataggi rapidi",
-        "ingame": "Salvataggio del gioco",
-        "folder": "Cartella e spazio"
+        "manage": "I tuoi salvataggi",
+        "settings": "Impostazioni dei salvataggi",
+        "game": "Salvataggio del gioco",
+        "folder": "Cartella"
+      },
+      "touch": {
+        "layout": "Pulsanti sullo schermo",
+        "response": "Risposta al tocco",
+        "behaviour": "Comportamento"
       },
       "pad": {
         "devices": "Dispositivi collegati",
@@ -1109,31 +1110,22 @@
         "sticks": "Stick, grilletti e vibrazione",
         "menus": "Menu"
       },
-      "touch": {
-        "layout": "Disposizione",
-        "response": "Risposta al tocco",
-        "behaviour": "Comportamento"
-      },
       "general": {
         "look": "Aspetto",
-        "behaviour": "Comportamento"
+        "behaviour": "Comportamento",
+        "presets": "Preimpostazioni",
+        "file": "File di impostazioni"
       },
       "library": {
         "folders": "Cartelle dei giochi",
         "search": "Ricerca",
         "view": "Visualizzazione"
       },
-      "cloud": {
-        "account": "Google Drive",
-        "what": "Cosa sincronizzare",
-        "when": "Quando"
-      },
       "a11y": {
         "a11y": "Accessibilità"
       },
-      "presets": {
-        "ready": "Preimpostazioni pronte",
-        "file": "File di impostazioni"
+      "about": {
+        "about": "Informazioni"
       },
       "bios": {
         "gb": "Game Boy e Game Boy Color",
@@ -1147,7 +1139,7 @@
         "nds": "Nintendo DS",
         "3ds": "Nintendo 3DS"
       },
-      "advanced": {
+      "engine": {
         "mgba": "mGBA",
         "perf": "Prestazioni",
         "melonds": "melonDS DS",
@@ -1156,9 +1148,6 @@
       },
       "online": {
         "online": "Online"
-      },
-      "about": {
-        "about": "Informazioni"
       }
     },
     "video": {
@@ -2608,10 +2597,11 @@
       }
     },
     "groups": {
+      "top": "Cloud e impostazioni più usate",
       "game": "Gioco",
       "controls": "Controlli",
       "app": "App",
-      "system": "Sistema"
+      "advanced": "Avanzate"
     }
   },
   "settingsUi": {

@@ -1593,8 +1593,17 @@ fn keys_are_unique_and_belong_to_a_page() {
         assert!(seen.insert(e.key), "duplicate key {}", e.key);
         let (prefix, key) = e.key.split_once('.').expect("key is <prefix>.<key>");
         assert!(PAGES.contains(&e.page()), "{}: unknown page", e.key);
-        // The key's prefix is its page, but on «Avanzate», which kept the old keys.
-        let kept = e.page() == "advanced" && ["perf", "cores", "adv"].contains(&prefix);
+        // The key's prefix is its page, but where a page took rows of another and the keys stayed
+        // (Ridisegno 2 · 11): «Motore di emulazione», «Schermi e immagine» (the effect, the
+        // picture and the sides), «Velocità di gioco» («Audio fuori da 1×»), «Generale» (the
+        // presets).
+        let kept = match e.page() {
+            "engine" => ["perf", "cores", "adv"].contains(&prefix),
+            "screens" => ["fx", "video"].contains(&prefix),
+            "speed" => e.key == "audio.ff",
+            "general" => prefix == "presets",
+            _ => false,
+        };
         assert!(prefix == e.page() || kept, "{}: page {}", e.key, e.page());
         assert!(
             !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric()),
@@ -1684,6 +1693,80 @@ fn the_groups_list_every_page_once_in_page_order() {
         .flat_map(|g| g.pages.iter().copied())
         .collect();
     assert_eq!(grouped, PAGES.to_vec());
+}
+
+#[test]
+fn the_tree_is_the_packages() {
+    // SCHERMATE.md «11 · Impostazioni» (Ridisegno 2 · 11): Cloud on top, untitled; Gioco,
+    // Controlli, App; «Avanzate» one row at the end of App, its four pages opened from there.
+    let ids: Vec<&str> = GROUPS.iter().map(|g| g.id).collect();
+    assert_eq!(ids, ["top", "game", "controls", "app", "advanced"]);
+    let pages: Vec<Vec<&str>> = GROUPS.iter().map(|g| g.pages.to_vec()).collect();
+    assert_eq!(
+        pages,
+        [
+            vec!["cloud"],
+            vec!["screens", "video", "audio", "speed", "saves"],
+            vec!["touch", "pad"],
+            vec!["general", "library", "a11y", "about"],
+            vec!["bios", "consoles", "engine", "online"],
+        ]
+    );
+    let flags: Vec<(bool, bool)> = GROUPS.iter().map(|g| (g.untitled, g.folded)).collect();
+    assert_eq!(
+        flags,
+        [
+            (true, false),
+            (false, false),
+            (false, false),
+            (false, false),
+            (false, true)
+        ]
+    );
+    // Only the first is untitled and only the last folded: the interface draws them by the flag.
+    assert!(GROUPS.iter().skip(1).all(|g| !g.untitled));
+    assert!(GROUPS.iter().rev().skip(1).all(|g| !g.folded));
+}
+
+#[test]
+fn screens_and_picture_is_one_page_in_the_quick_menus_order() {
+    // «Schermi e immagine» in place of Video › Immagine, Effetti schermo and Schermi di DS e 3DS.
+    let sections = |page: &str| -> Vec<(&str, Vec<&str>)> {
+        SECTIONS
+            .iter()
+            .filter(|s| s.page == page)
+            .map(|s| (s.id, s.keys.to_vec()))
+            .collect()
+    };
+    let screens = sections("screens");
+    let ids: Vec<&str> = screens.iter().map(|(id, _)| *id).collect();
+    assert_eq!(ids, ["screens", "effect", "image", "surround"]);
+    assert_eq!(
+        screens[1].1,
+        ["fx.fxpick", "fx.fxint", "fx.fxbright", "fx.fxfile"]
+    );
+    assert_eq!(
+        screens[2].1,
+        ["video.scale", "video.filter", "video.aspect"]
+    );
+    // Video keeps the window, the counter and the graphics, not the picture.
+    let video: Vec<&str> = sections("video")
+        .into_iter()
+        .flat_map(|(_, keys)| keys)
+        .collect();
+    assert!(!video
+        .iter()
+        .any(|k| k.starts_with("video.surround") || screens[2].1.contains(k)));
+    // «Audio fuori da 1×» moved to «Velocità di gioco», under the two speeds.
+    let speed = sections("speed");
+    assert_eq!(&speed[0].1[..3], ["speed.ffval", "speed.slow", "audio.ff"]);
+    assert!(!sections("audio")[0].1.contains(&"audio.ff"));
+    // The presets close «Generale»; no page of their own.
+    let general: Vec<&str> = sections("general").iter().map(|(id, _)| *id).collect();
+    assert_eq!(general, ["look", "behaviour", "presets", "file"]);
+    for gone in ["fx", "presets", "advanced"] {
+        assert!(!PAGES.contains(&gone), "{gone} is still a page");
+    }
 }
 
 #[test]
@@ -1950,12 +2033,13 @@ fn synonyms_point_at_entries_and_reach_the_schema() {
 }
 
 #[test]
-fn avanzate_holds_performance_engines_and_tools_with_their_keys() {
+fn the_engine_page_holds_performance_engines_and_tools_with_their_keys() {
     // T14 (#59 item 10): «Prestazioni», «Opzioni avanzate dell'emulatore» and «Strumenti
-    // avanzati» are one page, between «Opzioni per console» and «Online e integrazioni».
+    // avanzati» are one page, «Motore di emulazione» (Ridisegno 2 · 11), under «Avanzate»
+    // between «Opzioni per console» and «Online e integrazioni».
     let keys: Vec<&str> = ENTRIES
         .iter()
-        .filter(|e| e.page() == "advanced")
+        .filter(|e| e.page() == "engine")
         .map(|e| e.key)
         .collect();
     let count = |prefix: &str| keys.iter().filter(|k| k.starts_with(prefix)).count();
@@ -1963,24 +2047,25 @@ fn avanzate_holds_performance_engines_and_tools_with_their_keys() {
     assert_eq!((count("perf."), count("cores."), count("adv.")), (4, 10, 5));
     let sections: Vec<&str> = SECTIONS
         .iter()
-        .filter(|s| s.page == "advanced")
+        .filter(|s| s.page == "engine")
         .map(|s| s.id)
         .collect();
     assert_eq!(sections, ["mgba", "perf", "melonds", "azahar", "tools"]);
-    let system = GROUPS.iter().find(|g| g.id == "system").map(|g| g.pages);
+    let advanced = GROUPS.iter().find(|g| g.id == "advanced").map(|g| g.pages);
     assert_eq!(
-        system,
-        Some(&["bios", "consoles", "advanced", "online", "about"][..])
+        advanced,
+        Some(&["bios", "consoles", "engine", "online"][..])
     );
-    // 17 numbered pages (T02–T19 without T15, T20) and Cloud; T01 is the interface's own.
-    assert_eq!(PAGES.len(), 18);
+    // 16 pages of entries; «Impostazioni più usate», «Spazio» and the «Avanzate» row's page are
+    // the interface's own.
+    assert_eq!(PAGES.len(), 16);
     for gone in ["cores", "perf", "adv"] {
         assert!(!PAGES.contains(&gone), "{gone} is still a page");
     }
     // Not a «Tutti i giochi» only page: the scope bar shows there.
     assert!(ENTRIES
         .iter()
-        .any(|e| e.page() == "advanced" && e.levels.console));
+        .any(|e| e.page() == "engine" && e.levels.console));
 }
 
 #[test]
@@ -2129,7 +2214,7 @@ fn show_if_reaches_the_schema_only_where_set() {
     );
     assert_eq!(
         row("perf.frameskip").map(|r| r["page"].clone()),
-        Some(json!("advanced"))
+        Some(json!("engine"))
     );
 }
 
@@ -2329,7 +2414,7 @@ fn the_most_used_reach_the_schema() {
         .filter(|e| e.most_used)
         .map(|e| e.key)
         .collect();
-    assert_eq!(most.len(), 6);
+    assert_eq!(most.len(), 7);
     let json = serde_json::to_value(&schema).unwrap();
     let scale = json["entries"]
         .as_array()
@@ -2369,7 +2454,7 @@ fn game_overrides_list_the_game_values_with_the_console_value_beside() {
             (vol, Value::Int(30), Value::Int(50), Level::Global),
         ]
     );
-    assert_eq!(list[0].page, "video");
+    assert_eq!(list[0].page, "screens");
 
     // Another game of the same console has none.
     let other = GameKey::parse("gba:0de7").unwrap();
@@ -3410,7 +3495,13 @@ fn the_screens_rows_are_about_the_two_screen_consoles_only() {
         .filter(|c| crate::screens::console_screens(*c).len() == 2)
         .collect();
     assert_eq!(super::catalog::TWO_SCREENS, two.as_slice());
-    for e in ENTRIES.iter().filter(|e| e.page() == "screens") {
+    // The block «Schermi di DS e 3DS» of «Schermi e immagine» (its other blocks are every console's).
+    let block = SECTIONS
+        .iter()
+        .find(|s| s.page == "screens" && s.id == "screens")
+        .map_or(&[][..], |s| s.keys);
+    assert!(!block.is_empty());
+    for e in block.iter().filter_map(|k| entry(k)) {
         let consoles = e.applies_to();
         assert!(
             !consoles.is_empty() && consoles.iter().all(|c| two.contains(c)),

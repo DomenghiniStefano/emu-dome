@@ -61,7 +61,8 @@ export interface GameSettings {
   mouseTilt: boolean
 }
 
-export const GAME_SETTING_PAGES = ['speed', 'saves', 'a11y', 'video', 'pad'] as const
+/** The catalogue pages those keys are on (`video.filter` is on «Schermi e immagine», `screens`). */
+export const GAME_SETTING_PAGES = ['speed', 'saves', 'a11y', 'video', 'screens', 'pad'] as const
 
 export function gameSettingsFrom(
   rows: { key: string; value: SettingValue | null }[],

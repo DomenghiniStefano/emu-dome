@@ -159,24 +159,23 @@ const changedOn = (p: string) =>
 function pageLabel(p: NavPage): string {
   if (p.id === OVERVIEW) return t('settingsUi.overview.name')
   if (p.id === SPACE) return t('storage.page.title')
+  // A folded group's row («Avanzate») is named by its group.
+  if (p.pages) return t(msg.group(p.id))
   return t(msg.page(p.id))
 }
 const groups = computed(() => (schema.value ? navGroups(schema.value) : []))
-// TV opens on the first page, and its column starts at «Gioco» (r11 «Impostazioni» -t): no
-// «In primo piano» there.
+// TV as the desk: Cloud and «Impostazioni più usate» on top, opened there (package a11-003).
 const sideGroups = computed<SideNavGroup[]>(() =>
-  groups.value
-    .filter(g => !uiMode.tv || g.id)
-    .map(g => ({
-      id: g.id ?? OVERVIEW,
-      label: g.id ? t(msg.group(g.id)) : undefined,
-      items: g.pages.map(p => ({
-        id: p.id,
-        label: pageLabel(p),
-        sub: p.soon ? texts.value.bindSoon : undefined,
-        count: changedOn(p.id) || undefined,
-      })),
+  groups.value.map(g => ({
+    id: g.id ?? OVERVIEW,
+    label: g.id ? t(msg.group(g.id)) : undefined,
+    items: g.pages.map(p => ({
+      id: p.id,
+      label: pageLabel(p),
+      sub: p.soon ? texts.value.bindSoon : undefined,
+      count: changedOn(p.id) || undefined,
     })),
+  })),
 )
 
 // ---- Layout: one column on the phone, upright and on its side
@@ -510,10 +509,6 @@ onMounted(async () => {
     openedFromElsewhere = true
     if (litRow === 'saves.space' || ASIDE_ROWS[litRow]) choose(litRow)
     else editScreens(litRow)
-  } else if (uiMode.tv && !litRow && page.value === OVERVIEW) {
-    // «In primo piano» is the desk's first screen; from the sofa the first page is.
-    const first = schema.value.groups[0]?.pages[0]
-    if (first) pick(first)
   }
   await store.loadRecent()
   // An editor or page opened for the row (`editRow`) takes the focus itself. Back on a page (from

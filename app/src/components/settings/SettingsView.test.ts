@@ -38,10 +38,17 @@ const SCHEMA = {
   currentPhase: 1,
   pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'],
   groups: [
-    { id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'] },
+    // The untitled first group: «Impostazioni più usate» after its pages (none here).
+    { id: 'top', pages: [], untitled: true, folded: false },
+    {
+      id: 'game',
+      pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'],
+      untitled: false,
+      folded: false,
+    },
   ],
   sections: [
-    { page: 'video', id: 'image', keys: ['video.fps', 'video.surround'], untitled: false },
+    { page: 'video', id: 'screen', keys: ['video.fps', 'video.surround'], untitled: false },
     // `audio.out`: a computer's row, left out on the phone.
     { page: 'audio', id: 'audio', keys: ['audio.ff', 'audio.out'], untitled: true },
     { page: 'saves', id: 'folder', keys: ['saves.savedir'], untitled: false },
@@ -182,6 +189,15 @@ function showInShell(outside: HTMLElement) {
       global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     },
   )
+}
+
+/** The desk's or TV's column: picks the category of `page` (TV opens on «Impostazioni più usate»). */
+async function openTvCategory(page: string) {
+  ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+    .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
+    .click()
+  await flushPromises()
+  await nextTick()
 }
 
 const rect = (x: number, y: number) =>
@@ -362,7 +378,7 @@ describe('SettingsView', () => {
     }
     const head = () => document.querySelector('[data-slot="ed-block__head"]')
     for (const [page, section] of [
-      ['video', 'image'],
+      ['video', 'screen'],
       ['online', 'online'],
     ] as const) {
       await open(page)
@@ -465,7 +481,7 @@ describe('SettingsView', () => {
     }
     const audio = i18n.global.t('settings.pages.audio.name')
     await open(i18n.global.t('settings.pages.video.name'))
-    expect(blockTitles()).toContainEqual([i18n.global.t('settings.sections.video.image'), false])
+    expect(blockTitles()).toContainEqual([i18n.global.t('settings.sections.video.screen'), false])
     await open(audio)
     expect(blockTitles()).toContainEqual([audio, true])
     w.unmount()
@@ -489,7 +505,7 @@ describe('SettingsView', () => {
     layout.tv = true
     const w = show()
     await flushPromises()
-    await nextTick()
+    await openTvCategory('video')
     const sw = document.querySelector<HTMLElement>('[data-setting-key] input')!
     sw.focus()
     dispatchNav('right')
@@ -504,7 +520,7 @@ describe('SettingsView', () => {
     document.documentElement.dataset.layout = 'tv'
     const w = show()
     await flushPromises()
-    await nextTick()
+    await openTvCategory('video')
     const at = async (el: HTMLElement) => {
       el.focus()
       await nextTick()

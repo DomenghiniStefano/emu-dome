@@ -136,8 +136,9 @@ const layout = computed(() => {
   if (k.type === 'toggle' || props.entry.page === 'about') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
-  // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p).
-  if (k.type === 'action' && props.entry.page === 'presets') return SettingLayout.Keep
+  // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p; now the end of
+  // «Generale»).
+  if (k.type === 'action' && props.entry.key.startsWith('presets.')) return SettingLayout.Keep
   // The effect file and the background image too (r11 «Effetti schermo» -p, «Video» -d).
   if (KEEP_FILES.has(props.entry.key)) return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action

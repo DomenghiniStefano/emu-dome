@@ -47,7 +47,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          being played among those with a motor, `Driver` what the device is told: only a change, and
                          again every 500 ms while it lasts (the device's duration is 1 s), a stop at once; pure,
                          unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 185 entries,
                          mod.rs levels / resolve / session, store.rs files (a synced file read again
                          with other values than the store had, a Drive pull or a hand edit, records the
                          keys that changed: `take_outside_changes`),
@@ -1227,8 +1227,11 @@ before changing it, and keep it current in the same commit.
   `folder`: «Cartella scelta»; the account hidden while `on`), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` shows no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
-  `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 185 entries on 16 pages in `GROUPS`,
+  the package's tree: an untitled first group (Cloud), Gioco, Controlli, App, and «Avanzate» folded into one row whose
+  page lists its four pages; key `<prefix>.<key>`, page (its own field: «Motore di emulazione» keeps the `perf.` /
+  `cores.` / `adv.` keys, «Schermi e immagine» holds the `fx.` rows and the picture's `video.` rows, «Velocità di gioco»
+  `audio.ff`, «Generale» the `presets.` rows), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
   (a row of another device is shown disabled with the reason, except `Platform::Keyboard`, left out of the phone's

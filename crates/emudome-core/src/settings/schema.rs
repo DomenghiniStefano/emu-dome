@@ -592,12 +592,17 @@ pub fn page_entries(page: &str) -> impl Iterator<Item = &'static Entry> + '_ {
         .filter(move |e| e.page() == page)
 }
 
-/// A group of pages in the category list («GIOCO», «CONTROLLI», …).
+/// A group of pages in the category list («Gioco», «Controlli», …).
 #[derive(Clone, Copy, Debug, Serialize, TS)]
 #[ts(rename = "SettingPageGroup")]
 pub struct PageGroup {
     pub id: &'static str,
     pub pages: &'static [&'static str],
+    /// Drawn without its title (the list's first rows: Cloud).
+    pub untitled: bool,
+    /// Drawn as one row of its own (`settings.groups.<id>`, «Avanzate») at the end of the group
+    /// before it; its pages open from that row's page.
+    pub folded: bool,
 }
 
 /// A heading of a settings page and the entries under it, in order.

@@ -1003,37 +1003,37 @@
   },
   "settings": {
     "pages": {
-      "video": {
-        "name": "Video",
-        "summary": "How the game looks on the screen"
-      },
-      "fx": {
-        "name": "Screen effects",
-        "summary": "Built in or from a file, and how strong"
+      "cloud": {
+        "name": "Cloud",
+        "summary": "Google account, what and when to sync"
       },
       "screens": {
-        "name": "DS and 3DS screens",
-        "summary": "How the two screens are laid out"
+        "name": "Screens and picture",
+        "summary": "Presets, effect, size, DS and 3DS screens"
+      },
+      "video": {
+        "name": "Video",
+        "summary": "Window and display method"
       },
       "audio": {
         "name": "Audio",
-        "summary": "What you hear and with what delay"
+        "summary": "Volume, output and latency"
       },
       "speed": {
         "name": "Game speed",
-        "summary": "Fast, Slow and rewind"
+        "summary": "Slow, Fast and rewind"
       },
       "saves": {
         "name": "Saves",
-        "summary": "Clock, backups, import, slots"
+        "summary": "Slots, automatic save, clock, backups"
+      },
+      "touch": {
+        "name": "Touch controls",
+        "summary": "Button positions, look, vibration"
       },
       "pad": {
         "name": "Controller and keyboard",
         "summary": "Remapping, shortcuts, sticks and triggers"
-      },
-      "touch": {
-        "name": "Touch controls",
-        "summary": "Layout, look, vibration"
       },
       "general": {
         "name": "General",
@@ -1043,53 +1043,48 @@
         "name": "Library",
         "summary": "Folders, hidden games, covers"
       },
-      "cloud": {
-        "name": "Cloud",
-        "summary": "Google account, what and when to sync"
-      },
       "a11y": {
         "name": "Accessibility",
         "summary": "Text, animations, colours for colour blindness"
       },
-      "presets": {
-        "name": "Presets",
-        "summary": "Ready-made setups and settings files"
+      "about": {
+        "name": "About",
+        "summary": "Version, updates, licences, log"
       },
       "bios": {
         "name": "BIOS and firmware",
-        "summary": "System files of the consoles"
+        "summary": "Built-in replacements in use"
       },
       "consoles": {
         "name": "Console options",
-        "summary": "Game Boy, Game Boy Advance, DS and 3DS"
+        "summary": "Colours, sensors and console models"
       },
-      "advanced": {
-        "name": "Advanced",
-        "summary": "Frame skip and engine options"
+      "engine": {
+        "name": "Emulation engine",
+        "summary": "Frame skip and mGBA options"
       },
       "online": {
         "name": "Online and integrations",
         "summary": "Online play with DS games"
-      },
-      "about": {
-        "name": "About",
-        "summary": "Version, updates, licences, log"
       }
     },
     "sections": {
-      "video": {
-        "image": "Image",
-        "window": "Window",
-        "gpu": "Graphics card of this device",
-        "3d": "3D games (Nintendo DS and 3DS)"
-      },
-      "fx": {
-        "effect": "Effect",
-        "adjust": "Effect adjustments"
+      "cloud": {
+        "account": "Google Drive",
+        "what": "What to sync",
+        "when": "When"
       },
       "screens": {
-        "layout": "Layout",
-        "other": "Other"
+        "screens": "DS and 3DS screens",
+        "effect": "Effect",
+        "image": "Picture",
+        "surround": "Side background"
+      },
+      "video": {
+        "window": "Window",
+        "screen": "Screen",
+        "gpu": "Graphics",
+        "3d": "3D games (Nintendo DS and 3DS)"
       },
       "audio": {
         "audio": "Audio"
@@ -1098,9 +1093,15 @@
         "speed": "Game speed"
       },
       "saves": {
-        "quick": "Quick saves",
-        "ingame": "In-game save",
-        "folder": "Folder and storage"
+        "manage": "Your saves",
+        "settings": "Save settings",
+        "game": "In-game save",
+        "folder": "Folder"
+      },
+      "touch": {
+        "layout": "On-screen buttons",
+        "response": "Touch feedback",
+        "behaviour": "Behaviour"
       },
       "pad": {
         "devices": "Connected devices",
@@ -1109,31 +1110,22 @@
         "sticks": "Sticks, triggers and vibration",
         "menus": "Menus"
       },
-      "touch": {
-        "layout": "Layout",
-        "response": "Touch feedback",
-        "behaviour": "Behaviour"
-      },
       "general": {
         "look": "Appearance",
-        "behaviour": "Behaviour"
+        "behaviour": "Behaviour",
+        "presets": "Presets",
+        "file": "Settings file"
       },
       "library": {
         "folders": "Game folders",
         "search": "Search",
         "view": "Display"
       },
-      "cloud": {
-        "account": "Google Drive",
-        "what": "What to sync",
-        "when": "When"
-      },
       "a11y": {
         "a11y": "Accessibility"
       },
-      "presets": {
-        "ready": "Ready-made presets",
-        "file": "Settings file"
+      "about": {
+        "about": "About"
       },
       "bios": {
         "gb": "Game Boy and Game Boy Color",
@@ -1147,7 +1139,7 @@
         "nds": "Nintendo DS",
         "3ds": "Nintendo 3DS"
       },
-      "advanced": {
+      "engine": {
         "mgba": "mGBA",
         "perf": "Performance",
         "melonds": "melonDS DS",
@@ -1156,9 +1148,6 @@
       },
       "online": {
         "online": "Online"
-      },
-      "about": {
-        "about": "About"
       }
     },
     "video": {
@@ -2608,10 +2597,11 @@
       }
     },
     "groups": {
+      "top": "Cloud and most used settings",
       "game": "Game",
       "controls": "Controls",
       "app": "App",
-      "system": "System"
+      "advanced": "Advanced"
     }
   },
   "settingsUi": {
