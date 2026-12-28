@@ -166,8 +166,12 @@ describe('GameDetails', () => {
     const hero = page.querySelector<HTMLElement>('[data-slot="ed-hero"]')!
     Object.defineProperty(hero, 'offsetHeight', { configurable: true, value: 300 })
     const head = () => w.find('[data-slot="ed-page__head"]')
+    const bar = () => page.querySelector<HTMLElement>('[data-slot="ed-details__bar"]')!
+    // At rest the tabs have no ground of their own (the haze runs behind them).
+    expect(bar().dataset.stuck).toBeUndefined()
     page.scrollTop = 100
     await w.trigger('scroll')
+    expect(bar().dataset.stuck).toBe('true')
     expect(head().exists()).toBe(false)
     page.scrollTop = 320
     await w.trigger('scroll')
