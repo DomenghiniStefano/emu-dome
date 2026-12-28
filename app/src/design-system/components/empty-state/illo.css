@@ -3,7 +3,8 @@
    `ed-illo` sizes (bundle-aggiunte-dal-v2.2.css 1693-1707, 1714-1715; its still, image-drawn version
    left out: every scene is the live markup, `is-live`) and scenes.css's live scenes (519-854). The
    one change: the `@media (prefers-reduced-motion)` block is the same rule under
-   `[data-motion="reduce"]` (the app's choice). Domì in them is `ed-domi` (components/domi/domi.css).
+   `[data-motion="reduce"]` (the app's choice), and the design system's parts are found by their
+   `data-slot` (`.ed-palette`, `.ed-empty__title` written `[data-slot="ed-…"]`). Domì in them is `ed-domi` (components/domi/domi.css).
    Not Prettier-formatted. */
 .ed-illo{--ed-illo-w:176px;position:relative;display:block;flex:none;width:var(--ed-illo-w);aspect-ratio:4 / 3;isolation:isolate;
   background:var(--ed-illo-back) center / contain no-repeat;pointer-events:none;user-select:none}
@@ -21,10 +22,10 @@
 [data-layout="tv"] .ed-illo.ed-illo--sm{--ed-illo-w:144px}
 .ed-empty.is-drop .ed-illo{--ed-illo-w:240px}
 .ed-illo::before{z-index:1;background-image:var(--ed-illo-front,none);animation:var(--ed-illo-front-motion,none) var(--ed-illo-front-dur,2.4s) ease-in-out infinite}
-.ed-empty > .ed-illo + .ed-empty__title{margin-top:0}
+.ed-empty > .ed-illo + [data-slot="ed-empty__title"]{margin-top:0}
 .ed-illo.is-live{background:none;--ed-illo-t0:0s;--ed-illo-c-a:#34312e;--ed-illo-c-b:#403c38;--ed-illo-c-l:#5a5651;--ed-illo-c-i:#a39d96;--ed-illo-c-q:#6b665f;--ed-illo-c-d:#8a847d;--ed-illo-c-n:#cfc9c2;--ed-illo-c-bell:#6b665f;--ed-illo-c-bell-l:#8f8982;--ed-illo-c-sh:rgb(0 0 0 / .5);--ed-illo-c-g:rgb(255 255 255 / .07);--ed-illo-c-pane:var(--bg,#0f0d0b);--ed-illo-c-sp:#ffd36b}
 [data-theme="light"] .ed-illo.is-live{--ed-illo-c-a:#e6e2dc;--ed-illo-c-b:#dcd7d0;--ed-illo-c-l:#a8a097;--ed-illo-c-i:#7d766e;--ed-illo-c-q:#b5aea4;--ed-illo-c-d:#9a9288;--ed-illo-c-n:#57514a;--ed-illo-c-bell:#d6d0c8;--ed-illo-c-bell-l:#8f877d;--ed-illo-c-sh:rgb(27 24 20 / .12);--ed-illo-c-g:rgb(255 255 255 / .55);--ed-illo-c-pane:var(--bg,#fff);--ed-illo-c-sp:#d98200}
-.ed-palette .ed-illo.is-live{--ed-illo-c-pane:var(--surface-high)}
+[data-slot="ed-palette"] .ed-illo.is-live{--ed-illo-c-pane:var(--surface-high)}
 .ed-illo.is-live::before,.ed-illo.is-live::after{content:none;animation:none}
 .ed-illo.ed-illo--xl.is-live{--ed-illo-w:256px}
 [data-density="touch"] .ed-illo.ed-illo--xl.is-live{--ed-illo-w:232px}
