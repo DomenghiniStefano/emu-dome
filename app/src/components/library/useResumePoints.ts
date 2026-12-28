@@ -44,20 +44,3 @@ export function useResumePoints(recent: Ref<LibraryGame[]>, onError: ErrorSink) 
 
   return resume
 }
-
-/**
- * The slot a game played before resumes from (a row's ▷ «Riprendi: <gioco>»): its point already
- * read for «Continua a giocare», else its saves read now; none with nothing to load (the game then
- * starts as it is, its in-game save its own).
- */
-export async function resumeSlotOf(
-  game: Pick<LibraryGame, 'id'>,
-  known: Record<string, ResumePoint>,
-): Promise<number | undefined> {
-  // A slot count that cannot be read was already reported by the Library's own read (above): the
-  // default count still finds the newest save among the first slots.
-  const point =
-    known[game.id] ??
-    (await loadResumePoint(game, await loadSlotCount().catch(() => DEFAULT_SLOT_COUNT)))
-  return point?.slot ?? undefined
-}

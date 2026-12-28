@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // «I tuoi giochi» as covers (Kit «CoverTile», `ed-tiles`, r02 L01): automatic columns (CoverTiles),
-// each game a CoverTile: the whole tile opens its details; on the desktop «Riprendi» (a game with a
-// save to pick up from, `resume`) or «Gioca» and «…» (GameTileMenu) over the cover under the
+// each game a CoverTile: the whole tile opens its details; on the desktop «Riprendi» (a game played
+// before, libraryView.ts `resumes`) or «Gioca» and «…» (GameTileMenu) over the cover under the
 // pointer or with the focus in the tile. On the phone (`compact`) and in TV the tile has no
 // buttons: it opens the details (in TV X plays and Start opens the Menu, CoverTile's own).
 //
@@ -19,11 +19,10 @@ import { uiMode } from '@/composables/useUiMode'
 import type { GameId, LibraryGame } from '@/emu'
 import { gamePlayedLabel } from '@/i18n/labels'
 import { versionCount } from '@/lib/families'
-import type { ResumePoint } from '@/lib/gameDetails'
 import { library, libraryFamilies } from '@/lib/library'
 import { coverStep, listStep, type CellStep } from './coverGridNav'
 import GameTileMenu from './GameTileMenu.vue'
-import { missingOf } from './libraryView'
+import { missingOf, resumes } from './libraryView'
 import { useCoverGridNav } from './useCoverGridNav'
 import { TILE_OF, useCoverWindow } from './useCoverWindow'
 
@@ -34,8 +33,6 @@ const props = withDefaults(
     menuFor: string | null
     /** A game whose row is rendered first (back from its details), read on mount. */
     anchor: GameId | null
-    /** Where «Riprendi» picks up, by game (the games played last). */
-    resume: Record<string, ResumePoint>
     /** The phone's grid: no buttons on the tiles. */
     compact?: boolean
   }>(),
@@ -43,7 +40,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{
   details: [LibraryGame]
-  /** «Gioca» / «Riprendi» (the caller resumes when there is a point). */
+  /** «Gioca» / «Riprendi» (libraryView.ts `resumes`: the caller resumes from the newest save). */
   play: [LibraryGame]
   menu: [LibraryGame, boolean]
   flags: [LibraryGame, { favourite?: boolean; hidden?: boolean }]
@@ -70,11 +67,6 @@ useCoverGridNav(grid, () => props.games, win, {
   // A tile's «Gioca» is a step of its own when the game can start (the list's rule).
   playable: (games, i) => buttons() && (games[i]?.available ?? false),
 })
-
-const resumes = (g: LibraryGame) => {
-  const point = props.resume[g.id]
-  return !!point && !point.none
-}
 
 // A Menu whose tile leaves the DOM closes with it.
 watch(visible, shown => {

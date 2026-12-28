@@ -11,9 +11,9 @@
 //
 // A game opens its details (L04, #34); back from them, its cover takes the focus again
 // (`returnTo`, from the shell's route). A game that cannot start says why and offers the way back
-// (GameUnavailableDialog, AppShell's). «Riprendi» picks up from the newest save
-// (useResumePoints); a «Continua a giocare» card opens the details, its «Riprendi» the game; a
-// list row's ▷ resumes any game played before, plays one never played.
+// (GameUnavailableDialog, AppShell's). A row's ▷, a cover's and a «Continua a giocare» card's button
+// resume any game played before, from its newest save found after the Drive pull, and play one never
+// played (libraryView.ts `resumes`); a card opens the details.
 //
 // The phone on its side: «Continua a giocare» a column on the left, the games beside it.
 // TV mode (#30): with games, tv/TvLibrary.vue; without, or with the hidden games shown (Settings'
@@ -50,14 +50,15 @@ import LibraryEmpty from './LibraryEmpty.vue'
 import LibraryScan from './LibraryScan.vue'
 import LibrarySortButton from './LibrarySortButton.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
-import { recentlyPlayed, unreachableFolders } from './libraryView'
+import type { StartAt } from '@/components/game/useGameLaunch'
+import { recentlyPlayed, resumes, unreachableFolders } from './libraryView'
 import { useCoverMenu } from './useCoverMenu'
 import { useForegroundGame } from './useForegroundGame'
 import { useGamesView } from './useGamesView'
 import { useLibraryFilters } from './useLibraryFilters'
 import { useLibraryFocus } from './useLibraryFocus'
 import { useLibrarySort } from './useLibrarySort'
-import { resumeSlotOf, useResumePoints } from './useResumePoints'
+import { useResumePoints } from './useResumePoints'
 import { useScanSnackbar } from './useScanSnackbar'
 import { LIVE, PAGE_SIDE, PAGE_SIDE_GAMES, PAGE_SIDE_WIDE } from './variants'
 
@@ -69,8 +70,8 @@ const props = defineProps<{
   showHidden: boolean
 }>()
 const emit = defineEmits<{
-  /** `slot`: the quick save to load once the game runs («Riprendi»). */
-  open: [game: LibraryGame, slot?: number]
+  /** `at`: `newest` for «Riprendi», its newest save found once the game opened. */
+  open: [game: LibraryGame, at?: StartAt]
   /** L04: the game's details. */
   details: [LibraryGame]
 }>()
@@ -108,23 +109,17 @@ const anchor = props.returnTo
 useLibraryFocus(root, anchor, () => view.value !== null)
 
 /** Opens a game, or says why not (its folder or file not reachable) with the way back. */
-function open(g: LibraryGame, slot?: number) {
+function open(g: LibraryGame, at?: StartAt) {
   if (!g.available) {
     unavailable.ask(g)
     return
   }
-  emit('open', g, slot)
+  emit('open', g, at)
 }
-/** «Riprendi»: from where `useResumePoints` found the newest save. */
-const resumeGame = (g: LibraryGame) => open(g, resume.value[g.id]?.slot ?? undefined)
-/** A cover's «Gioca» / «Riprendi»: resumes when its newest save is known. */
-const playTile = (g: LibraryGame) => (resume.value[g.id] ? resumeGame(g) : open(g))
-/** A row's ▷: «Riprendi: <gioco>» for a game played before, from its newest save (read now when
- * «Continua a giocare» has not), else «Gioca: <gioco>». */
-async function playRow(g: LibraryGame) {
-  if (g.lastPlayed === null || !g.available) return open(g)
-  open(g, await resumeSlotOf(g, resume.value))
-}
+/** A row's ▷, a cover's and a card's button: «Riprendi» for a game played before (`resumes`), from
+ * its newest save as Rust finds it once the game opened, after the Drive pull; else «Gioca». Nothing
+ * is read here: G01 shows from the press. */
+const play = (g: LibraryGame) => open(g, resumes(g) ? 'newest' : undefined)
 
 const { busy, addFolder, addFiles } = useAddGames()
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
@@ -201,7 +196,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
         v-if="recent.length"
         :games="recent"
         :resume="resume"
-        @resume="resumeGame"
+        @play="play"
         @details="g => emit('details', g)"
         @foreground="foreground"
       />
@@ -231,7 +226,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
           :games="games"
           :anchor="anchor"
           @details="g => emit('details', g)"
-          @play="playRow"
+          @play="play"
           @foreground="foreground"
         />
         <CoverGrid
@@ -239,10 +234,9 @@ const side = computed(() => !empty.value && recent.value.length > 0)
           :games="games"
           :menu-for="menuFor"
           :anchor="anchor"
-          :resume="resume"
           :compact="phone"
           @details="g => emit('details', g)"
-          @play="playTile"
+          @play="play"
           @menu="setMenu"
           @flags="setFlags"
           @rename="rename"

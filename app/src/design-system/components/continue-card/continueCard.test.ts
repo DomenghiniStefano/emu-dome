@@ -31,6 +31,16 @@ describe('ContinueCard', () => {
     expect(fresh!.querySelector('[data-slot="ed-continue__from"]')).toBeNull()
   })
 
+  it('the screen’s own rule wins over `from` when it gives one (`resume`)', async () => {
+    const root = await scope(() => [
+      h(ContinueCard, { ...game, resume: true }),
+      h(ContinueCard, { ...game, title: 'Tiny Blocks', from: 'Slot 3', resume: false }),
+    ])
+    const [played, fresh] = [...root.querySelectorAll('[data-slot="ed-continue"]')]
+    expect(button(played!).textContent).toBe('Resume')
+    expect(button(fresh!).textContent).toBe('Play')
+  })
+
   it('shows the last moment, or the save icon without one', async () => {
     const root = await scope(() => [
       h(ContinueCard, { ...game, from: 'Slot 3', shot: 'shot.png' }),

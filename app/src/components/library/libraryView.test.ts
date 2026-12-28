@@ -11,6 +11,7 @@ import {
   ofConsole,
   recentlyPlayed,
   resumeSource,
+  resumes,
   unreachableFolders,
 } from './libraryView'
 
@@ -119,6 +120,16 @@ describe('missingOf', () => {
       GameMissing.Folder,
     )
     expect(missingOf(game('a', { available: false }), folders)).toBe(GameMissing.File)
+  })
+})
+
+describe('resumes', () => {
+  it('a game played before on any device resumes; one never played plays', () => {
+    expect(resumes({ lastPlayed: null, playTimeSecs: 0 })).toBe(false)
+    expect(resumes({ lastPlayed: 1_700_000_000, playTimeSecs: 60 })).toBe(true)
+    // Played on another device only: Drive's time, no date here yet.
+    expect(resumes({ lastPlayed: null, playTimeSecs: 60 })).toBe(true)
+    expect(resumes({ lastPlayed: 1_700_000_000, playTimeSecs: 0 })).toBe(true)
   })
 })
 

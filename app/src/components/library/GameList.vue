@@ -3,7 +3,7 @@
 // phone's default): one row per game, in the view's order and filters. The whole row opens the
 // game's details, its ▷ (a Low icon) resumes a game played before, from its newest save, named
 // «Riprendi: <gioco>», or plays one never played, «Gioca: <gioco>» (package SCHERMATE.md 02 «L01»;
-// the caller finds where to resume from).
+// libraryView.ts `resumes`, the row's, the cover's and the card's one rule).
 //
 // Windowed like the cover grid (useCoverWindow.ts on one column): only the rows near the screen are
 // in the DOM, the list's padding stands for the others. The controller and the arrows move by row,
@@ -19,7 +19,7 @@ import { gamePlayedLabel } from '@/i18n/labels'
 import { versionCount } from '@/lib/families'
 import { library, libraryFamilies } from '@/lib/library'
 import { listStep } from './coverGridNav'
-import { missingOf } from './libraryView'
+import { missingOf, resumes } from './libraryView'
 import { useCoverGridNav } from './useCoverGridNav'
 import { TILE_OF, useCoverWindow } from './useCoverWindow'
 
@@ -66,7 +66,7 @@ useCoverGridNav(list, () => props.games, win, {
       :meta="gamePlayedLabel(g)"
       :versions="versionCount(libraryFamilies, g.id)"
       :missing="missingOf(g, library.folders)"
-      :resume="g.lastPlayed !== null"
+      :resume="resumes(g)"
       @open="emit('details', g)"
       @play="emit('play', g)"
       @mouseenter="emit('foreground', g)"

@@ -4,7 +4,8 @@
 // oggi») and where it resumes from (`from`: «Automatico», «Slot 3», «Salvataggio del gioco»), and
 // does the actions: `open` (the details, on the Saves tab) and `play`.
 //
-// - One action: «Riprendi» when there is somewhere to resume from (`from`), else «Gioca»; High on
+// - One action: «Riprendi» when there is somewhere to resume from (`from`, or the screen's own
+//   rule, `resume`), else «Gioca»; High on
 //   the most recent game (`lead`, the first card: the Library's one accent, and the page's first
 //   focus, `data-nav-initial`: in TV its link), Medium on the others.
 //   It takes the name as its description.
@@ -36,20 +37,27 @@ import {
   continueTitleVariants,
 } from './variants'
 
-const props = defineProps<{
-  title: string
-  color: string
-  /** The last moment's picture. */
-  shot?: string
-  /** The picture's top kept (a DS game's upper screen, `ed-shot--top`). */
-  shotTop?: boolean
-  meta: string
-  /** Where it resumes from; none: nothing saved, «Gioca». */
-  from?: string
-  /** The most recent game: «Riprendi» High. */
-  lead?: boolean
-  missing?: GameMissing
-}>()
+const props = withDefaults(
+  defineProps<{
+    title: string
+    color: string
+    /** The last moment's picture. */
+    shot?: string
+    /** The picture's top kept (a DS game's upper screen, `ed-shot--top`). */
+    shotTop?: boolean
+    meta: string
+    /** Where it resumes from; none: nothing saved. */
+    from?: string
+    /** «Riprendi» rather than «Gioca», when the screen decides it (the Library: the row's and the
+     * cover's rule); not given, «Riprendi» when there is a `from`. */
+    resume?: boolean
+    /** The most recent game: «Riprendi» High. */
+    lead?: boolean
+    missing?: GameMissing
+  }>(),
+  // Not given stays undefined (not false), so `from` decides.
+  { resume: undefined },
+)
 const emit = defineEmits<{ open: []; play: [] }>()
 const texts = useDsTexts()
 
@@ -128,7 +136,7 @@ const linkName = computed(() => named(texts.value.continueOpen, { name: props.ti
           :disabled="missing !== undefined"
           :data-nav-initial="lead && !tv ? '' : undefined"
           @click="emit('play')"
-          >{{ from ? texts.gameResume : texts.gamePlay }}</Button
+          >{{ (resume ?? !!from) ? texts.gameResume : texts.gamePlay }}</Button
         >
       </div>
       <FieldNote
