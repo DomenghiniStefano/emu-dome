@@ -40,7 +40,8 @@ export const POPOVER_BODY_STRETCH = 'max-h-none min-h-0 flex-1'
  * the rest of the panel, 8 between parts, 16 at the end, fading out over its last 24; no foot. */
 export const POPOVER_HEAD_NOTICES = 'pt-3 pr-2 pb-2 pl-4'
 export const POPOVER_ACTS = 'flex items-center gap-1'
-export const POPOVER_BODY_NOTICES = 'max-h-none min-h-0 flex-1 gap-2 pb-4 fade-end *:flex-none'
+export const POPOVER_BODY_NOTICES =
+  'max-h-none min-h-0 flex-1 gap-2 pb-4 fade-end notices-body *:flex-none'
 
 /** The foot, after a line: one Low action, in line with the text. */
 export const POPOVER_FOOT = 'flex items-center gap-2 border-t border-outline-variant px-4 py-2'

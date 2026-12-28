@@ -558,6 +558,22 @@
     animation-name: ed-k-snack-in-top;
   }
 }
+/* What the notifications' Popover body holds (bundle.css 3554-3556, 3565): the filters 4 over what
+   follows, a group's name 8 under it, the rows 8 in at their end, an empty state 24 from the top. */
+@utility notices-body {
+  & > [data-slot='ed-seg'] {
+    margin-bottom: var(--spacing-1);
+  }
+  & > [data-slot='ed-group-label'] {
+    margin-top: var(--spacing-2);
+  }
+  & > [data-slot='ed-list'] [data-slot='ed-item'] {
+    padding-inline-end: var(--spacing-2);
+  }
+  & > [data-slot='ed-empty'] {
+    padding-top: var(--spacing-6);
+  }
+}
 /* A list's last 24 fade out (the notifications' Popover body, bundle.css 3552). */
 @utility fade-end {
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--spacing-6)), transparent);
