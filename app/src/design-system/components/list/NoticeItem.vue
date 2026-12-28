@@ -24,6 +24,7 @@ import {
   NOTICE_TIME,
   NOTICE_TITLE,
   NOTICE_TRAIL,
+  NOTICE_SR,
   NOTICE_TRAIL_BUTTON,
   listItemVariants,
 } from './variants'
@@ -60,7 +61,7 @@ const name = computed(() => `${props.title}, ${props.time}`)
       <p data-slot="ed-notice__title" :class="NOTICE_TITLE">{{ title }}</p>
       <p v-if="text" data-slot="ed-notice__text" :class="NOTICE_TEXT">{{ text }}</p>
       <p data-slot="ed-notice__time" :class="NOTICE_TIME">
-        <span v-if="unread" class="sr-only">{{ texts.noticeUnread }}</span>{{ time }}
+        <span v-if="unread" :class="NOTICE_SR">{{ texts.noticeUnread }}</span>{{ time }}
       </p>
       <div v-if="$slots.default" data-slot="ed-notice__actions" :class="NOTICE_ACTIONS">
         <slot />

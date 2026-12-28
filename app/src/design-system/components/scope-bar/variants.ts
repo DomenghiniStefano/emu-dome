@@ -89,6 +89,8 @@ export const BAR_CARET = 'icon ml-1 inline-block size-inline-chevron align-caret
 // beside it (under it on the phone, 12 apart).
 export const BAR_NONE = 'touch:gap-3 [&>[data-slot=ed-scope__top]]:items-center'
 export const BAR_NONE_NOTE = 'min-w-0 flex-1'
+// `ed-scope__pickhint`: «Premi di nuovo…», for the screen reader only.
+export const BAR_PICKHINT = 'sr-only'
 // The note under the voices; none when empty.
 export const BAR_NOTE =
   'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted empty:hidden'

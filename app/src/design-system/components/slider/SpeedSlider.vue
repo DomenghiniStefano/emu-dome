@@ -156,11 +156,19 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 const knobs = computed<Knob[]>(() => (props.range ? ['slow', 'fast'] : ['one']))
 const chosen = (i: number) => knobs.value.some(k => at.value[k] === i)
-const vars = computed(() => ({
-  '--pos': `${pos(at.value.one)}%`,
-  '--slow': `${pos(at.value.slow)}%`,
-  '--fast': `${pos(at.value.fast)}%`,
-}))
+// The knobs' places and the fill (from 1× to the knob, or from Lento to Veloce), in % of the track.
+const vars = computed(() => {
+  const [from, to] = props.range
+    ? [pos(at.value.slow), pos(at.value.fast)]
+    : [Math.min(50, pos(at.value.one)), Math.max(50, pos(at.value.one))]
+  return {
+    '--pos': `${pos(at.value.one)}%`,
+    '--slow': `${pos(at.value.slow)}%`,
+    '--fast': `${pos(at.value.fast)}%`,
+    '--fill-l': `${from}%`,
+    '--fill-w': `${to - from}%`,
+  }
+})
 const knobName = (k: Knob) =>
   k === 'one'
     ? texts.value.speedLabel

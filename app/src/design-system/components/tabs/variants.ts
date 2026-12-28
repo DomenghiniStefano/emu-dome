@@ -29,7 +29,7 @@ export const tabsListVariants = cva(
     variants: {
       overflow: {
         [TabsOverflow.Fit]:
-          'mb-4 w-auto self-start overflow-x-auto bg-tonal [scrollbar-width:none] tv:mb-6 touch:w-full touch:self-stretch',
+          'mb-4 w-auto self-start overflow-x-auto bg-tonal scrollbar-none tv:mb-6 touch:w-full touch:self-stretch',
         [TabsOverflow.Scroll]: 'min-w-0 flex-1 chip-fade scroll-px-6',
       },
     },

@@ -414,6 +414,11 @@
   margin-block: calc((var(--d-ring) + var(--d-ring-off)) * -1);
   scroll-padding-block: var(--spacing-6);
 }
+/* Ridisegno 2 · 03: a strip that scrolls sideways with no scrollbar (choice cards on the phone,
+   the tab rail; bundle.css `scrollbar-width:none`). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
 /* Ridisegno 2 · 03: code (`.ed-code`, `.ed-input--code textarea`): a cheat's lines in the mono
    face at the body's size, a line of 1.6, 0.02em apart, no ligatures. */
 @utility ed-code {

@@ -155,7 +155,7 @@ export const ChoicesColumns = {
 export type ChoicesColumns = (typeof ChoicesColumns)[keyof typeof ChoicesColumns]
 
 export const choicesVariants = cva(
-  'grid w-full min-w-0 gap-2 py-1 tv:gap-4 touch:-mx-4 touch:w-auto touch:snap-x touch:snap-mandatory touch:auto-cols-choice-strip touch:grid-flow-col touch:grid-cols-none touch:scroll-px-4 touch:overflow-x-auto touch:px-4 touch:[scrollbar-width:none] touch:*:snap-start *:min-w-0',
+  'grid w-full min-w-0 gap-2 py-1 tv:gap-4 touch:-mx-4 touch:w-auto touch:snap-x touch:snap-mandatory touch:auto-cols-choice-strip touch:grid-flow-col touch:grid-cols-none touch:scroll-px-4 touch:overflow-x-auto touch:px-4 touch:scrollbar-none touch:*:snap-start *:min-w-0',
   {
     variants: {
       columns: {

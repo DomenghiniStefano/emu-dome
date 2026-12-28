@@ -59,6 +59,7 @@ import {
   BAR_NOTE,
   BAR_OPT,
   BAR_OPTS,
+  BAR_PICKHINT,
   BAR_TICK,
   BAR_TOP,
   SCOPE_NONE_ICON,
@@ -282,7 +283,7 @@ defineExpose({ step })
               }}<ChevronDown v-if="isPick(k)" :class="BAR_CARET" aria-hidden="true" /></span
           ></span>
         </span>
-        <span v-if="hint(k)" :id="hintId(k)" data-slot="ed-scope__pickhint" class="sr-only">{{
+        <span v-if="hint(k)" :id="hintId(k)" data-slot="ed-scope__pickhint" :class="BAR_PICKHINT">{{
           hint(k)
         }}</span>
         <ScopeMenu

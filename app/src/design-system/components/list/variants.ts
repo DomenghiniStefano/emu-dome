@@ -163,6 +163,8 @@ export const NOTICE_TRAIL =
   '-me-1 -mt-1.5 flex flex-none items-start in-popover-body:m-0 in-popover-body:gap-1'
 export const NOTICE_TRAIL_BUTTON = 'touch:size-12'
 export const NOTICE_READ = 'text-ink'
+// «Da leggere · » before the time, for the screen reader only.
+export const NOTICE_SR = 'sr-only'
 
 // Ridisegno 2 · 03: «Come funziona» (`ed-howto`, DS.md): rows of text with their icon that do
 // nothing, two columns on the computer and in TV (the last one alone across both), a line between

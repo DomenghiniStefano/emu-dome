@@ -47,9 +47,10 @@ export const SPEED_TRACK =
   'relative mx-(--d-speed-inset) my-(--d-speed-track-my) h-(--d-speed-hit) cursor-pointer touch-none select-none'
 export const SPEED_RAIL =
   'absolute inset-x-0 top-1/2 h-(--d-track) -translate-y-1/2 rounded-full bg-tonal-hover'
-// From 1× to the knob (one knob), from Lento to Veloce (the range).
+// From 1× to the knob (one knob), from Lento to Veloce (the range): its start and width worked out
+// with the stops (`--fill-l`, `--fill-w`, SpeedSlider.vue).
 export const SPEED_FILL =
-  'absolute top-1/2 h-(--d-track) -translate-y-1/2 rounded-full bg-surface-inverse left-[min(50%,var(--pos))] w-[max(calc(var(--pos)-50%),calc(50%-var(--pos)))] in-data-range:left-(--slow) in-data-range:w-[calc(var(--fast)-var(--slow))]'
+  'absolute top-1/2 left-(--fill-l) h-(--d-track) w-(--fill-w) -translate-y-1/2 rounded-full bg-surface-inverse'
 // A mark per stop (`outline`), 1×'s wider and longer in `ink-muted`.
 export const SPEED_TICKS = 'pointer-events-none absolute inset-0'
 export const SPEED_TICK =
@@ -63,4 +64,4 @@ export const SPEED_THUMB =
 // (`data-keep`).
 export const SPEED_SCALE = 'relative mx-(--d-speed-inset) h-(--d-caption-lh)'
 export const SPEED_STOP =
-  'absolute top-0 -translate-x-1/2 text-(length:--d-caption-fs) leading-(--d-caption-lh) whitespace-nowrap text-ink-muted tabular-nums first:left-[calc(var(--d-speed-inset)*-1)] first:translate-x-0 last:right-[calc(var(--d-speed-inset)*-1)] last:left-auto last:translate-x-0 data-one:text-ink data-on:font-semibold data-on:text-ink in-data-[text=large]:not-data-keep:hidden'
+  'absolute top-0 -translate-x-1/2 text-(length:--d-caption-fs) leading-(--d-caption-lh) whitespace-nowrap text-ink-muted tabular-nums first:-left-(--d-speed-inset) first:translate-x-0 last:-right-(--d-speed-inset) last:left-auto last:translate-x-0 data-one:text-ink data-on:font-semibold data-on:text-ink in-data-[text=large]:not-data-keep:hidden'
