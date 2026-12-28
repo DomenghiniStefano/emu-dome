@@ -670,7 +670,10 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   item and in an open menu (Reka stops arrows there that move nothing); the controller's steps are untouched. Select, Dialog, Popover and DropdownMenu take B while open; a menu item owns Enter
   (its arrows stay nav.ts's, inside the menu's scope); entering a radio group lands on its chosen radio, a row of tabs on its selected tab.
   Tested in Vitest (`nav.test.ts`, and each component's test through `design-system/components/navHarness.ts`: the
-  tab rule in `tabs/tabs.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
+  tab rule in `tabs/tabs.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`). A slider owns its arrows
+  except the one past its end, which moves spatially (a held ◀ ▶ stops at the end: only a new press leaves it), and
+  an element with a child marked `data-nav-box` is measured there (a setting row's link, so ◀ ▶ reach the row's
+  control).
 - **Kit page** (`app/src/design-system/kit/`, `#kit`, development only, not in the build): the foundations and every
   component of the design system in the theme, accent and density chosen at its top, to compare with the Kit's
   cards (`scripts/headless/compare-design.mjs` puts a card or a Screens frame beside it at one size). Each section is

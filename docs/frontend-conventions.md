@@ -211,6 +211,10 @@ come from `lib/padGlyphs.ts` (by position and `pad.confirm`; the d-pad's ◀ ▶
   arrows that move nothing; the controller's steps never pass that check.
   A component that handles an arrow in a capture listener and still wants nav.ts to step calls
   `keyToNav` before `preventDefault` (`card/ChoiceGroup.vue`).
+- A slider owns its arrows except the one past its end (`aria-valuenow` at `aria-valuemin` / `-max`), which
+  moves the focus spatially; a held (repeated) ◀ ▶ stops at the end, only a new press leaves the slider.
+- An element with a child marked `data-nav-box` is measured at that child, not at its own box: a setting row's
+  link covers the whole row and is measured at its ›, so ◀ ▶ reach the row's control.
 - Tested in Vitest (`nav.test.ts`, and each component's test through `design-system/components/navHarness.ts`) and in a real browser
   (`scripts/headless/kit-nav.mjs`).
 
