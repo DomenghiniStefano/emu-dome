@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
-import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import ScopeBar from './ScopeBar.vue'
 import { ScopeKind, ScopePick, lastWord, pressScope, stepScope, SCOPE_KINDS } from './scopeBar'
 
@@ -14,6 +14,8 @@ const CONSOLES = [
 
 async function bar(props: Record<string, unknown> = {}, start: ScopeKind = ScopeKind.All) {
   const level = ref<ScopeKind>(start)
+  // How many times the bar set its level: one key press must set it once.
+  const presses = ref(0)
   const console = ref('gba')
   const game = ref<string | undefined>(props.game as string | undefined)
   const expose = ref<{ step: (d: -1 | 1) => boolean } | null>(null)
@@ -27,7 +29,10 @@ async function bar(props: Record<string, unknown> = {}, start: ScopeKind = Scope
         ...props,
         game: game.value,
         modelValue: level.value,
-        'onUpdate:modelValue': (v: ScopeKind) => (level.value = v),
+        'onUpdate:modelValue': (v: ScopeKind) => {
+          presses.value++
+          level.value = v
+        },
         console: console.value,
         'onUpdate:console': (v: string) => (console.value = v),
       },
@@ -51,7 +56,7 @@ async function bar(props: Record<string, unknown> = {}, start: ScopeKind = Scope
   const radio = (k: ScopeKind) =>
     root.querySelector<HTMLInputElement>(`[data-scope="${k}"] input[type="radio"]`)!
   SCOPE_KINDS.forEach((k, i) => radio(k) && place(radio(k), i * 100, 40))
-  return { root, level, console, game, expose, radio }
+  return { root, level, console, game, expose, radio, presses }
 }
 const menu = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-slot="ed-scope__menu"]')
 
@@ -168,6 +173,71 @@ describe('ScopeBar (Ridisegno 2 · 03)', () => {
     expect(document.activeElement).toBe(radio(ScopeKind.Game))
     expect(level.value).toBe(ScopeKind.Console)
     expect(menu(root)).toBeNull()
+  })
+
+  it('a press is not cancelled: the browser checks the voice pressed, the old one unchecked', async () => {
+    const { level, radio } = await bar()
+    const press = new MouseEvent('click', { bubbles: true, cancelable: true })
+    radio(ScopeKind.Console).dispatchEvent(press)
+    await nextTick()
+    expect(press.defaultPrevented).toBe(false)
+    expect(level.value).toBe(ScopeKind.Console)
+    expect(radio(ScopeKind.Console).checked).toBe(true)
+    expect(radio(ScopeKind.All).checked).toBe(false)
+  })
+
+  it('Enter (through the app’s keyboard, as nav.ts’s confirm) on the chosen console opens its list once, and it stays open', async () => {
+    const { root, level, console, radio } = await bar({}, ScopeKind.Console)
+    radio(ScopeKind.Console).focus()
+    key('Enter')
+    await nextTick()
+    await nextTick()
+    const list = menu(root)
+    expect(list).not.toBeNull()
+    expect(list!.contains(document.activeElement)).toBe(true)
+    expect(console.value).toBe('gba')
+    expect(level.value).toBe(ScopeKind.Console)
+  })
+
+  it('Enter on a console not chosen chooses it once and opens nothing', async () => {
+    const { root, level, radio, presses } = await bar()
+    radio(ScopeKind.Console).focus()
+    key('Enter')
+    await nextTick()
+    expect(presses.value).toBe(1)
+    expect(level.value).toBe(ScopeKind.Console)
+    expect(menu(root)).toBeNull()
+  })
+
+  it('Space on the chosen console opens its list (the browser sends no click there)', async () => {
+    const { root, radio } = await bar({}, ScopeKind.Console)
+    radio(ScopeKind.Console).focus()
+    const space = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    })
+    radio(ScopeKind.Console).dispatchEvent(space)
+    await nextTick()
+    expect(space.defaultPrevented).toBe(true)
+    expect(menu(root)).not.toBeNull()
+  })
+
+  it('a press outside closes the list and leaves the focus where the press went', async () => {
+    const { root, radio } = await bar({}, ScopeKind.Console)
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    radio(ScopeKind.Console).click()
+    await nextTick()
+    expect(menu(root)).not.toBeNull()
+    outside.focus()
+    outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await nextTick()
+    await nextTick()
+    expect(menu(root)).toBeNull()
+    expect(document.activeElement).toBe(outside)
+    outside.remove()
   })
 
   it('step() (L2 / R2) changes level without opening, never round', async () => {

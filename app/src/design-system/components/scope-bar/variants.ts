@@ -79,9 +79,9 @@ export const BAR_HIT = 'absolute inset-0 cursor-pointer rounded-full'
 // The name: `label` at 500, wrapping and balanced, never cut; the chosen voice's tick before it in
 // `selected-mark` (`accent-text`).
 export const BAR_NAME =
-  'pointer-events-none relative flex min-w-0 items-center justify-center gap-0.5 self-stretch text-(length:--d-label-fs) leading-(--d-label-lh) font-medium'
+  'pointer-events-none relative flex min-w-0 items-center justify-center gap-1 self-stretch text-(length:--d-label-fs) leading-(--d-label-lh) font-medium'
 export const BAR_NAME_TEXT = 'min-w-0 text-balance'
-export const BAR_TICK = 'icon size-(--d-icon) flex-none stroke-3 text-selected-mark'
+export const BAR_TICK = 'icon mr-0.5 size-(--d-icon) flex-none stroke-3 text-selected-mark'
 // The last word and the ⌄ never part (`ed-scope__last`); the ⌄ 0.8 em, in the text's colour.
 export const BAR_LAST = 'whitespace-nowrap'
 export const BAR_CARET = 'icon ml-1 inline-block size-inline-chevron align-caret'
@@ -91,9 +91,10 @@ export const BAR_NONE = 'touch:gap-3 [&>[data-slot=ed-scope__top]]:items-center'
 export const BAR_NONE_NOTE = 'min-w-0 flex-1'
 // `ed-scope__pickhint`: «Premi di nuovo…», for the screen reader only.
 export const BAR_PICKHINT = 'sr-only'
-// The note under the voices; none when empty.
+// The note under the voices; when empty out of sight but still in the accessibility tree (a
+// `role="status"`, so its first message is announced).
 export const BAR_NOTE =
-  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted empty:hidden'
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted empty:sr-only'
 // The computer's and TV's picker (`ed-scope__menu`): under the voice, 8 below (TV 12), at least
 // the voice wide, from its left edge (from its right edge on the last voice); the Select's list.
 export const BAR_MENU =

@@ -144,7 +144,8 @@ function press(k: ScopeKind) {
   sheet.value = onPhone()
   opened.value = r.open
 }
-function close() {
+/** `focus`: the voice takes the focus back (not after a press outside, which goes where it was). */
+function close(focus = true) {
   const was = opened.value
   if (was === ScopePick.None) return
   opened.value = ScopePick.None
@@ -154,7 +155,7 @@ function close() {
   // give the focus back themselves; the list under the voice is gone with it.
   void nextTick(() => {
     if (props.game === undefined && back !== null) level.value = back
-    if (!sheet.value)
+    if (focus && !sheet.value)
       radios.get(was === ScopePick.Console ? ScopeKind.Console : ScopeKind.Game)?.focus()
   })
 }
@@ -171,19 +172,17 @@ const sheetOpen = (p: ScopePick) =>
   })
 const consoleSheet = sheetOpen(ScopePick.Console)
 const gameSheet = sheetOpen(ScopePick.Game)
-const sheetConsole = computed({
-  get: () => consoleValue.value,
-  set: (v: string) => (consoleValue.value = v),
-})
 
-// The radio's click comes from a press on the voice, Space, or the controller's A (nav.ts clicks
-// it): the bar decides, the browser does not check it.
-function click(e: MouseEvent, k: ScopeKind) {
-  e.preventDefault()
+// The radio's click comes from a press on the voice, or Enter / the controller's A (nav.ts's
+// `confirm` clicks it): the browser checks it as the bar does (`pressScope` always lands on the
+// voice pressed), so its check is never cancelled (a cancelled click puts the old one back after
+// Vue's patch). Space is taken here: on a voice already chosen the browser sends no click, and the
+// chosen voice is where a second press opens its list.
+function click(k: ScopeKind) {
   press(k)
 }
 function keys(e: KeyboardEvent, k: ScopeKind) {
-  if (e.key === 'Enter') {
+  if (e.key === ' ') {
     e.preventDefault()
     press(k)
     return
@@ -255,7 +254,7 @@ defineExpose({ step })
             :aria-labelledby="isPick(k) ? undefined : nameId(k)"
             :aria-describedby="hint(k) ? hintId(k) : undefined"
             :class="SCOPE_RADIO"
-            @click="click($event, k)"
+            @click="click(k)"
             @keydown="keys($event, k)"
           />
         </label>
@@ -303,6 +302,7 @@ defineExpose({ step })
             :data-state="o.value === consoleValue ? 'checked' : 'unchecked'"
             :data-nav-initial="o.value === consoleValue ? '' : undefined"
             :disabled="o.disabled"
+            :data-disabled="o.disabled ? '' : undefined"
             :class="SELECT_OPTION"
             @click="chooseConsole(o.value)"
             @keydown.enter.prevent="chooseConsole(o.value)"
@@ -324,7 +324,7 @@ defineExpose({ step })
     </div>
     <p v-if="!none" data-slot="ed-scope__note" role="status" :class="BAR_NOTE">{{ note }}</p>
     <SelectSheet
-      v-model="sheetConsole"
+      v-model="consoleValue"
       v-model:open="consoleSheet"
       :title="texts.scopeConsoles"
       :options="consoles"

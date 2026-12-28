@@ -8,13 +8,15 @@ import { useNavScope } from '@/nav'
 import { BAR_MENU } from './variants'
 
 defineProps<{ label: string; listbox?: boolean }>()
-const emit = defineEmits<{ close: [] }>()
+// `close`'s argument: whether the voice takes the focus back (B / Esc yes; a press outside no,
+// the press goes where it was aimed).
+const emit = defineEmits<{ close: [focus: boolean] }>()
 const root = ref<HTMLElement | null>(null)
-useNavScope(root, { back: () => emit('close'), autofocus: true, escape: true })
+useNavScope(root, { back: () => emit('close', true), autofocus: true, escape: true })
 
 function outside(e: PointerEvent) {
   const voice = root.value?.parentElement
-  if (e.target instanceof Node && voice && !voice.contains(e.target)) emit('close')
+  if (e.target instanceof Node && voice && !voice.contains(e.target)) emit('close', false)
 }
 onMounted(() => document.addEventListener('pointerdown', outside, true))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true))
