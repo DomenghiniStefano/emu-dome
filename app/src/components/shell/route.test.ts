@@ -21,7 +21,7 @@ import {
   upTo,
   type Route,
 } from './route'
-import { SECTIONS, navSections, sectionOf } from './sections'
+import { SECTIONS, leavesNotifications, navSections, sectionOf } from './sections'
 
 const id = 'gba:00ff' as GameId
 const game = { id, console: 'gba', title: 'Test' } as Pick<LibraryGame, 'id' | 'console' | 'title'>
@@ -132,6 +132,13 @@ describe('the shell route', () => {
     expect(SECTIONS).toEqual(['library', 'notifications', 'settings'])
     expect(navSections(true)).toEqual(['library', 'notifications', 'settings'])
     expect(navSections(false)).toEqual(['library', 'settings'])
+  })
+
+  it('Notifiche stays while the device is unknown (the shell back after a game)', () => {
+    expect(leavesNotifications('notifications', false, false)).toBe(false)
+    expect(leavesNotifications('notifications', true, true)).toBe(false)
+    expect(leavesNotifications('notifications', false, true)).toBe(true)
+    expect(leavesNotifications('settings', false, true)).toBe(false)
   })
 
   it('Controller e tastiera, Saves and Cloud are inner pages of Settings, lit as Settings', () => {

@@ -94,7 +94,14 @@ import {
   upTo,
   type Route,
 } from './route'
-import { SECTION_ICONS, SECTIONS, navSections, sectionOf, type Section } from './sections'
+import {
+  SECTION_ICONS,
+  SECTIONS,
+  leavesNotifications,
+  navSections,
+  sectionOf,
+  type Section,
+} from './sections'
 import { PAGE_TRANSITION, pageMotion, pageMove, releaseLeaving, type PageMove } from './pageMotion'
 import { barParts } from './shellBar'
 import { focusTabAfterStep } from './shellLayout'
@@ -158,11 +165,12 @@ function openCloud() {
   go(openSection(route.value, 'cloud'))
 }
 // Notifiche is a root on the phone only (the desktop's bell opens its Popover, TV has none): a
-// window that leaves the phone's density there shows the Library.
+// window that leaves the phone's density there shows the Library, once the device is known (the
+// shell mounts again after a game before it is).
 watch(
-  touch,
-  phone => {
-    if (!phone && section.value === 'notifications')
+  [touch, () => layout.device.value !== null],
+  ([phone, known]) => {
+    if (leavesNotifications(section.value, phone, known))
       route.value = pickSection(route.value, 'library')
   },
   { immediate: true },

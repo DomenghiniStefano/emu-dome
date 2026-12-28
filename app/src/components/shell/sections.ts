@@ -13,6 +13,13 @@ export const navSections = (phone: boolean): readonly Section[] =>
   phone ? SECTIONS : SECTIONS.filter(s => s !== 'notifications')
 
 /**
+ * Notifiche is a root on the phone only: a window known not to be the phone's leaves it for the
+ * Library. Unknown (the device not read yet, as at every remount after a game): nothing to say.
+ */
+export const leavesNotifications = (p: Place, phone: boolean, known: boolean): boolean =>
+  known && !phone && p === 'notifications'
+
+/**
  * Where the shell is: a section's root, or an inner page of Settings that the shell shows in
  * Settings' place: «Controller e tastiera» (`controls`), and the Saves and Cloud pages (`saves`,
  * `cloud`), no longer sections of their own (package SCHERMATE.md «00»).
