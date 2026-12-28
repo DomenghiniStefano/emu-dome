@@ -239,7 +239,7 @@ describe('the start once the opening scene has dived', () => {
     // The controllers, the interface's during the scene, go back to the game.
     expect(bridge.setMenuOpen).toHaveBeenCalledWith(false)
     expect(flow.resumeAsk).toBe(false)
-    await session.begin({ ...game('gba:01', 1), resumable: true }, null)
+    await session.begin({ ...game('gba:01', 1), resumable: true, newestSave: 103 }, null)
     expect(bridge.setPaused).toHaveBeenLastCalledWith(true)
     expect(flow.resumeAsk).toBe(true)
     flow.resumeAsk = false
@@ -248,9 +248,16 @@ describe('the start once the opening scene has dived', () => {
   it('never asks after a choice of where to start («Gioca», a slot): the game plays', async () => {
     const { session } = setup()
     for (const by of ['play', 3] as const) {
-      await session.begin({ ...game('gba:01', 1), resumable: true }, null, by)
+      await session.begin({ ...game('gba:01', 1), resumable: true, newestSave: 103 }, null, by)
       expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
       expect(flow.resumeAsk).toBe(false)
     }
+  })
+
+  it('never asks when the newest save is a slot of the user’s own: the game plays', async () => {
+    const { session } = setup()
+    await session.begin({ ...game('gba:01', 1), resumable: true, newestSave: 2 }, null)
+    expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
+    expect(flow.resumeAsk).toBe(false)
   })
 })
