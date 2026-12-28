@@ -488,11 +488,9 @@ before working on any area listed here, and update it in the same commit as a ch
   the Cloud section, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
   5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
   for the next read). The saves' status line counts the games with saves in this device's index, not Drive's.
-  The rows' «Carica» / «Scarica» show their words, «Rimuovi da Drive» its icon alone (as the approved picture
-  shows; #104 would have every repeated row action as an icon alone). G04 shows outside the game only (its answer writes the saves the core holds); a conflict
+  G04 shows outside the game only (its answer writes the saves the core holds); a conflict
   met while a game starts waits in the queue and in the status card. G04's versions have no picture (`thumb` is
-  null). When to sync is also in the Cloud section (Settings › Cloud «Quando» as rows); what to sync only in
-  Settings › Cloud (the section links there). A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
+  null). What and when to sync are in Settings › Cloud «Cosa sincronizzare». A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
   (#188), is one Drive request with EmuDome's folder and the device known, never waits for a run holding the sync
   index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
   older layout is not adopted yet) is told once the game runs (`cloud://in-use`; a device still pushing is not told
