@@ -9,9 +9,16 @@ import DialogPanel from './DialogPanel.vue'
 import ImagePick from './ImagePick.vue'
 import ImagePickAdd from './ImagePickAdd.vue'
 import ImagePickOption from './ImagePickOption.vue'
-import { type DialogAction, initialAction, orderActions } from './dialog'
+import {
+  type DialogAction,
+  dialogHandoff,
+  initialAction,
+  orderActions,
+  orderBasicActions,
+} from './dialog'
 import { NoteTone } from '@/design-system/components/field'
-import { DialogTone } from './variants'
+import { SheetStop, sheetStop } from './useSheetDrag'
+import { DialogForm, DialogTone } from './variants'
 
 useNavHarness()
 
@@ -373,7 +380,7 @@ describe('Dialog', () => {
 
   it('turning the phone while it is open switches between the sheet and the landscape window', async () => {
     const { turn, listening } = phone(false)
-    const { open } = await screen({ actions: [cancel(), remove()] })
+    const { open } = await screen({ drag: true, actions: [cancel(), remove()] })
     const order = () =>
       [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')].map(b =>
         b.textContent?.trim(),
@@ -518,29 +525,78 @@ describe('Dialog, first focus and description', () => {
 })
 
 describe('the phone’s sheet', () => {
-  const drag = (handle: Element, dy: number) => {
-    handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
-    handle.dispatchEvent(new PointerEvent('pointermove', { clientY: dy, bubbles: true }))
-    handle.dispatchEvent(new PointerEvent('pointerup', { clientY: dy, bubbles: true }))
+  // A pointer event at a time (ms): the release's speed is the last move's.
+  const at = (type: string, clientY: number, t: number) => {
+    const e = new PointerEvent(type, { clientY, bubbles: true })
+    Object.defineProperty(e, 'timeStamp', { value: t })
+    return e
   }
+  /** Drags by `dy` in `ms` (slow by default: no fling). */
+  const drag = (handle: Element, dy: number, ms = 1000) => {
+    handle.dispatchEvent(at('pointerdown', 0, 0))
+    handle.dispatchEvent(at('pointermove', dy, ms))
+    handle.dispatchEvent(at('pointerup', dy, ms))
+  }
+  const sheet = () => document.querySelector<HTMLElement>('[data-slot="ed-dialog"]')!
+  const handle = () => document.querySelector('[data-slot="ed-dialog__handle"]')!
 
   it('dragged by its handle past a quarter of its height is a safe exit; short of it, it stays', async () => {
     phone()
-    const { open, exit } = await screen({ actions: [cancel()] })
+    const { open, exit } = await screen({ drag: true, actions: [cancel()] })
     // The stubbed layout makes the sheet 10 tall: 2 is short of a quarter, 5 past it.
-    const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
-    drag(handle, 2)
+    drag(handle(), 2)
     await settle()
     expect(exit).not.toHaveBeenCalled()
-    drag(handle, 5)
+    drag(handle(), 5)
     await settle()
     expect(exit).toHaveBeenCalledTimes(1)
     expect(open.value).toBe(false)
   })
 
+  it('dragged up it goes to its full height, and back down to rest', async () => {
+    phone()
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    // The full height is the window's here (768, no max-height computed); at rest 10 tall.
+    const full = `${window.innerHeight}px`
+    drag(handle(), -500)
+    await settle()
+    expect(sheet().style.height).toBe(full)
+    expect(sheet().style.transform).toBe('')
+    // Short of half way back down it stays full; past it, back to its resting height.
+    drag(handle(), 300)
+    await settle()
+    expect(sheet().style.height).toBe(full)
+    drag(handle(), 500)
+    await settle()
+    expect(sheet().style.height).toBe('')
+    expect(exit).not.toHaveBeenCalled()
+  })
+
+  it('a fling of 0.5 px/ms goes on the way it was thrown, however short', async () => {
+    phone()
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    drag(handle(), -3, 6)
+    await settle()
+    expect(sheet().style.height).toBe(`${window.innerHeight}px`)
+    expect(exit).not.toHaveBeenCalled()
+    // From full, a fling down lands at rest; from rest, it closes.
+    drag(handle(), 3, 6)
+    await settle()
+    expect(sheet().style.height).toBe('')
+    drag(handle(), 3, 6)
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('without `drag` a sheet has no handle', async () => {
+    phone()
+    await screen({ actions: [cancel()] })
+    expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+  })
+
   it('a cancelled pointer puts it back and never closes it', async () => {
     phone()
-    const { open, exit } = await screen({ actions: [cancel()] })
+    const { open, exit } = await screen({ drag: true, actions: [cancel()] })
     const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
     handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
     handle.dispatchEvent(new PointerEvent('pointermove', { clientY: 9, bubbles: true }))
@@ -552,7 +608,196 @@ describe('the phone’s sheet', () => {
 
   it('locked, it has no handle', async () => {
     phone()
-    await screen({ locked: true, actions: [cancel()] })
+    await screen({ locked: true, drag: true, actions: [cancel()] })
     expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+  })
+})
+
+describe('sheetStop', () => {
+  // Full height 400, at rest 100: its resting place 300 under the full one.
+  it('slow: closes past a quarter of its rest under it, goes full above half way, else rests', () => {
+    expect(sheetStop(326, 300, 100, 0)).toBe(SheetStop.Close)
+    expect(sheetStop(324, 300, 100, 0)).toBe(SheetStop.Rest)
+    expect(sheetStop(160, 300, 100, 0)).toBe(SheetStop.Rest)
+    expect(sheetStop(140, 300, 100, 0)).toBe(SheetStop.Full)
+  })
+  it('a fling of 0.5 px/ms goes on the way it was thrown', () => {
+    expect(sheetStop(302, 300, 100, 0.5)).toBe(SheetStop.Close)
+    expect(sheetStop(100, 300, 100, 0.5)).toBe(SheetStop.Rest)
+    expect(sheetStop(298, 300, 100, -0.5)).toBe(SheetStop.Full)
+    expect(sheetStop(310, 300, 100, -0.5)).toBe(SheetStop.Rest)
+    expect(sheetStop(302, 300, 100, 0.49)).toBe(SheetStop.Rest)
+  })
+  it('a sheet already at its full height only rests or closes', () => {
+    expect(sheetStop(0, 0, 400, -2)).toBe(SheetStop.Rest)
+    expect(sheetStop(0, 0, 400, 0)).toBe(SheetStop.Rest)
+  })
+})
+
+describe('Ridisegno 2 · 02: the basic Dialog', () => {
+  // «Riavviare il gioco?» (a06-017): «Annulla», then «Riavvia» in danger ink, which loses progress.
+  const restart = () => act('Riavvia', { tone: ButtonTone.DangerInk, loses: true })
+  const foot = () =>
+    [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')].map(b =>
+      b.textContent?.trim(),
+    )
+
+  it('is an alertdialog with no × and no handle; on the phone too the confirmation is last', async () => {
+    phone()
+    await screen({ form: DialogForm.Basic, drag: true, actions: [cancel(), restart()] })
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__close"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+    expect(foot()).toEqual(['Annulla', 'Riavvia'])
+    // The safe choice takes the first focus (TV too: the same rule).
+    expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('stacked, the confirmation goes on top', async () => {
+    await screen({ form: DialogForm.Basic, stack: true, actions: [cancel(), restart()] })
+    expect(foot()).toEqual(['Riavvia', 'Annulla'])
+    expect(orderBasicActions([cancel(), restart()], false).map(a => a.label)).toEqual([
+      'Annulla',
+      'Riavvia',
+    ])
+  })
+
+  it('stays basic on the phone on its side (not the landscape window)', async () => {
+    phone(true)
+    await screen({ form: DialogForm.Basic, actions: [cancel(), restart()] })
+    expect(sheetClass()).toContain('w-(--d-dialog-basic-w)')
+    expect(sheetClass()).not.toContain('w-dialog-landscape')
+  })
+})
+
+const sheetClass = () => document.querySelector('[data-slot="ed-dialog"]')!.className
+
+describe('Ridisegno 2 · 02: the full-screen Dialog', () => {
+  const add = (more: Partial<DialogAction> = {}) =>
+    act('Aggiungi', { emphasis: ButtonEmphasis.High, ...more })
+  const head = () =>
+    [...document.querySelector('[data-slot="ed-dialog__head"]')!.children].map(
+      e => e.getAttribute('aria-label') ?? e.textContent?.trim(),
+    )
+
+  it('its head: the × «Annulla» first, the title, the High action last; no foot', async () => {
+    phone()
+    const a = add()
+    const { exit } = await screen({
+      form: DialogForm.Fullscreen,
+      title: 'Aggiungi un codice',
+      text: undefined,
+      meta: 'Pocket Quest Advance',
+      actions: [cancel(), a],
+    })
+    expect(head()).toEqual(['Cancel', 'Aggiungi un codicePocket Quest Advance', 'Aggiungi'])
+    expect(document.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__close"]')).toBeNull()
+    button('Aggiungi')!.click()
+    expect(a.run).toHaveBeenCalledTimes(1)
+    all('button')
+      .find(b => b.getAttribute('aria-label') === 'Cancel')!
+      .click()
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('its action unavailable until the data is there, tied to why', async () => {
+    const a = add({ disabled: true })
+    await screen({
+      form: DialogForm.Fullscreen,
+      note: 'Scrivi il codice.',
+      actions: [a],
+    })
+    const why = document.querySelector('[data-slot="ed-dialog__note"] [id]')!
+    expect(button('Aggiungi')!.getAttribute('aria-describedby')).toBe(why.id)
+    button('Aggiungi')!.click()
+    expect(a.run).not.toHaveBeenCalled()
+  })
+})
+
+describe('Ridisegno 2 · 02: motion', () => {
+  const scrim = () => document.querySelector('[data-slot="ed-scrim"]')!
+
+  it('the window enters from 0.96, the scrim fades; the entry goes once played', async () => {
+    await screen({ actions: [cancel()] })
+    expect(sheetClass().split(' ')).toContain('ed-enter-dialog')
+    expect(scrim().className.split(' ')).toContain('ed-enter-scrim')
+    const panel = document.querySelector('[data-slot="ed-dialog"]')!
+    panel.dispatchEvent(new Event('animationend'))
+    await settle()
+    expect(sheetClass()).not.toContain('ed-enter-dialog')
+  })
+
+  it('the phone’s sheet rises; the basic Dialog fades in there too', async () => {
+    phone()
+    await screen({ actions: [cancel()] })
+    expect(sheetClass().split(' ')).toContain('ed-enter-sheet')
+  })
+
+  it('the basic Dialog on the phone enters as a window', async () => {
+    phone()
+    await screen({ form: DialogForm.Basic, actions: [cancel()] })
+    expect(sheetClass().split(' ')).toContain('ed-enter-dialog')
+  })
+})
+
+describe('Ridisegno 2 · 02: never a sheet over a sheet', () => {
+  it('the «…» sheet is gone before its confirmation opens', async () => {
+    const menu = ref(true)
+    const confirm = ref(false)
+    const flow = dialogHandoff()
+    let bothAtOnce = false
+    track(
+      mount(
+        defineComponent({
+          setup() {
+            return () => [
+              h(
+                Dialog,
+                {
+                  title: 'Notifiche',
+                  open: menu.value,
+                  'onUpdate:open': (v: boolean) => (menu.value = v),
+                  onClosed: flow.closed,
+                  actions: [
+                    act('Elimina tutte…', {
+                      run: () =>
+                        flow.handoff(
+                          () => (menu.value = false),
+                          () => (confirm.value = true),
+                        ),
+                    }),
+                  ],
+                },
+                { default: () => h('p', 'Menu') },
+              ),
+              h(Dialog, {
+                title: 'Eliminare tutte le notifiche?',
+                form: DialogForm.Basic,
+                open: confirm.value,
+                'onUpdate:open': (v: boolean) => {
+                  confirm.value = v
+                },
+                actions: [cancel()],
+              }),
+            ]
+          },
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await settle()
+    button('Elimina tutte…')!.click()
+    // Right after the press only the sheet is closing: the confirmation waits for its `closed`.
+    expect(confirm.value).toBe(false)
+    for (let i = 0; i < 10; i++) {
+      await nextTick()
+      if (all('[data-slot="ed-dialog"]').length > 1) bothAtOnce = true
+    }
+    expect(bothAtOnce).toBe(false)
+    expect(confirm.value).toBe(true)
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
+    expect(button('Elimina tutte…')).toBeUndefined()
   })
 })

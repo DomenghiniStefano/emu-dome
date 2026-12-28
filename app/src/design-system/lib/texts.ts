@@ -168,6 +168,8 @@ export interface DsTexts {
    * «1 impostazione modificata». */
   modcount: (n: number) => string
   modcountName: (n: number) => string
+  /** The full-screen Dialog's × on the phone (`ed-dialog--fullscreen`): «Annulla». */
+  dialogCancel: string
 }
 
 /** One text per state of the Cloud (CloudStatus' `CloudState`). */

@@ -916,3 +916,23 @@
 [data-density='touch']:not(:has([data-slot='ed-nav'])) {
   --nav-h: 0px;
 }
+/* The Dialog's forms (DS.md §4 «Dialog», bundle.css 2959-2967, 3265-3266): the basic one at most
+   560 wide (the phone 400, TV 880), never under 280; the full-screen one on the phone clear of the
+   system's bars, 8 + the top inset above, 16 + the bottom inset below (names not in the package:
+   `--d-dialog-basic-w`, `-min`, `--d-dialog-full-pt`, `-pb`). */
+:root,
+[data-density],
+[data-layout] {
+  --d-dialog-basic-w: 560px;
+  --d-dialog-basic-min: 280px;
+  --d-dialog-full-pt: var(--d-dialog-pad);
+  --d-dialog-full-pb: var(--d-dialog-pad);
+}
+[data-density='touch'] {
+  --d-dialog-basic-w: 400px;
+  --d-dialog-full-pt: calc(var(--spacing-2) + var(--safe-t));
+  --d-dialog-full-pb: calc(var(--spacing-4) + var(--safe-b));
+}
+[data-layout='tv'] {
+  --d-dialog-basic-w: calc(880px * var(--tv-scale));
+}

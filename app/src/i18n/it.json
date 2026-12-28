@@ -3676,6 +3676,9 @@
     "modcount": {
       "text": "{n} modificata | {n} modificate",
       "name": "{n} impostazione modificata | {n} impostazioni modificate"
+    },
+    "dialog": {
+      "cancel": "Annulla"
     }
   },
   "format": {

@@ -118,4 +118,5 @@ export const dsTexts = (): DsTexts => ({
   navBadgeName: t('ds.nav.badgeName', { name: '{name}', n: '{n}' }),
   modcount: (n: number) => t('ds.modcount.text', { n }, n),
   modcountName: (n: number) => t('ds.modcount.name', { n }, n),
+  dialogCancel: t('ds.dialog.cancel'),
 })

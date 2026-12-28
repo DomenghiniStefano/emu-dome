@@ -139,6 +139,7 @@ export const TEST_TEXTS: DsTexts = {
   navBadgeName: '{name}: {n} unread',
   modcount: (n: number) => `${n} changed`,
   modcountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
+  dialogCancel: 'Cancel',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

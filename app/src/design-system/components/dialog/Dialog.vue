@@ -23,7 +23,8 @@ import { FOCUSABLE, INITIAL_FOCUS, OVER_POPOVER, onSide } from '@/design-system/
 import type { DialogAction } from './dialog'
 import { InitialFocus } from './dialog'
 import DialogPanel from './DialogPanel.vue'
-import { DialogSize, DialogTone, dialogOverlayVariants } from './variants'
+import { cn } from '@/design-system/lib/cn'
+import { DialogForm, DialogMotion, DialogSize, DialogTone, dialogOverlayVariants } from './variants'
 
 const props = withDefaults(
   defineProps<{
@@ -40,8 +41,12 @@ const props = withDefaults(
     note?: string
     noteTone?: NoteTone
     overGame?: boolean
+    /** Ridisegno 2 · 02: basic, full-screen or the plain window / sheet (DialogPanel). */
+    form?: DialogForm
+    /** Ridisegno 2 · 02: the phone's sheet has a handle and is dragged (DialogPanel). */
+    drag?: boolean
   }>(),
-  { tone: DialogTone.Neutral, icon: true, size: DialogSize.Normal },
+  { tone: DialogTone.Neutral, icon: true, size: DialogSize.Normal, form: DialogForm.Sheet },
 )
 const open = defineModel<boolean>('open', { required: true })
 /** `closed`: gone and the focus given back (what a Menu waits for before an item's Dialog). */
@@ -68,7 +73,17 @@ watch(
   { flush: 'sync', immediate: true },
 )
 onBeforeUnmount(() => listen(false))
-const shown = computed(() => (sideways.value ? DialogSize.Landscape : props.size))
+// Only the plain sheet turns into the window: the basic Dialog is centred anyway, the full-screen
+// one fills the screen either way.
+const shown = computed(() =>
+  sideways.value && props.form === DialogForm.Sheet ? DialogSize.Landscape : props.size,
+)
+// The basic Dialog always blocks for an answer (`alertdialog`, DS.md §4), as a Warning or Danger.
+const role = computed(() =>
+  props.tone === DialogTone.Neutral && props.form !== DialogForm.Basic ? 'dialog' : 'alertdialog',
+)
+// The scrim's entry and exit (bare, DialogMotion): Reka waits for the exit before removing it.
+const scrimMotion = computed(() => (open.value ? DialogMotion.EnterScrim : DialogMotion.ExitScrim))
 
 function exit() {
   if (props.locked) return
@@ -126,10 +141,13 @@ function onClose(e: Event) {
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay data-slot="ed-scrim" :class="dialogOverlayVariants({ size: shown })">
+      <DialogOverlay
+        data-slot="ed-scrim"
+        :class="cn(dialogOverlayVariants({ size: shown, form }), scrimMotion)"
+      >
         <DialogContent
           as-child
-          :role="tone === DialogTone.Neutral ? 'dialog' : 'alertdialog'"
+          :role
           aria-modal="true"
           :data-over-popover="overPopover"
           v-bind="text || $slots.default || $slots.texts ? {} : NO_DESCRIPTION"
@@ -151,6 +169,8 @@ function onClose(e: Event) {
             :stack
             :note
             :note-tone="noteTone"
+            :form
+            :drag
             @exit="exit"
           >
             <template v-if="$slots.thumb" #thumb><slot name="thumb" /></template>
