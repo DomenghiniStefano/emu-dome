@@ -150,7 +150,8 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
 </script>
 
 <template>
-  <div class="flex flex-col gap-(--d-block-gap)">
+  <!-- data-controls-first: the page's first focus is its first control (ControlsView). -->
+  <div data-controls-first class="flex flex-col gap-(--d-block-gap)">
     <div class="flex flex-col gap-2">
       <FieldNote>{{ t('controls.modNote') }}</FieldNote>
       <List v-if="entries.length > 0">

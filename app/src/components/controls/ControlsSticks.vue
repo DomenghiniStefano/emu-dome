@@ -42,7 +42,8 @@ const axes = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-(--d-block-gap)">
+  <!-- data-controls-first: the page's first focus is its first control (ControlsView). -->
+  <div data-controls-first class="flex flex-col gap-(--d-block-gap)">
     <List>
       <SettingRowView
         v-for="e in entries"

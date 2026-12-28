@@ -31,7 +31,7 @@ import type { GameFocus } from '@/lib/gameDetails'
 import { AB_LAYOUTS, abLayout, buttonName, isFace, posName, useCapture } from '@/lib/controls'
 import type { CaptureDevice } from '@/lib/controls'
 import { library } from '@/lib/library'
-import { useNavSection } from '@/nav'
+import { focusInitial, useNavSection } from '@/nav'
 import {
   BindingGroup,
   BindingHead,
@@ -228,6 +228,15 @@ const prompt = computed(() => {
   })
 })
 
+// The first focus is row A (a09-016): the rows arrive after the page opened, which found no
+// control there and left the focus nowhere; taken only if the user has not moved it meanwhile.
+const stopFirst = watch(rows, async list => {
+  if (list.length === 0) return
+  stopFirst()
+  await nextTick()
+  if (table.value) focusInitial(table.value, { unlessMoved: true })
+})
+
 // ---- L2 / R2 (TV): the bar's voice before or after ----
 const bar = ref<{ step: (dir: -1 | 1) => boolean } | null>(null)
 useNavSection(root, { level: dir => bar.value?.step(dir) ?? false })
@@ -274,7 +283,8 @@ useNavSection(root, { level: dir => bar.value?.step(dir) ?? false })
         <FieldNote v-if="shown.length === 0 && rows.length > 0">{{
           t('controls.noneChanged')
         }}</FieldNote>
-        <div v-else ref="table">
+        <!-- data-controls-first: the page's first focus is row A once the rows are there (a09-016). -->
+        <div v-else ref="table" data-controls-first>
           <BindingGroup :label="t('controls.gameKeys')">
             <BindingHead :kind="keyboard ? BindingHeadKind.GameKeyboard : BindingHeadKind.Game" />
             <BindingRow

@@ -118,10 +118,15 @@ const pageTitle = computed(() =>
 /** «GamePad Ultra 2C · Collegato · batteria 80 %»: the device the page changes. */
 const pageLead = computed(() => `${deviceName(device.value)} · ${deviceDetail(device.value)}`)
 
-/** The focus goes to the first control of the view just shown. */
+/** The focus goes to the first control of the view just shown: on a page its first control
+ * (`data-controls-first`; remap's rows take it when they arrive), on the hub its mark. */
 async function focusView() {
   await nextTick()
-  if (root.value) focusInitial(root.value)
+  if (!root.value) return
+  const first = [...root.value.querySelectorAll<HTMLElement>('[data-controls-first]')].find(
+    el => !el.closest('[inert]'),
+  )
+  focusInitial(first ?? root.value)
 }
 /** The hub → a page on the device in use. */
 function open(to: ControlsPage) {
