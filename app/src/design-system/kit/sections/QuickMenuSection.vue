@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Kit «QuickMenu» (package DS.md «QuickMenu», frames a06-000, a06-006, a06-012, a06-240): the side
-// panel over the paused game on the computer and in TV, the phone's sheet at 66 % with its handle
-// and the cue over its base, the phone on its side. Top (the game's name, «Chiudi il gioco») ·
+// panel over the paused game on the computer and in TV, an inner level (← and its title), the
+// outcome with «Annulla» over the base, the phone's sheet at 66 % with its handle and the cue over
+// its base, the sheet grown, the phone on its side. Top (the game's name, «Chiudi il gioco») ·
 // body that scrolls (pages, tools, speed) · base (the strip of slots, Carica · Salva, «Riprendi il
 // gioco»). Drawn only; fake data; each sample only at its own density.
 import { ref } from 'vue'
@@ -22,7 +23,7 @@ import {
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { ChoiceGroup } from '@/design-system/components/card'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
-import { ListItem, ListItemTrail } from '@/design-system/components/list'
+import { CheatItem, List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import {
   QM_RESUME_WIDE,
   QuickMenu,
@@ -35,6 +36,7 @@ import {
   QuickMenuTop,
 } from '@/design-system/components/quick-menu'
 import { SpeedSlider, type SpeedStop } from '@/design-system/components/slider'
+import { Snackbar, SnackbarHostForm } from '@/design-system/components/snackbar'
 import { SlotCell, SlotStrip, SlotTag, SlotTagKind } from '@/design-system/components/slot-tile'
 import { ToolTile, ToolTiles, ToolTilesColumns } from '@/design-system/components/tool-tiles'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
@@ -70,6 +72,12 @@ const fast: SpeedStop[] = [
   { value: 'max', label: 'Massima', short: 'Max' },
 ]
 const expanded = ref(false)
+const grown = ref(true)
+const cheats = ref([true, false])
+
+// The outcome over the base (a06-004), where the menu's host puts it (SnackbarHostForm.QuickMenu).
+const undo = { label: 'Annulla', run: () => {} }
+const outcomeAt = 'absolute inset-x-(--qm-pad) bottom-full mb-2 tv:mb-4'
 </script>
 
 <template>
@@ -133,6 +141,56 @@ const expanded = ref(false)
         </QuickMenuBase>
       </QuickMenu>
     </div>
+
+    <h3 :class="head">Un livello interno: ← e il titolo, la base resta (a06-101)</h3>
+    <div :class="stage" :style="[game, is(KitDensity.Tv) ? wh(1400, 900) : wh(960, 560)]">
+      <QuickMenu :form="QuickMenuForm.Drawer">
+        <QuickMenuTop title="Trucchi" back />
+        <QuickMenuBody>
+          <List>
+            <CheatItem v-model="cheats[0]" title="Soldi infiniti" no-more />
+            <CheatItem v-model="cheats[1]" title="Vite infinite" no-more />
+          </List>
+        </QuickMenuBody>
+        <QuickMenuBase>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
+    </div>
+
+    <h3 :class="head">
+      Dopo un salvataggio: l’esito con «Annulla» sopra la base, al posto dell’indizio (a06-004)
+    </h3>
+    <div :class="stage" :style="[game, is(KitDensity.Tv) ? wh(1400, 900) : wh(960, 560)]">
+      <QuickMenu :form="QuickMenuForm.Drawer">
+        <QuickMenuTop title="Pocket Quest Advance" />
+        <QuickMenuBody>
+          <ToolTiles :columns="ToolTilesColumns.Row" aria-label="Strumenti">
+            <ToolTile :icon="RefreshCw" label="Riavvia" />
+            <ToolTile :icon="Camera" label="Cattura" />
+            <ToolTile :icon="VolumeX" label="Muto" :pressed="true" />
+          </ToolTiles>
+        </QuickMenuBody>
+        <QuickMenuBase>
+          <div :class="outcomeAt">
+            <Snackbar
+              text="Salvato nello slot 1"
+              :action="undo"
+              :form="SnackbarHostForm.QuickMenu"
+            />
+          </div>
+          <QuickMenuActions>
+            <QuickMenuAction :icon="Upload" label="Carica" note="Slot 1 · oggi, 11:47" />
+            <QuickMenuAction :icon="Save" label="Salva" note="Sullo slot 1" />
+          </QuickMenuActions>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
+    </div>
   </section>
 
   <section v-if="is(KitDensity.Touch)" :class="block">
@@ -174,6 +232,27 @@ const expanded = ref(false)
             <QuickMenuAction :icon="Upload" label="Carica" note="Slot 1 · ieri, 13:15" />
             <QuickMenuAction :icon="Save" label="Salva" note="Sullo slot 1" />
           </QuickMenuActions>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
+    </div>
+
+    <h3 :class="head">
+      Il foglio allargato: tutto meno i 48 in alto, il gioco resta al suo posto (a06-012). Al 66 %
+      qui sopra, quando il corpo non sta tutto, l’indizio sopra la base porta giù
+    </h3>
+    <div :class="sheetStage" :style="[game, wh(360, 780)]">
+      <QuickMenu v-model:expanded="grown" :form="QuickMenuForm.Sheet">
+        <QuickMenuTop title="Trucchi" back />
+        <QuickMenuBody>
+          <List>
+            <CheatItem v-model="cheats[0]" title="Soldi infiniti" no-more />
+            <CheatItem v-model="cheats[1]" title="Vite infinite" no-more />
+          </List>
+        </QuickMenuBody>
+        <QuickMenuBase>
           <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
             >Riprendi il gioco</Button
           >
