@@ -7,7 +7,8 @@
    (from styles/scenes-fallback.css). Changed: each `@media (prefers-reduced-motion)` block is the
    same rules under `[data-motion="reduce"]` (the app's choice); the cover inside `ed-open__art` is
    found by GameCover's parts (`[data-slot="ed-cover"]`, its picture the `img` child), not by the
-   package's `ed-cover` classes.
+   package's `ed-cover` classes; the foot's Progress likewise by its parts
+   (`[data-slot="ed-progress…"]`, the fill's `data-state="indeterminate"`).
    Domì's colours are in components/domi/domi.css; the closing mascot (`ed-close__mascot`, its
    error pose too) is still one coloured SVG of the package's, so it keeps EmuDome's amber.
    Not Prettier-formatted. */
@@ -27,8 +28,8 @@
 .ed-launch__foot{display:flex;flex-direction:column;align-items:center;gap:var(--spacing-4);width:min(100%,280px);margin-top:var(--spacing-4)}
 .ed-launch__foot:not([data-density="touch"] *,[data-layout="tv"] *){width:320px}
 [data-layout="tv"] .ed-launch__foot{width:640px;margin-top:var(--spacing-6)}
-.ed-launch__foot > .ed-progress{width:100%}
-.ed-launch__foot > .ed-progress .ed-progress__head{justify-content:center;text-align:center}
+.ed-launch__foot > [data-slot="ed-progress"]{width:100%}
+.ed-launch__foot > [data-slot="ed-progress"] [data-slot="ed-progress__head"]{justify-content:center;text-align:center}
 @keyframes ed-launch-led{50%{opacity:.35;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 12%,transparent),0 0 4px var(--accent)}}
 .ed-launch.is-still *,.ed-launch.is-still{animation-play-state:paused!important}
 .ed-launch--domi{container:ed-open / size;justify-content:flex-start;gap:0;padding-block:0;--ed-open-k:197.6px;--ed-open-w:288px;--ed-open-zoom:7.4}
@@ -249,14 +250,14 @@
 [data-motion="reduce"] .ed-open:is(.is-p0,.is-p25,.is-p50,.is-p75) .ed-open__crumb{display:none}
 [data-motion="reduce"] .ed-open .ed-open__ring:first-of-type{opacity:.35}
 [data-motion="reduce"] .ed-launch--domi .ed-launch__led,[data-motion="reduce"] .ed-launch--domi > :not(.ed-open){animation:none!important}
-[data-motion="reduce"] .ed-launch--domi .ed-progress--indeterminate .ed-progress__fill{animation:none!important;left:32.5%;width:35%;opacity:1}
+[data-motion="reduce"] .ed-launch--domi [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none!important;left:32.5%;width:35%;opacity:1}
 .ed-launch--domi:is(.is-still,:has(> .ed-open.is-still)) .ed-launch__led,.ed-launch--domi:has(> .ed-open.is-still) > :not(.ed-open){animation:none!important}
-.ed-launch--domi:is(.is-still,:has(> .ed-open.is-still)) .ed-progress--indeterminate .ed-progress__fill{animation:none!important;left:32.5%;width:35%;opacity:1}
+.ed-launch--domi:is(.is-still,:has(> .ed-open.is-still)) [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none!important;left:32.5%;width:35%;opacity:1}
 [data-motion="reduce"] .ed-open *,[data-motion="reduce"] .ed-open *::before,[data-motion="reduce"] .ed-open *::after{animation:none!important;transition:none!important}
 [data-motion="reduce"] .ed-open:is(.is-p0,.is-p25,.is-p50,.is-p75) .ed-open__crumb{display:none}
 [data-motion="reduce"] .ed-open .ed-open__ring:first-of-type{opacity:.35}
 [data-motion="reduce"] .ed-launch--domi .ed-launch__led,[data-motion="reduce"] .ed-launch--domi > :not(.ed-open){animation:none!important}
-[data-motion="reduce"] .ed-launch--domi .ed-progress--indeterminate .ed-progress__fill{animation:none!important;left:32.5%;width:35%;opacity:1}
+[data-motion="reduce"] .ed-launch--domi [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none!important;left:32.5%;width:35%;opacity:1}
 
 .ed-close__mascot{transform-origin:50% 81%;--ed-close-sway:ed-close-plus-pull-a}
 .ed-close:is(.is-step2,.is-slow) .ed-close__mascot{--ed-close-sway:ed-close-plus-pull-b}
