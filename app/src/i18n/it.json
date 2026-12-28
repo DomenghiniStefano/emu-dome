@@ -3170,7 +3170,8 @@
     "reason": {
       "launch": "Avvio del gioco",
       "import": "Prima dell’importazione",
-      "restore": "Prima di un ripristino"
+      "restore": "Prima di un ripristino",
+      "conflict": "Altra versione di un conflitto"
     },
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",

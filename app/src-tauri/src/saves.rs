@@ -183,6 +183,8 @@ pub(crate) struct BackupDto {
     at: u64,
     reason: BackupReason,
     size: u64,
+    /// Whose version a conflict's copy is, if it said; null for the other reasons.
+    device: Option<String>,
 }
 
 /// TypeScript: `GameSaves` (generated). V02.
@@ -331,6 +333,7 @@ fn game_detail(app: &AppHandle, game: &GameKey, slots: u8) -> GameSavesDto {
                 at: b.at_ms,
                 reason: b.reason,
                 size: b.size,
+                device: b.device,
             })
             .collect(),
         broken: s.broken,

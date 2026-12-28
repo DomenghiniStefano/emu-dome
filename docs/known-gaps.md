@@ -516,8 +516,8 @@ before working on any area listed here, and update it in the same commit as a ch
   frames; not run on a phone or with a real Google account by the checks. The frames' device update date is not
   sent by the backend, and another device's name is the one it writes (the «Dispositivi» page). Nothing retries on
   reconnect (E07 asks for «Sincronizza ora»): the next sync is at a game's open or close, the periodic push, or
-  «Sincronizza ora». A conflict's other copy is kept in `conflicts/`, which the «Backup» list does not read, so no
-  screen shows it.
+  «Sincronizza ora». A conflict's other in-game save is listed with the game's backups; the other copies in
+  `conflicts/` (quick saves, a 3DS core's own files) are shown by no screen.
 - Android folders and files (Trello #47): not run on a device by the checks (a manual test on the S23). A 3DS game
   (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
   (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not

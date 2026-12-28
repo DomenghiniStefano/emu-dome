@@ -314,7 +314,8 @@ pub struct GameConflict {
 #[serde(rename_all = "camelCase")]
 #[ts(export_to = "app/", rename = "CloudChoice")]
 pub enum Choice {
-    /// Go on with this device's version; Drive's stays as a copy under `conflicts/` on Drive.
+    /// Go on with this device's version; Drive's stays as a copy under `conflicts/` on Drive (the
+    /// in-game save's here too, so the game's backups list it).
     Local,
     /// Go on with Drive's version; this device's stays as a copy under `conflicts/` here.
     Remote,

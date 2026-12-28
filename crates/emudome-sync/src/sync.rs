@@ -49,6 +49,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use emudome_core::core_profile::{CoreId, CoreProfile};
+use emudome_core::saves::{conflict_stamp, IN_GAME_SAVE, UNKNOWN_DEVICE};
 use emudome_core::{GameKey, IoCause};
 use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
@@ -62,8 +63,9 @@ use crate::layout;
 use crate::marker::{self, InUse, Marker, Phase, CLOSING_REFRESH};
 use crate::root::{self, Want};
 use crate::SyncError;
-/// Where a conflict's kept copies go, in an area (local and on Drive).
-pub const CONFLICTS: &str = "conflicts";
+/// Where a conflict's kept copies go, in an area (local and on Drive): the game's saves list the
+/// local ones with the backups (`emudome_core::saves`).
+pub const CONFLICTS: &str = emudome_core::saves::CONFLICTS;
 /// Files at most this big are read whole to be uploaded; bigger ones are streamed from the disk.
 const READ_WHOLE: u64 = crate::drive::rest::MULTIPART_MAX;
 /// The small files ([`READ_WHOLE`]) of one push that go up at the same time. The bigger ones
@@ -497,8 +499,9 @@ async fn send_push<D: DriveApi>(
 pub enum Keep {
     Local,
     Remote,
-    /// This device's goes on (as `Local`), and Drive's copy is kept on both sides: under
-    /// `conflicts/` on Drive and in this device's game folder («Tieni entrambe»).
+    /// This device's goes on (as `Local`), and Drive's copy of every file is kept on both sides:
+    /// under `conflicts/` on Drive and in this device's game folder («Tieni entrambe»). `Local`
+    /// brings down only the in-game save's, for the game's backup list.
     Both,
 }
 
@@ -896,19 +899,21 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 let who = remote
                     .app_properties
                     .get("deviceName")
-                    .map_or("drive", String::as_str);
-                if keep == Keep::Both {
-                    // The other side's copy comes here too, under `conflicts/`, beside this one.
+                    .map_or(UNKNOWN_DEVICE, String::as_str);
+                if keep == Keep::Both || rel == IN_GAME_SAVE {
+                    // The other side's copy comes here too, under `conflicts/`, beside this one:
+                    // the in-game save's is listed with the game's backups.
                     let bytes = self.drive.download(&remote.id).await?;
                     if remote.md5.as_deref() != Some(md5_hex(&bytes).as_str()) {
                         return Err(SyncError::Request(format!(
                             "{rel}: the download does not match Drive's checksum"
                         )));
                     }
-                    let to = area.local_path(&format!("{CONFLICTS}/{}/{rel}", stamp(now, who)));
+                    let to =
+                        area.local_path(&format!("{CONFLICTS}/{}/{rel}", conflict_stamp(now, who)));
                     write_file(&to, bytes).await?;
                 }
-                let mut folder = vec![CONFLICTS.to_owned(), stamp(now, who)];
+                let mut folder = vec![CONFLICTS.to_owned(), conflict_stamp(now, who)];
                 folder.extend(dir.iter().map(|s| (*s).to_owned()));
                 let target = self.ensure_in_area(area, &folder).await?;
                 self.drive.copy(&remote.id, &target, name).await?;
@@ -924,7 +929,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 let from = area.local_path(rel);
                 let to = area.local_path(&format!(
                     "{CONFLICTS}/{}/{rel}",
-                    stamp(now, &self.device.name)
+                    conflict_stamp(now, &self.device.name)
                 ));
                 let bytes = read_file(&from).await?;
                 if md5_hex(&bytes) != local.md5 {
@@ -1677,21 +1682,6 @@ fn split_rel(rel: &str) -> (Vec<&str>, &str) {
 }
 
 /// `<ms>-<device>`, the device's name kept to letters, digits, `-` and `_`.
-fn stamp(now: u64, device: &str) -> String {
-    let clean: String = device
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .take(40)
-        .collect();
-    format!("{now}-{clean}")
-}
-
 async fn read_file(path: &Path) -> Result<Vec<u8>, SyncError> {
     tokio::fs::read(path)
         .await

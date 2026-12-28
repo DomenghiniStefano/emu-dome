@@ -3170,7 +3170,8 @@
     "reason": {
       "launch": "Game started",
       "import": "Before an import",
-      "restore": "Before a restore"
+      "restore": "Before a restore",
+      "conflict": "Other version from a conflict"
     },
     "exported": "Save exported",
     "restored": "Backup restored",

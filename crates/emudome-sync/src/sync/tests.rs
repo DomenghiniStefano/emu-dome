@@ -323,6 +323,11 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
         b"phone-progress"
     );
     assert_eq!(pc.read("game.sav").unwrap(), b"pc-progress");
+    assert_eq!(
+        pc.read("conflicts/5-phone/game.sav").unwrap(),
+        b"phone-progress",
+        "and here, where the game's backups list it"
+    );
     // Settled: a second resolve finds nothing to do.
     assert!(!pc
         .syncer(&drive)

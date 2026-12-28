@@ -3,4 +3,4 @@
 /**
  * Why a backup was made (the board's «Avvio del gioco», «Prima dell’importazione», …).
  */
-export type BackupReason = "launch" | "import" | "restore";
+export type BackupReason = "launch" | "import" | "restore" | "conflict";

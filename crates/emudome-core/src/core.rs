@@ -516,7 +516,7 @@ impl GameFiles {
     pub fn new(saves_root: &Path, game: &GameKey) -> Self {
         let dir = saves_root.join(game.dir());
         Self {
-            sram: dir.join("game.sav"),
+            sram: dir.join(crate::saves::IN_GAME_SAVE),
             dir,
             root: saves_root.to_path_buf(),
         }
