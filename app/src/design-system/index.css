@@ -90,6 +90,14 @@
 @custom-variant in-shell-bar ([data-slot='ed-shell__bar'] &);
 @custom-variant in-palette-results ([data-slot='ed-palette__results'] &);
 
+/* Ridisegno 2 · 10, same reason: a list row's parts, from a box around the rows (the quick menu's
+   page cards). */
+@custom-variant item-lead (& [data-slot='ed-item__lead']);
+@custom-variant item-text (& [data-slot='ed-item__text']);
+@custom-variant item-title (& [data-slot='ed-item__title']);
+@custom-variant item-sub (& [data-slot='ed-item__sub']);
+@custom-variant item-trail (& [data-slot='ed-item__trail']);
+
 /* Ridisegno 10, same reason: `qm-actions:` the saves' actions right inside (TV's column, 1908). */
 @custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
 /* Ridisegno 2 · 10: the cue gives its place to an outcome shown over the base (bundle.css 3107). */
