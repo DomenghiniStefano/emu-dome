@@ -130,6 +130,17 @@ describe('wakeSplash', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('stills the body before it takes the splash’s animations', () => {
+    const { el } = splash()
+    let body: string | undefined
+    el.getAnimations = () => {
+      body = el.querySelector<HTMLElement>('.ed-splash__body')!.style.animation
+      return []
+    }
+    wakeSplash(el, 'x', () => true)
+    expect(body).toBe('none')
+  })
+
   it('does nothing without a body', () => {
     expect(() => wakeSplash(document.createElement('div'), 'x', () => false)()).not.toThrow()
   })

@@ -36,8 +36,10 @@ function markup(id: string): string {
  * every frame: the setting may arrive after the start) he is shown already awake. Returns the stop.
  */
 export function wakeSplash(splash: HTMLElement, id: string, still: () => boolean): () => void {
-  const body = splash.querySelector('.ed-splash__body')
+  const body = splash.querySelector<HTMLElement>('.ed-splash__body')
   if (!body) return () => {}
+  // The package's splash squashes its body: left on, a fresh slice of its CSS would move Domì twice.
+  body.style.animation = 'none'
   body.innerHTML = markup(id)
   const parts = [...body.querySelectorAll('[data-p]')]
   const effects = splash.getAnimations?.({ subtree: true }) ?? []
