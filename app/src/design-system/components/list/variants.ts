@@ -126,6 +126,8 @@ export const ITEM_TRAIL_ICON = 'icon size-(--d-icon)'
 
 // Ridisegno 2 · 03 (`ed-item--cheat`, DS.md «Cheat»): a cheat's row, the name at 500 (in `ink` on or
 // off), its format and lines under it; at its end the Switch named by the name and «…».
+export const CHEAT_ROW =
+  'cheat-focus:outline-solid cheat-focus:outline-(length:--d-ring) cheat-focus:-outline-offset-(--d-ring) cheat-focus:outline-focus-ring cheat-focus:tv:bg-surface-bright'
 export const CHEAT_TITLE = 'font-medium'
 export const CHEAT_TRAIL = 'flex items-center gap-1'
 // `ed-item__switch`: the Switch with room around it, its touch area 48 on the phone (`ed-hit`).

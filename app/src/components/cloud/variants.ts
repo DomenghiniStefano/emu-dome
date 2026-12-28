@@ -4,6 +4,13 @@
 /** A page's blocks a block gap apart. */
 export const PANEL_BLOCKS = 'flex flex-col gap-(--d-block-gap)'
 
+/** Signed in, the phone on its side (a10-006): the status card on the left, the rows and «Come
+ * funziona» on the right. */
+export const PAGE_SIDE =
+  'touch:landscape:grid touch:landscape:grid-cols-[minmax(0,3fr)_minmax(0,4fr)] touch:landscape:items-start touch:landscape:gap-x-6'
+export const PAGE_SIDE_STATUS = 'touch:landscape:row-span-2'
+export const PAGE_SIDE_REST = 'touch:landscape:col-start-2'
+
 /** The page's rows: one list, in TV two side by side (a10-018). */
 export const PAGE_ROWS =
   'flex flex-col gap-(--d-block-gap) tv:grid tv:grid-cols-2 tv:items-start tv:gap-x-6'

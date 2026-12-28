@@ -5,7 +5,7 @@
 // save the next open resumes from: the newest there is. The automatic saves stay EmuDome's
 // backup. With `saves.autoexit` on there is no question: the close saves. Pure: useGameEnding
 // carries it out.
-import type { ExitSave, SlotInfo, Stats } from '@/emu'
+import { isAutoSlot, type ExitSave, type SlotInfo, type Stats } from '@/emu'
 
 /** The answers of the question. */
 export const CloseAnswer = {
@@ -53,16 +53,30 @@ export function savedOnClose(
 }
 
 /** Where the next open resumes from if the game closes without saving: the newest save's time
- * (Unix ms), none (the game's own save is all there is), or not known (the slots could not be
- * read). */
-export type ResumePoint = { at: number } | 'none' | 'unknown'
+ * (Unix ms) and whether EmuDome made it, none (the game's own save is all there is), or not known
+ * (the slots could not be read). */
+export type ResumePoint = { at: number; auto: boolean } | 'none' | 'unknown'
+
+/** The slot «Salva e chiudi» writes, and whether it already holds a save (it is replaced). */
+export interface QuickSlot {
+  slot: number
+  taken: boolean
+}
+
+export function quickSlotOf(slots: SlotInfo[] | null, current: number | null): QuickSlot | null {
+  if (slots === null || current === null) return null
+  return { slot: current, taken: slots.some(s => s.slot === current && s.savedAt !== null) }
+}
 
 /** The resume point from the slots list, automatic and the user's (`slots` null: it could not be
  * read). */
 export function resumePoint(slots: SlotInfo[] | null): ResumePoint {
   if (slots === null) return 'unknown'
-  const times = slots.flatMap(s => (s.savedAt === null ? [] : [s.savedAt]))
-  return times.length === 0 ? 'none' : { at: Math.max(...times) }
+  let newest: { at: number; auto: boolean } | null = null
+  for (const s of slots)
+    if (s.savedAt !== null && (newest === null || s.savedAt > newest.at))
+      newest = { at: s.savedAt, auto: isAutoSlot(s.slot) }
+  return newest ?? 'none'
 }
 
 /**

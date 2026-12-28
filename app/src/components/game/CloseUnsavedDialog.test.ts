@@ -4,7 +4,7 @@ import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
-import type { ResumePoint } from './closeAsk'
+import type { QuickSlot, ResumePoint } from './closeAsk'
 
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
@@ -22,9 +22,9 @@ afterEach(() => {
 })
 
 /** The dialog's body text, once it is open. */
-async function bodyFor(resume: ResumePoint): Promise<string> {
+async function bodyFor(resume: ResumePoint, quick: QuickSlot | null = null): Promise<string> {
   wrapper = mount(CloseUnsavedDialog, {
-    props: { resume },
+    props: { resume, quick },
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     attachTo: document.body,
   })
@@ -40,15 +40,25 @@ describe('CloseUnsavedDialog', () => {
   it('names the newest save the next open resumes from, with its time', async () => {
     const now = new Date()
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0).getTime()
-    expect(await bodyFor({ at })).toMatch(
-      /^You will resume from your most recent save, made today at /,
+    expect(await bodyFor({ at, auto: false })).toMatch(
+      /^If you close without saving, you resume from your most recent save, made today at /,
     )
+  })
+
+  it('says what «Salva e chiudi» replaces, and names an automatic save as such', async () => {
+    const text = await bodyFor({ at: Date.now(), auto: true }, { slot: 3, taken: true })
+    expect(text).toMatch(/^“Save and close” replaces slot 3\. .* the automatic save from today, /)
+  })
+
+  it('does not say «replaces» of an empty slot', async () => {
+    const text = await bodyFor({ at: Date.now(), auto: true }, { slot: 2, taken: false })
+    expect(text).toContain('saves to slot 2.')
   })
 
   it('adds the date when the newest save is not from today', async () => {
     const at = new Date(2020, 2, 12, 19, 2).getTime()
-    const text = await bodyFor({ at })
-    expect(text).toMatch(/^You will resume from your most recent save, made /)
+    const text = await bodyFor({ at, auto: false })
+    expect(text).toContain('your most recent save, made ')
     expect(text).not.toContain('today')
     expect(text).toContain('2020')
   })
@@ -70,20 +80,36 @@ describe('CloseUnsavedDialog', () => {
     await bodyFor('none')
     const foot = [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')]
     expect(foot.map(b => b.textContent?.trim())).toEqual([
-      'Save and close',
-      'Close without saving',
       'Cancel',
+      'Close without saving',
+      'Save and close',
     ])
-    expect(document.activeElement).toBe(foot[0])
+    expect(document.activeElement).toBe(foot[2])
     ;(foot[1] as HTMLElement).click()
     expect(wrapper?.emitted('answer')).toEqual([['discard']])
+  })
+
+  it('stacks them on the phone, «Salva e chiudi» on top', async () => {
+    document.documentElement.dataset.density = 'touch'
+    try {
+      await bodyFor('none')
+      const foot = [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')]
+      expect(foot.map(b => b.textContent?.trim())).toEqual([
+        'Save and close',
+        'Close without saving',
+        'Cancel',
+      ])
+      expect(document.activeElement).toBe(foot[0])
+    } finally {
+      delete document.documentElement.dataset.density
+    }
   })
 
   it('cancels by «Annulla», once', async () => {
     await bodyFor('none')
     const cancel = [
       ...document.querySelectorAll<HTMLElement>('[data-slot="ed-dialog__foot"] button'),
-    ][2]
+    ][0]
     cancel?.click()
     cancel?.click()
     expect(wrapper?.emitted('answer')).toEqual([['cancel']])

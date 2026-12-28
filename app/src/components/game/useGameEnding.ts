@@ -8,9 +8,9 @@ import {
   asksBeforeClose,
   CloseAnswer,
   exitSaveOf,
+  quickSlotOf,
   resumePoint,
   savedOnClose,
-  type ResumePoint,
 } from './closeAsk'
 import { CLOSE_DONE_MS } from '@/design-system/components/game-open'
 import { flow, sample } from './gameFlow'
@@ -77,9 +77,9 @@ export function useGameEnding(state: GameState) {
       await close()
       return true
     }
-    const resume = await readResumePoint()
+    const asked = await readQuestion()
     if (game.value !== playing) return false
-    flow.closeAsk = { resume }
+    flow.closeAsk = asked
     const chosen = await new Promise<CloseAnswer>(r => (answer = r))
     flow.closeAsk = null
     const exit = exitSaveOf(chosen)
@@ -88,16 +88,20 @@ export function useGameEnding(state: GameState) {
     return true
   }
 
-  /** The save the question names, the newest of the slots list the quick menu reads too (every
-   * automatic save and every slot of the user's). A list that cannot be read is reported, and the
-   * question says it does not know. */
-  async function readResumePoint(): Promise<ResumePoint> {
-    try {
-      return resumePoint(await emu.listSlots(LAST_SLOT))
-    } catch (e) {
-      reportError(e)
-      return resumePoint(null)
-    }
+  /** What the question names: the newest save of the slots list the quick menu reads too (every
+   * automatic save and every slot of the user's) and the quick slot «Salva e chiudi» writes. What
+   * cannot be read is reported, and the question does not say it. */
+  async function readQuestion() {
+    const orNull = <T>(read: Promise<T>) =>
+      read.catch((e: unknown) => {
+        reportError(e)
+        return null
+      })
+    const [slots, current] = await Promise.all([
+      orNull(emu.listSlots(LAST_SLOT)),
+      orNull(emu.controls.currentSlot()),
+    ])
+    return { resume: resumePoint(slots), quick: quickSlotOf(slots, current) }
   }
 
   /**

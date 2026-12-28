@@ -60,7 +60,11 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
     const first = mark?.matches(CONTROL)
       ? mark
       : mark?.querySelector<HTMLElement>(`:is(${CONTROL}):not(:disabled)`)
-    ;(first ?? find(`[${FocusMark.Back}]`) ?? find(`[${FocusMark.Resume}]`))?.focus()
+    const target = first ?? find(`[${FocusMark.Back}]`) ?? find(`[${FocusMark.Resume}]`)
+    // The browser centres a focus it has to scroll to, taking the page's first lines out of sight
+    // on a short window: only as far as the control needs.
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.({ block: 'nearest' })
   }
 
   /** Opens a page; `e` is the press that opened it, or the opener's `FocusMark.Opener` id when the

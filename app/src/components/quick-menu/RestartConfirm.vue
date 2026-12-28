@@ -15,6 +15,7 @@ import {
   DialogTone,
   type DialogAction,
 } from '@/design-system/components/dialog'
+import QmDialogHints from './QmDialogHints.vue'
 
 /** The restart is running (the core starts over). */
 /** `waiting`: a load is running, the restart waits for it. */
@@ -64,4 +65,5 @@ const actions = computed<DialogAction[]>(() => [
     :note="restarting ? t('qm.restarting') : waiting ? t('qm.restartAfterLoad') : undefined"
     @update:open="open => !open && cancel()"
   />
+  <QmDialogHints />
 </template>

@@ -67,7 +67,7 @@ function cardDesc(o: RowOption): string | undefined {
     :model-value="value"
     :aria-labelledby="labelledby"
     :aria-describedby="describedby"
-    class="grid w-full grid-cols-5 gap-3 touch:grid-cols-2"
+    class="grid w-full grid-cols-5 gap-3 touch:grid-cols-2 qm-drawer-desk:grid-cols-1"
     @update:model-value="v => typeof v === 'string' && emit('set', v)"
   >
     <RadioGroupItem

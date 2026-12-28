@@ -3,7 +3,7 @@
 // App.vue drives it (open / close / stats / events); GameFlowOverlays.vue draws it.
 import { reactive, watch } from 'vue'
 import type { ClosingPhase, ConsoleId, LibraryGame, Stats } from '@/emu'
-import type { ResumePoint } from './closeAsk'
+import type { QuickSlot, ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
 
 /** The answers of «Riprendere da dove eri?» (ResumeDialog). */
@@ -67,9 +67,9 @@ export const flow = reactive({
   closePhase: null as Exclude<ClosingPhase, 'closed'> | null,
   /** When that phase became `saved` (ms): G14's party runs from there, `CLOSE_DONE_MS` long. */
   savedAt: null as number | null,
-  /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the auto quick save the next open
-   * resumes from, which the text names. */
-  closeAsk: null as null | { resume: ResumePoint },
+  /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the save the next open resumes from,
+   * `quick` = the slot «Salva e chiudi» writes; the text names both. */
+  closeAsk: null as null | { resume: ResumePoint; quick: QuickSlot | null },
   /** The close flow runs (#86, `emu://closing`: the window, the app or the game closing). */
   ending: false,
   /** E11: the emulator stopped. `at` = Unix ms of the last auto quick save, if any. */

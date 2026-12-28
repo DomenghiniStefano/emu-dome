@@ -17,6 +17,7 @@ export interface TvHint {
 }
 
 const CHOOSE: TvHint = { actions: ['confirm'], label: 'tv.hint.choose' }
+const OPEN: TvHint = { actions: ['confirm'], label: 'tv.hint.open' }
 const BACK: TvHint = { actions: ['back'], label: 'tv.hint.back' }
 const SEARCH: TvHint = { actions: ['search'], label: 'tv.hint.search' }
 const DETAILS: TvHint = { actions: ['confirm'], label: 'tv.hint.details' }
@@ -29,6 +30,8 @@ const LIBRARY: Record<LibraryAt, TvHint[]> = {
   cover: [DETAILS, { actions: ['more'], label: 'tv.hint.play' }, SEARCH],
   // No game yet (r02 L02 `-t`): «A Scegli · Y Cerca».
   empty: [CHOOSE, SEARCH],
+  // The search's scene in an empty library: no button on screen.
+  scanning: [SEARCH],
 }
 
 /**
@@ -54,8 +57,9 @@ export function tvHints(
   if (keys.atConsole) return [{ actions: ['confirm'], label: 'tv.hint.console' }, BACK, levels]
   // The frames' order (Kit ButtonBar: Confirm, actions, Back, then the navigation): «B Indietro ·
   // ◀▶ Cambia · L2 R2 Livello»; A and X are kept behaviours the frames do not draw.
-  const out: TvHint[] = [CHOOSE]
+  const out: TvHint[] = [keys.allSaves ? OPEN : CHOOSE]
   if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })
+  if (keys.allSaves) out.push(SEARCH)
   out.push(BACK)
   if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
   if (keys.levels) out.push(levels)

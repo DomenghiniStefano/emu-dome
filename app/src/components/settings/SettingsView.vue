@@ -802,6 +802,7 @@ watchEffect(() => {
   tvSettingsKeys.value = {
     inNav: inNav.value,
     atConsole: atConsole.value,
+    allSaves: subpage.value === 'allSaves' && !searching.value,
     change: (rowsPage || overview) && atStepped.value,
     // «Impostazioni più usate»: its recent changes at «Tutti i giochi» are full rows, reset with X.
     reset:

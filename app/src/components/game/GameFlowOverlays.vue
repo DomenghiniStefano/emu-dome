@@ -158,6 +158,7 @@ const sceneStatus = computed(() =>
   <CloseUnsavedDialog
     v-if="flow.closeAsk && !flow.ending && !flow.crashed"
     :resume="flow.closeAsk.resume"
+    :quick="flow.closeAsk.quick"
     @answer="a => emit('closeAnswer', a)"
   />
 

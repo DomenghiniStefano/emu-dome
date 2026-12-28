@@ -27,7 +27,7 @@ import { useI18n } from '@/i18n/typed'
 import { Gamepad2, LayoutGrid, Monitor, Play, Power, Sparkles } from '@lucide/vue'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
-import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
+import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
 import {
   QM_RESUME_WIDE,
@@ -71,7 +71,7 @@ import ScreensGamePage from './ScreensGamePage.vue'
 import ScrubBar from './ScrubBar.vue'
 import SlotStripChoice from './SlotStripChoice.vue'
 import SlowBanner from './SlowBanner.vue'
-import { menuHints } from './hints'
+import { backKeyLabel, menuHints } from './hints'
 import { MenuInset } from './panel'
 import { freeSlot, stripSlots } from './slots'
 import { FAST_STOPS, SLOW_STOPS, speedStop, stopOf, stopSpeed } from './speedStops'
@@ -139,8 +139,12 @@ provideToasts(menuToasts)
 const outcomes = ref<InstanceType<typeof MenuSnackbars> | null>(null)
 
 // ---- State ----
+/** The panel's element (the DS QuickMenu's root) or an editor's wrapper. */
 const root = ref<HTMLElement | null>(null)
-/** The panel's element (the DS QuickMenu's root) or an editor's wrapper: the nav scope. */
+/** The nav scope: the whole layer, so the outcomes drawn over the panel's edge (`gameRoom`) are in
+ * the d-pad's reach; an editor, with no layer, is its own. */
+const layerEl = ref<HTMLElement | null>(null)
+const scopeRoot = computed(() => layerEl.value ?? root.value)
 /** The panel itself, to scroll its level to the top after a save. */
 let panel: { toStart?: () => void } | null = null
 function bindRoot(el: Element | ComponentPublicInstance | null) {
@@ -207,6 +211,10 @@ const layer = computed(() =>
   sheet.value ? 'fixed inset-0 z-menu flex flex-col justify-end' : 'fixed inset-0 z-menu',
 )
 const panelStyle = computed(() => travelStyle(direction.value))
+/** The game's room around the panel, where the outcomes show (SCHERMATE «06»: over the sheet's
+ * edge); none on the grown sheet, which leaves no room: they stay inside it (a06-242). */
+const gameRoom = ref<HTMLElement | null>(null)
+const outcomesOver = computed(() => !!gameRoom.value && !(sheet.value && expanded.value))
 // Grown, the sheet leaves no game to fit: the game keeps the place it had (no report).
 const insetKind = computed<MenuInset>(() =>
   touchEditorShown.value || (sheet.value && expanded.value)
@@ -333,9 +341,15 @@ const autoEvery = computed(() => {
 })
 const showsSaves = computed(() => home.value || view.value === QuickMenuView.Slots)
 /** The key after «Riprendi il gioco»: Esc with the keyboard, Home in TV. */
-const resumeKey = computed(() =>
-  tv.value ? t('flow.hintHome') : inputMode.value === 'keyboard' ? t('flow.hintEsc') : null,
+/** An inner page on the desktop: the key that goes back, under «Riprendi il gioco» (a06-103). */
+const backKey = computed(() =>
+  home.value || phone.value || tv.value ? null : backKeyLabel(inputMode.value),
 )
+// Where Esc goes back (that line), it does not resume: «Riprendi» draws no key.
+const resumeKey = computed(() => {
+  if (tv.value) return t('flow.hintHome')
+  return home.value && inputMode.value === 'keyboard' ? t('flow.hintEsc') : null
+})
 
 /** The strip's «Tutti gli slot» cell, focused again on the way back. */
 const ALL_SLOTS_CELL = 'all-slots'
@@ -346,8 +360,17 @@ const ALL_SLOTS_CELL = 'all-slots'
 function whenFocusLost(then: () => void) {
   void nextTick(() => {
     const at = document.activeElement
-    const lost = !at || at === document.body || !root.value?.contains(at)
+    const lost = !at || at === document.body || !scopeRoot.value?.contains(at)
     if (lost || at?.hasAttribute(FocusMark.Back)) then()
+  })
+}
+/** A page's list came: the focus goes to its first control, from where it waited for it (the back
+ * arrow, or «Riprendi»: TV draws no arrow, a06-104). */
+function pageLoaded() {
+  void nextTick(() => {
+    const at = document.activeElement
+    const waiting = at?.hasAttribute(FocusMark.Back) || at?.hasAttribute(FocusMark.Resume)
+    if (waiting || !at || at === document.body || !scopeRoot.value?.contains(at)) focusPage()
   })
 }
 const focusMarked = (mark: string) => () =>
@@ -372,13 +395,19 @@ function pickSlot(slot: number) {
 const loadUndoShown = computed(() => showsSaves.value && undoableLoad.value !== null)
 const undoKeyShown = computed(() => loadUndoShown.value || (outcomes.value?.acting() ?? false))
 function own(action: string) {
+  // TV (a06-217): ↓ from «Riprendi», the last control, goes round to «Chiudi il gioco».
+  if (action === 'down' && tv.value && home.value) {
+    if (!document.activeElement?.hasAttribute(FocusMark.Resume)) return false
+    root.value?.querySelector<HTMLElement>('[data-qm-close]')?.focus()
+    return true
+  }
   if (action !== 'more') return false
   if (outcomes.value?.act()) return true
   if (!loadUndoShown.value) return false
   emit('undoLoad')
   return true
 }
-useNavScope(root, { back, own, autofocus: true })
+useNavScope(scopeRoot, { back, own, autofocus: true })
 
 onMounted(async () => {
   void loadCheats()
@@ -405,7 +434,17 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
   </div>
 
   <!-- The layer takes every press over the game; on the phone a tap outside the panel resumes. -->
-  <div v-else :class="layer" @pointerdown="tapOutside.down" @click="tapOutside.click">
+  <div v-else ref="layerEl" :class="layer" @pointerdown="tapOutside.down" @click="tapOutside.click">
+    <!-- Lets the taps through to the layer (a tap outside resumes). -->
+    <div
+      ref="gameRoom"
+      data-qm-game-room
+      :class="
+        sheet
+          ? 'pointer-events-none relative min-h-0 flex-1'
+          : 'pointer-events-none absolute inset-y-0 right-(--qm-drawer-w) left-0 z-overlay'
+      "
+    />
     <Panel
       :ref="bindRoot"
       v-model:expanded="expanded"
@@ -418,6 +457,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       <QuickMenuTop :key="view" :title="title" :back="!home" @back="back">
         <template v-if="home" #actions>
           <Button
+            data-qm-close
             :size="ButtonSize.Small"
             :tone="ButtonTone.DangerInk"
             :icon="Power"
@@ -518,7 +558,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           v-else-if="view === QuickMenuView.Cheats"
           :game-id="game.id"
           @count="n => (cheatsOn = n)"
-          @loaded="whenFocusLost(focusPage)"
+          @loaded="pageLoaded"
         />
 
         <ScrubBar
@@ -531,13 +571,16 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       </QuickMenuBody>
 
       <QuickMenuBase :row="landscape && home">
-        <MenuSnackbars
-          ref="outcomes"
-          :toasts="menuToasts"
-          :app="appToasts"
-          :game="game.id"
-          :tv="tv"
-        />
+        <Teleport :to="gameRoom ?? 'body'" :disabled="!outcomesOver">
+          <MenuSnackbars
+            ref="outcomes"
+            :toasts="menuToasts"
+            :app="appToasts"
+            :game="game.id"
+            :tv="tv"
+            :over="outcomesOver"
+          />
+        </Teleport>
         <SpeedSlider
           v-if="landscape && home"
           v-model="speedModel"
@@ -581,14 +624,28 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           >{{ landscape && home ? t('qm.resumeShort') : t('qm.resume')
           }}<Kbd v-if="resumeKey" :tone="KbdTone.OnAccent">{{ resumeKey }}</Kbd></Button
         >
-        <ButtonBar v-if="tv" :label="t('tv.hint.keys')">
+        <ButtonBar
+          v-if="backKey"
+          :label="t('tv.hint.keys')"
+          :form="ButtonBarForm.Row"
+          class="justify-center"
+        >
+          <ButtonHint
+            ><Kbd>{{ t(backKey) }}</Kbd
+            ><span>{{ t('tv.hint.back') }}</span></ButtonHint
+          >
+        </ButtonBar>
+        <ButtonBar v-if="tv && !restartAsk" :label="t('tv.hint.keys')">
           <ButtonHint
             ><TvGlyph action="confirm" /><span>{{ t('tv.hint.choose') }}</span></ButtonHint
           >
           <ButtonHint v-if="undoKeyShown"
             ><TvGlyph action="more" /><span>{{ t('qm.undoShort') }}</span></ButtonHint
           >
-          <ButtonHint
+          <ButtonHint v-if="home"
+            ><TvGlyph action="down" /><span>{{ t('qm.close') }}</span></ButtonHint
+          >
+          <ButtonHint v-else
             ><TvGlyph action="back" /><span>{{ t('tv.hint.back') }}</span></ButtonHint
           >
         </ButtonBar>

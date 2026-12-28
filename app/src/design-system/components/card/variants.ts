@@ -86,7 +86,8 @@ export const choiceCardVariants = cva(
   {
     variants: {
       layout: {
-        [ChoiceCardLayout.Stack]: 'flex-col',
+        [ChoiceCardLayout.Stack]:
+          'flex-col qm-drawer-desk:flex-row qm-drawer-desk:items-center qm-drawer-desk:gap-3 qm-drawer-desk:pr-(--d-check-room)',
         [ChoiceCardLayout.Row]: 'flex-row items-center gap-3 pr-(--d-check-room)',
       },
     },
@@ -99,10 +100,13 @@ export type ChoiceCardVariants = VariantProps<typeof choiceCardVariants>
  * apart, `CHOICE_TEXT_FADES`). */
 const FADES = 'group-disabled/choice:opacity-disabled'
 
-export const CHOICE_MEDIA = `block aspect-video mb-1 overflow-hidden rounded-(--d-choice-media-r) bg-tonal ${FADES}`
+// In the desktop's quick menu the preview is 72 wide at the card's start.
+const MEDIA_IN_DRAWER =
+  'qm-drawer-desk:w-(--size-choice-row-media) qm-drawer-desk:flex-none qm-drawer-desk:mb-0'
+export const CHOICE_MEDIA = `${MEDIA_IN_DRAWER} block aspect-video mb-1 overflow-hidden rounded-(--d-choice-media-r) bg-tonal ${FADES}`
 // Ridisegno 2 · 03 (`img.ed-card__media--shot`): the effect's real preview, 3:2, filling with its
 // pixels kept sharp, the nested radius, `letterbox` behind; `--soft` blurs it (the smoothing).
-export const CHOICE_SHOT = `block w-full h-auto aspect-3/2 object-cover pixelated mb-1 rounded-(--d-choice-media-r) bg-letterbox ${FADES}`
+export const CHOICE_SHOT = `${MEDIA_IN_DRAWER} block w-full h-auto aspect-3/2 object-cover pixelated mb-1 rounded-(--d-choice-media-r) bg-letterbox ${FADES}`
 export const CHOICE_SHOT_SOFT = 'card-media-soft'
 // Ridisegno 2 · 03 (`ed-card__why`): why an unavailable card is so, at full opacity in `ink`.
 export const CHOICE_WHY =
@@ -133,7 +137,8 @@ export const choiceCheckVariants = cva(
   {
     variants: {
       layout: {
-        [ChoiceCardLayout.Stack]: 'top-2 right-2',
+        [ChoiceCardLayout.Stack]:
+          'top-2 right-2 qm-drawer-desk:top-1/2 qm-drawer-desk:right-3 qm-drawer-desk:-translate-y-1/2',
         [ChoiceCardLayout.Row]: 'top-1/2 right-(--d-card-pad) mt-(--d-check-pull)',
       },
     },

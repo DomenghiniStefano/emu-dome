@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SlotInfo, Stats } from '@/emu'
-import { asksBeforeClose, CloseAnswer, exitSaveOf, resumePoint, savedOnClose } from './closeAsk'
+import {
+  asksBeforeClose,
+  CloseAnswer,
+  exitSaveOf,
+  quickSlotOf,
+  resumePoint,
+  savedOnClose,
+} from './closeAsk'
+
+vi.mock('@/emu', () => ({ isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s) }))
 
 const stats = (over: Partial<Stats>) =>
   ({
@@ -73,9 +82,20 @@ describe('resumePoint', () => {
     thumbUrl: null,
   })
 
-  it('is the newest save’s time, automatic or the user’s', () => {
-    expect(resumePoint([slot(0, 5000), slot(1, 9000)])).toEqual({ at: 9000 })
-    expect(resumePoint([slot(0, 5000), slot(103, 7000), slot(1, null)])).toEqual({ at: 7000 })
+  it('is the newest save’s time, and whether it is an automatic one', () => {
+    expect(resumePoint([slot(0, 5000), slot(1, 9000)])).toEqual({ at: 9000, auto: false })
+    expect(resumePoint([slot(0, 5000), slot(103, 7000), slot(1, null)])).toEqual({
+      at: 7000,
+      auto: true,
+    })
+  })
+
+  it('names the quick slot and whether it holds a save', () => {
+    const slots = [slot(0, 5000), slot(1, 9000), slot(2, null)]
+    expect(quickSlotOf(slots, 1)).toEqual({ slot: 1, taken: true })
+    expect(quickSlotOf(slots, 2)).toEqual({ slot: 2, taken: false })
+    expect(quickSlotOf(slots, null)).toBeNull()
+    expect(quickSlotOf(null, 1)).toBeNull()
   })
 
   it('is none when no slot holds a save', () => {

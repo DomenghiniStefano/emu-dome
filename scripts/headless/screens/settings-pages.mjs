@@ -51,27 +51,8 @@ export function fullCatalog() {
   };
 }
 
-const PAGES = [
-  "video",
-  "fx",
-  "screens",
-  "audio",
-  "speed",
-  "saves",
-  "pad",
-  "touch",
-  "general",
-  "library",
-  "space",
-  "cloud",
-  "a11y",
-  "presets",
-  "bios",
-  "consoles",
-  "advanced",
-  "online",
-  "about",
-];
+// The catalogue's pages, and «Spazio», the one the Settings add after «Libreria» (settingsNav.ts).
+const PAGES = [...fullCatalog().pages, "space"];
 const SIZES = {
   d1280: [1280, 800],
   d640: [640, 480],
@@ -249,11 +230,11 @@ const WALKS = {
   "general-t1920": ["down", "up", "right"],
   // Point 4: the last choice cards of a page («Modalità dell'interfaccia», the presets).
   "general-t1920b": ["right", ...Array(16).fill("down")],
-  "presets-t1920": ["right", "down", "down", "down", "down"],
+  "general-t1920c": ["right", "down", "down", "down", "down"],
   // Group 4: ↓ from the presets' cards at the desk went into the SideNav.
-  "presets-d1280": ["right", "down", "down", "down", "down"],
-  // Points 4 and 5: down the choice cards of «Effetti schermo» to the bottom of the page.
-  "fx-t1920": ["right", "down", "down", "down", "right", "down", "down"],
+  "general-d1280": ["right", "down", "down", "down", "down"],
+  // Points 4 and 5: down the choice cards of the screen effects («Schermi e immagine»).
+  "screens-t1920": ["right", "down", "down", "down", "right", "down", "down"],
   "video-t1920": ["right", ...Array(14).fill("down")],
 };
 for (const [name, actions] of Object.entries(WALKS)) {
@@ -291,7 +272,7 @@ for (const page of PAGES)
   }
 // Ridisegno 25f, group 4: the phone on its side, the walk's first steps only (`setpstep-<page>-l780`),
 // to see where the first card lands.
-for (const page of ["fx", "presets"]) {
+for (const page of ["screens", "general"]) {
   const w = settingsPageScenarios[`setpwalk-${page}-l780`];
   settingsPageScenarios[`setpstep-${page}-l780`] = { ...w, steps: w.steps.slice(0, -40).concat(Array(3).fill(gwalkStep)) };
 }

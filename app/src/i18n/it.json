@@ -17,6 +17,7 @@
       "back": "Indietro",
       "keys": "Tasti",
       "choose": "Scegli",
+      "open": "Apri",
       "change": "Cambia",
       "dpadSides": "Croce sinistra e destra",
       "levels": "Livello",
@@ -198,7 +199,8 @@
       "meta": "{console} · {time} · {when}",
       "fromAuto": "Automatico",
       "fromSlot": "Slot {slot}",
-      "fromInGame": "Salvataggio del gioco"
+      "fromInGame": "Salvataggio del gioco",
+      "fromInGameTv": "Salvataggio"
     },
     "more": "Altre azioni",
     "moreFor": "Altre azioni per {title}",
@@ -2766,7 +2768,10 @@
     "brokenPlay": "Gioca senza salvataggio",
     "unsaved": {
       "title": "Chiudere senza salvare?",
-      "textResume": "Riprenderai dal salvataggio più recente, fatto {when}.",
+      "replaces": "«Salva e chiudi» sostituisce lo slot {slot}.",
+      "writes": "«Salva e chiudi» salva nello slot {slot}.",
+      "textResume": "Se chiudi senza salvare, riparti dal salvataggio più recente, fatto {when}.",
+      "textResumeAuto": "Se chiudi senza salvare, riparti dal salvataggio automatico {when}.",
       "textNone": "Non hai salvataggi. Il gioco si avvia dall’inizio.",
       "textUnknown": "Perdi i progressi dall’ultimo salvataggio.",
       "save": "Salva e chiudi",

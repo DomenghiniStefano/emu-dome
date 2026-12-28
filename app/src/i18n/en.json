@@ -17,6 +17,7 @@
       "back": "Back",
       "keys": "Keys",
       "choose": "Choose",
+      "open": "Open",
       "change": "Change",
       "dpadSides": "D-pad left and right",
       "levels": "Level",
@@ -198,7 +199,8 @@
       "meta": "{console} · {time} · {when}",
       "fromAuto": "Automatic",
       "fromSlot": "Slot {slot}",
-      "fromInGame": "In-game save"
+      "fromInGame": "In-game save",
+      "fromInGameTv": "Game save"
     },
     "more": "More actions",
     "moreFor": "More actions for {title}",
@@ -2766,7 +2768,10 @@
     "brokenPlay": "Play without a save",
     "unsaved": {
       "title": "Close without saving?",
-      "textResume": "You will resume from your most recent save, made {when}.",
+      "replaces": "“Save and close” replaces slot {slot}.",
+      "writes": "“Save and close” saves to slot {slot}.",
+      "textResume": "If you close without saving, you resume from your most recent save, made {when}.",
+      "textResumeAuto": "If you close without saving, you resume from the automatic save {when}.",
       "textNone": "You have no saves. The game starts from the beginning.",
       "textUnknown": "You’ll lose the progress since your last save.",
       "save": "Save and close",

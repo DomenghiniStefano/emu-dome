@@ -136,7 +136,7 @@ export const slotRowVariants = cva(
       },
       // The game's list: the row lit under a pointer and pressed (1521-1525).
       game: {
-        true: 'pointer-hover:has-[[data-slot=ed-slotrow__hit]:hover]:bg-tonal-hover has-[[data-slot=ed-slotrow__hit]:active]:bg-tonal-press',
+        true: 'pointer-hover:has-slotrow-hover:bg-tonal-hover has-slotrow-press:bg-tonal-press',
         false: '',
       },
     },

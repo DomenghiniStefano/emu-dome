@@ -61,9 +61,9 @@ export const CONTINUE_OPEN =
   'm-0 line-clamp-2 tv:line-clamp-1 cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-sans text-inherit font-inherit before:absolute before:inset-0'
 /** Console and time («GBA · 14 h · oggi»). */
 export const CONTINUE_TEXT = 'col-start-2 row-start-2 tv:px-(--d-continue-x)'
-/** «Riparte da: …». */
+/** «Riparte da: …». One line in TV, as the title above it: a second one is cut by the screen. */
 export const CONTINUE_FROM =
-  'col-start-2 row-start-3 m-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:px-(--d-continue-x) tv:font-medium'
+  'col-start-2 row-start-3 m-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:line-clamp-1 tv:px-(--d-continue-x) tv:font-medium'
 /** The one action, above the card's link; on the phone the whole width; none in TV (A opens the
  * details). */
 export const CONTINUE_ACTIONS =

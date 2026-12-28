@@ -54,7 +54,7 @@ export const settingRowVariants = cva(
       // row takes the hover veil. The text lets the press through to the link; the control and
       // the origin's Button stay above it and work as always.
       go: {
-        true: 'pr-(--d-setting-go-pad) pointer-hover:has-[>[data-slot=ed-setting__go]:hover]:bg-state-hover [&>[data-slot=ed-setting__text]]:pointer-events-none [&>[data-slot=ed-setting__control]]:relative [&>[data-slot=ed-setting__control]]:z-raised [&_[data-slot=ed-setting__origin]_[data-slot=ed-btn]]:pointer-events-auto [&_[data-slot=ed-setting__origin]_[data-slot=ed-btn]]:relative [&_[data-slot=ed-setting__origin]_[data-slot=ed-btn]]:z-raised',
+        true: 'pr-(--d-setting-go-pad) pointer-hover:has-setting-go-hover:bg-state-hover setting-text:pointer-events-none setting-control:relative setting-control:z-raised setting-origin-btn:pointer-events-auto setting-origin-btn:relative setting-origin-btn:z-raised',
         false: '',
       },
     },

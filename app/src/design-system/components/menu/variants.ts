@@ -7,7 +7,7 @@ import { cva } from 'class-variance-authority'
 // body of a Dialog (the sheet, the TV panel 512 wide) and loses its own surface: the sheet's list,
 // its items in line with the dialog's text (`data-slot="ed-dialog"` around it).
 export const MENU =
-  'z-menu flex min-w-menu has-data-[slot=ed-menu__jump]:min-w-menu-jump max-w-xs flex-col gap-0.5 rounded-lg bg-surface-sheet p-1 font-sans text-ink shadow-float tv:rounded-xl in-data-[slot=ed-dialog]:-mx-(--d-ring-room) in-data-[slot=ed-dialog]:max-w-none in-data-[slot=ed-dialog]:bg-transparent in-data-[slot=ed-dialog]:p-0 in-data-[slot=ed-dialog]:shadow-none'
+  'z-menu flex min-w-menu has-menu-jump:min-w-menu-jump max-w-xs flex-col gap-0.5 rounded-lg bg-surface-sheet p-1 font-sans text-ink shadow-float tv:rounded-xl in-data-[slot=ed-dialog]:-mx-(--d-ring-room) in-data-[slot=ed-dialog]:max-w-none in-data-[slot=ed-dialog]:bg-transparent in-data-[slot=ed-dialog]:p-0 in-data-[slot=ed-dialog]:shadow-none'
 
 // An item's tone.
 export const MenuItemTone = {
