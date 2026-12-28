@@ -857,3 +857,18 @@
    frames are 390 and wider): under 100 the button goes on its own line. */
 .ed-onb--p [data-slot="ed-setting"]:has(> [data-slot="ed-setting__control"]){flex-wrap:wrap}
 .ed-onb--p [data-slot="ed-setting"]:has(> [data-slot="ed-setting__control"]) > [data-slot="ed-setting__text"]{flex:1 1 100px;min-width:0}
+
+/* Ridisegno 2 · wave3fix: the package draws the phone on its side at 852 x 393; on a smaller
+   window (780 x 360) the scene is drawn at 90 %, the column takes what it leaves, and a foot too
+   long for it wraps instead of widening the page. */
+.ed-onb--l .ed-onb__foot{flex-wrap:wrap}
+@media (max-width:851px),(max-height:392px){
+  .ed-onb--l .ed-onb__scene{scale:.9;transform-origin:left top}
+  .ed-onb--l .ed-onb__scene[style*="--ed-onb-h"]{transform-origin:left bottom}
+  .ed-onb--l .ed-onb__col{left:calc(426px * .9)}
+}
+/* Ridisegno 2 · wave3fix: «Nessun gioco trovato» on a phone 780 high (the scene gives way to the
+   words) cut the top file of its drawing: it is drawn a little smaller, standing on its foot. */
+@media (max-height:800px){
+  .ed-onb--p.cs-pag--nessuno .ed-onb__scene > .cs{scale:.92;transform-origin:50% 100%}
+}
