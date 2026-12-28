@@ -44,7 +44,10 @@ design-system/
     focus.css        the app's one focus ring while `data-nav` is on <html>, at the density's
                      `--d-ring`; `[data-ring]` moves it inside, around a group or row, or off
     motion.css       a busy spinner three times slower under «reduce motion» (unlayered, to beat the
-                     app's own switch in styles.css)
+                     app's own switch in styles.css); the package's enter / exit classes
+                     (`ed-enter-sheet` … `ed-stagger`) with their 120 ms fades under «reduce motion»
+    scenes.css       the designer's scenes (Domì, game opening and closing, games search, live empty
+                     states, first run), vendored byte for byte, imported last; not Prettier-formatted
   lib/
     cn.ts            merges class lists, knowing the token names (read from tokens/ by themeKeys.ts)
     themeKeys.ts     the token names each Tailwind namespace declares, read from the CSS itself

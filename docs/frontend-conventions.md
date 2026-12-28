@@ -126,7 +126,7 @@ One file per family, imported by `design-system/index.css`:
 | `border.css` | edges, the focus ring | `border`, `border-strong`, `outline-ring`, `outline-offset-ring` |
 | `shadow.css` | elevation (per theme), blurs | `shadow-lg`, `backdrop-blur-glass` |
 | `opacity.css` | `disabled`, `muted`; the haze's opacity per theme | `opacity-disabled` |
-| `motion.css` | durations, curves, the enter / press / TV focus transforms (variables) | `duration-fast`, `ease-out`, `scale-(--scale-press)` |
+| `motion.css` | durations, curves, the enter / press / TV focus transforms (variables); the package's `--dur-1..4`, `--stagger`, `--dur-outcome*` and its four curves | `duration-fast`, `ease-out`, `scale-(--scale-press)`, `duration-(--dur-2)`, `ease-enter` |
 | `layers.css` | stacking order (named utilities: z-index has no theme namespace) | `z-menu`, `z-dialog` |
 
 - **Every visual value is a token**, the Kit's: colours, edges, margins, paddings, gaps, radii, shadows, opacity,
