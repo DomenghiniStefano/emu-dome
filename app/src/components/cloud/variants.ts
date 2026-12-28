@@ -26,8 +26,6 @@ export const ACCOUNT_ID = 'truncate'
 export const TABS = 'flex flex-col gap-4 tv:gap-5'
 export const TABS_ROW = 'flex items-center gap-8'
 export const TABS_LIST_TV = 'min-w-0 flex-1'
-/** The tabs move out by a tab's padding so the first word lines up with the page (desktop, TV). */
-export const TABS_LIST = '-ml-(--d-pad-x-sm)'
 /** «Cosa sincronizzare»: its blocks a block gap apart. */
 export const PANEL_BLOCKS = 'flex flex-col gap-(--d-block-gap)'
 

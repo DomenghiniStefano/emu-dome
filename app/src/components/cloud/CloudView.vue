@@ -49,7 +49,6 @@ import {
   PAGE_TOP,
   ROOT,
   TABS,
-  TABS_LIST,
   TABS_LIST_TV,
   TABS_ROW,
 } from './variants'
@@ -68,11 +67,9 @@ const place = computed(() =>
   uiMode.tv ? 'tv' : touchDensity.value ? (portrait.value ? 'phone' : 'side') : 'desk',
 )
 
-/** The tab row moves out by a tab's padding (desktop, TV); the phone's scrolling row places
- * itself. */
-const tabsClass = computed(() =>
-  place.value === 'tv' ? [TABS_LIST, TABS_LIST_TV] : place.value === 'desk' ? TABS_LIST : undefined,
-)
+/** In TV the tab row shares its line with the account; its track starts at the page's line
+ * (Ridisegno 2 · 03: the tabs are a track now, never moved out by a tab's padding). */
+const tabsClass = computed(() => (place.value === 'tv' ? TABS_LIST_TV : undefined))
 
 const TABS_IDS = ['games', 'what', 'devices', 'activity', 'how'] as const
 type CloudTab = (typeof TABS_IDS)[number]
