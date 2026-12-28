@@ -86,6 +86,9 @@ const play = (g: LibraryGame) => emit('open', g, resumes(g) ? 'newest' : undefin
 const cards = computed(() =>
   played.value.slice(1).map(g => {
     const from = resumeSource(resume.value[g.id])
+    // TV's card gives the line one row: the in-game save in one word there.
+    const key =
+      from?.key === 'library.continue.fromInGame' ? 'library.continue.fromInGameTv' : from?.key
     return {
       game: g,
       meta: t('library.continue.meta', {
@@ -93,7 +96,7 @@ const cards = computed(() =>
         time: playTimeLabel(g.playTimeSecs),
         when: lastPlayedLabel(g.lastPlayed ?? 0),
       }),
-      from: from ? t(from.key, from.params ?? {}) : undefined,
+      from: from && key ? t(key, from.params ?? {}) : undefined,
       shot: resume.value[g.id]?.thumbUrl ?? undefined,
       missing: missingOf(g, library.folders),
     }

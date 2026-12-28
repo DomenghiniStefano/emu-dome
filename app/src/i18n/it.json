@@ -199,7 +199,8 @@
       "meta": "{console} · {time} · {when}",
       "fromAuto": "Automatico",
       "fromSlot": "Slot {slot}",
-      "fromInGame": "Salvataggio del gioco"
+      "fromInGame": "Salvataggio del gioco",
+      "fromInGameTv": "Salvataggio"
     },
     "more": "Altre azioni",
     "moreFor": "Altre azioni per {title}",
