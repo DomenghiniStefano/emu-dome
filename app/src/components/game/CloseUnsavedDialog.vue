@@ -16,6 +16,7 @@ import {
   DialogTone,
   type DialogAction,
 } from '@/design-system/components/dialog'
+import QmDialogHints from '@/components/quick-menu/QmDialogHints.vue'
 import { CloseAnswer, type ResumePoint } from './closeAsk'
 import { saveOnWhenLabel } from '@/i18n/labels'
 
@@ -74,4 +75,5 @@ const actions = computed<DialogAction[]>(() => [
     :actions="actions"
     @update:open="open => !open && answer(CloseAnswer.Cancel)"
   />
+  <QmDialogHints />
 </template>

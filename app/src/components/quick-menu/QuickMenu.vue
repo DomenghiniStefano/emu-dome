@@ -631,7 +631,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             ><span>{{ t('tv.hint.back') }}</span></ButtonHint
           >
         </ButtonBar>
-        <ButtonBar v-if="tv" :label="t('tv.hint.keys')">
+        <ButtonBar v-if="tv && !restartAsk" :label="t('tv.hint.keys')">
           <ButtonHint
             ><TvGlyph action="confirm" /><span>{{ t('tv.hint.choose') }}</span></ButtonHint
           >
