@@ -2684,13 +2684,11 @@
     "lockedNoUpdates": "Questa versione di EmuDome non si aggiorna da sola."
   },
   "closing": {
-    "saving": "Salvataggio in corso",
-    "savingHint": "· non spegnere",
     "saved": "Salvato",
-    "timeoutTitle": "Il salvataggio è lento",
+    "timeoutTitle": "Il salvataggio ci mette più del solito",
     "timeoutText": "Se chiudi ora, perdi i progressi dall’ultimo salvataggio.",
     "failedTitle": "Salvataggio non riuscito",
-    "failedText": "I progressi dall’ultimo salvataggio si perdono.",
+    "failedText": "Perdi i progressi dall’ultimo salvataggio.",
     "wait": "Aspetta",
     "closeAnyway": "Chiudi senza salvare"
   },

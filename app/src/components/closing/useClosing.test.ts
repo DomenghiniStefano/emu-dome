@@ -48,6 +48,17 @@ describe('useClosing', () => {
     expect(flow.ending).toBe(false)
   })
 
+  it('gives G14’s scene the phase; «closed» keeps the one before (nothing saved after a failure)', async () => {
+    const { send } = await setup()
+    flow.closePhase = null
+    send({ phase: 'saving', purpose: 'game', error: null })
+    expect(flow.closePhase).toBe('saving')
+    send({ phase: 'failed', purpose: 'game', error: null })
+    expect(flow.closePhase).toBe('failed')
+    send({ phase: 'closed', purpose: 'game', error: null })
+    expect(flow.closePhase).toBe('failed')
+  })
+
   it('sends the choice back', async () => {
     const { closing } = await setup()
     await closing.wait()

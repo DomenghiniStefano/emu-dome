@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { OpenState } from '@/design-system/components/game-open'
-import { openStateOf } from './sceneState'
+import { CloseState, OpenState } from '@/design-system/components/game-open'
+import { closeStateOf, openStateOf } from './sceneState'
 
 describe('openStateOf', () => {
   it('draws the quarters downloaded, rounded down', () => {
@@ -14,5 +14,20 @@ describe('openStateOf', () => {
 
   it('nothing known yet (the pull checking Drive) is the empty slot', () => {
     expect(openStateOf(null)).toBe(OpenState.P0)
+  })
+})
+
+describe('closeStateOf', () => {
+  it('saving: the slot step when the close writes one, else the game save step', () => {
+    expect(closeStateOf('saving', true)).toBe(CloseState.Step1)
+    expect(closeStateOf('saving', false)).toBe(CloseState.Step2)
+    expect(closeStateOf(null, true)).toBe(CloseState.Step1)
+    expect(closeStateOf(null, false)).toBe(CloseState.Step2)
+  })
+
+  it('slow, failed and saved are their own states, whatever is written', () => {
+    expect(closeStateOf('timeout', true)).toBe(CloseState.Slow)
+    expect(closeStateOf('failed', false)).toBe(CloseState.Error)
+    expect(closeStateOf('saved', true)).toBe(CloseState.Done)
   })
 })

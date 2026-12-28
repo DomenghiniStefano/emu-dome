@@ -109,7 +109,9 @@ export function useGameEnding(state: GameState) {
     flow.closing = {
       title: game.value.title,
       saved: savedOnClose(exit, game.value.autosaveOnExit),
+      game: state.playingGame.value,
     }
+    flow.closePhase = null
     menuOpen.value = false
     closingNow = true
     const shown = Date.now()

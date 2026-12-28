@@ -182,7 +182,7 @@ describe('the game ending', () => {
     const { state, ending, wrapper } = setup(true)
     state.menuOpen.value = true
     const closing = ending.close()
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'auto' })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'auto', game: null })
     expect(bridge.closeGame).toHaveBeenCalledWith('setting')
     expect(state.menuOpen.value).toBe(false)
     // The core's `stopped` while closing on purpose is expected: not E11.
@@ -202,7 +202,7 @@ describe('the game ending', () => {
     bridge.closeGame.mockResolvedValue(undefined)
     const { state, ending, wrapper } = setup(true)
     const closing = ending.close('nothing')
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'nothing' })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'nothing', game: null })
     expect(bridge.closeGame).toHaveBeenCalledWith('nothing')
     await vi.advanceTimersByTimeAsync(0)
     await closing
@@ -287,7 +287,7 @@ describe('the game ending', () => {
     ending.answerClose('discard')
     await vi.advanceTimersByTimeAsync(0)
     // G14 lists no state: none is written.
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: null })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: null, game: null })
     await vi.advanceTimersByTimeAsync(400)
     expect(await closing).toBe(true)
     expect(bridge.closeGame).toHaveBeenCalledOnce()
@@ -308,7 +308,7 @@ describe('the game ending', () => {
     await vi.advanceTimersByTimeAsync(0)
     // Rust's close writes it, with the in-game save: no quick save asked for first.
     expect(bridge.saveState).not.toHaveBeenCalled()
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'quick' })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'quick', game: null })
     await vi.advanceTimersByTimeAsync(400)
     expect(await closing).toBe(true)
     expect(bridge.closeGame).toHaveBeenCalledOnce()

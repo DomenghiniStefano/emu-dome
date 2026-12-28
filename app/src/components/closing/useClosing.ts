@@ -23,6 +23,9 @@ export function useClosing(toasts: Toasts) {
         progress.value = p
         // The core's `stopped` is expected now, not E11.
         flow.ending = p.phase !== 'closed'
+        // G14's scene follows it; `closed` keeps what it drew (nothing saved after «Chiudi senza
+        // salvare»).
+        if (p.phase !== 'closed') flow.closePhase = p.phase
       }),
     )
   }

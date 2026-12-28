@@ -1,10 +1,12 @@
-// The look of the scenes that open and close a game (GameScene.vue): the Kit's `ed-hero--center`
-// over the whole window, on the `scene` layer (between the overlays and the dialogs).
+// The look of the scenes that open and close a game: G14 (GameScene.vue), the package's
+// `ed-hero--center` over the whole window, and G01's layer (GameOpen), both on the `scene` layer
+// (between the overlays and the dialogs).
 import { cn } from '@/design-system/lib/cn'
 import { HeroForm, heroVariants } from '@/design-system/components/details-hero/variants'
 
 export const SCENE = cn(heroVariants({ form: HeroForm.Center }), 'fixed inset-0 z-scene')
-/** Under the name: the state (a Progress) and its actions, 16 apart, centred (r04 G01, G03). */
+/** G14 under the name: the state (a Progress), centred (a04-015: 320 · 360 wide, the bar 296 ·
+ * 320). */
 export const SCENE_COLUMN = 'flex w-(--d-start-w) max-w-full flex-col items-center gap-4'
 export const SCENE_BAR = 'w-(--d-start-bar-w) max-w-full'
 /** G01's scene (GameOpen, its own `ed-launch` placed absolute) over the whole window, on the

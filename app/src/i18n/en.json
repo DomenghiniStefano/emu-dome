@@ -2684,13 +2684,11 @@
     "lockedNoUpdates": "This version of EmuDome can’t update itself."
   },
   "closing": {
-    "saving": "Saving",
-    "savingHint": "· don’t turn off",
     "saved": "Saved",
-    "timeoutTitle": "Saving is taking longer",
+    "timeoutTitle": "Saving is taking longer than usual",
     "timeoutText": "If you close now, you lose the progress since your last save.",
     "failedTitle": "Saving failed",
-    "failedText": "Progress since your last save will be lost.",
+    "failedText": "You lose the progress since your last save.",
     "wait": "Wait",
     "closeAnyway": "Close without saving"
   },

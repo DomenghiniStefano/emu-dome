@@ -9,8 +9,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { GameInfo } from '@/emu'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
-import { GameOpen, OpenState } from '@/design-system/components/game-open'
-import { Progress } from '@/design-system/components/progress'
+import { CloseState, GameOpen, OpenState } from '@/design-system/components/game-open'
+import { Progress, ProgressOutcome } from '@/design-system/components/progress'
 import CloudLaunchWait from '@/components/cloud/CloudLaunchWait.vue'
 import CloudPull from '@/components/cloud/CloudPull.vue'
 import { coverOf } from '@/components/cover/coverOf'
@@ -18,7 +18,7 @@ import type { CloseAnswer } from './closeAsk'
 import { progressOf, transferShare } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
 import { flow, sceneDived, type ResumeAnswer } from './gameFlow'
-import { openStateOf } from './sceneState'
+import { closeStateOf, openStateOf } from './sceneState'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import CrashDialog from './CrashDialog.vue'
 import GameScene from './GameScene.vue'
@@ -27,9 +27,9 @@ import SaveBrokenDialog from './SaveBrokenDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
 import { LAUNCH_LAYER, SCENE_STATUS, sceneHaze } from './scene'
 
-defineProps<{
+const props = defineProps<{
   /** The open game: the resume question names it, says when its save was made, and shows
-   * «Riprendi» unavailable with its `stateLoadBlock`. */
+   * «Riprendi» unavailable with its `stateLoadBlock`; G14 names it when the app closes. */
   game: GameInfo | null
 }>()
 const emit = defineEmits<{
@@ -76,24 +76,45 @@ const openState = computed(() =>
   flow.launching?.ready ? OpenState.Ready : (pulled.value ?? OpenState.Start),
 )
 
-// G14: what the close writes (`savedOnClose`), as the frame's bar names its step; Rust tells no
-// step while it runs, so the bar names them all.
+// G14: a game closing to the library (`flow.closing`), or with the app (the window's X, a quit:
+// the close flow alone runs, so the open game's title and `saves.autoexit`'s slot; no cover).
+const closing = computed(() => {
+  if (flow.closing) return flow.closing
+  const g = props.game
+  if (!flow.ending || !g) return null
+  return { title: g.title, saved: g.autosaveOnExit ? ('auto' as const) : null, game: null }
+})
+// What the close writes (`savedOnClose`), as the frame's bar names its step; Rust tells no step
+// while it runs, so the bar names them all.
 const closeSteps = computed(() => {
-  const saved = flow.closing?.saved ?? null
-  // «Torna alla libreria» from the resume question writes nothing: no step to name.
-  if (saved === 'nothing') return ''
+  const saved = closing.value?.saved ?? null
   const first =
     saved === 'auto' ? [t('flow.stepAuto')] : saved === 'quick' ? [t('flow.stepQuick')] : []
   return [...first, t('flow.stepInGame')].join(' · ')
 })
+const closeScene = computed(() => {
+  const c = closing.value
+  if (!c) return null
+  const slot = c.saved === 'auto' || c.saved === 'quick'
+  // «Torna alla libreria» from the resume question writes nothing: no step, no «Salvato».
+  const nothing = c.saved === 'nothing'
+  const saved = !nothing && flow.closePhase === 'saved'
+  return {
+    title: t('flow.closing', { title: c.title }),
+    state: nothing ? CloseState.Step2 : closeStateOf(flow.closePhase, slot),
+    colour: c.game?.colour ?? null,
+    src: c.game ? coverOf(c.game).src : undefined,
+    label: nothing ? undefined : saved ? t('closing.saved') : closeSteps.value,
+    value: saved ? 100 : null,
+    outcome: saved ? ProgressOutcome.Done : ProgressOutcome.Running,
+  }
+})
 // The scenes' live region (item 45: always in the page, so the first message is read).
 const sceneStatus = computed(() =>
-  flow.closing
-    ? [t('flow.closing', { title: flow.closing.title }), closeSteps.value]
-        .filter(Boolean)
-        .join(' · ')
+  closeScene.value
+    ? [closeScene.value.title, closeScene.value.label].filter(Boolean).join(' · ')
     : flow.launching
-      ? `${flow.launching.title} · ${t('flow.starting')}`
+      ? `${flow.launching.title} · ${t(flow.launching.ready ? 'flow.ready' : 'flow.starting')}`
       : '',
 )
 </script>
@@ -127,13 +148,11 @@ const sceneStatus = computed(() =>
     @answer="a => emit('closeAnswer', a)"
   />
 
-  <!-- G14: the bar names what the close writes; Rust tells no step, only the phases. It stays
-       behind ClosingAsk (slow or failed save) as the frames r04-g14 -p draw it. -->
-  <GameScene
-    v-if="flow.closing"
-    :title="t('flow.closing', { title: flow.closing.title })"
-    :label="closeSteps"
-  />
+  <!-- G14: the scene follows the close flow's phases; the bar names what the close writes (Rust
+       tells no step, only the phases). It stays behind ClosingAsk (slow or failed save) as
+       a04-016 / -017 draw it, and replaces the desktop's «Salvataggio in corso» Snackbar
+       (a04-018). -->
+  <GameScene v-if="closeScene" v-bind="closeScene" />
   <p role="status" :class="SCENE_STATUS">{{ sceneStatus }}</p>
 
   <StartFailedDialog
