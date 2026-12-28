@@ -16,9 +16,10 @@ System v2.1) and the Screens artifact linked from `CLAUDE.md` «Interface and to
   `quick-menu/QuickMenu.vue`…), its parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their
   tests. A screen composes panels, a panel composes primitives. A component another feature reuses stays
   with the feature it belongs to and is imported from there (`settings/SettingRow.vue`,
-  `cover/GameCover.vue`, `saves/SlotTile.vue`). Features today: `cloud`, `controls`, `cover`, `details`,
-  `first-run`, `game`, `library`, `notifications`, `quick-menu`, `saves`, `screen-editor`,
-  `search`, `settings`, `shell`, `storage`, `toasts`, `touch`. Tailwind reads classes from the whole of `app/src`
+  `saves/SettingsSubpage.vue`). Features today: `about`, `closing`, `cloud`, `controls`, `cover`,
+  `details`, `first-run`, `game`, `input-display`, `key-table`, `library`, `notifications`,
+  `quick-menu`, `saves`, `screen-editor`, `search`, `settings`, `shell`, `storage`, `toasts`, `toolbar`,
+  `touch`, `tv-mode`, `updates`. Tailwind reads classes from the whole of `app/src`
   (`@source` in `design-system/index.css`), so a new folder needs no line there.
 - `composables/`: the `useX` functions used by two or more features or by the app root (`useDeviceLayout`,
   `useListeners`, `useSettingsChanged`, `useToasts` with `useErrorSink`, `useUiMode`); `lib/`: plain modules and

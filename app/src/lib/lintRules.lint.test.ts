@@ -53,7 +53,7 @@ describe('design system boundary (DESIGN_SYSTEM_BOUNDARY)', HANG, () => {
   it('refuses an import of the app from inside the design system', async () => {
     expect(await refused("import { x } from '@/emu'", INSIDE)).toBe(1)
     expect(await refused("import { x } from '@/lib/settingsModel'", INSIDE)).toBe(1)
-    expect(await refused("import { x } from '@/components/cover/GameCover.vue'", INSIDE)).toBe(1)
+    expect(await refused("import { x } from '@/components/cover/CoverPicker.vue'", INSIDE)).toBe(1)
     expect(await refused("import { x } from '@/navigation'", INSIDE)).toBe(1)
   })
 
@@ -65,7 +65,7 @@ describe('design system boundary (DESIGN_SYSTEM_BOUNDARY)', HANG, () => {
   })
 
   it('lets the Kit and the features import the app', async () => {
-    expect(await refused("import { x } from '@/components/cover/GameCover.vue'", KIT)).toBe(0)
+    expect(await refused("import { x } from '@/components/cover/CoverPicker.vue'", KIT)).toBe(0)
     expect(await refused("import { x } from '@/emu'", FEATURE)).toBe(0)
   })
 })

@@ -4,7 +4,7 @@
 import { reactive } from 'vue'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List } from '@/design-system/components/list'
-import { ScopeBarLevels as ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
+import { ScopeBar, ScopeKind } from '@/design-system/components/scope-bar'
 import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Select } from '@/design-system/components/select'
@@ -21,17 +21,13 @@ const consoles = [
   { value: 'gba', label: 'Game Boy Advance', short: 'GBA' },
   { value: 'nds', label: 'Nintendo DS', short: 'DS' },
 ]
-const levels: ScopeLevel[] = [
-  { value: 'global', name: 'Tutti i giochi', hint: 'Il valore di partenza per ogni gioco' },
-  { value: 'console', name: 'Console', hint: 'Solo i giochi GBA', consoles },
-]
 const languages = [
   { value: 'system', label: 'Come il sistema' },
   { value: 'it', label: 'Italiano' },
   { value: 'en', label: 'English' },
 ]
 const v = reactive({
-  scope: 'global',
+  scope: ScopeKind.All as ScopeKind,
   console: 'gba',
   only: false,
   group: true,
@@ -57,7 +53,7 @@ const v = reactive({
         v-model:console="v.console"
         v-model:changed-only="v.only"
         filter
-        :levels
+        :consoles
         note="Cambi il valore di partenza. Le console e i giochi con un valore proprio lo tengono."
       />
       <LabelledBlock title="Generali">

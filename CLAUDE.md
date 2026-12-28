@@ -691,7 +691,7 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
     but `nav.ts` and `generated/` (ESLint, `app/eslint.config.js`; `kit/` may import the feature components).
   - `components/<feature>/`: everything one feature is: its screen root (`LibraryView.vue`, `QuickMenu.vue`…), its
     parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their tests. A component another feature reuses
-    stays with the feature it belongs to and is imported from there (`settings/SettingRow.vue`, `cover/GameCover.vue`).
+    stays with the feature it belongs to and is imported from there (`settings/SettingRow.vue`, `saves/SettingsSubpage.vue`).
   - `composables/` (`useX`) and `lib/` (plain modules and helpers) only for what 2+ features, or the root for the
     whole app, use. A module only one feature uses moves into that feature's folder.
   - The root holds the app's wiring only: `main.ts`, `App.vue`, `emu.ts`, `nav.ts`, `styles.css`, `i18n/`,

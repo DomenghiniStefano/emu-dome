@@ -74,8 +74,6 @@ export const TEST_TEXTS: DsTexts = {
   orderMore: 'More actions: {name}',
   orderUp: 'Move up',
   orderDown: 'Move down',
-  scopeLabel: 'You are changing the settings of',
-  scopeChangedOnly: 'Changed only',
   scopeAppWide: 'They apply to the whole app.',
   scopeConsole: 'Console: {name}',
   // Ridisegno 11

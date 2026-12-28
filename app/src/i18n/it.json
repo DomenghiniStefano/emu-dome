@@ -3687,8 +3687,6 @@
       "down": "Sposta giù"
     },
     "scope": {
-      "label": "Stai cambiando le impostazioni di",
-      "changedOnly": "Solo le modificate",
       "appWide": "Queste impostazioni valgono per tutta l’app, non per un gioco solo.",
       "console": "Console: {name}",
       "for": "Valgono per",

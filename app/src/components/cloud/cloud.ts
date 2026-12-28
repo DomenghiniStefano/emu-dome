@@ -12,7 +12,7 @@ import type {
   ErrorCode,
   GameId,
 } from '@/emu'
-import type { CoverGame } from '@/components/cover/GameCover.vue'
+import type { CoverGame } from '@/components/cover/coverOf'
 import { CloudState } from '@/design-system/components/cloud-status'
 
 /** Which Google account is signed in, under «Account Google collegato»: its name and email (one

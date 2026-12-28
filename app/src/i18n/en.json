@@ -3687,8 +3687,6 @@
       "down": "Move down"
     },
     "scope": {
-      "label": "You are changing the settings of",
-      "changedOnly": "Changed only",
       "appWide": "These settings apply to the whole app, not to one game.",
       "console": "Console: {name}",
       "for": "Apply to",
