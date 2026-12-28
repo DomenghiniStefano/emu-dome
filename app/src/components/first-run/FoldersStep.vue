@@ -6,8 +6,10 @@
 // - found: the games found per console (GB e GBC, GBA, DS, 3DS), the folders with «Togli», «Aggiungi
 //   una cartella…»;
 // - none: the folder with no game EmuDome knows; the foot picks another one.
+// Empty and none also offer «Scegli dei file…», quiet: on Android the picker refuses some folders
+// (Download), whose games can still be picked one by one.
 import { computed, ref } from 'vue'
-import { Folder, FolderPlus, X } from '@lucide/vue'
+import { FilePlus, Folder, FolderPlus, X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { useFolderRemoval } from '@/composables/useFolderRemoval'
@@ -25,10 +27,12 @@ const props = defineProps<{
   titleId: string
   state: FoldersState
   touch: boolean
-  /** The picker is open (the add button turns). */
+  /** The folder picker is open (the add button turns). */
   adding: boolean
+  /** The file picker is open («Scegli dei file…» turns). */
+  addingFiles: boolean
 }>()
-const emit = defineEmits<{ add: [] }>()
+const emit = defineEmits<{ add: []; addFiles: [] }>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
 
@@ -84,6 +88,18 @@ const addSize = computed(() => (props.touch ? ButtonSize.Medium : ButtonSize.Sma
     </template>
     <template v-else-if="state === 'empty'">{{ t('firstRun.games.lead') }}</template>
   </OnbHead>
+
+  <div v-if="state === 'empty' || state === 'none'">
+    <Button
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
+      :icon="FilePlus"
+      :busy="addingFiles"
+      @click="emit('addFiles')"
+    >
+      {{ t('firstRun.games.addFiles') }}
+    </Button>
+  </div>
 
   <template v-if="state === 'search'">
     <div data-slot="ed-scan" class="ed-scan cs-scan-testo">

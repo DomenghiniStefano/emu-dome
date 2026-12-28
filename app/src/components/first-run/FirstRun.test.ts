@@ -10,6 +10,7 @@ import FirstRun from './FirstRun.vue'
 const bridge = vi.hoisted(() => ({
   done: vi.fn(),
   addFolder: vi.fn(),
+  addFiles: vi.fn(),
   mode: { tv: false },
   unlisten: () => Promise.resolve(() => {}),
   /** The pad the mocked tester has (set by the test: a controller connecting or leaving). */
@@ -31,7 +32,7 @@ vi.mock('@/lib/settingsModel', () => ({
 }))
 vi.mock('@/composables/useSettingsChanged', () => ({ onSettingsChanged: bridge.unlisten }))
 vi.mock('@/composables/useAddGames', () => ({
-  useAddGames: () => ({ busy: ref(null), addFolder: bridge.addFolder }),
+  useAddGames: () => ({ busy: ref(null), addFolder: bridge.addFolder, addFiles: bridge.addFiles }),
 }))
 vi.mock('@/composables/useUiMode', () => ({ uiMode: bridge.mode }))
 vi.mock('./usePadTester', () => ({
@@ -114,6 +115,9 @@ describe('FirstRun', () => {
     await settle()
     press('Choose a folder…')?.click()
     expect(bridge.addFolder).toHaveBeenCalledOnce()
+    // Quiet, for the folders a picker refuses (Android: Download).
+    press('Choose files…')?.click()
+    expect(bridge.addFiles).toHaveBeenCalledOnce()
   })
 
   it('without games: step 1 «Skip», the controller, then «All set» and the library', async () => {

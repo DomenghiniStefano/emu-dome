@@ -83,6 +83,7 @@ const language = useLanguageChoice(failWith)
 const languageOpen = ref(false)
 const adding = useAddGames()
 const addingFolder = computed(() => adding.busy.value?.kind === 'folder')
+const addingFiles = computed(() => adding.busy.value?.kind === 'files')
 const pads = ref<PadInfo[]>([])
 const tester = usePadTester(pads, () => step.value === Step.Controller, failWith)
 const imports = useFirstRunImports(failWith)
@@ -267,7 +268,9 @@ onBeforeUnmount(() => {
           :state="context.folders"
           :touch
           :adding="addingFolder"
+          :adding-files="addingFiles"
           @add="adding.addFolder"
+          @add-files="adding.addFiles"
         />
         <ControllerStep
           v-else-if="step === Step.Controller"

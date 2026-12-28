@@ -3251,6 +3251,7 @@
       "count": "Nessun gioco | 1 gioco | {n} giochi",
       "removeFolder": "Togli: {path}",
       "add": "Aggiungi una cartella…",
+      "addFiles": "Scegli dei file…",
       "gbAndColor": "GB e GBC"
     },
     "controller": {
