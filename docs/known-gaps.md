@@ -246,9 +246,9 @@ before working on any area listed here, and update it in the same commit as a ch
   bar of games / quick saves / EmuDome's other files / other apps), the games here from the heaviest, «Altri dati»
   (quick saves «Scegli», screenshots «Apri», temporary files «Svuota»). «Togli dal telefono» («… da questo
   dispositivo» off the phone) only for a game file in `<app local data>/games/` (a Drive download) that Drive has
-  (the Cloud section's shared list of the games on Drive, read once if none is fresh; the button shows once it
+  (the shared list of the games on Drive, read once if none is fresh; the button shows once it
   answered); the game stays in the library
-  unavailable (faded) and Cloud's «Su cloud» lists it first, with «Scarica». A game of the user's folders shows
+  unavailable (faded) and «Giochi su Google Drive» lists it with «Scarica». A game of the user's folders shows
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
@@ -482,10 +482,10 @@ before working on any area listed here, and update it in the same commit as a ch
   (`cloud_saves_summary`: last sync, games waiting, games in conflict, from the local files) and
   `placeCounts` (games only on Drive, only here, on both); no screen shows either yet, they wait for the Cloud
   redesign.
-- Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
-  («Su cloud», «Scarica»), not in the library (by design: the library shows what can be played now);
+- Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in «Giochi su Google
+  Drive» only («Scarica»), not in the library (by design: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
-  the Cloud section, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
+  the Cloud page, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
   5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
   for the next read). The saves' status line counts the games with saves in this device's index, not Drive's.
   G04 shows outside the game only (its answer writes the saves the core holds); a conflict
@@ -495,7 +495,7 @@ before working on any area listed here, and update it in the same commit as a ch
   index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
   older layout is not adopted yet) is told once the game runs (`cloud://in-use`; a device still pushing is not told
   then: its saves come with the next open). The play time (#185) is every device's total once Drive's library lists were read (after
-  the sync at start, or the Cloud section's games list); until then, and offline before the first read, this
+  the sync at start, or the Cloud page's games list); until then, and offline before the first read, this
   device's own; a device's list that cannot be read keeps its last known time. #195: the system notifications (step 2) are not run on a phone or a Windows install yet; Play Console must
   have the dataSync foreground service declared (App content › Foreground service permissions) before an upload
   with it; Linux shows none (a D-Bus notification would be the way); a Windows toast is answered only while the app
@@ -509,7 +509,7 @@ before working on any area listed here, and update it in the same commit as a ch
   bytes only (no file count: the progress carries none), the library's rows show no push state, and a closing marker
   is written once the sync index is free (a sync at start holding it delays it). The wait in the starting scene
   checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run no longer signs in: its saves step's Google Drive row (a source of
-  saves from another emulator) is «Prossimamente»; the sign-in is the Cloud section's. The folder question after a
+  saves from another emulator) is «Prossimamente»; the sign-in is the Cloud page's. The folder question after a
   sign-in (`CloudFolderDialog`, App.vue; the same dialog for «Cambia cartella»), the Cloud
   page's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Cosa sincronizzare») is not in the design's
   frames; not run on a phone or with a real Google account by the checks. The frames' device update date is not
