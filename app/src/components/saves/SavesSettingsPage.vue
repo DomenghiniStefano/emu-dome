@@ -33,14 +33,17 @@ useSettingsChanged(['saves.slots'], () => void settings.load().then(load))
 </script>
 
 <template>
-  <List>
+  <!-- `data-page-row`: ▶ from the category lands on «Tutti i salvataggi», the page's first row. -->
+  <List data-page-row>
     <ListItem
       :title="t('settingsUi.allSaves')"
       :sub="count"
       :trail="ListItemTrail.Page"
       @click="emit('openAll')"
     />
+    <!-- The catalogue's `saves.import` drawn here: a search for it lands on this row. -->
     <ListItem
+      data-setting-key="saves.import"
       :title="t('saves.importOne')"
       :sub="t('saves.all.importSub')"
       :trail="ListItemTrail.Page"

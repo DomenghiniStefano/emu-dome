@@ -62,4 +62,25 @@ describe('SpeedRangeRow', () => {
     await reset.trigger('click')
     expect(w.emitted('reset')).toEqual([['speed.slow']])
   })
+
+  it('found by a search for either speed: both keys on the row, and the ring', () => {
+    const w = mount(SpeedRangeRow, {
+      props: {
+        slow: SLOW,
+        fast: FAST,
+        slowRow: row('speed.slow', '0.5', 'default'),
+        fastRow: row('speed.ffval', '2', 'default'),
+        level: 'global',
+        highlighted: true,
+      },
+      attachTo: document.body,
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+    })
+    const el = document.querySelector<HTMLElement>('[data-setting-keys~="speed.slow"]')!
+    expect(el.matches('[data-setting-keys~="speed.ffval"]')).toBe(true)
+    expect(el.querySelector('[data-slot="ed-setting"]')?.className ?? el.className).toContain(
+      'inset-ring-ink',
+    )
+    w.unmount()
+  })
 })

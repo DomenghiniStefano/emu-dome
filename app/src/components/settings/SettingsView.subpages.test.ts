@@ -10,6 +10,7 @@ import type { SettingEntry, SettingsSchema } from '@/emu'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
+import { dispatchNav } from '@/nav'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import { provideShellJump } from '@/components/shell/useShellJump'
 import { cloud } from '@/components/cloud/cloudState'
@@ -101,9 +102,28 @@ function stub(name: string, events: string[]) {
     }),
   }
 }
-vi.mock('@/components/saves/SavesSettingsPage.vue', () =>
-  stub('SavesSettingsPage', ['openAll', 'openImport']),
-)
+// As the real page marks them: the list is the page's first row (`data-page-row`), the import
+// row is `saves.import`'s.
+vi.mock('@/components/saves/SavesSettingsPage.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    default: defineComponent({
+      name: 'SavesSettingsPage',
+      emits: ['openAll', 'openImport'],
+      setup:
+        (_, { emit }) =>
+        () =>
+          h('div', { 'data-stub': 'SavesSettingsPage', 'data-page-row': '' }, [
+            h('button', { 'data-ev': 'SavesSettingsPage:openAll', onClick: () => emit('openAll') }),
+            h('button', {
+              'data-ev': 'SavesSettingsPage:openImport',
+              'data-setting-key': 'saves.import',
+              onClick: () => emit('openImport'),
+            }),
+          ]),
+    }),
+  }
+})
 vi.mock('@/components/saves/AllSavesPage.vue', () =>
   stub('AllSavesPage', ['close', 'openImport', 'openLibrary']),
 )
@@ -253,7 +273,10 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
     const w = show({ startPage: 'saves' })
     await flushPromises()
     expect(shown('SavesSettingsPage')).toBe(true)
-    expect(document.querySelector('[data-setting-key="saves.import"]')).toBeNull()
+    // The catalogue's row is not drawn: only the page's own, which carries its key.
+    expect(
+      document.querySelectorAll('[data-setting-key="saves.import"]:not([data-ev])'),
+    ).toHaveLength(0)
     expect(document.querySelector('[data-setting-key="saves.autoexit"]')).not.toBeNull()
     // «Importa un salvataggio…», the second of its rows: B comes back to it.
     document.querySelector<HTMLElement>('[data-ev="SavesSettingsPage:openImport"]')!.focus()
@@ -316,5 +339,29 @@ describe('SettingsView, the computer’s one search field (a11-033)', () => {
     expect(document.querySelector('[data-setting-key="saves.autoexit"]')).not.toBeNull()
     w.unmount()
     expect(settingsSearch.query).toBe('')
+  })
+})
+
+describe('SettingsView, rows Salvataggi draws itself', () => {
+  it('a search for «Importa un salvataggio…» lands on its row', async () => {
+    const w = show({ row: 'saves.import' })
+    await flushPromises()
+    await nextTick()
+    expect(document.activeElement?.getAttribute('data-ev')).toBe('SavesSettingsPage:openImport')
+    w.unmount()
+  })
+
+  it('▶ from the category enters at «Tutti i salvataggi», before the settings’ rows', async () => {
+    const w = show({ startPage: 'saves' })
+    await flushPromises()
+    await nextTick()
+    const item = [...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')].find(
+      el => el.textContent?.includes(i18n.global.t('settings.pages.saves.name')),
+    )!
+    item.focus()
+    dispatchNav('right')
+    await nextTick()
+    expect(document.activeElement?.getAttribute('data-ev')).toBe('SavesSettingsPage:openAll')
+    w.unmount()
   })
 })

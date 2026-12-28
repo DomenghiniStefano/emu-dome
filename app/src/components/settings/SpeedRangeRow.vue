@@ -25,6 +25,8 @@ const props = defineProps<{
   level: SettingLevel
   /** «Impostazioni più usate»: the page the whole row opens, named (`ed-setting--go`). */
   go?: string
+  /** The arrival from a search for either speed: the ring on the row. */
+  highlighted?: boolean
 }>()
 const emit = defineEmits<{
   set: [key: SettingKey, value: SettingValue]
@@ -53,6 +55,8 @@ function reset() {
 <template>
   <SettingRow
     :data-setting-key="fast.key"
+    :data-setting-keys="`${slow.key} ${fast.key}`"
+    :highlighted="highlighted"
     :layout="SettingLayout.Under"
     :title="t('settingsUi.speedRange.name')"
     :desc="t('settingsUi.speedRange.desc')"

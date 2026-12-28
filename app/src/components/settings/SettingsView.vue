@@ -546,7 +546,10 @@ function own(action: string): boolean {
     active.closest('[data-slot="ed-sidenav"]') &&
     pageColumn.value
   ) {
-    for (const row of pageColumn.value.querySelectorAll<HTMLElement>('[data-setting-key]')) {
+    // The page's first row: a setting's, or one the page draws itself (`data-page-row`, Salvataggi's
+    // «Tutti i salvataggi»), past the ScopeBar.
+    const rows = '[data-setting-key], [data-page-row]'
+    for (const row of pageColumn.value.querySelectorAll<HTMLElement>(rows)) {
       focusInitial(row)
       if (row.contains(document.activeElement)) return true
     }
@@ -693,6 +696,9 @@ function leaveOnClose(): boolean {
 // X01: the row the search opened this section for, ringed (SettingRow `highlighted`) and focused,
 // on its page; the ring goes when the focus leaves the row.
 const lit = ref<SettingKey | null>(null)
+/** A setting's row: its own, or a row that draws it with another (the speed range,
+ * `data-setting-keys`). */
+const rowOf = (key: SettingKey) => `[data-setting-key="${key}"], [data-setting-keys~="${key}"]`
 const litRow = props.row ?? null
 const editRow = props.editRow ?? false
 /** False when the row is not drawn here (a computer's row on the phone): the page's first focus
@@ -714,7 +720,7 @@ async function lightRow(): Promise<boolean> {
     aside.value = 'folders'
   }
   await nextTick()
-  const el = root.value?.querySelector<HTMLElement>(`[data-setting-key="${e.key}"]`)
+  const el = root.value?.querySelector<HTMLElement>(rowOf(e.key))
   if (!el) return false
   lit.value = e.key
   // 48 under the bar (the column's scroll padding, `--d-page-scroll-t`), a11-202 / a11-203.
@@ -745,7 +751,7 @@ function focusOwnRow(el: HTMLElement) {
 }
 function unlight(e: FocusEvent) {
   if (!lit.value || !(e.target instanceof Element)) return
-  const row = e.target.closest(`[data-setting-key="${lit.value}"]`)
+  const row = e.target.closest(rowOf(lit.value))
   if (row && !(e.relatedTarget instanceof Node && row.contains(e.relatedTarget))) lit.value = null
 }
 
@@ -1012,6 +1018,7 @@ watchEffect(() => {
                             :slow-row="values[sec.page]?.[RANGE_SLOW]"
                             :fast-row="values[sec.page]?.[e.key]"
                             :level="effective"
+                            :highlighted="lit === RANGE_SLOW || lit === RANGE_FAST"
                             @set="store.set"
                             @reset="store.reset"
                           />
