@@ -473,4 +473,5 @@
 
 /* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
    zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
-[data-layout="tv"] :is(.ed-open,.ed-close){zoom:var(--tv-scale)}
+[data-layout="tv"] :is(.ed-open,.ed-close,.ed-launch__led){zoom:var(--tv-scale)}
+[data-layout="tv"] .ed-launch__foot{width:calc(640px * var(--tv-scale))}

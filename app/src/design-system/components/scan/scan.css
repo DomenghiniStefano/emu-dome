@@ -454,3 +454,4 @@
 /* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
    zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
 [data-layout="tv"] .ed-scan__stage{zoom:var(--tv-scale)}
+[data-layout="tv"] .ed-scan > [data-slot="ed-progress"]{width:calc(480px * var(--tv-scale))}
