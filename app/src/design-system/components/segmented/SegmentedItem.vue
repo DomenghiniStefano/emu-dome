@@ -12,7 +12,13 @@ import { ToggleGroupItem, injectToggleGroupRootContext } from 'reka-ui'
 import { Check } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { Tooltip, useTooltip } from '@/design-system/components/tooltip'
-import { SEGMENTED_ICON, SEGMENTED_ICON_ONLY, SEGMENTED_OPTION, SEGMENTED_TICK } from './variants'
+import {
+  SEGMENTED_COUNT,
+  SEGMENTED_ICON,
+  SEGMENTED_ICON_ONLY,
+  SEGMENTED_OPTION,
+  SEGMENTED_TICK,
+} from './variants'
 
 const props = defineProps<{
   value: string
@@ -20,6 +26,8 @@ const props = defineProps<{
   /** With `icon`: the icon alone, this its name and tooltip. */
   label?: string
   disabled?: boolean
+  /** Ridisegno 2 · 03 (`ed-seg__count`): a count after the words («Non lette 3»). */
+  count?: number
 }>()
 
 const group = injectToggleGroupRootContext()
@@ -47,6 +55,12 @@ const listeners = computed(() => (iconOnly.value ? tip.on : {}))
     <Check v-if="chosen" :class="SEGMENTED_TICK" aria-hidden="true" />
     <component :is="icon" v-if="icon" :class="SEGMENTED_ICON" aria-hidden="true" />
     <slot v-if="!iconOnly" />
+    <span
+      v-if="count !== undefined && !iconOnly"
+      data-slot="ed-seg__count"
+      :class="SEGMENTED_COUNT"
+      >{{ count }}</span
+    >
     <Tooltip
       v-if="iconOnly && tipOpen && tipAnchor && label"
       :anchor="tipAnchor"

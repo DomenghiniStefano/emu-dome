@@ -60,3 +60,12 @@
 @theme inline reference {
   --shadow-glass-edge: var(--shadow-glass-edge);
 }
+/* Ridisegno 2 · 03: the white cursor's shadow in Chiaro (bundle.css 2411-2441, `0 1px 3px rgb(27 24
+   20 / .16), 0 0 0 1px rgb(27 24 20 / .06)`), with `selected-cursor`. Name not in the package. */
+:root,
+[data-theme] {
+  --shadow-cursor: 0 1px 3px #1b181429, 0 0 0 1px #1b18140f;
+}
+@theme inline reference {
+  --shadow-cursor: var(--shadow-cursor);
+}

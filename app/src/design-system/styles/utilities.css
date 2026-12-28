@@ -337,3 +337,82 @@
 @utility card-media-soft {
   filter: blur(1.6px) saturate(0.95);
 }
+/* Ridisegno 2 · 03: a Chip's and a segment's colours in `--dur-1` `ease-standard`, the press in
+   100 (bundle.css `.ed-chip,.ed-seg__opt {transition: …}`). */
+@utility transition-choice {
+  transition:
+    background-color var(--dur-1) var(--ease-standard),
+    color var(--dur-1) var(--ease-standard),
+    scale 100ms var(--ease-standard),
+    transform 100ms var(--ease-standard);
+}
+/* Ridisegno 2 · 03 (`ed-hit`, DS.md «Area di tocco»): a small control takes the touch on at least
+   `--d-target` (24 · 48 · 48) at every density, its drawing unchanged (bundle.css `.ed-root
+   :is(.ed-btn,.ed-chip,.ed-seg__opt,.ed-select--inline,.ed-link--standalone,.ed-hit)::after`). */
+@utility ed-hit {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--d-target));
+    height: max(100%, var(--d-target));
+    transform: translate(-50%, -50%);
+  }
+}
+/* Ridisegno 2 · 03: a row that scrolls sideways only (the chips, the tab rail's pills) fades 24 at
+   an edge only where it goes on, worked out from its own scroll (bundle.css B6 «ChipRow»,
+   `ed-k-chipfade`); with no scroll timeline the phone's row keeps the right fade. */
+@property --ed-fade-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ed-fade-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ed-k-chipfade {
+  0% {
+    --ed-fade-l: 0px;
+    --ed-fade-r: 24px;
+  }
+  6% {
+    --ed-fade-l: 24px;
+  }
+  94% {
+    --ed-fade-r: 24px;
+  }
+  100% {
+    --ed-fade-l: 24px;
+    --ed-fade-r: 0px;
+  }
+}
+@utility chip-fade {
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--ed-fade-l),
+    #000 calc(100% - var(--ed-fade-r)),
+    transparent
+  );
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    animation: ed-k-chipfade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @supports not (animation-timeline: scroll()) {
+    &:where([data-density='touch'] *) {
+      --ed-fade-r: 24px;
+    }
+  }
+}
