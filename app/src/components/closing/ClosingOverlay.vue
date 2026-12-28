@@ -12,7 +12,7 @@ const emit = defineEmits<{ wait: []; closeAnyway: [] }>()
 </script>
 
 <template>
-  <div v-if="view.status || view.ask" :class="CLOSING_SHIELD" />
+  <div v-if="view.quitting || view.ask" :class="CLOSING_SHIELD" />
   <!-- Keyed by the question: a new one opens afresh and its first action takes the focus. -->
   <ClosingAsk
     v-if="view.ask"

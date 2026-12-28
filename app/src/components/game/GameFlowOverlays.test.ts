@@ -128,6 +128,20 @@ describe('G14: the closing scene', () => {
     expect(w.find('h1').text()).toBe(i18n.global.t('flow.closing', { title: 'Kirby' }))
   })
 
+  it('the app closing takes the open game’s cover back', async () => {
+    const game = { title: 'Minish', autosaveOnExit: true } as GameInfo
+    wrapper = mount(GameFlowOverlays, {
+      props: { game, playing: minish },
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+    })
+    flow.ending = true
+    flow.closePhase = 'saving'
+    await nextTick()
+    const scene = wrapper.find('[data-hero="center"]')
+    expect(scene.attributes('style')).toContain(minish.colour)
+    expect(wrapper.find('.ed-close').classes()).toContain('is-step1')
+  })
+
   it('the app closing during the opening scene: G14 names the game G01 opens, over it', async () => {
     flow.launching = { title: minish.title, colour: minish.colour, game: minish, ready: true }
     const w = show()

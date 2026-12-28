@@ -7,14 +7,14 @@
 // App.vue reacts to the emitted choices.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { GameInfo } from '@/emu'
+import type { GameInfo, LibraryGame } from '@/emu'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { CloseState, GameOpen, OpenState } from '@/design-system/components/game-open'
 import { Progress, ProgressOutcome } from '@/design-system/components/progress'
 import CloudLaunchWait from '@/components/cloud/CloudLaunchWait.vue'
 import CloudPull from '@/components/cloud/CloudPull.vue'
 import { coverOf } from '@/components/cover/coverOf'
-import type { CloseAnswer } from './closeAsk'
+import { savedOnClose, type CloseAnswer } from './closeAsk'
 import { progressOf, transferShare } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
 import { flow, sceneDived, type ResumeAnswer } from './gameFlow'
@@ -31,6 +31,9 @@ const props = defineProps<{
   /** The open game: the resume question names it, says when its save was made, and shows
    * «Riprendi» unavailable with its `stateLoadBlock`; G14 names it when the app closes. */
   game: GameInfo | null
+  /** The library game that is open (none for a file): G14 takes its cover back when the app
+   * closes. */
+  playing?: LibraryGame | null
 }>()
 const emit = defineEmits<{
   startErrorClose: []
@@ -80,14 +83,17 @@ const openState = computed(() =>
 )
 
 // G14: a game closing to the library (`flow.closing`), or with the app (the window's X, a quit:
-// the close flow alone runs, so the open game's title and `saves.autoexit`'s slot; no cover).
-// Closed while G01 still plays: the game G01 opens, over its scene; Rust held the game, never
-// shown, so only its in-game save is written (`SessionOptions::hold_until_shown`).
+// the close flow alone runs, so the open game's title, cover and what `setting` writes; a file
+// has no cover, the game's colour then). Closed while G01 still plays: the game G01 opens, over
+// its scene; Rust held the game, never shown, so only its in-game save is written.
 const closing = computed(() => {
   if (flow.closing) return flow.closing
   if (!flow.ending) return null
   const g = props.game
-  if (g) return { title: g.title, saved: g.autosaveOnExit ? ('auto' as const) : null, game: null }
+  if (g) {
+    const saved = savedOnClose('setting', g.autosaveOnExit, flow.resumeAsk)
+    return { title: g.title, saved, game: props.playing ?? null }
+  }
   const l = flow.launching
   return l ? { title: l.title, saved: null, game: l.game } : null
 })

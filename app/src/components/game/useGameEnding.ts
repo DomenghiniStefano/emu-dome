@@ -108,7 +108,7 @@ export function useGameEnding(state: GameState) {
     if (!game.value) return
     flow.closing = {
       title: game.value.title,
-      saved: savedOnClose(exit, game.value.autosaveOnExit),
+      saved: savedOnClose(exit, game.value.autosaveOnExit, flow.resumeAsk),
       game: state.playingGame.value,
     }
     flow.closePhase = null
