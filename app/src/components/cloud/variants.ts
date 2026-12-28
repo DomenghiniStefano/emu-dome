@@ -1,9 +1,6 @@
 // The Cloud pages' own layout (a10 frames): where the design system's components sit on the page.
 // The components draw themselves; these place them as the frames do.
 
-/** The section's nav scope, the page filling the shell's main. */
-export const ROOT = 'flex min-h-0 flex-1'
-
 /** A page's blocks a block gap apart. */
 export const PANEL_BLOCKS = 'flex flex-col gap-(--d-block-gap)'
 

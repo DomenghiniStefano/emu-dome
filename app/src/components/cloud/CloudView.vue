@@ -7,13 +7,16 @@ import { computed, nextTick, ref, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useFocusWhenLoaded } from '@/composables/useFocusWhenLoaded'
 import { SectionPage } from '@/design-system/components/section-page'
+import {
+  SectionPageWidth,
+  sectionPageVariants,
+} from '@/design-system/components/section-page/variants'
 import CloudActivityPage from './CloudActivityPage.vue'
 import CloudDevicesPage from './CloudDevicesPage.vue'
 import CloudGamesPage from './CloudGamesPage.vue'
 import CloudSettingsPage, { type CloudPage } from './CloudSettingsPage.vue'
 import CloudSyncPage from './CloudSyncPage.vue'
 import { cloud, signInState } from './cloudState'
-import { ROOT } from './variants'
 
 const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n()
@@ -50,7 +53,8 @@ useFocusWhenLoaded(
 </script>
 
 <template>
-  <div ref="root" :class="ROOT">
+  <!-- The pages grow with their content: this place gives them the margins and the scroll. -->
+  <div ref="root" :class="[sectionPageVariants({ width: SectionPageWidth.Wide }), 'flex-1']">
     <!-- Kept while a page is open in its place: what it shows, its row and the focus on it. -->
     <SectionPage v-show="!open" as="div" grow :title="t('shell.cloud')" back @back="emit('back')">
       <CloudSettingsPage @open="show" />

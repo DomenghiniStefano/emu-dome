@@ -5,6 +5,10 @@
 // it was asked from; from «Tutti i salvataggi», back to it.
 import { ref } from 'vue'
 import type { GameId, LibraryGame } from '@/emu'
+import {
+  SectionPageWidth,
+  sectionPageVariants,
+} from '@/design-system/components/section-page/variants'
 import AllSavesPage from './AllSavesPage.vue'
 import ImportSavePage from './ImportSavePage.vue'
 
@@ -30,7 +34,8 @@ function closeImport() {
 </script>
 
 <template>
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+  <!-- The pages grow with their content: this place gives them the margins and the scroll. -->
+  <div :class="[sectionPageVariants({ width: SectionPageWidth.Wide }), 'flex-1']">
     <ImportSavePage v-if="importing" :game="game" @close="closeImport" />
     <AllSavesPage
       v-else
