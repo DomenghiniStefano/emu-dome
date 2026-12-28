@@ -19,9 +19,5 @@ export type CloudState = (typeof CloudState)[keyof typeof CloudState]
 export const CLOUD_BUTTON = 'tv:hidden'
 export const CLOUD_ATTENTION = 'text-warning pointer-hover:text-warning'
 export const CLOUD_SYNC = 'motion-ok:cloud-pulse'
-
-/** TV's label beside the controller's name (`ed-shell__device ed-cloud`): its icon and its words in
- * the caption at 500, `ink-muted` (`warning` when it needs attention); never focused. */
-export const CLOUD_LABEL =
-  'hidden items-center gap-(--d-shell-device-gap) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium whitespace-nowrap text-ink-muted tv:inline-flex'
-export const CLOUD_LABEL_ICON = 'icon size-(--d-icon)'
+// TV's label beside the controller's name (`ed-shell__device ed-cloud`) is AppShell's SHELL_DEVICE:
+// the caption at 500, `ink-muted` (`warning` when it needs attention); never focused.

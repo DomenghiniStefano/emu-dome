@@ -12,14 +12,9 @@ import { CloudAlert, CloudCheck, CloudOff, CloudSync } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
-import {
-  CLOUD_ATTENTION,
-  CLOUD_BUTTON,
-  CLOUD_LABEL,
-  CLOUD_LABEL_ICON,
-  CLOUD_SYNC,
-  CloudState,
-} from './variants'
+// TV's label is drawn as the controller's name beside it (`ed-shell__device ed-cloud`).
+import { SHELL_DEVICE, SHELL_DEVICE_ICON } from '@/design-system/components/app-shell/variants'
+import { CLOUD_ATTENTION, CLOUD_BUTTON, CLOUD_SYNC, CloudState } from './variants'
 
 defineOptions({ inheritAttrs: false })
 
@@ -58,8 +53,8 @@ const look = computed(() =>
     :label="name"
     :class="cn(CLOUD_BUTTON, look)"
   />
-  <span data-slot="ed-cloud" :data-state="state" :class="cn(CLOUD_LABEL, look)">
-    <component :is="ICONS[state]" :class="CLOUD_LABEL_ICON" aria-hidden="true" />
+  <span data-slot="ed-cloud" :data-state="state" :class="cn(SHELL_DEVICE, look)">
+    <component :is="ICONS[state]" :class="SHELL_DEVICE_ICON" aria-hidden="true" />
     <span>{{ texts.cloudLabel[state] }}</span>
   </span>
 </template>
