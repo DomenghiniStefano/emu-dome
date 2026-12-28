@@ -117,6 +117,8 @@
 @custom-variant tile-focus (:root[data-nav] [data-slot='ed-tile']:has([data-slot='ed-tile__open']:is(:focus, [data-nav-focus])) &);
 @custom-variant gamerow-focus (:root[data-nav] &:has([data-slot='ed-gamerow__open']:is(:focus, [data-nav-focus])));
 @custom-variant continue-focus (:root[data-nav] &:has([data-slot='ed-continue__open']:is(:focus, [data-nav-focus])));
+/* A cheat's row is its Switch's focus (a06-104): the switch alone draws no ring of its own. */
+@custom-variant cheat-focus (:root[data-nav] &:has([role='switch']:is(:focus, [data-nav-focus])));
 @custom-variant cover-one (@container (min-width: 45px) and (max-width: 139.98px));
 @custom-variant cover-tiny (@container (max-width: 79px));
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));

@@ -10,7 +10,7 @@ import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/b
 import { Switch } from '@/design-system/components/switch'
 import { useDsTexts } from '@/design-system/lib/texts'
 import ListItem from './ListItem.vue'
-import { CHEAT_SWITCH, CHEAT_TITLE, CHEAT_TRAIL } from './variants'
+import { CHEAT_ROW, CHEAT_SWITCH, CHEAT_TITLE, CHEAT_TRAIL } from './variants'
 
 const props = defineProps<{ title: string; sub?: string; disabled?: boolean; noMore?: boolean }>()
 const on = defineModel<boolean>({ default: false })
@@ -22,7 +22,7 @@ const label = () => texts.value.orderMore.replace('{name}', props.title)
 </script>
 
 <template>
-  <ListItem as="div" data-item="cheat" :sub="sub">
+  <ListItem as="div" data-item="cheat" :sub="sub" :class="CHEAT_ROW">
     <template #title
       ><span :id="id" :class="CHEAT_TITLE">{{ title }}</span></template
     >
