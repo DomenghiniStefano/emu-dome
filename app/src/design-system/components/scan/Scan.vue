@@ -6,8 +6,8 @@
 //
 // - `title` («Ricerca in corso») and the `text` slot (the folder, its name in `<b>`): the screen's
 //   words. Without them only the stage is drawn (the first run puts its words elsewhere).
-// - default slot: the screen's Progress, indeterminate, its count as the value (scan.css centres
-//   it and counts it up with the carts).
+// - default slot: the screen's Progress in its Count form (ProgressForm.Count, indeterminate):
+//   `label` names the bar, `detail` the count (scan.css counts it up with the carts).
 // - `framed`: the dashed edge of the library's drop area, on the computer.
 // - `still`: another scene on the screen is moving; «Riduci le animazioni» stops it by itself.
 import './scan.css'

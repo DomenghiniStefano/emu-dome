@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The games search (DS.md §4 «EmptyState», `ed-scan`; schermate a02-015 phone, a02-023 computer
 // framed): the stage, the screen's words and its indeterminate Progress.
-import { Progress } from '@/design-system/components/progress'
+import { Progress, ProgressForm } from '@/design-system/components/progress'
 import { Scan } from '@/design-system/components/scan'
 
 const block = 'flex flex-col gap-4'
@@ -18,14 +18,22 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
       <div :class="ex">
         <Scan title="Ricerca in corso">
           <template #text>Nella cartella <b>Giochi</b></template>
-          <Progress label="3 giochi trovati" />
+          <Progress
+            :form="ProgressForm.Count"
+            label="Ricerca dei giochi"
+            detail="3 giochi trovati"
+          />
         </Scan>
         <span :class="cap">ed-scan (a02-015)</span>
       </div>
       <div :class="ex">
         <Scan class="w-lg" title="Ricerca in corso" framed still>
           <template #text>Nella cartella <b>Giochi</b></template>
-          <Progress label="3 giochi trovati" />
+          <Progress
+            :form="ProgressForm.Count"
+            label="Ricerca dei giochi"
+            detail="3 giochi trovati"
+          />
         </Scan>
         <span :class="cap">ed-scan--framed, is-still (a02-023)</span>
       </div>
