@@ -53,6 +53,7 @@ import LibraryToolbar from './LibraryToolbar.vue'
 import type { StartAt } from '@/components/game/useGameLaunch'
 import { recentlyPlayed, resumes, unreachableFolders } from './libraryView'
 import { useCoverMenu } from './useCoverMenu'
+import { useFocusKept } from './useFocusKept'
 import { useForegroundGame } from './useForegroundGame'
 import { useGamesView } from './useGamesView'
 import { useLibraryFilters } from './useLibraryFilters'
@@ -124,6 +125,8 @@ const play = (g: LibraryGame) => open(g, resumes(g) ? 'newest' : undefined)
 const { busy, addFolder, addFiles } = useAddGames()
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
 const empty = computed(() => library.loaded && library.games.length === 0)
+// The search's scene takes the place of the empty state's focused button, and goes when it ends.
+useFocusKept(root, [empty, () => library.scanning])
 // r02 L01 `-p`: the phone's «Aggiungi giochi» in the shell's bar, the library having games.
 const addGamesMenu = { menu: markRaw(AddGamesMenu) }
 usePageAction(() => (phone.value && library.loaded && !empty.value ? addGamesMenu : null))
