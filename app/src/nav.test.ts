@@ -79,6 +79,14 @@ describe('focusInitial', () => {
     expect(document.activeElement?.id).toBe('a')
   })
 
+  it('skips a mark inside inert: the page a transition is taking away', () => {
+    const r = root(
+      '<div inert><button id="leaving" data-nav-initial></button></div><button id="arriving" data-nav-initial></button>',
+    )
+    focusInitial(r)
+    expect(document.activeElement?.id).toBe('arriving')
+  })
+
   it('unlessMoved: takes the focus from nowhere or from the rail, never from elsewhere', () => {
     const rail = root('<button id="rail" aria-current="page"></button><button id="other"></button>')
     const r = root('<button id="first" data-nav-initial></button>')
