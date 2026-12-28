@@ -755,11 +755,12 @@
 .cs-onda{fill:none;stroke:var(--c,transparent);stroke-width:2px;opacity:0}
 .cs-ax{transform:translateX(6.9px);transition:transform 320ms cubic-bezier(.55,0,.9,.6)}.cs-ay{transform:translateY(0);transition:transform 320ms cubic-bezier(.1,.5,.35,1)}
 .cs-ax--b{transform:translateX(0)}.cs-ax--b .cs-ay{transform:translateY(6.9px)}
-.ed-onb:has(.js-basso:checked) .cs-ax--a{transform:translateX(0)}.ed-onb:has(.js-basso:checked) .cs-ax--a .cs-ay{transform:translateY(6.9px)}
-.ed-onb:has(.js-basso:checked) .cs-ax--b{transform:translateX(6.9px)}.ed-onb:has(.js-basso:checked) .cs-ax--b .cs-ay{transform:translateY(0)}
+/* Ridisegno 2 · 06: «A in basso» is the design system's ChoiceCard, a radio <button> with no <input>: the package's `.js-basso:checked` is its `[data-state="checked"]` here (the selector only, values as the package writes them). */
+.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--a{transform:translateX(0)}.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--a .cs-ay{transform:translateY(6.9px)}
+.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--b{transform:translateX(6.9px)}.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--b .cs-ay{transform:translateY(0)}
 .cs--collegato .cs-onda{animation:cs-onda-1 .6s ease-out 1.05s both}
-.ed-onb:has(.js-basso:checked) .cs--collegato .cs-onda{animation:cs-onda-2 .6s ease-out .28s both}
-.ed-onb:has(.js-basso:checked) .cs--collegato .cs-reagisce{animation:cs-sobbalzo .5s ease-out .2s both}
+.ed-onb:has(.js-basso[data-state="checked"]) .cs--collegato .cs-onda{animation:cs-onda-2 .6s ease-out .28s both}
+.ed-onb:has(.js-basso[data-state="checked"]) .cs--collegato .cs-reagisce{animation:cs-sobbalzo .5s ease-out .2s both}
 .is-prova .cs-ax--a .cs-tasto{animation:cs-premi 5.2s linear infinite}.is-prova .cs-onda{animation:cs-onda-p 5.2s linear infinite}
 .cs--prova .cs-reagisce{animation:cs-saltella 5.2s linear infinite}
 .cs-cavo path{fill:none;stroke-linecap:round}
@@ -859,11 +860,3 @@
 /* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
    zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
 [data-layout="tv"] .ed-onb__scene{zoom:var(--tv-scale)}
-
-/* Ridisegno 2 · 06: the A/B choice is the design system's ChoiceCard, a radio <button> with no
-   <input>: «A in basso» chosen is `.js-basso[data-state="checked"]`, not the package's
-   `.js-basso:checked`. The same rules as the package's (above), on that state. */
-.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--a{transform:translateX(0)}.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--a .cs-ay{transform:translateY(6.9px)}
-.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--b{transform:translateX(6.9px)}.ed-onb:has(.js-basso[data-state="checked"]) .cs-ax--b .cs-ay{transform:translateY(0)}
-.ed-onb:has(.js-basso[data-state="checked"]) .cs--collegato .cs-onda{animation:cs-onda-2 .6s ease-out .28s both}
-.ed-onb:has(.js-basso[data-state="checked"]) .cs--collegato .cs-reagisce{animation:cs-sobbalzo .5s ease-out .2s both}
