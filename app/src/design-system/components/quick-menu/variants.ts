@@ -145,7 +145,10 @@ export const qmPagesVariants = cva('grid gap-2 *:rounded-(--d-r-field) *:bg-tona
 export type QmPagesLayout = 'row' | 'list'
 
 // A page's rows (727-730): SettingRows with no list ground, 20 apart (32 in TV).
-export const QM_ROWS = 'flex flex-col gap-5 tv:gap-8'
+// Its rows keep no padding, least height or ground of their own: the menu's padding is theirs
+// (bundle.css 2610-2611, `.ed-qm__rows > .ed-setting`).
+export const QM_ROWS =
+  'flex flex-col gap-5 tv:gap-8 *:data-[slot=ed-setting]:min-h-0 *:data-[slot=ed-setting]:p-0 *:data-[slot=ed-setting]:bg-transparent'
 // A block's title in the body (697): `label`, 500, `ink-muted`.
 export const QM_BLOCK_TITLE =
   'm-0 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink-muted'
