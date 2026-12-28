@@ -10,8 +10,11 @@
 //   `label` names the bar, `detail` the count (scan.css counts it up with the carts).
 // - `framed`: the dashed edge of the library's drop area, on the computer.
 // - `still`: another scene on the screen is moving; «Riduci le animazioni» stops it by itself.
+//
+// Stopped while running, its animations go back to their start: scan.css only pauses them, and the
+// still pose (the package's «t=0») is the one they hold before the first frame.
 import './scan.css'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { SCAN_STAGE } from './scanStage'
 import { ED_SCAN, ED_SCAN_FRAMED, ED_SCAN_STILL, ED_SCAN_TEXT, ED_SCAN_TITLE } from './variants'
 
@@ -21,10 +24,27 @@ const classes = computed(() => [
   props.framed && ED_SCAN_FRAMED,
   props.still && ED_SCAN_STILL,
 ])
+
+const root = useTemplateRef<HTMLElement>('root')
+function rewind() {
+  // `getAnimations` flushes the styles first, so the pause is already on; transitions are left.
+  for (const animation of root.value?.getAnimations?.({ subtree: true }) ?? [])
+    if ('animationName' in animation) animation.currentTime = 0
+}
+const motion = new MutationObserver(() => {
+  if (document.documentElement.dataset.motion === 'reduce') rewind()
+})
+onMounted(() => motion.observe(document.documentElement, { attributeFilter: ['data-motion'] }))
+onBeforeUnmount(() => motion.disconnect())
+watch(
+  () => props.still,
+  still => still && rewind(),
+  { flush: 'post' },
+)
 </script>
 
 <template>
-  <div data-slot="ed-scan" :class="classes" :role="title ? 'status' : undefined">
+  <div ref="root" data-slot="ed-scan" :class="classes" :role="title ? 'status' : undefined">
     <!-- The package's static markup, generated from its files: no user data in it. -->
     <!-- eslint-disable-next-line vue/no-v-html -->
     <div class="ed-scan__stage" aria-hidden="true" v-html="SCAN_STAGE"></div>

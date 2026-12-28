@@ -29,4 +29,21 @@ describe('Scan', () => {
     expect(root.children).toHaveLength(1)
     w.unmount()
   })
+
+  it('stopped while running, its animations go back to the still pose', async () => {
+    const w = mount(Scan)
+    const animation = { animationName: 'ed-scan-belt', currentTime: 3000 }
+    const transition = { currentTime: 100 }
+    Object.assign(w.element, { getAnimations: () => [animation, transition] })
+    document.documentElement.dataset.motion = 'reduce'
+    await Promise.resolve()
+    expect(animation.currentTime).toBe(0)
+    expect(transition.currentTime).toBe(100)
+    delete document.documentElement.dataset.motion
+
+    animation.currentTime = 3000
+    await w.setProps({ still: true })
+    expect(animation.currentTime).toBe(0)
+    w.unmount()
+  })
 })
