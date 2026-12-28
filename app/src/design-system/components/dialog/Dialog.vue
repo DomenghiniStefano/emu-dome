@@ -86,7 +86,8 @@ const role = computed(() =>
 const scrimMotion = computed(() => (open.value ? DialogMotion.EnterScrim : DialogMotion.ExitScrim))
 
 function exit() {
-  if (props.locked) return
+  // Closing (its exit is playing): its way out was taken already.
+  if (props.locked || !open.value) return
   emit('exit')
   open.value = false
 }

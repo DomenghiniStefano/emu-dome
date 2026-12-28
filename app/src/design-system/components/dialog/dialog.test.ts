@@ -792,6 +792,29 @@ describe('Ridisegno 2 · 02: motion', () => {
     await screen({ form: DialogForm.Basic, actions: [cancel()] })
     expect(sheetClass().split(' ')).toContain('ed-enter-dialog')
   })
+
+  it('fix round: closing, it takes no more presses: «Carica» twice runs once, B after it is no way out', async () => {
+    const run = vi.fn()
+    const holder: { open?: { value: boolean } } = {}
+    const load = act('Carica', {
+      emphasis: ButtonEmphasis.High,
+      run: () => {
+        run()
+        holder.open!.value = false
+      },
+    })
+    const { open, exit } = await screen({ actions: [cancel(), load] })
+    holder.open = open
+    const button = [...document.querySelectorAll<HTMLElement>('button')].find(
+      b => b.textContent?.trim() === 'Carica',
+    )!
+    button.click()
+    await nextTick()
+    button.click()
+    expect(run).toHaveBeenCalledTimes(1)
+    dispatchNav('back')
+    expect(exit).not.toHaveBeenCalled()
+  })
 })
 
 describe('Ridisegno 2 · 02: never a sheet over a sheet', () => {

@@ -166,9 +166,19 @@ function played(e: AnimationEvent) {
   if (e.target === e.currentTarget && reka?.open.value !== false) entered.value = true
 }
 
+// Closing (Reka's `open` false while its exit plays), it takes no more presses: an action pressed
+// twice runs once, and B after a confirm does not run the way out too.
+const closing = () => !!reka && !reka.open.value
+function press(action: DialogAction) {
+  if (!closing()) action.run()
+}
+function exit() {
+  if (!closing()) emit('exit')
+}
+
 // Open (inside Reka's Dialog), it is a nav scope (nav.ts): the steps stay inside it, and B is the
 // safe exit; with none (`locked`), B does nothing, and the screen behind gets nothing either.
-if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
+if (reka) useNavScope(root, { back: () => void (props.locked || exit()) })
 </script>
 
 <template>
@@ -199,7 +209,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
           :icon="X"
           :label="texts.dialogCancel"
           :class="DIALOG_HEAD_ACTION"
-          @click="emit('exit')"
+          @click="exit"
         />
         <span v-if="$slots.thumb" data-slot="ed-dialog__thumb" :class="DIALOG_THUMB"
           ><slot name="thumb"
@@ -248,7 +258,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
           :aria-describedby="headAction.disabled && note ? ids.note : undefined"
           :data-dialog-initial="headAction === initial?.action ? initial.why : undefined"
           :class="DIALOG_HEAD_ACTION"
-          @click="headAction.run()"
+          @click="press(headAction)"
           >{{ headAction.label }}</Button
         >
         <Button
@@ -259,7 +269,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
           :label="texts.close"
           data-slot="ed-dialog__close"
           :class="DIALOG_CLOSE"
-          @click="emit('exit')"
+          @click="exit"
         />
       </div>
       <div
@@ -311,7 +321,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
         :aria-describedby="action.disabled && note ? ids.note : undefined"
         :data-dialog-initial="action === initial?.action ? initial.why : undefined"
         :class="landscape || basic ? undefined : DIALOG_ACTION_SHEET"
-        @click="action.run()"
+        @click="press(action)"
         >{{ action.label }}</Button
       >
     </div>
