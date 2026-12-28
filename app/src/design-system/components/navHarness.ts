@@ -146,6 +146,11 @@ export const TEST_TEXTS: DsTexts = {
   scopeConsoles: 'Console',
   scopeGamePick: 'Choose a game',
   scopeGamePickText: 'The rows show the values of the game you choose.',
+  speedLabel: 'Speed',
+  speedSlow: 'Slow',
+  speedNormal: 'Normal',
+  speedFast: 'Fast',
+  speedOf: 'Speed of {mode}',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

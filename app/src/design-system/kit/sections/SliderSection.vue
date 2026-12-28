@@ -4,7 +4,7 @@
 // Each sample only at its own density, the one chosen at the top of the page.
 import { onMounted, reactive } from 'vue'
 import { Field } from '@/design-system/components/field'
-import { Slider } from '@/design-system/components/slider'
+import { Slider, SpeedSlider } from '@/design-system/components/slider'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -25,6 +25,20 @@ onMounted(() =>
     .forEach(t => t.setAttribute('data-nav-focus', '')),
 )
 const speeds = ['100 %', '200 %', '300 %', '400 %', '500 %']
+// Ridisegno 2 · 03: the stops as the speed settings' options give them (fake words here).
+const slow = [
+  { value: '0.25', label: '0,25×' },
+  { value: '0.5', label: '0,5×' },
+  { value: '0.75', label: '0,75×' },
+]
+const normal = { value: '1', label: '1×' }
+const fast = [
+  { value: '2', label: '2×' },
+  { value: '3', label: '3×' },
+  { value: '4', label: '4×' },
+  { value: 'max', label: 'Massima', short: 'Max' },
+]
+const sp = reactive({ now: '1', slow: '0.5', fast: '4' })
 </script>
 
 <template>
@@ -93,6 +107,38 @@ const speeds = ['100 %', '200 %', '300 %', '400 %', '500 %']
           />
         </Field>
         <span :class="cap">Pomello 32; sinistra e destra cambiano il valore</span>
+      </div>
+    </div>
+  </section>
+  <!-- Ridisegno 2 · 03: SpeedSlider (DS.md «SpeedSlider»; frames a06-000, a11-049, a11-201), in
+       the density chosen at the top. -->
+  <section :class="block">
+    <h3 :class="head">Ridisegno 2 · 03: SpeedSlider</h3>
+    <div :class="row">
+      <div :class="ex">
+        <SpeedSlider
+          v-model="sp.now"
+          :slow-stops="slow"
+          :normal="normal"
+          :fast-stops="fast"
+          :style="w(is(KitDensity.Tv) ? 900 : 340)"
+        />
+        <span :class="cap">ed-speed: un pomello, velocità del momento ({{ sp.now }})</span>
+      </div>
+      <div :class="ex">
+        <SpeedSlider
+          v-model:slow="sp.slow"
+          v-model:fast="sp.fast"
+          range
+          :slow-stops="slow"
+          :normal="normal"
+          :fast-stops="fast"
+          :style="w(is(KitDensity.Tv) ? 900 : 340)"
+        />
+        <span :class="cap"
+          >ed-speed--range: Lento {{ sp.slow }} e Veloce {{ sp.fast }}, scritti al rilascio o 600 ms
+          dopo l’ultimo tasto</span
+        >
       </div>
     </div>
   </section>

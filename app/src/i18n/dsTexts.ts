@@ -120,4 +120,9 @@ export const dsTexts = (): DsTexts => ({
   scopeConsoles: t('ds.scope.consoles'),
   scopeGamePick: t('ds.scope.gamePick'),
   scopeGamePickText: t('ds.scope.gamePickText'),
+  speedLabel: t('ds.speed.label'),
+  speedSlow: t('ds.speed.slow'),
+  speedNormal: t('ds.speed.normal'),
+  speedFast: t('ds.speed.fast'),
+  speedOf: t('ds.speed.of', { mode: '{mode}' }),
 })

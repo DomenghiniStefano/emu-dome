@@ -182,6 +182,13 @@ export interface DsTexts {
   scopeConsoles: string
   scopeGamePick: string
   scopeGamePickText: string
+  // Ridisegno 2 · 03: SpeedSlider: «Velocità», the three modes, and a range knob's name («Velocità
+  // di {mode}»).
+  speedLabel: string
+  speedSlow: string
+  speedNormal: string
+  speedFast: string
+  speedOf: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

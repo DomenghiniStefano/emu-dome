@@ -873,13 +873,26 @@
   --d-scope-voice-min: calc(var(--d-ctl) - var(--spacing-2));
   /* `.ed-scope__opt > .ed-scope__menu`: 8 under the voice, 12 in TV. */
   --d-scope-menu-top: calc(100% + var(--spacing-2));
+  /* SpeedSlider (`.ed-speed`, `--speed-hit`, `--speed-thumb`): the band a press lands on, 28 · 48 ·
+     72, the thumb 18 · 28 · 40; the track inset by half the thumb, the band reaching past the
+     thumb's line (`margin-block`); the stops' marks 8 longer than the track, 1×'s 16. */
+  --d-speed-hit: 28px;
+  --d-speed-thumb: 18px;
+  --d-speed-inset: calc(var(--d-speed-thumb) / 2);
+  --d-speed-track-my: calc((var(--d-speed-thumb) - var(--d-speed-hit)) / 2 + var(--spacing-0\.5));
+  --d-speed-tick: calc(var(--d-track) + var(--spacing-2));
+  --d-speed-tick-one: calc(var(--d-track) + var(--spacing-4));
 }
 [data-density='touch'] {
   --d-scope-voice-cols: minmax(0, auto);
   --d-scope-voice-min: var(--size-target-touch);
+  --d-speed-hit: var(--size-target-touch);
+  --d-speed-thumb: 28px;
 }
 [data-layout='tv'] {
   --d-setting-override-icon: calc(24px * var(--tv-scale));
   --d-scope-voice-min: calc(var(--d-ctl) - var(--spacing-3));
   --d-scope-menu-top: calc(100% + var(--spacing-3));
+  --d-speed-hit: calc(72px * var(--tv-scale));
+  --d-speed-thumb: calc(40px * var(--tv-scale));
 }

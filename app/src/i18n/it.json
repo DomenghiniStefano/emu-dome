@@ -3588,6 +3588,13 @@
       "gamePick": "Scegli un gioco",
       "gamePickText": "Le righe mostrano i valori del gioco che scegli."
     },
+    "speed": {
+      "label": "Velocità",
+      "slow": "Lento",
+      "normal": "Normale",
+      "fast": "Veloce",
+      "of": "Velocità di {mode}"
+    },
     "bind": {
       "head": {
         "game": "Nel gioco",

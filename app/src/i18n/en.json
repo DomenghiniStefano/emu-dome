@@ -3588,6 +3588,13 @@
       "gamePick": "Choose a game",
       "gamePickText": "The rows show the values of the game you choose."
     },
+    "speed": {
+      "label": "Speed",
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast",
+      "of": "Speed of {mode}"
+    },
     "bind": {
       "head": {
         "game": "In the game",
