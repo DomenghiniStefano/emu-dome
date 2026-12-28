@@ -28,20 +28,25 @@ const PAGES: Record<CloudPage, Component> = {
   activity: CloudActivityPage,
 }
 const open = ref<CloudPage | null>(null)
-/** The row that opened the page shown: it takes the focus back. */
+const root = ref<HTMLElement | null>(null)
+// The pages share the one scroll box: a page opens at its top, the main one comes back where it
+// was, with the focus on the row that opened the other.
 let row: Element | null = null
+let scrolled = 0
 
 function show(page: CloudPage) {
   row = document.activeElement
+  scrolled = root.value?.scrollTop ?? 0
+  if (root.value) root.value.scrollTop = 0
   open.value = page
 }
 async function close() {
   open.value = null
   await nextTick()
-  if (row instanceof HTMLElement) row.focus()
+  if (root.value) root.value.scrollTop = scrolled
+  if (row instanceof HTMLElement) row.focus({ preventScroll: true })
 }
 
-const root = ref<HTMLElement | null>(null)
 // Once the sign-in is known, the page's first control takes the focus: «Accedi con Google», or
 // the status card's marked action («Sincronizza ora»).
 useFocusWhenLoaded(
@@ -56,7 +61,16 @@ useFocusWhenLoaded(
   <!-- The pages grow with their content: this place gives them the margins and the scroll. -->
   <div ref="root" :class="[sectionPageVariants({ width: SectionPageWidth.Wide }), 'flex-1']">
     <!-- Kept while a page is open in its place: what it shows, its row and the focus on it. -->
-    <SectionPage v-show="!open" as="div" grow :title="t('shell.cloud')" back @back="emit('back')">
+    <!-- `shrink-0`: squeezed to the box, its content spilled past the bottom margin. -->
+    <SectionPage
+      v-show="!open"
+      as="div"
+      grow
+      class="shrink-0"
+      :title="t('shell.cloud')"
+      back
+      @back="emit('back')"
+    >
       <CloudSettingsPage @open="show" />
     </SectionPage>
     <component :is="PAGES[open]" v-if="open" @close="close" />

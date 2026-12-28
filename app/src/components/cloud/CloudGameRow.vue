@@ -28,7 +28,13 @@ import { gamePlace, rowAction, rowMenu, type GamePlace } from './cloudGames'
 import { gameTransfer } from './useGameFileActions'
 import { BADGE_BELOW, BADGE_TRAIL } from './variants'
 
-const props = defineProps<{ game: CloudGame; busy: boolean; choosing: boolean }>()
+const props = defineProps<{
+  game: CloudGame
+  busy: boolean
+  choosing: boolean
+  /** Its control takes the page's first focus. */
+  first?: boolean
+}>()
 const emit = defineEmits<{ act: [GameAction]; cancel: []; choose: [] }>()
 const { t } = useI18n()
 const { touchDensity } = useDeviceLayout()
@@ -106,6 +112,7 @@ const turning = computed(() => (props.busy && transfer.value === null) || props.
         :size
         :icon="X"
         :aria-label="named(t('cloud.transfer.cancel'))"
+        :data-nav-initial="first ? '' : undefined"
         @click="emit('cancel')"
         >{{ t('cloud.transfer.cancel') }}</Button
       >
@@ -116,6 +123,7 @@ const turning = computed(() => (props.busy && transfer.value === null) || props.
         :icon="ACTION_ICON[action]"
         :label="named(actionWords)"
         :busy="turning"
+        :data-nav-initial="first ? '' : undefined"
         @click="emit('act', action)"
       />
       <Menu
@@ -133,6 +141,7 @@ const turning = computed(() => (props.busy && transfer.value === null) || props.
             :icon="Ellipsis"
             :label="named(t('cloud.games.more'))"
             :busy="turning"
+            :data-nav-initial="first ? '' : undefined"
           />
         </template>
         <MenuItem v-if="menuItems.includes('choose')" :icon="Split" @select="emit('choose')">{{

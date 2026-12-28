@@ -25,7 +25,11 @@ import { CLOUD_PAGE, useCloudSettingRows } from './useCloudSettingRows'
 import { PANEL_BLOCKS } from './variants'
 
 const props = defineProps<{ status: CloudStatus }>()
-const emit = defineEmits<{ changeFolder: [] }>()
+const emit = defineEmits<{
+  changeFolder: []
+  /** The settings' rows are drawn (or could not be read): the page can take its first focus. */
+  ready: []
+}>()
 const { t } = useI18n()
 const failWith = useErrorSink()
 
@@ -42,6 +46,7 @@ onMounted(async () => {
     failWith(e)
   }
   await load()
+  emit('ready')
 })
 
 /** A section's entries this device shows, in the catalogue's order; an action (`cloud.sgames`, a
