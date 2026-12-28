@@ -95,6 +95,7 @@ import {
 } from './route'
 import { SECTION_ICONS, SECTIONS, navSections, sectionOf, type Section } from './sections'
 import { PAGE_TRANSITION, pageMotion, pageMove, type PageMove } from './pageMotion'
+import { barParts } from './shellBar'
 import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
@@ -293,6 +294,14 @@ const unavailable = provideGameUnavailable()
 
 // The phone's page action in the bar, before the lens (Saves' «Importa un salvataggio…»).
 const pageAction = providePageAction()
+/** The top bar's parts (shellBar.ts); `inner`: the Frame's AppBar row is on. */
+const bar = (inner: boolean) =>
+  barParts({
+    touch: touch.value,
+    details: details.value !== null,
+    inner,
+    action: !pageAction.value ? null : 'menu' in pageAction.value ? 'menu' : 'button',
+  })
 
 // A button of a section that leads to another (#112): the place mounts for its arrival.
 provideShellJump(j => {
@@ -337,9 +346,10 @@ const hints = computed(() =>
         />
       </template>
       <template v-if="!uiMode.tv" #bar="{ inner }">
-        <!-- A game's details: the way back to the Library alone, no search (DS.md §4). -->
+        <!-- What the bar holds: shellBar.ts (the pill alone on a game's details, the page's action
+             on the phone's inner pages too, the lens at the roots only). -->
         <Button
-          v-if="details"
+          v-if="bar(inner).pill"
           back
           :emphasis="ButtonEmphasis.Medium"
           :icon="ArrowLeft"
@@ -349,19 +359,18 @@ const hints = computed(() =>
         <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
         <component
           :is="pageAction.menu"
-          v-else-if="touch && !inner && pageAction && 'menu' in pageAction"
+          v-else-if="bar(inner).menu && pageAction && 'menu' in pageAction"
           bar
         />
         <Button
-          v-if="!details && touch && !inner && pageAction && !('menu' in pageAction)"
+          v-if="bar(inner).action && pageAction && !('menu' in pageAction)"
           :emphasis="ButtonEmphasis.Low"
           :icon="pageAction.icon"
           :label="pageAction.label"
           @click="pageAction.run"
         />
-        <!-- Inner pages have no lens on the phone (DS.md §4 «AppShell»). -->
         <Button
-          v-if="touch && !details && !inner"
+          v-if="bar(inner).lens"
           :emphasis="ButtonEmphasis.Low"
           :icon="Search"
           :label="t('shell.search')"
@@ -370,7 +379,7 @@ const hints = computed(() =>
           @click="openSearch"
         />
         <InputTrigger
-          v-else-if="!touch && !details"
+          v-else-if="bar(inner).field"
           :placeholder="t('search.field')"
           aria-haspopup="dialog"
           aria-keyshortcuts="Control+K"
