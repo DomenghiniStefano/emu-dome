@@ -62,8 +62,8 @@ describe('SideNav', () => {
     // The changed settings under the name: the short words on screen, the whole ones for a screen
     // reader («1 impostazione modificata»).
     const count = current[0]?.querySelector('[data-slot="ed-modcount"]')
-    expect(count?.textContent).toBe('1 changed')
-    expect(count?.getAttribute('aria-label')).toBe('1 setting changed')
+    expect(count?.querySelector('[aria-hidden="true"]')?.textContent).toBe('1 changed')
+    expect(count?.querySelector('.sr-only')?.textContent).toBe('1 setting changed')
     // No count, no line.
     expect(root.querySelectorAll('[data-slot="ed-modcount"]')).toHaveLength(1)
   })

@@ -10,11 +10,8 @@ const texts = useDsTexts()
 </script>
 
 <template>
-  <span
-    v-if="count > 0"
-    data-slot="ed-modcount"
-    :aria-label="texts.modCountName(count)"
-    :class="MOD_COUNT"
-    >{{ texts.modCount(count) }}</span
-  >
+  <span v-if="count > 0" data-slot="ed-modcount" :class="MOD_COUNT">
+    <span aria-hidden="true">{{ texts.modCount(count) }}</span>
+    <span class="sr-only">{{ texts.modCountName(count) }}</span>
+  </span>
 </template>

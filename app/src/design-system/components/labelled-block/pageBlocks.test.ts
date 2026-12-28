@@ -67,8 +67,8 @@ describe('page blocks (Ridisegno 2 · 03)', () => {
 
   it('the count of changed settings says it short and reads it whole', () => {
     const w = track(mount(ModCount, { props: { count: 2 } }))
-    expect(w.text()).toBe('2 changed')
-    expect(w.attributes('aria-label')).toBe('2 settings changed')
+    expect(w.get('[aria-hidden="true"]').text()).toBe('2 changed')
+    expect(w.get('.sr-only').text()).toBe('2 settings changed')
     const none = track(mount(ModCount, { props: { count: 0 } }))
     expect(none.find('[data-slot="ed-modcount"]').exists()).toBe(false)
   })
