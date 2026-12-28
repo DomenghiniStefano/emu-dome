@@ -51,3 +51,5 @@ export const progressFillVariants = cva('absolute inset-y-0 left-0 rounded-full 
 export const ProgressForm = { Label: 'label', Count: 'count' } as const
 export type ProgressForm = (typeof ProgressForm)[keyof typeof ProgressForm]
 export const PROGRESS_HEAD_COUNT = 'justify-center'
+// No count yet: the head stays, out of sight, so its live region is there before the first one.
+export const PROGRESS_HEAD_WAITING = 'sr-only'

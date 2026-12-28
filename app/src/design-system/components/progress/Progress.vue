@@ -10,7 +10,8 @@
 //   or why it stopped.
 // - `outcome`: Done or Stopped put their icon before the words.
 // - `form` (Ridisegno 2 · 04): `Count`, the games search's bar: `detail` alone, muted and centred,
-//   announced as it changes; `label` names the bar without showing.
+//   announced as it changes (its live region there from the start, hidden until the first count);
+//   `label` names the bar without showing.
 import type { HTMLAttributes } from 'vue'
 import { computed, useId } from 'vue'
 import { CircleCheck, CircleX } from '@lucide/vue'
@@ -20,6 +21,7 @@ import {
   PROGRESS,
   PROGRESS_HEAD,
   PROGRESS_HEAD_COUNT,
+  PROGRESS_HEAD_WAITING,
   PROGRESS_LABEL,
   PROGRESS_TRACK,
   PROGRESS_VALUE,
@@ -65,12 +67,14 @@ const icon = computed(() =>
     :class="cn(PROGRESS, props.class)"
   >
     <div
-      v-if="counting && detail"
+      v-if="counting"
       data-slot="ed-progress__head"
-      :class="cn(PROGRESS_HEAD, PROGRESS_HEAD_COUNT)"
+      :class="cn(PROGRESS_HEAD, PROGRESS_HEAD_COUNT, !detail && PROGRESS_HEAD_WAITING)"
     >
       <span aria-live="polite"
-        ><span data-slot="ed-progress__value" :class="PROGRESS_VALUE">{{ detail }}</span></span
+        ><span v-if="detail" data-slot="ed-progress__value" :class="PROGRESS_VALUE">{{
+          detail
+        }}</span></span
       >
     </div>
     <div v-else-if="label && !counting" data-slot="ed-progress__head" :class="PROGRESS_HEAD">

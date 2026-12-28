@@ -48,6 +48,21 @@ describe('Progress', () => {
     expect(p.get('[data-slot="ed-progress__fill"]').attributes('data-state')).toBe('indeterminate')
   })
 
+  it('the count form keeps its live region from the start, hidden until the first count', async () => {
+    const w = track(
+      mount(Progress, {
+        props: { label: 'Ricerca', form: ProgressForm.Count },
+        attachTo: document.body,
+      }),
+    )
+    const live = w.get('[aria-live="polite"]').element
+    expect(w.get('[data-slot="ed-progress__head"]').classes()).toContain('sr-only')
+    await w.setProps({ detail: '1 gioco trovato' })
+    expect(w.get('[aria-live="polite"]').element).toBe(live)
+    expect(live.textContent).toBe('1 gioco trovato')
+    expect(w.get('[data-slot="ed-progress__head"]').classes()).not.toContain('sr-only')
+  })
+
   it('no known length: no value for a screen reader, no width', () => {
     const p = bar({ label: 'Avvio' })
     expect(p.attributes('aria-valuenow')).toBeUndefined()
