@@ -217,6 +217,11 @@ function goBack() {
     ignore(emu.leaveToBackground(), 'back at the shell root: the app stays in front')
   else focusCurrent()
 }
+/** A game's details' «Libreria» pill: what it says, the Library's grid on the game's cover,
+ * wherever the details were opened from (B and Esc keep Back's way). */
+function toLibrary() {
+  route.value = pickSection(route.value, 'library')
+}
 /**
  * A section opened for another's button is done (Settings' C06 for C01's «Controlli touch»,
  * #144): back to the place left last, never out of the app.
@@ -354,7 +359,7 @@ const hints = computed(() =>
           back
           :emphasis="ButtonEmphasis.Medium"
           :icon="ArrowLeft"
-          @click="goBack"
+          @click="toLibrary"
           >{{ t('shell.library') }}</Button
         >
         <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
