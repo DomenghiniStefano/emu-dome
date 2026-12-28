@@ -1296,7 +1296,7 @@
       },
       "api": {
         "name": "Graphics API",
-        "desc": "Takes effect the next time a game starts.",
+        "desc": "Change it only if you see image problems. Applies the next time EmuDome starts.",
         "option": {
           "auto": "Automatic",
           "vulkan": "Vulkan",

@@ -1296,7 +1296,7 @@
       },
       "api": {
         "name": "API grafica",
-        "desc": "Vale dal prossimo avvio di un gioco.",
+        "desc": "Cambiala solo se vedi problemi di immagine. Si applica al prossimo avvio di EmuDome.",
         "option": {
           "auto": "Automatica",
           "vulkan": "Vulkan",
