@@ -147,4 +147,32 @@ describe('NoticeActions', () => {
     expect(clearAll).toHaveBeenCalledTimes(1)
     expect(said()).toEqual([])
   })
+
+  it('✓✓ turns while it works: a second press sends nothing, one Snackbar', async () => {
+    const { markAllRead, said } = await head(3, 2)
+    let answer!: (ok: boolean) => void
+    markAllRead.mockImplementationOnce(() => new Promise<boolean>(r => (answer = r)))
+    button('Mark all as read')?.click()
+    await settle()
+    expect(button('Mark all as read')?.getAttribute('aria-busy')).toBe('true')
+    button('Mark all as read')?.click()
+    answer(true)
+    await settle()
+    expect(markAllRead).toHaveBeenCalledTimes(1)
+    expect(said()).toEqual(['2 notifications marked as read'])
+  })
+
+  it('«Delete the read ones» failed: a notice arriving later does not move the focus', async () => {
+    document.documentElement.dataset.density = 'touch'
+    const { w, counts, clearRead } = await head(3, 1)
+    clearRead.mockImplementationOnce(async () => false)
+    button('More actions on the notifications')?.click()
+    await settle()
+    button('Delete the read ones')?.click()
+    await settle()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    counts.value = { all: 4, todo: 0, unread: 2 }
+    await settle()
+    expect(w.findComponent(NoticeActions).emitted('changed')).toBeUndefined()
+  })
 })

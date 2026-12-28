@@ -30,16 +30,32 @@ const size = computed(() => (props.small ? ButtonSize.Small : undefined))
 const counts = computed(() => props.rows.counts.value)
 const noneUnread = useId()
 
+/** The head's command running (✓✓ or «Elimina le lette»): its button turns, a second press of
+ * either is dropped, so one command and one Snackbar. */
+const working = ref<'mark' | 'clear' | null>(null)
+
 async function markAll() {
   const n = counts.value.unread
-  if (n === 0) return
-  if (await props.rows.markAllRead()) toasts.notify(t('notifications.markedAll', { n }, n))
+  if (n === 0 || working.value) return
+  working.value = 'mark'
+  try {
+    if (await props.rows.markAllRead()) toasts.notify(t('notifications.markedAll', { n }, n))
+  } finally {
+    working.value = null
+  }
 }
 
 async function clearRead() {
+  if (working.value) return
   const n = counts.value.all - counts.value.unread
+  working.value = 'clear'
   thinning = true
-  if (!(await props.rows.clearRead())) return
+  try {
+    // Failed (the error is said): nothing thinned, a later change must not move the focus.
+    if (!(await props.rows.clearRead())) return void (thinning = false)
+  } finally {
+    working.value = null
+  }
   toasts.notify(t('notifications.removed', { n }, n))
   await nextTick()
   settle()
@@ -68,8 +84,8 @@ async function clearAll() {
   clearing.value = true
   thinning = true
   try {
-    // The empty state that follows says it (a13-014: no Snackbar).
-    await props.rows.clearAll()
+    // The empty state that follows says it (a13-014: no Snackbar). Failed: nothing thinned.
+    if (!(await props.rows.clearAll())) thinning = false
   } finally {
     clearing.value = false
     asking.value = false
@@ -111,6 +127,7 @@ const askActions = computed<DialogAction[]>(() => [
       :icon="CheckCheck"
       :label="t('notifications.markAll')"
       :disabled="counts.unread === 0"
+      :busy="working === 'mark'"
       :aria-describedby="counts.unread === 0 ? noneUnread : undefined"
       @click="markAll"
     />
@@ -124,6 +141,7 @@ const askActions = computed<DialogAction[]>(() => [
           :emphasis="ButtonEmphasis.Low"
           :size
           :icon="Ellipsis"
+          :busy="working === 'clear'"
           :label="t('notifications.moreActions')"
           :aria-label="t('notifications.moreActionsName')"
         />
