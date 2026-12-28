@@ -331,3 +331,9 @@
   --container-notices: 400px;
   --spacing-notices-max: min(600px, calc(100dvh - var(--spacing-16)));
 }
+/* Ridisegno 2 · 05: the phone on its side with the camera on the right (DS.md §4 «Navigation»:
+   the column on the camera's side): the page, then the section column. The package draws only the
+   camera on the left (bundle.css 1361); this is its mirror. Name not in the package. */
+@theme inline reference {
+  --grid-template-columns-shell-end: minmax(0, 1fr) auto;
+}

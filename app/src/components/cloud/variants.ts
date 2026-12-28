@@ -67,10 +67,3 @@ export const SIGNED_OUT_ACT =
 
 /** The page's live region: read by a screen reader, not drawn. */
 export const SR = 'sr-only'
-
-/** G14's sign in the top bar on the desktop: the bell's box (a Small button), its icon the
- * Button's size, muted; the tick in `success`; the cloud pulsing (pending token, motion.css). */
-export const SIGN = 'grid size-(--d-ctl-sm) flex-none place-items-center text-ink-muted'
-export const SIGN_ICON = 'icon size-(--d-icon)'
-export const SIGN_PULSE = 'motion-ok:animate-pulse-sign'
-export const SIGN_DONE = 'text-success'

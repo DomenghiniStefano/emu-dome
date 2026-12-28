@@ -18,8 +18,11 @@ export const appShellVariants = cva(
         true: 'touch:grid-rows-shell-rail',
         false: 'touch:grid-cols-shell-one touch:grid-rows-shell-stack',
       },
+      // Ridisegno 2 · 05: on its side with the camera on the right, the column at the end (the
+      // package's left column mirrored). Only with `rail`.
+      end: { true: 'touch:grid-cols-shell-end', false: '' },
     },
-    defaultVariants: { rail: false },
+    defaultVariants: { rail: false, end: false },
   },
 )
 export type AppShellVariants = VariantProps<typeof appShellVariants>
@@ -29,8 +32,10 @@ export type AppShellVariants = VariantProps<typeof appShellVariants>
 export const shellNavVariants = cva('flex tv:col-start-2 tv:row-auto', {
   variants: {
     rail: { true: 'row-span-full', false: 'row-span-full touch:row-auto' },
+    // Ridisegno 2 · 05: the column at the end (`end` of the frame): the second column.
+    end: { true: 'touch:col-start-2', false: '' },
   },
-  defaultVariants: { rail: false },
+  defaultVariants: { rail: false, end: false },
 })
 
 // The top bar (`ed-shell__bar`): desktop the search in the middle and the bell at the end (with an

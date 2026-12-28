@@ -22,6 +22,9 @@ export const NavigationEdge = {
   Bottom: 'bottom',
   // On its side: a column 96 wide on the left (bundle.css `.ed-shell--rail`).
   Left: 'left',
+  // Ridisegno 2 · 05: on its side with the camera on the right, the same column on the right (the
+  // AppShell's `railEnd`), keeping clear of the notch on its right.
+  Right: 'right',
 } as const
 export type NavigationEdge = (typeof NavigationEdge)[keyof typeof NavigationEdge]
 
@@ -39,6 +42,8 @@ export const navigationVariants = cva(
         // Ridisegno 2 · 02: the items gathered in the middle, 12 apart (bundle.css 2330-2331).
         [NavigationEdge.Left]:
           'touch:w-auto touch:justify-center touch:gap-3 touch:pt-1 touch:pr-0 touch:pb-nav-bar-bottom-touch touch:pl-safe-left-touch',
+        [NavigationEdge.Right]:
+          'touch:w-auto touch:justify-center touch:gap-3 touch:pt-1 touch:pr-safe-right-touch touch:pb-nav-bar-bottom-touch touch:pl-0',
       },
       // Ridisegno 2 · 02: two sections (`ed-nav--two`, the desktop's column and TV's tabs: Libreria ·
       // Impostazioni, bundle.css 1952-1953): from the start, TV's tabs 12 apart. Read through `cn()`.

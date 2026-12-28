@@ -11,8 +11,8 @@
 // - failed: an error, «Salvataggi non caricati · why», «Riprova» (the push again) and its ×; it
 //   stays until closed or a later push of that game went through.
 // Controller: inside the shell's nav scope, its buttons reached by the normal spatial steps, no
-// focus taken when it appears. The small sign in the top bar (CloudSyncSign) stays for the other
-// transfers.
+// focus taken when it appears. The Cloud's state in the shell (CloudStatus `sync`) stays for the
+// other transfers.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { cn } from '@/design-system/lib/cn'

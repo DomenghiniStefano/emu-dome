@@ -66,6 +66,22 @@ describe('AppShell', () => {
     expect(order(root)[0]).toBe('ed-shell__nav')
   })
 
+  it('phone on its side, the camera on the right: the column last, after the page', async () => {
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        shell({ title: 'Libreria', rail: true, railEnd: true }),
+      ]),
+    ])
+    await nextTick()
+    expect(order(root)).toEqual(['ed-shell__bar', 'ed-shell__main', 'ed-shell__nav'])
+    // Upright `railEnd` means nothing: the bar is at the bottom as always.
+    const upright = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [shell({ title: 'Libreria', railEnd: true })]),
+    ])
+    await nextTick()
+    expect(order(upright).at(-1)).toBe('ed-shell__nav')
+  })
+
   it('phone, an inner page: «Indietro», the title, the actions in one row; A goes back', async () => {
     const back = vi.fn()
     const root = await scope(() => [

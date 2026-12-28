@@ -13,6 +13,7 @@ import type {
   GameId,
 } from '@/emu'
 import type { CoverGame } from '@/components/cover/GameCover.vue'
+import { CloudState } from '@/design-system/components/cloud-status'
 
 /** Which Google account is signed in, under «Account Google collegato»: its name and email (one
  * of them when only one is known, the email once when it is the name too); nothing in streamer
@@ -151,15 +152,19 @@ export function progressOf(
   return p && p.phase === phase && (game === null || p.game === game) ? p : null
 }
 
-/** What the top bar's sync sign shows: saves going up (after a game, at start, in the
- * background), a sync running, or a push that just ended («Copiati»); null for nothing. Pulls
- * (G03) and game files (their row's bar) are shown where they were asked for. */
-export type SyncSign = 'pushing' | 'syncing' | 'pushed'
-
-export function syncSign(p: CloudProgress | null, pushed: GameId | null): SyncSign | null {
-  if (p?.phase === 'pushing') return 'pushing'
-  if (p?.phase === 'syncing') return 'syncing'
-  return pushed === null ? null : 'pushed'
+/**
+ * The Cloud's state in the shell (package DS.md §4 «AppShell», `ed-cloud` `data-state`): nothing
+ * without a connected Cloud (not signed in); `sync` while a transfer or a sync runs; `offline`
+ * when Google Drive cannot be reached (E07); `attention` for anything that asks the user (another
+ * failure, such as access expired E08 or Drive full E09, two versions to choose, a folder to
+ * choose); else `ok`.
+ */
+export function cloudStateOf(s: CloudStatus | null, p: CloudProgress | null): CloudState | null {
+  if (!s?.signedIn) return null
+  if ((p && p.phase !== 'done') || s.syncing) return CloudState.Sync
+  if (s.error?.code === 'cloudOffline') return CloudState.Offline
+  if (s.error || s.conflicts.length > 0 || s.chooseFolder) return CloudState.Attention
+  return CloudState.Ok
 }
 
 /** What a cover shows of a Drive game: the library's own row when this device has it, else its

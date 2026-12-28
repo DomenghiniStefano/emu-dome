@@ -23,7 +23,8 @@
 //   on its row, the actions at the end. The desktop draws an inner page's AppBar in the page; TV
 //   has no way back on screen (B goes back).
 // - `device`: TV, the connected controller's name at the head's end.
-// - `rail`: the phone on its side (the section column).
+// - `rail`: the phone on its side (the section column); `railEnd`: that column at the end, on the
+//   right, where the camera is (Ridisegno 2 · 05; the package draws the camera on the left).
 // - `game`: the phone's bar in the game's light (`--game`), under the details' Scene.
 //
 // The haze of the cover in front (`cover-1/2/3` on an ancestor) lies behind the page on the
@@ -54,6 +55,7 @@ const props = defineProps<{
   back?: boolean
   device?: string
   rail?: boolean
+  railEnd?: boolean
   game?: boolean
 }>()
 const emit = defineEmits<{ back: [] }>()
@@ -62,15 +64,17 @@ const slots = useSlots()
 const root = ref<HTMLElement | null>(null)
 const layout = useShellLayout(root)
 // Where the Navigation goes in the order: first (desktop, the phone on its side), last (the phone
-// upright), inside the head (TV).
+// upright, and on its side with the column at the end), inside the head (TV).
+const touchLayout = computed(() => layout.value === ShellLayout.Touch)
+const railEnd = computed(() => !!props.rail && !!props.railEnd)
 const navFirst = computed(
-  () => layout.value === ShellLayout.Desk || (layout.value === ShellLayout.Touch && props.rail),
+  () => layout.value === ShellLayout.Desk || (touchLayout.value && !!props.rail && !railEnd.value),
 )
-const navLast = computed(() => layout.value === ShellLayout.Touch && !props.rail)
+const navLast = computed(() => touchLayout.value && (!props.rail || railEnd.value))
 const navInBar = computed(() => layout.value === ShellLayout.Tv)
 // The AppBar's row: the phone's inner page only.
-const appbar = computed(() => !!props.back && layout.value === ShellLayout.Touch)
-const navClass = computed(() => shellNavVariants({ rail: props.rail }))
+const appbar = computed(() => !!props.back && touchLayout.value)
+const navClass = computed(() => shellNavVariants({ rail: props.rail, end: railEnd.value }))
 const barClass = computed(() =>
   cn(shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value })),
 )
@@ -79,7 +83,11 @@ const mainClass = computed(() => shellMainVariants({ bare: !slots.nav }))
 
 <template>
   <!-- On its side with no Navigation the frame is one column (bundle.css 1949-1950). -->
-  <div ref="root" data-slot="ed-shell" :class="appShellVariants({ rail: rail && !!slots.nav })">
+  <div
+    ref="root"
+    data-slot="ed-shell"
+    :class="appShellVariants({ rail: rail && !!slots.nav, end: railEnd && !!slots.nav })"
+  >
     <div v-if="navFirst && slots.nav" data-slot="ed-shell__nav" :class="navClass">
       <slot name="nav" />
     </div>

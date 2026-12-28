@@ -1,6 +1,11 @@
 <script setup lang="ts">
-// The app shell outside the game (Kit «AppShell», «Navigation», r14 «Barra in alto e
-// navigazione»): the Navigation, the top bar and the place shown, in the three densities.
+// The app shell outside the game (package SCHERMATE.md «00 · Guscio e navigazione», DS.md §4
+// «AppShell», «Navigation»): the Navigation, the top bar and the place shown, in the three
+// densities. Ridisegno 2 · 05: the phone's bar at the bottom is Libreria · Notifiche ·
+// Impostazioni with the red count on Notifiche, on its side a column on the camera's side, and no
+// bell in its top bar; the desktop's side list is Libreria · Impostazioni with the search (Ctrl K),
+// the Cloud's state and the bell above; TV's two tabs with L / R, no notifications, the Cloud's
+// label beside the controller. What follows is the earlier description, still true otherwise.
 // - Desktop: the side bar down the whole height; the top bar with the search everywhere in the
 //   middle (Ctrl K) and the bell at the end; the haze of the cover in front behind the page.
 // - Phone upright: the bar with the place's title, the lens and the bell; the tab bar at the
@@ -45,7 +50,11 @@ import { Navigation, NavigationEdge } from '@/design-system/components/navigatio
 import { gamepadName } from '@/i18n/labels'
 import { padGlyph } from '@/lib/padGlyphs'
 import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
-import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
+import { cloudStateOf } from '@/components/cloud/cloud'
+import { cloud } from '@/components/cloud/cloudState'
+import { useNotifications } from '@/components/notifications/useNotifications'
+import { CloudStatus } from '@/design-system/components/cloud-status'
+import { cn } from '@/design-system/lib/cn'
 import CloudView from '@/components/cloud/CloudView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
@@ -119,9 +128,40 @@ const rail = computed(() => !uiMode.tv && layout.nav.value === ShellNav.Column)
 const sectionsArea = ref<HTMLElement | null>(null)
 useShellAreaReport(sectionsArea, () => touch.value)
 
+// The Navigation per form (DS.md §4 «Navigation»): the phone's three with the red count on
+// Notifiche (its number said in the item's name too), two on the desktop and in TV.
+const { unread } = useNotifications()
 const items = computed(() =>
-  navSections(touch.value).map(id => ({ id, label: t(`shell.${id}`), icon: SECTION_ICONS[id] })),
+  navSections(touch.value).map(id => ({
+    id,
+    label: t(`shell.${id}`),
+    icon: SECTION_ICONS[id],
+    badge: id === 'notifications' && unread.value > 0 ? unread.value : undefined,
+  })),
 )
+// On its side the column goes on the camera's side (lib/phoneLayout.ts `cameraSide`, from
+// `screen.orientation`: CSS alone cannot tell which side the notch is on); the shell's own inset
+// on that side then goes to the column, which reaches the edge.
+const railEnd = computed(() => rail.value && layout.camera.value === 'right')
+const edge = computed(() =>
+  !rail.value ? NavigationEdge.Bottom : railEnd.value ? NavigationEdge.Right : NavigationEdge.Left,
+)
+const insets = computed(() =>
+  cn(
+    'relative isolate flex h-full flex-col touch:pt-safe-top-touch',
+    !railEnd.value && 'touch:pr-safe-right-touch',
+  ),
+)
+// The Cloud's state (absent without a connected Cloud); a press opens the Cloud page.
+const cloudState = computed(() => cloudStateOf(cloud.status, cloud.progress))
+const endShown = computed(() => {
+  if (!touch.value && !uiMode.tv) return true
+  if (!cloudState.value) return false
+  return uiMode.tv || (section.value === 'library' && details.value === null)
+})
+function openCloud() {
+  go(openSection(route.value, 'cloud'))
+}
 // Notifiche is a root on the phone only (the desktop's bell opens its Popover, TV has none): a
 // window that leaves the phone's density there shows the Library.
 watch(
@@ -276,18 +316,16 @@ const hints = computed(() =>
 </script>
 
 <template>
-  <!-- The system's insets on top and on the right (a phone on its side with its notch right; 0
-       elsewhere); the Navigation keeps its own on the left and at the bottom. -->
-  <div
-    ref="root"
-    class="relative isolate flex h-full flex-col touch:pt-safe-top-touch touch:pr-safe-right-touch"
-  >
+  <!-- The system's insets on top and on the side of the notch (`insets`; 0 elsewhere); the
+       Navigation keeps its own on the camera's side and at the bottom. -->
+  <div ref="root" :class="insets">
     <Frame
       class="min-h-0 flex-1"
       :style="hazeStyle"
       :title="title"
       :device="device"
       :rail="rail"
+      :rail-end="railEnd"
       :game="details !== null"
     >
       <template #nav>
@@ -296,7 +334,7 @@ const hints = computed(() =>
           :items="items"
           :current="lit"
           :label="t('shell.sections')"
-          :edge="rail ? NavigationEdge.Left : NavigationEdge.Bottom"
+          :edge="edge"
           :keys="keys"
           @pick="pick"
         />
@@ -333,10 +371,12 @@ const hints = computed(() =>
           </KbdRow>
         </InputTrigger>
       </template>
-      <!-- TV: the bell alone, the head's right icon (r14 TV), at the TV sizes. -->
-      <template #end>
-        <CloudSyncSign v-if="!uiMode.tv" />
-        <NotificationBell />
+      <!-- The Cloud's state (absent without a connected Cloud): the desktop's top bar on every
+           page, then the bell; the phone's Library bar last on the right, no bell (Notifiche is
+           a section); TV a label beside the controller's name, no bell (DS.md §4 «AppShell»). -->
+      <template v-if="endShown" #end>
+        <CloudStatus v-if="cloudState" :state="cloudState" @click="openCloud" />
+        <NotificationBell v-if="!touch && !uiMode.tv" />
       </template>
 
       <!-- E13 (#29): the phone almost full, at the top of the page. -->

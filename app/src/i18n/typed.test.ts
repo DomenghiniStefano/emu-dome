@@ -10,11 +10,11 @@ declare const t: Translate
 
 export function refusedKeys() {
   // @ts-expect-error a typo in a key
-  t('cloud.sheet.titel')
+  t('cloud.sync.doen')
   // @ts-expect-error a key that is not in en.json
   t('nope')
   // @ts-expect-error a group is not a text
-  t('cloud.sheet')
+  t('cloud.sync')
   // @ts-expect-error a key built from a plain string
   t(`errors.${'x' as string}`)
 }

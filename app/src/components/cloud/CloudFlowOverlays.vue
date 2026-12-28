@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // What the sync shows over the app (Trello #31): G05 (a game open on another device), G04 (two
 // versions of a save: only outside the game and while no game is starting, since its answer
-// writes the game's saves; it waits in the queue meanwhile). The saves going up to Drive show as a
-// sign in the shell's top bar (CloudSyncSign), never over the app. State in cloudState.ts; App.vue
-// places it.
+// writes the game's saves; it waits in the queue meanwhile). The saves going up to Drive show in
+// the Cloud's state in the shell (CloudStatus `sync`), never over the app. State in cloudState.ts;
+// App.vue places it.
 import { computed } from 'vue'
 import { flow } from '@/components/game/gameFlow'
 import CloudConflictDialog from './CloudConflictDialog.vue'
