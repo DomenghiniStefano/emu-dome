@@ -41,7 +41,14 @@ const settle = async () => {
   await new Promise(r => setTimeout(r, 0))
 }
 const game = { id: 'gba:aa', title: 'Pocket Quest', colour: '#123456' } as LibraryGame
-const quick = { slot: 2, size: 10, savedAt: 1, thumbUrl: null, outdated: false }
+const quick = {
+  slot: 2,
+  kind: 'numbered' as const,
+  size: 10,
+  savedAt: 1,
+  thumbUrl: null,
+  outdated: false,
+}
 
 /** The slot in the game details' list (SlotList's `Game` form), its «…» Menu's button. */
 async function slot(outdated = false, onPlay: (slot: number) => void = vi.fn()) {

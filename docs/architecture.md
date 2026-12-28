@@ -990,7 +990,7 @@ before changing it, and keep it current in the same commit.
   `saves.autoq`, `saves::exit_auto_slot`, so closes and Android's trips to the background keep the backups spaced); the slots 1…x are the user's; a game resumes from its
   newest save of all (`saves::newest_slot`, by the time in each save's record `slotN.json` / `auto-k.json`,
   `SlotMeta.saved_at_ms`, else the file's mtime, which a pull sets to Drive's `modifiedTime`: a save pulled from Drive
-  is not newer for its download). Every record also names the game it was taken from (`SlotMeta.content_id`, the
+  is not newer for its download). Each save says what it is (`saves::SlotKind`: automatic, the game's quick slot, another numbered one), in `saves_game`'s `QuickSave.kind` and `GameInfo.newestSaveKind`, so the interface reads no file for it. Every record also names the game it was taken from (`SlotMeta.content_id`, the
   library's content id, #402): every load of a slot (the quick menu's, a hotkey's, the start's) goes through
   `emu_loop::load_slot`, which refuses a record naming another game with `stateOtherGame` before the core sees it
   (the game goes on untouched); a record without it (older) loads as before. A game that is not advancing writes no

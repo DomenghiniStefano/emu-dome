@@ -524,6 +524,7 @@ mod tests {
         g.ts::<crate::bios::Status>().unwrap();
         g.ts::<crate::cheats::Cheat>().unwrap();
         g.ts::<crate::saves::BackupReason>().unwrap();
+        g.ts::<crate::saves::SlotKind>().unwrap();
         g.ts::<crate::saves::ImportFormat>().unwrap();
         g.ts::<crate::saves::FolderImport>().unwrap();
         g.ts::<crate::library::CoverKind>().unwrap();

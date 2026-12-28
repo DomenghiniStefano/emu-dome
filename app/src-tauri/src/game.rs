@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use emudome_core::core_profile::{state_load_block, CoreId, Renderer, StateLoadBlock};
 use emudome_core::n3ds::fallback::FallbackWatch;
 use emudome_core::save_path::{PathLimits, PathUnit};
+use emudome_core::saves::SlotKind;
 use emudome_core::settings::ConsoleId;
 use emudome_core::vfs::ReadAt;
 use emudome_core::{
@@ -38,6 +39,8 @@ pub(crate) struct GameInfo {
     /// The game's newest save, automatic or the user's: what «Riprendi» loads (the resume
     /// question, E11's), null when there is none.
     newest_save: Option<u8>,
+    /// What `newest_save` is (automatic, the quick slot, another one); null with it.
+    newest_save_kind: Option<SlotKind>,
     /// `saves.autoexit`: closing writes the auto quick save (G14 lists the step).
     autosave_on_exit: bool,
     /// The game's own quick slot (#110), current from its start: the last one chosen for it,
@@ -750,6 +753,7 @@ fn open_path(
         core: core.name().into(),
         resumable,
         newest_save,
+        newest_save_kind: newest_save.map(|slot| SlotKind::of(slot, quick_slot)),
         autosave_on_exit: flow.autosave_on_exit,
         quick_slot,
         state_load_block,

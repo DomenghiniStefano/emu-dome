@@ -101,11 +101,39 @@ pub struct FileStamp {
     pub modified: Option<SystemTime>,
 }
 
+/// What a quick save slot is to its game (#197), for the interface to name a save («Rapido»)
+/// without reading the game's files itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "SaveSlotKind")]
+pub enum SlotKind {
+    /// One of EmuDome's automatic saves.
+    Auto,
+    /// The game's quick slot (#110): the quick save shortcuts'.
+    Quick,
+    /// Another of the user's numbered slots.
+    Numbered,
+}
+
+impl SlotKind {
+    /// The kind of `slot` in a game whose quick slot is `quick_slot`.
+    pub fn of(slot: u8, quick_slot: u8) -> Self {
+        if crate::is_auto(slot) {
+            Self::Auto
+        } else if slot == quick_slot {
+            Self::Quick
+        } else {
+            Self::Numbered
+        }
+    }
+}
+
 /// One quick save that exists.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuickSave {
     /// [`AUTO_SLOT`] for the auto quick save.
     pub slot: u8,
+    pub kind: SlotKind,
     pub file: FileStamp,
     /// When it was saved, Unix ms ([`saved_at`]: its record's time, else the file's).
     pub saved_at_ms: Option<u64>,
@@ -451,6 +479,7 @@ pub fn listed_backups(save_dir: &Path, game: &GameKey) -> Vec<Backup> {
 pub fn game_saves(save_dir: &Path, game: &GameKey, slots: u8) -> GameSaves {
     let files = GameFiles::new(save_dir, game);
     let seen = core_versions(save_dir);
+    let quick_slot = crate::quick_slot::restore(&files);
     let quick = AUTO_SLOTS
         .into_iter()
         .chain(1..=slots)
@@ -460,6 +489,7 @@ pub fn game_saves(save_dir: &Path, game: &GameKey, slots: u8) -> GameSaves {
             let outdated = is_outdated(slot_meta(&files, slot).as_ref(), &seen);
             Some(QuickSave {
                 slot,
+                kind: SlotKind::of(slot, quick_slot),
                 saved_at_ms: saved_at(&files, slot),
                 file,
                 thumb,
@@ -1003,8 +1033,8 @@ mod tests {
         listed_backups, match_saves, newest_slot, next_auto_slot, note_core_version, parse_backup,
         parse_conflict_stamp, parse_import, read_import_document, restore, saved_at, set_aside,
         slot_meta, with_core_version, write_slot_meta, BackupReason, CoreVersions, FolderImport,
-        FoundSave, ImportError, ImportFailure, ImportFormat, SaveHealth, SlotContent, SlotMeta,
-        DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
+        FoundSave, ImportError, ImportFailure, ImportFormat, SaveHealth, SlotContent, SlotKind,
+        SlotMeta, DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
     };
     use crate::core::GameFiles;
     use crate::settings::test_dir::TestDir;
@@ -1167,6 +1197,36 @@ mod tests {
         assert_eq!(saves.bytes(), 32 + 200 + 10);
         assert!(saves.last_change().is_some());
         assert!(game_saves(&save_dir, &GameKey::parse("gba:ee").unwrap(), 5).is_empty());
+    }
+
+    #[test]
+    fn each_save_says_whether_it_is_automatic_the_quick_slot_or_another() {
+        let dir = TestDir::new("saves-kinds");
+        let save_dir = dir.path("saves");
+        let files = GameFiles::new(&save_dir, &lanterna());
+        quick(&files, 0, Some(10));
+        quick(&files, 1, Some(20));
+        quick(&files, 2, Some(30));
+        quick(&files, 103, Some(40));
+        let kinds = || -> Vec<(u8, SlotKind)> {
+            game_saves(&save_dir, &lanterna(), 5)
+                .quick
+                .iter()
+                .map(|q| (q.slot, q.kind))
+                .collect()
+        };
+        use SlotKind::{Auto, Numbered, Quick};
+        // No `quick-slot.json`: the first slot is the quick one, as when the game opens.
+        assert_eq!(
+            kinds(),
+            vec![(0, Auto), (103, Auto), (1, Quick), (2, Numbered)]
+        );
+        crate::quick_slot::write(&files, 2).unwrap();
+        assert_eq!(
+            kinds(),
+            vec![(0, Auto), (103, Auto), (1, Numbered), (2, Quick)]
+        );
+        assert_eq!(newest_slot(&files).map(|s| SlotKind::of(s, 2)), Some(Auto));
     }
 
     #[test]
