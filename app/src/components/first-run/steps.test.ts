@@ -77,6 +77,10 @@ describe('stepScene', () => {
     expect(stepScene(Step.Ready, { ...ctx, games: false })).toBe('readyNoGames')
     expect(stepScene(Step.Folders, { ...ctx, folders: 'none' })).toBe('none')
   })
+  it('«Tutto pronto» shows the search, never «no games», while a search runs', () => {
+    expect(stepScene(Step.Ready, { ...ctx, folders: 'search', games: false })).toBe('search')
+    expect(stepScene(Step.Ready, { ...ctx, folders: 'search', games: true })).toBe('search')
+  })
 })
 
 describe('footActions', () => {

@@ -3232,7 +3232,8 @@
       "importedIn": "{name}: {what}",
       "drive": "Google Drive",
       "driveDesc": "EmuDome syncs saves and settings with your other devices.",
-      "android": "On Android EmuDome cannot open other apps’ folders. Copy the saves to a folder of yours first."
+      "android": "On Android EmuDome cannot open other apps’ folders. Copy the saves to a folder of yours first.",
+      "waitSearch": "You can import the saves once the games search is over: EmuDome matches them to the games found."
     },
     "games": {
       "title": "Where do you keep your games?",
@@ -3270,6 +3271,7 @@
     "ready": {
       "title": "All set",
       "count": "No games in the Library. You can add games whenever you like. | 1 game in the Library. | {n} games in the Library.",
+      "searching": "The games search goes on. No games found so far. | The games search goes on. 1 game found so far. | The games search goes on. {n} games found so far.",
       "hintDesktop": "To open the quick menu in game, press {esc} or {home} on the controller.",
       "hintPhone": "To open the quick menu in game, tap {menu} or press Back."
     }

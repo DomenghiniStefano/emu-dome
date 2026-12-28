@@ -3,7 +3,7 @@
 // and any other emulator, each with «Scegli una cartella…» (imported at once: the row then says how
 // many, after the check, and its button «Scegli un’altra cartella…»), and Google Drive
 // «Prossimamente». On the phone, the note that Android keeps other apps' folders closed.
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { CircleCheck, FolderOpen } from '@lucide/vue'
 import { useI18n, type MessageKey } from '@/i18n/typed'
 import type { FolderImport } from '@/emu'
@@ -21,7 +21,11 @@ const props = defineProps<{
   last: { what: FolderImport; n: number } | null
   /** Some saves came in: the head says so. */
   done: boolean
+  /** The games search is still running: the saves are matched to the library's games, which it
+   * lists only at its end, so the picks wait, with the reason. */
+  scanning: boolean
 }>()
+const waitId = useId()
 const emit = defineEmits<{ pick: [what: FolderImport] }>()
 const { t } = useI18n()
 
@@ -54,6 +58,9 @@ const announced = computed(() => {
   >
     {{ t(done ? 'firstRun.saves.doneLead' : 'firstRun.saves.lead') }}
   </OnbHead>
+  <FieldNote v-if="scanning" :id="waitId" class="cs-aiuto">
+    {{ t('firstRun.saves.waitSearch') }}
+  </FieldNote>
   <List>
     <SettingRow v-for="r in ROWS" :key="r.what" :title="t(r.name)" :desc="t(r.hint)">
       <template v-if="imported[r.what] !== null" #desc>
@@ -67,9 +74,11 @@ const announced = computed(() => {
           :size="ButtonSize.Small"
           :icon="FolderOpen"
           :busy="running === r.what"
-          :disabled="running !== null && running !== r.what"
+          :disabled="scanning || (running !== null && running !== r.what)"
           :aria-label="t('firstRun.saves.pickFor', { action: action(r.what), name: t(r.name) })"
-          :aria-describedby="describedby"
+          :aria-describedby="
+            scanning ? [describedby, waitId].filter(Boolean).join(' ') : describedby
+          "
           @click="emit('pick', r.what)"
         >
           {{ action(r.what) }}

@@ -129,6 +129,30 @@ describe('FirstRun', () => {
     expect(w.emitted('done')).toHaveLength(1)
   })
 
+  it('going on while the search runs keeps the saves step (its picks waiting) and never says «no games»', async () => {
+    Object.assign(library, { scanning: true, progress: { checked: 9, found: 4 } })
+    await start()
+    press('Skip the introduction')?.click()
+    await settle()
+    expect(title()).toBe('Searching')
+    press('Continue')?.click()
+    await settle()
+    press('Continue')?.click()
+    await settle()
+    expect(title()).toBe('Do you have saves from another emulator?')
+    const picks = [...document.querySelectorAll('button')].filter(b =>
+      b.textContent?.includes('Choose a folder…'),
+    )
+    expect(picks).toHaveLength(2)
+    for (const b of picks) expect(b.getAttribute('aria-disabled')).toBe('true')
+    expect(document.body.textContent).toContain('once the games search is over')
+    press('Continue')?.click()
+    await settle()
+    expect(title()).toBe('All set')
+    expect(document.body.textContent).toContain('The games search goes on. 4 games found so far.')
+    expect(document.body.textContent).not.toContain('No games in the Library')
+  })
+
   it('in TV the splash is all: then the first run is recorded and the library shows', async () => {
     bridge.mode.tv = true
     const w = await start()

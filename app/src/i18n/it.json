@@ -3232,7 +3232,8 @@
       "importedIn": "{name}: {what}",
       "drive": "Google Drive",
       "driveDesc": "EmuDome sincronizza salvataggi e impostazioni con gli altri dispositivi.",
-      "android": "Su Android EmuDome non può aprire le cartelle delle altre app. Copia prima i salvataggi in una cartella tua."
+      "android": "Su Android EmuDome non può aprire le cartelle delle altre app. Copia prima i salvataggi in una cartella tua.",
+      "waitSearch": "Puoi importare i salvataggi quando la ricerca dei giochi è finita: EmuDome li abbina ai giochi trovati."
     },
     "games": {
       "title": "Dove tieni i tuoi giochi?",
@@ -3270,6 +3271,7 @@
     "ready": {
       "title": "Tutto pronto",
       "count": "Nessun gioco in Libreria. Puoi aggiungere giochi quando vuoi. | 1 gioco in Libreria. | {n} giochi in Libreria.",
+      "searching": "La ricerca dei giochi continua. Nessun gioco trovato finora. | La ricerca dei giochi continua. 1 gioco trovato finora. | La ricerca dei giochi continua. {n} giochi trovati finora.",
       "hintDesktop": "Per aprire il menu rapido in gioco, premi {esc} o {home} sul controller.",
       "hintPhone": "Per aprire il menu rapido in gioco, tocca {menu} o premi Indietro."
     }

@@ -70,10 +70,15 @@ const form = computed<OnbForm>(() => {
 const touch = layout.touchDensity
 
 const games = computed(() => library.games.length > 0)
-const { step, next, back, skipShow, finish } = useFirstRunSteps(() => games.value, {
-  error: failWith,
-  done: () => emit('done'),
-})
+// The library lists a search's games only when it ends: a search running may still bring some, so
+// the saves step stays on the way meanwhile (its imports wait for the end).
+const { step, next, back, skipShow, finish } = useFirstRunSteps(
+  () => games.value || library.scanning,
+  {
+    error: failWith,
+    done: () => emit('done'),
+  },
+)
 const language = useLanguageChoice(failWith)
 const languageOpen = ref(false)
 const adding = useAddGames()
@@ -274,6 +279,7 @@ onBeforeUnmount(() => {
           :running="imports.running.value"
           :last="imports.last.value"
           :done="imports.any.value"
+          :scanning="library.scanning"
           @pick="imports.pick"
         />
         <ReadyStep v-else :title-id="titleId" :touch />

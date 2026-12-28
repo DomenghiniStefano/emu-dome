@@ -29,7 +29,8 @@ export const isShowStep = (s: Step): s is ShowStep => (SHOW as readonly Step[]).
 export const canSkipShow = (s: Step): boolean => isShowStep(s) && s !== Step.Play
 
 /** The saves import matches saves to library games: with none there is nothing to match, and the
- * controller step leads straight to «Tutto pronto» (a01-130 → a01-152). */
+ * controller step leads straight to «Tutto pronto» (a01-130 → a01-152). `hasGames` is «may have
+ * games»: a search still running counts, since the library lists its games only when it ends. */
 const shown = (s: Step, hasGames: boolean) => s !== Step.Saves || hasGames
 
 /** The step after `s`; null past «Tutto pronto» (the first run is over). */
@@ -94,6 +95,8 @@ export function stepScene(s: Step, c: StepContext): OnbScene {
     case Step.Saves:
       return c.imported ? SetupScene.SavesImported : SetupScene.Saves
     case Step.Ready:
+      // A search still running: its scene, never «no games» while games may still come.
+      if (c.folders === 'search') return SetupScene.Search
       return c.games ? SetupScene.Ready : SetupScene.ReadyNoGames
   }
 }

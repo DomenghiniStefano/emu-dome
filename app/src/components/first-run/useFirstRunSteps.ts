@@ -6,7 +6,8 @@ import type { ErrorSink } from '@/i18n/labels'
 import { Step, nextStep, prevStep } from './steps'
 
 export function useFirstRunSteps(
-  /** Whether the library has games now: the saves step is there only then. */
+  /** Whether the library may have games (it has some, or a search is still running): the saves
+   * step is there only then. */
   hasGames: () => boolean,
   on: { error: ErrorSink; done: () => void },
 ) {
