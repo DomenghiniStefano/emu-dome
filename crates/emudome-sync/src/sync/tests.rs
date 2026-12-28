@@ -497,6 +497,44 @@ async fn old_copies_drive_also_holds_are_removed_and_this_devices_own_never() {
     );
 }
 
+#[tokio::test]
+async fn an_answer_whose_download_fails_or_does_not_match_changes_nothing() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("game.sav", b"pc-progress");
+    phone.save("game.sav", b"phone-progress");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+    let path = ["EmuDome", "Game Boy Advance", "My Game", "game.sav"];
+    let remote = drive.at(&path).unwrap();
+
+    for broken in ["the download fails", "the bytes do not match"] {
+        if broken == "the download fails" {
+            drive.fail_on(Some("download"));
+        } else {
+            drive.fail_on(None);
+            drive.corrupt(&remote.id, b"half");
+        }
+        for keep in [Keep::Local, Keep::Both] {
+            let answer = pc.syncer(&drive).resolve(&a, "game.sav", keep, 5).await;
+            assert!(matches!(answer, Err(SyncError::Request(_))), "{broken}");
+        }
+        assert!(kept(&pc).is_empty(), "{broken}");
+        assert_eq!(pc.read("game.sav").unwrap(), b"pc-progress", "{broken}");
+        assert_eq!(drive.at(&path).unwrap().md5, remote.md5, "{broken}");
+        let out = pc.syncer(&drive).run(&a, Direction::Both).await;
+        assert_eq!(out.unwrap().conflicts.len(), 1, "{broken}");
+    }
+}
+
 /// Every version of every file, local or on Drive, is one of `allowed`.
 fn assert_whole(bytes: Option<Vec<u8>>, allowed: &[&[u8]]) {
     let bytes = bytes.expect("the file is there");
