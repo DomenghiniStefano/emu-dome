@@ -149,19 +149,6 @@ export const QM_PAGES =
 export const QM_FOOT =
   'sticky -bottom-(--d-qm-pad-b) z-sticky -mx-(--d-qm-pad-x) -mb-(--d-qm-pad-b) flex items-center gap-3 border-t border-outline-variant bg-inherit px-(--d-qm-pad-x) py-3 touch:grid touch:grid-cols-2 tv:bg-surface-high *:data-[slot=ed-hints]:flex-1 *:data-[slot=ed-hints]:justify-center'
 
-// A level's title row on the phone (1240-1243): «‹ Menu rapido» and the level's title on the left,
-// «Riprendi» (High, small) on the right, lined up with the title.
-export const QM_LEVEL = 'flex min-w-0 items-start justify-between gap-3'
-export const QM_TITLES = 'flex min-w-0 flex-col items-start gap-1'
-export const QM_BACK =
-  'touch-target text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted no-underline'
-export const QM_BACK_ICON = 'icon size-em'
-export const QM_RESUME = 'mt-(--d-qm-resume-top)'
-
-// The line before «Riavvia il gioco» in «Altro» (1245). The Kit's `--line` is `outline-variant`
-// (`border-line` is no class: the theme has no `--color-line`, the line fell back to currentColor).
-export const QM_SEP = 'm-0 h-0 w-full border-0 border-t border-outline-variant'
-
 // TV's first level: the slots and, beside them in a column of 480, Carica and Salva (1907, 1908).
 // The actions through `qm-actions:` (design-system/index.css: a slot with `__` never in brackets).
 // Outside TV `contents`: the row and the actions stay the section's children, with its gap.

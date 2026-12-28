@@ -733,30 +733,18 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          nuovo i giochi» in composables/useRescan.ts: the scan's own count,
                          `library.lastScan`, said by a toast on the page only, L11's Banner says it in the
                          library), controls,
-                         quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
-                         tall as the window at its right edge, the game beside it, not dimmed: the game's name, «Torna
-                         indietro» (ScrubBar), Gioco / Immagine / Audio / Controlli / Salvataggi, the foot «Chiudi il
-                         gioco» · «Riprendi», where the focus starts; the phone's tabs at the top, its foot (PhoneHome)
-                         the strip Accelera · Silenzia · Cattura · Chiudi and Salva · Carica · Riprendi, upright the
-                         sheet in the touch controls' band (the inset they set is kept, the game does not move) when
-                         it fits, else one height for every tab (`sheetPanel`, panel.ts: it starts at G09's place, #398,
-                         so the tab row never moves; a longer tab scrolls inside); «Cheat» is a tool tile on a computer and a row of the phone's «Gioco» tab, both opening the `Cheats` page, the
-                         details' CheatsPanel on the open game (disabled with the reason where the emulator takes none);
-                         on a computer each entry that has a shortcut shows its key at its right,
-                         `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
-                         controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
-                         table shown; the rows G10 sets at once, not «in prova», each at a scope of its own
-                         through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`: the touch controls'
-                         `touch.tskin`, `touch.tvib`, `touch.thide`)
-                         and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, first on
-                         the Audio tab on a computer and on «Gioco» on the phone, the search opening it there; `saves.autoq` with the
-                         slots, the open game following at once through `Command::SetAutosave`; `consoles.gbpal` as a G09 card for
-                         GB / GBC games, a restart core option; it and `pad.gyro` (whose sensors a core asks for once, at load)
-                         carry the note «Vale dalla prossima apertura del gioco» after their source line, `APPLIES_ON_REOPEN`, #475);
-                         the rows «in prova» (`SESSION_ROWS`, `useTrialSession.entriesOf`) are those about the open game's console whose
-                         `show_if` holds: G09 the picture's choices and sliders as ‹ › cards (`screenCards.ts` `settingCard`, a slider
-                         stepped by its step, an option needing a file chosen in Settings left out), the DS / 3DS screens' ratio, gap and
-                         rotation; G16 `speed.rew`; G10 `pad.rumble`, `pad.gyro`, `pad.pointer`, `touch.topac`),
+                         quick-menu (Ridisegno 2 · 10, package «06 · Menu rapido»: the phone upright a sheet at 66 % with its
+                         handle (a drag up grows it, down closes the menu) and «Tira su per vedere tutto»; elsewhere a side panel
+                         at the right edge, the game fitted beside it; top: the game's name and «Chiudi il gioco» (the close flow),
+                         body that scrolls: the pages (Tutti gli slot on the phone, Schermi e immagine, Trucchi, Controlli touch on the
+                         phone), the tools in one row (`tools.ts` `menuTools`), the SpeedSlider's eight stops (`speedStops.ts`);
+                         base: the strip of slots on a computer and in TV (`slots.ts` `stripSlots`), Carica · Salva with the slot in
+                         their note («Annulla» of a load in Carica's place, X with a controller), «Riprendi il gioco», where the
+                         focus starts; «Tutti gli slot» newest first with one «Slot libero» (`slotsByNewest`, SlotList's FLIP);
+                         «Schermi e immagine» writes at the open game's Game level at once (`ScreensGamePage.vue`, `useScopedRows`),
+                         each change with a Snackbar whose «Annulla» puts back what it replaced (`screensGame.ts` `undoSteps`); «Trucchi»
+                         the game's cheats as switches (`CheatsGamePage.vue`); «Riavvia» confirmed by the basic Dialog; the keys after
+                         Carica and Salva from `hints.ts` `menuHints`; the menu reads its few settings through `useMenuSettings.ts`),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
                          game; the title bar moves it, any corner resizes it (its list shrunk to fit, never a scrollbar: useFitZoom), the arrow collapses it to the bar, all
@@ -882,8 +870,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `DialogSize.Palette`), mounted once in App.vue, opens over its
                          host (useSearch.ts: the shell or the quick menu, Ctrl + K or Y); searchContext.ts
                          what can be chosen there, search.ts the matching, both pure, tested;
-                         useSearchSources the actions, settings and games; the quick menu's side is
-                         quick-menu/useMenuSearch.ts),
+                         useSearchSources the actions, settings and games),
                          notifications (X03, #386 mockup A: NotificationBell in the desktop's top bar,
                          its `notices` Popover (a second press closes it, #212); on the phone
                          NotificationsPage, the Notifiche root of the bottom bar; none in TV); both

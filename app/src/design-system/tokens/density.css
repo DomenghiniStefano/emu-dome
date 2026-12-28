@@ -480,14 +480,11 @@
   --d-qm-pad-x: var(--d-dialog-pad);
   --d-qm-pad-b: var(--d-dialog-pad);
   --d-qm-max-h: calc(100dvh - var(--spacing-12));
-  /* Names not in the Kit, its formulas: the Low that undoes a save in the status line pulls back by
-     half its padding (1017); a level's «Riprendi» lines up with the level's title (1243). */
+  /* Names not in the Kit, its formula: the Low that undoes a save in the status line pulls back by
+     half its padding (1017). */
   --d-qm-status-pull: calc(var(--d-pad-x-sm) * -0.5);
   /* The action bar's bottom padding: 12, on the phone over the system's bar (1269, 1631). */
   --d-actionbar-pb: var(--spacing-3);
-  --d-qm-resume-top: calc(
-    var(--d-caption-lh) + var(--spacing-1) + (var(--d-heading-lh) - var(--d-ctl-sm)) / 2
-  );
   /* Names not in the Kit: the gaps and paddings drawn for TV at 1920 x 1080, scaled by
      `--tv-scale` there. The panel's sections 20 · 12 · 24 apart (995, 1557, 1254); its head 12, TV 16;
      a section's title over its content 8, TV 12 (1035, 1253); the slots, the tools and the quick

@@ -15,7 +15,6 @@ import { ScreenPickId, pickChanges, screenPicks } from './screenPicks'
 import { isEmptySlot, loadedLine, mainSlotCount, slotName } from './slots'
 import { chosenSpeed, followedSpeed, modeSpeeds, speedChoices } from './speedChoices'
 import { ToolId, quickTools, toolReasons, toolsNotYet } from './tools'
-import { trialNames, trialTitle } from './trial'
 import { QuickMenuView, gameViewOf, isSubPage, sessionViewOf } from './view'
 
 // The bridge reads Tauri's internals when it loads; these pure functions need only its constant.
@@ -188,30 +187,6 @@ describe('tools', () => {
     expect(toolReasons(tools)).toEqual(['qm.lidUnsupported'])
     // A reason, not «arrives in a future update».
     expect(toolsNotYet(tools)).toEqual([])
-  })
-})
-
-describe('changes «in prova»', () => {
-  const entries = [entry('video.filter', ['none', 'light', 'soft']), entry('saves.undo', null)]
-  const find = (key: string) => entries.find(e => e.key === key)
-  it('names a choice by its value and anything else by the setting', () => {
-    const names = trialNames(
-      [
-        row('video.filter', 'soft', 'session'),
-        row('saves.undo', false, 'session'),
-        row('video.scale', 'fit', 'global'),
-      ],
-      find,
-    )
-    expect(names).toEqual(['settings.video.filter.option.soft', 'settings.saves.undo.name'])
-  })
-  it('names the layout card’s change by the layout the game opens with', () => {
-    const names = trialNames([row('screens.cycle', ['side', 'vertical'], 'session')], find)
-    expect(names).toEqual(['settings.screens.cycle.option.side'])
-  })
-  it('titles one change and several', () => {
-    expect(trialTitle(['A'])).toEqual({ key: 'qm.trialOne', params: { names: 'A' } })
-    expect(trialTitle(['A', 'B'])).toEqual({ key: 'qm.trial', params: { n: 2, names: 'A, B' } })
   })
 })
 

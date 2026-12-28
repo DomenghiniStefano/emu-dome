@@ -5,11 +5,10 @@ import { Play, Save, Upload } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
 import { Button } from '@/design-system/components/button'
 import { ActionBar } from '@/design-system/components/action-bar'
-import { place, scope, track, useNavHarness } from '@/design-system/components/navHarness'
+import { scope, track, useNavHarness } from '@/design-system/components/navHarness'
 import QuickMenu from './QuickMenu.vue'
 import QuickMenuActions from './QuickMenuActions.vue'
 import QuickMenuFoot from './QuickMenuFoot.vue'
-import QuickMenuLevel from './QuickMenuLevel.vue'
 import QuickMenuSection from './QuickMenuSection.vue'
 import QuickMenuTile from './QuickMenuTile.vue'
 
@@ -37,27 +36,6 @@ describe('QuickMenu', () => {
     const id = w.attributes('aria-labelledby')
     expect(w.get(`[id="${id}"]`).text()).toBe('Strumenti')
     expect(w.get('div[aria-labelledby]').attributes('aria-labelledby')).toBe(id)
-  })
-
-  it('on a level, the controller reaches «Riprendi» and back, each saying what it does', async () => {
-    const back = vi.fn()
-    const resume = vi.fn()
-    const root = await scope(() => [
-      h(QuickMenuLevel, { title: 'Altro', onBack: back, onResume: resume }),
-    ])
-    const [link, play] = [...root.querySelectorAll<HTMLElement>('button')]
-    if (link) place(link, 0, 0)
-    if (play) place(play, 200, 0)
-    expect(play?.getAttribute('aria-label')).toBe('Resume the game')
-    link?.focus()
-    dispatchNav('right')
-    expect(document.activeElement).toBe(play)
-    dispatchNav('confirm')
-    expect(resume).toHaveBeenCalledTimes(1)
-    play?.focus()
-    dispatchNav('left')
-    dispatchNav('confirm')
-    expect(back).toHaveBeenCalledTimes(1)
   })
 
   it('the one High of the phone tiles is «Riprendi»; the others are Medium', () => {
