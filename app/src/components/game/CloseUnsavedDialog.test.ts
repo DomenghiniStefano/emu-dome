@@ -54,16 +54,16 @@ describe('CloseUnsavedDialog', () => {
   })
 
   it('says there is no save and the game starts from the beginning', async () => {
-    expect(await bodyFor('none')).toBe('You have no saves: the game starts from the beginning.')
+    expect(await bodyFor('none')).toBe('You have no saves. The game starts from the beginning.')
   })
 
   it('says the progress will not be saved when the saves could not be read', async () => {
-    expect(await bodyFor('unknown')).toBe('Progress since your last save will be lost.')
+    expect(await bodyFor('unknown')).toBe('You’ll lose the progress since your last save.')
   })
 
   it('is in Italian too', async () => {
     i18n.global.locale.value = 'it'
-    expect(await bodyFor('none')).toBe('Non hai salvataggi: il gioco si avvia dall’inizio.')
+    expect(await bodyFor('none')).toBe('Non hai salvataggi. Il gioco si avvia dall’inizio.')
   })
 
   it('is the basic Dialog with its three actions, «Salva e chiudi» taking the first focus', async () => {

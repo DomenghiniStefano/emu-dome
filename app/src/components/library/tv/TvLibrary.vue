@@ -22,7 +22,7 @@ import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { SectionPage } from '@/design-system/components/section-page'
 import { emu, type GameId, type LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
-import { gamePlayedLabel, lastPlayedLabel, playTimeLabel, saveWhenLabel } from '@/i18n/labels'
+import { gamePlayedLabel, lastPlayedLabel, playTimeLabel, whenMidLabel } from '@/i18n/labels'
 import { ambientGame } from '@/lib/ambient'
 import { versionCount } from '@/lib/families'
 import { library, libraryFamilies } from '@/lib/library'
@@ -76,7 +76,7 @@ const heroMeta = computed(() => {
     ? t('library.neverPlayed')
     : t('tv.hero.meta', {
         time: playTimeLabel(g.playTimeSecs, true),
-        when: saveWhenLabel(g.lastPlayed),
+        when: whenMidLabel(g.lastPlayed),
       })
 })
 /** «Riprendi» for a game played before (the desk Library's rule, `resumes`), from its newest save

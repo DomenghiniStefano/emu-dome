@@ -4,7 +4,7 @@
 // (i18n/labels.ts hands in the interface's language, its `t` and the user's zone).
 //
 // - a date with its time: «Oggi, 18:32», «Ieri, 22:10», «3 nov, 09:05» (the year only when it is
-//   not the current one);
+//   not the current one); inside a sentence «oggi» and «ieri» start in lower case;
 // - the day alone, in the short lines under a name (a tile, a row): «oggi», «ieri», «7 dic»; never
 //   «3 giorni fa»;
 // - a duration: «14 h 20 min» (short: «14 h», for a tile);
@@ -67,6 +67,12 @@ export function dateTimeText(ms: number, ctx: DateContext, t: Translate): string
   if (days <= 0) return t('format.date.today', { time: at })
   if (days === 1) return t('format.date.yesterday', { time: at })
   return t('format.date.dated', { date: shortDateText(ms, ctx), time: at })
+}
+
+/** `dateTimeText` inside a sentence: «oggi, 11:06», «ieri, 12:06»; a date as it is. */
+export function midDateTimeText(ms: number, ctx: DateContext, t: Translate): string {
+  const label = dateTimeText(ms, ctx, t)
+  return daysBefore(ms, ctx) <= 1 ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label
 }
 
 /** The day alone, for a short line under a name: «oggi», «ieri», «7 dic». */

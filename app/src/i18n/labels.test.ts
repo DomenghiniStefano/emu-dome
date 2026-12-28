@@ -53,19 +53,19 @@ describe('saveWhenLabel', () => {
 describe('saveOfWhenLabel', () => {
   it('names a save by its time: «di oggi», «di ieri», «del 12 nov»', () => {
     i18n.global.locale.value = 'it'
-    expect(saveOfWhenLabel(at(2026, 11, 19, 8, 12), NOW)).toBe('di oggi alle 08:12')
-    expect(saveOfWhenLabel(at(2026, 11, 18, 22, 5), NOW)).toBe('di ieri alle 22:05')
-    expect(saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toBe('del 12 nov alle 19:02')
+    expect(saveOfWhenLabel(at(2026, 11, 19, 8, 12), NOW)).toBe('di oggi, 08:12')
+    expect(saveOfWhenLabel(at(2026, 11, 18, 22, 5), NOW)).toBe('di ieri, 22:05')
+    expect(saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toBe('del 12 nov, 19:02')
     expect(t('flow.crashSaved', { when: saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW) })).toBe(
-      'L’ultimo salvataggio automatico è del 12 nov alle 19:02.',
+      'L’ultimo salvataggio automatico è del 12 nov, 19:02.',
     )
   })
 
   it('in English too', () => {
-    expect(saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toMatch(/^from Nov 12 at /)
+    expect(saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toMatch(/^from Nov 12, /)
     expect(
       t('flow.resumeWhenAuto', { when: saveOfWhenLabel(at(2026, 11, 19, 8, 12), NOW) }),
-    ).toMatch(/^The automatic save is from today at /)
+    ).toMatch(/^The automatic save is from today, /)
   })
 })
 
@@ -84,11 +84,11 @@ describe('the article before a date, in Italian', () => {
   it('elides on the 1st, 8th and 11th, and only there', () => {
     i18n.global.locale.value = 'it'
     const on = (day: number) => at(2026, 11, day, 19, 2)
-    expect(saveOfWhenLabel(on(1), NOW)).toBe('dell’1 nov alle 19:02')
-    expect(saveOfWhenLabel(on(8), NOW)).toBe('dell’8 nov alle 19:02')
-    expect(saveOfWhenLabel(on(11), NOW)).toBe('dell’11 nov alle 19:02')
-    expect(saveOfWhenLabel(on(10), NOW)).toBe('del 10 nov alle 19:02')
-    expect(saveOfWhenLabel(on(16), NOW)).toBe('del 16 nov alle 19:02')
+    expect(saveOfWhenLabel(on(1), NOW)).toBe('dell’1 nov, 19:02')
+    expect(saveOfWhenLabel(on(8), NOW)).toBe('dell’8 nov, 19:02')
+    expect(saveOfWhenLabel(on(11), NOW)).toBe('dell’11 nov, 19:02')
+    expect(saveOfWhenLabel(on(10), NOW)).toBe('del 10 nov, 19:02')
+    expect(saveOfWhenLabel(on(16), NOW)).toBe('del 16 nov, 19:02')
     expect(saveOnWhenLabel(on(1), NOW)).toBe('l’1 nov alle 19:02')
     expect(saveOnWhenLabel(on(8), NOW)).toBe('l’8 nov alle 19:02')
     expect(saveOnWhenLabel(on(11), NOW)).toBe('l’11 nov alle 19:02')
@@ -96,7 +96,7 @@ describe('the article before a date, in Italian', () => {
   })
 
   it('leaves English as it is', () => {
-    expect(saveOfWhenLabel(at(2026, 11, 8, 19, 2), NOW)).toMatch(/^from Nov 8 at /)
+    expect(saveOfWhenLabel(at(2026, 11, 8, 19, 2), NOW)).toMatch(/^from Nov 8, /)
     expect(saveOnWhenLabel(at(2026, 11, 11, 19, 2), NOW)).toMatch(/^on Nov 11 at /)
   })
 })

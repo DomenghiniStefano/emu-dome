@@ -3,8 +3,8 @@
 // to choose or still to send). Nothing before the sign-in, or while it is not known.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { errorText, whenLabel } from '@/i18n/labels'
-import { bannerError, midSentence, statusLine, transferKey } from '@/components/cloud/cloud'
+import { errorText, whenMidLabel } from '@/i18n/labels'
+import { bannerError, statusLine, transferKey } from '@/components/cloud/cloud'
 import { cloud, gameTitle, signInState } from '@/components/cloud/cloudState'
 
 export function useCloudNavLine() {
@@ -24,7 +24,7 @@ export function useCloudNavLine() {
       case 'pending':
         return t(`cloud.status.${l.kind}`, { n: l.n }, l.n)
       case 'synced':
-        return t('cloud.banner.synced', { when: midSentence(whenLabel(l.at), l.at) })
+        return t('cloud.banner.synced', { when: whenMidLabel(l.at) })
       case 'busy':
       case 'never':
         return t(`cloud.status.${l.kind}`)

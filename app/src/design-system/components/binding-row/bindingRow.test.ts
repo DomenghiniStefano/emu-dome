@@ -48,7 +48,9 @@ describe('BindingRow', () => {
     expect(root.querySelector('[data-slot="ed-setting__origin"]')!.textContent).toBe(
       'Esc to cancel',
     )
-    expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe('Listening: press a key')
+    expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe(
+      'Listening. Press a button or a key',
+    )
     key('Escape')
     await nextTick()
     expect(aborted).toBe(1)
