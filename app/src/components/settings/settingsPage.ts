@@ -194,6 +194,21 @@ export interface ShownSection {
   entries: SettingEntry[]
 }
 
+/** «Lento e Veloce (scorciatoie)»: `speed.slow` and `speed.ffval` drawn on one range row. */
+export const RANGE_SLOW = 'speed.slow'
+export const RANGE_FAST = 'speed.ffval'
+
+/**
+ * The block draws the two speeds on one range row (SpeedRangeRow, a11-049) when it holds both and
+ * neither is locked at the level edited (`locked`: the row's lock, lockReason): `speed.slow` is a
+ * «Tutti i giochi» setting only, `speed.ffval` also a game's. Else each keeps its own row and lock.
+ */
+export function rangedSpeeds(sec: ShownSection, locked: (e: SettingEntry) => boolean): boolean {
+  const slow = sec.entries.find(e => e.key === RANGE_SLOW)
+  const fast = sec.entries.find(e => e.key === RANGE_FAST)
+  return !!slow && !!fast && !locked(slow) && !locked(fast)
+}
+
 /** The search's sections have this id: their heading is the page's name. */
 export const RESULTS = 'results'
 

@@ -11,6 +11,7 @@ import {
   pageConsoles,
   pageNote,
   pageSections,
+  rangedSpeeds,
   RESULTS,
   rowLevel,
   scopeAt,
@@ -19,6 +20,7 @@ import {
   searchSections,
   type PageValues,
 } from './settingsPage'
+import { lockReason } from '@/lib/settingsModel'
 
 // The bridge reads Tauri's globals when it loads; these functions never call it.
 vi.mock('@/emu', () => ({ emu: {} }))
@@ -295,5 +297,26 @@ describe('the scope bar', () => {
     expect(scopeAt('console', 'gb', zelda)).toEqual({ level: 'console', console: 'gb' })
     expect(scopeAt('console', null, null)).toEqual({ level: 'global' })
     expect(scopeAt('global', 'gb', zelda)).toEqual({ level: 'global' })
+  })
+})
+
+describe('rangedSpeeds', () => {
+  // The catalogue's own levels: `speed.slow` only at «Tutti i giochi», `speed.ffval` also a game's.
+  const real = (key: SettingKey) =>
+    entry(key, {
+      levels: catalog.entries.find(e => e.key === key)!.levels as SettingEntry['levels'],
+    })
+  const sec = { id: 'speed', page: 'speed', entries: [real('speed.ffval'), real('speed.slow')] }
+  const speedSchema = { ...schema, entries: sec.entries }
+  const lockedAt = (level: 'global' | 'console' | 'game') => (e: SettingEntry) =>
+    lockReason(e, speedSchema, level, level === 'global' ? null : 'gba') !== null
+
+  it('one range row only where both speeds can change at the level edited', () => {
+    expect(rangedSpeeds(sec, lockedAt('global'))).toBe(true)
+    // A console's level: neither accepts it; a game's: «Lento» does not.
+    expect(rangedSpeeds(sec, lockedAt('console'))).toBe(false)
+    expect(rangedSpeeds(sec, lockedAt('game'))).toBe(false)
+    // A block with one of the two (a search): their own rows.
+    expect(rangedSpeeds({ ...sec, entries: [sec.entries[0]!] }, lockedAt('global'))).toBe(false)
   })
 })

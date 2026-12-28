@@ -112,6 +112,9 @@ import {
   onFoldersPage,
   pageNote,
   pageSections,
+  RANGE_FAST,
+  RANGE_SLOW,
+  rangedSpeeds,
   searchSections,
   shownOn,
   type ShownSection,
@@ -285,11 +288,13 @@ const pageLead = computed(() =>
         : undefined,
 )
 /** «Lento e Veloce (scorciatoie)»: `speed.slow` drawn with `speed.ffval` on one range row
- * (SpeedRangeRow), where both are in the block. */
-const RANGE_SLOW: SettingKey = 'speed.slow'
-const RANGE_FAST: SettingKey = 'speed.ffval'
+ * (SpeedRangeRow), where both are in the block and neither is locked at the level edited. */
 const ranged = (sec: ShownSection) =>
-  sec.entries.some(e => e.key === RANGE_FAST) && sec.entries.some(e => e.key === RANGE_SLOW)
+  rangedSpeeds(sec, e => {
+    const s = schema.value
+    const console = 'console' in scope.value ? scope.value.console : null
+    return !s || lockReason(e, s, effective.value, console) !== null
+  })
 /** «Schermi e immagine»'s «Preset» (the quick menu's, screenPicks.ts): at the level edited, each
  * card setting size, smoothing and effect together; a card that would change a locked setting
  * says why. Shown before the effect's block, not in a search. */
