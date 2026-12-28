@@ -377,8 +377,8 @@
 
 /* Ridisegno 2 · 05: the shell's page changes (DS.md §5 «Motion», ANIMAZIONI.md: «transizione della
    navigazione, non nel bundle»; the names are not the package's, the times are). Vue <Transition>
-   classes on the shell's page (components/shell/pageMotion.ts): transitions, not keyframes, so a
-   change that comes while one runs turns back from where the page is. The leaving page lies over
+   classes on the shell's page and the phone's pages inside a view (components/shell/pageMotion.ts;
+   an interrupted change snaps rather than turning back, said there). The leaving page lies over
    its place (`absolute`), the container clips. Phone: an inner page from the right over the one
    before, which goes 25 % left, 320 in, back the same backwards in 280; the bottom bar's roots fade
    through, the old out in 90, the new from 0.92 in 210 after it. Desktop and TV: a 160 fade with 8

@@ -1,10 +1,13 @@
 // How the shell's page changes (package DS.md «Motion», animazioni/ANIMAZIONI.md, Ridisegno 2 ·
-// 05), decided from the route before and after, pure:
+// 05), decided from the route before and after (pure), and the hooks the transitions share:
 // - phone: an inner page comes in from the right over the one before (`push`), back is the same
 //   backwards (`pop`); the bottom bar's roots fade through (`through`);
 // - desktop and TV: every change a 160 fade with 8 from below (`fade`).
-// The classes are the `ed-page-*` utilities of design-system/styles/motion.css: transitions, not
-// keyframes, so a change that comes while one runs reverses from where it is.
+// The classes are the `ed-page-*` utilities of design-system/styles/motion.css.
+// Not done: an interrupted change does not turn back from where it is (package DS.md «Motion»).
+// Vue's <Transition> ends a running enter at once when a leave starts (its classes go, the page
+// snaps to its place), and coming back to the page just left mounts a new one from its start;
+// reversing would take a transition driven by hand (Web Animations), not a class change.
 import { inertWhileLeaving } from '@/lib/motion'
 import { sectionOf } from './sections'
 import type { Route } from './route'
@@ -44,8 +47,8 @@ export function pageMotion(phone: boolean, move: PageMove): PageMotion {
   return move === 'forward' ? PageMotion.Push : PageMotion.Pop
 }
 
-/** Vue `<Transition>`'s classes per motion. No `leave-from`: a leave starts from where the page
- * is, so an interrupted enter turns back from there. */
+/** Vue `<Transition>`'s classes per motion (no `leave-from`: a leave starts from where the page
+ * is; an interrupted enter still snaps, see the head of this file). */
 export const PAGE_TRANSITION: Record<
   PageMotion,
   {
