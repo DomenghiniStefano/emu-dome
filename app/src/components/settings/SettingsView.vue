@@ -503,9 +503,15 @@ onMounted(async () => {
     if (first) pick(first)
   }
   await store.loadRecent()
-  // An editor or page opened for the row (`editRow`) takes the focus itself.
+  // An editor or page opened for the row (`editRow`) takes the focus itself. Back on a page (from
+  // Saves or Cloud, or picked from «Controller e tastiera»), the desk's and TV's focus is on its
+  // category, where it was: the ring follows the page shown, never the column's first item.
   if (!lighted && !(litRow && editRow))
-    void nextTick(() => root.value && focusInitial(root.value, { unlessMoved: true }))
+    void nextTick(() => {
+      if (props.startPage && !oneColumn.value) {
+        if (!root.value?.contains(document.activeElement)) focusCategory()
+      } else if (root.value) focusInitial(root.value, { unlessMoved: true })
+    })
 })
 useSettingsChanged(EVERY_SETTING, store.onChanged)
 

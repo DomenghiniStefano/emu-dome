@@ -323,6 +323,21 @@ describe('SettingsView', () => {
     again.unmount()
   })
 
+  it('TV and desk: back on a page, the focus is on its category, not the first one', async () => {
+    for (const tv of [true, false]) {
+      layout.phone = false
+      layout.tv = tv
+      const w = show({ startPage: 'saves' })
+      await flushPromises()
+      await nextTick()
+      const active = document.activeElement
+      expect(active?.getAttribute('data-slot')).toBe('ed-sidenav__item')
+      expect(active?.getAttribute('aria-current')).not.toBeNull()
+      expect(active?.textContent).toContain(i18n.global.t('settings.pages.saves.name'))
+      w.unmount()
+    }
+  })
+
   it('desk and TV: Controls draws no way back of its own', async () => {
     layout.phone = false
     const w = show({ inControls: true })
