@@ -183,6 +183,7 @@
 .ed-onb--d{--ed-onb-w:600px;--ed-onb-h:560px;--ed-onb-col:520px;--ed-onb-x:72px}
 .ed-onb--d.ed-onb--show [data-slot="ed-page__lead"]{max-width:420px}
 .ed-onb--d > .ed-haze{--cover-1:#2a1d12;--cover-2:#4a2f10;--cover-3:#17263a;opacity:.62}
+[data-theme="light"] .ed-onb--d > .ed-haze{display:none}
 .ed-onb--d [data-slot="ed-page__lead"]{font-size:16px;line-height:24px}
 .ed-onb--d .ed-onb__col{position:absolute;left:var(--ed-onb-x);top:0;bottom:0;width:var(--ed-onb-col);display:flex;flex-direction:column;padding-block:var(--spacing-14) var(--spacing-12)}
 .ed-onb--d .ed-onb__bar{display:flex;min-height:12px}
