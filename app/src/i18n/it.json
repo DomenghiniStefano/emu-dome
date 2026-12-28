@@ -2876,7 +2876,6 @@
     "remapTitle": "Rimappatura dei pulsanti",
     "noneChanged": "Nessun pulsante rimappato qui.",
     "gameKeys": "Tasti del gioco",
-    "padShortcuts": "Scorciatoie del controller",
     "usedAlso": "{key} lo usa anche {button}.",
     "usedAlready": "{key} lo usa già {button}.",
     "isModifier": "{key} è il pulsante delle scorciatoie: scegline un altro.",
@@ -3026,7 +3025,14 @@
       "keytable": "Tutti i tasti",
       "inputdisplay": "Tasti a schermo"
     },
-    "modNote": "Nessun gioco GBA, DS o 3DS usa L3, quindi non interferisce. Il pulsante Home apre sempre il menu rapido.",
+    "modNote": "EmuDome usa L3 per le scorciatoie, perché nessun gioco GBA, DS o 3DS lo usa.",
+    "menuAlso": "Puoi usare anche il pulsante Home.",
+    "group": {
+      "menu": "Menu e salvataggi",
+      "speed": "Velocità",
+      "screen": "Schermata",
+      "dualScreen": "Solo DS e 3DS"
+    },
     "keys": {
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",

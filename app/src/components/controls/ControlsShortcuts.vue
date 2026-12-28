@@ -1,13 +1,14 @@
 <script setup lang="ts">
-// C03 «Scorciatoie» (Screens r09-c03-scorciatoie-d / -p): «Scorciatoie del controller» with its
-// note, the shortcut button (`pad.mod`, a settings row) and the shortcuts held with it
-// (`pad.combos`, «Tutti i giochi») as BindingRows: the key is captured like a remap row (the
-// shortcut button itself is refused), a key another shortcut uses asks under the row «Sposta qui»,
-// «Scambia i tasti», «Annulla». The rows come from `DEFAULT_COMBOS` (Rust): a reserved one, whose
-// feature does not exist yet, is «Prossimamente» and cannot change; a two-screen one says «Solo DS
-// e 3DS». «A schermo intero» is the keyboard's F11 only (not in TV). On the phone the key goes
-// under the name (`under`). On the keyboard the shortcuts are the fixed keys of keyboard.ts, read
-// only, after the key table's and the input display's switches.
+// C03 «Scorciatoie» (package a09-010 phone, a09-012 desktop): the note on the shortcut button, its
+// row (`pad.mod`) and «Chiudi e apri il coperchio» (`pad.lid`, two-screen consoles), then every
+// shortcut held with it (`pad.combos`, «Tutti i giochi») in groups (shortcutGroups.ts): «Menu e
+// salvataggi» (the quick menu's says Home opens it too), «Velocità», «Schermata» (with «A schermo
+// intero», the keyboard's F11 only, not in TV), «Solo DS e 3DS». Each a BindingRow: the key is
+// captured like a remap row (the shortcut button itself is refused), a key another shortcut uses
+// asks under the row «Sposta qui», «Scambia i tasti», «Annulla». The rows come from
+// `DEFAULT_COMBOS` (Rust): a reserved one, whose feature does not exist yet, is «Prossimamente» and
+// cannot change. On the phone the key goes under the name (`under`). A controller only: the
+// keyboard's fixed keys are listed on the hub.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import {
@@ -17,6 +18,7 @@ import {
   type PadFamily,
   type PadState,
   type Pos,
+  type SettingEntry,
   type SettingRow,
   type SettingsSchema,
 } from '@/emu'
@@ -29,18 +31,14 @@ import { combosList, dsAlone, hotkeyName, keyName, posName, useCapture } from '@
 import type { CaptureDevice } from '@/lib/controls'
 import { KEYBOARD_SHORTCUTS } from '@/lib/keyboard'
 import { GLOBAL, isShown } from '@/lib/settingsModel'
-import {
-  BindingGroup,
-  BindingHead,
-  BindingHeadKind,
-  BindingRow,
-} from '@/design-system/components/binding-row'
+import { BindingGroup, BindingRow } from '@/design-system/components/binding-row'
+import { FieldNote } from '@/design-system/components/field'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List } from '@/design-system/components/list'
-import { SettingLayout, SettingRow as NewSettingRow } from '@/design-system/components/setting-row'
 import SettingRowView from '@/components/settings/SettingRow.vue'
 import ShortcutKeys from './ShortcutKeys.vue'
-import { codeKey, posKey } from './testerKeys'
+import { ShortcutGroup, shortcutGroups } from './shortcutGroups'
+import { posKey } from './testerKeys'
 import { useBindingConflict } from './useBindingConflict'
 import { useGlobalSettings } from './useGlobalSettings'
 
@@ -71,17 +69,20 @@ async function load() {
     failWith(e)
   }
 }
+const groups = computed(() => shortcutGroups(rows.value))
+const GROUP_TITLES = {
+  [ShortcutGroup.Menu]: 'controls.group.menu',
+  [ShortcutGroup.Speed]: 'controls.group.speed',
+  [ShortcutGroup.Screen]: 'controls.group.screen',
+  [ShortcutGroup.DualScreen]: 'controls.group.dualScreen',
+} as const
 
-const modEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.mod'))
-/** `pad.lid`, shown only where the catalogue shows it (two-screen consoles, its phase). */
-const lidEntry = computed(() => {
-  const e = props.schema.entries.find(e => e.key === 'pad.lid')
-  return e && isShown(e, props.schema) ? e : undefined
-})
-/** «Mostra i tasti all'avvio del gioco»: the key table's switch, on the keyboard's tab. */
-const keyTableEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.keytable'))
-/** «Mostra i tasti a schermo all'avvio del gioco» (#242): the input display's, beside it. */
-const inputDisplayEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.inputdisp'))
+/** `pad.mod`, and `pad.lid` where the catalogue shows it (two-screen consoles, its phase). */
+const entries = computed(() =>
+  ['pad.mod', 'pad.lid']
+    .map(k => props.schema.entries.find(e => e.key === k))
+    .filter((e): e is SettingEntry => !!e && isShown(e, props.schema)),
+)
 
 // ---- Capture and conflicts ----
 const capture = useCapture({
@@ -149,50 +150,38 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
 </script>
 
 <template>
-  <LabelledBlock
-    v-if="family !== 'keyboard'"
-    :title="t('controls.padShortcuts')"
-    :note="t('controls.modNote')"
-  >
-    <List v-if="modEntry">
-      <SettingRowView
-        :entry="modEntry"
-        :row="globalRows['pad.mod']"
-        :schema="schema"
-        level="global"
-        :level-name="() => t('settingsUi.scope.global')"
-        :scoped="false"
-        @set="v => settings.set('pad.mod', v)"
-        @reset="settings.reset('pad.mod')"
-      />
-      <!-- Ridisegno 25f: «Chiudi e apri il coperchio» (DS, 3DS), a row of the Settings page
-           «Controller e tastiera» before the redesign, lost when the page became these tabs. -->
-      <SettingRowView
-        v-if="lidEntry"
-        :entry="lidEntry"
-        :row="globalRows['pad.lid']"
-        :schema="schema"
-        level="global"
-        :level-name="() => t('settingsUi.scope.global')"
-        :scoped="false"
-        @set="v => settings.set('pad.lid', v)"
-        @reset="settings.reset('pad.lid')"
-      />
-    </List>
-    <div class="mt-3">
-      <BindingGroup :label="t('controls.overview.shortcuts')" :under="touchDensity">
-        <BindingHead :kind="BindingHeadKind.Shortcuts" />
+  <div class="flex flex-col gap-(--d-block-gap)">
+    <div class="flex flex-col gap-2">
+      <FieldNote>{{ t('controls.modNote') }}</FieldNote>
+      <List v-if="entries.length > 0">
+        <SettingRowView
+          v-for="e in entries"
+          :key="e.key"
+          :entry="e"
+          :row="globalRows[e.key]"
+          :schema="schema"
+          level="global"
+          :level-name="() => t('settingsUi.scope.global')"
+          :scoped="false"
+          @set="v => settings.set(e.key, v)"
+          @reset="settings.reset(e.key)"
+        />
+      </List>
+    </div>
+
+    <LabelledBlock v-for="g in groups" :key="g.group" :title="t(GROUP_TITLES[g.group])">
+      <BindingGroup :label="t(GROUP_TITLES[g.group])" :under="touchDensity">
         <BindingRow
-          v-for="r in rows"
+          v-for="r in g.rows"
           :key="r.hotkey"
           :title="hotkeyName(r.hotkey)"
+          :desc="r.hotkey === 'menu' ? t('controls.menuAlso') : undefined"
           :listening="capture.target.value === r.hotkey"
           :countdown="capture.left.value"
           controller
           :cancel-key="device.kind === 'pad' ? posName(padFamily, device.back, false) : undefined"
           :modified="r.pos !== r.default"
           :soon="r.status === 'later'"
-          :ds-only="r.status === 'dualScreen'"
           :nds-only="r.status === 'dualScreen' && dsAlone(r.hotkey)"
           :warning="refused === r.hotkey ? refusedText : undefined"
           :resolve="conflict && conflict.id === r.hotkey ? resolveText : undefined"
@@ -206,55 +195,11 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           <span v-else>{{ t('controls.none') }}</span>
         </BindingRow>
         <BindingRow
-          v-if="keyboardKeys && !uiMode.tv"
+          v-if="g.group === ShortcutGroup.Screen && keyboardKeys && !uiMode.tv"
           :title="t('controls.keys.fullscreen')"
           :fixed="fullscreenKey"
         />
       </BindingGroup>
-    </div>
-  </LabelledBlock>
-
-  <LabelledBlock v-else :title="t('controls.overview.keyboardKeys')">
-    <List v-if="keyTableEntry">
-      <SettingRowView
-        :entry="keyTableEntry"
-        :row="globalRows['pad.keytable']"
-        :schema="schema"
-        level="global"
-        :level-name="() => t('settingsUi.scope.global')"
-        :scoped="false"
-        @set="v => settings.set('pad.keytable', v)"
-        @reset="settings.reset('pad.keytable')"
-      />
-      <SettingRowView
-        v-if="inputDisplayEntry"
-        :entry="inputDisplayEntry"
-        :row="globalRows['pad.inputdisp']"
-        :schema="schema"
-        level="global"
-        :level-name="() => t('settingsUi.scope.global')"
-        :scoped="false"
-        @set="v => settings.set('pad.inputdisp', v)"
-        @reset="settings.reset('pad.inputdisp')"
-      />
-    </List>
-    <List>
-      <NewSettingRow
-        v-for="k in KEYBOARD_SHORTCUTS"
-        :key="k.code"
-        :title="hotkeyName(k.action)"
-        :layout="SettingLayout.Keep"
-        :soon="k.status === 'later'"
-        :badge="
-          k.status !== 'dualScreen'
-            ? undefined
-            : dsAlone(k.action)
-              ? t('ds.bind.ndsOnly')
-              : t('ds.bind.dsOnly')
-        "
-      >
-        <ShortcutKeys :keys="[[codeKey(k.code)]]" />
-      </NewSettingRow>
-    </List>
-  </LabelledBlock>
+    </LabelledBlock>
+  </div>
 </template>

@@ -89,6 +89,18 @@ describe('BindingRow', () => {
     expect(f.dataset.state).toBe('conflict')
   })
 
+  it('a line under the name describes the field', async () => {
+    const root = await scope(() => [
+      h(BindingRow, { title: 'Open the quick menu', desc: 'The Home button works too.' }, () =>
+        h(Kbd, () => 'Start'),
+      ),
+    ])
+    const described = field(root).getAttribute('aria-describedby')!.split(' ')
+    expect(described.map(id => document.getElementById(id)!.textContent!.trim())).toEqual([
+      'The Home button works too.',
+    ])
+  })
+
   it('Reset is named for its row and emits reset', async () => {
     let reset = 0
     const root = await scope(() => [

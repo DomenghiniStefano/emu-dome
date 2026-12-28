@@ -2879,7 +2879,6 @@
     "remapTitle": "Button remapping",
     "noneChanged": "No button remapped here.",
     "gameKeys": "Game buttons",
-    "padShortcuts": "Controller shortcuts",
     "usedAlso": "{button} uses {key} too.",
     "usedAlready": "{button} already uses {key}.",
     "isModifier": "{key} is the shortcut button: choose another one.",
@@ -3026,7 +3025,14 @@
       "keytable": "All keys",
       "inputdisplay": "Input display"
     },
-    "modNote": "No GBA, DS or 3DS game uses L3, so it never gets in the way. The Home button always opens the quick menu.",
+    "modNote": "EmuDome uses L3 for shortcuts, because no GBA, DS or 3DS game uses it.",
+    "menuAlso": "You can use the Home button too.",
+    "group": {
+      "menu": "Menu and saves",
+      "speed": "Speed",
+      "screen": "Screen",
+      "dualScreen": "DS and 3DS only"
+    },
     "keys": {
       "fullscreen": "Full screen",
       "keytable": "All keys",

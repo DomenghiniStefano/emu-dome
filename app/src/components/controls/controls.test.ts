@@ -10,6 +10,7 @@ import { isUsedTwice, neighbourAt, shownRows, sourceUses } from './remapTable'
 import { keyboardRememberLines, padRememberLines } from './shortcutLines'
 import { axisUnit, deadZoneDiameter, stickDot } from './stick'
 import { ControlsPage, hasPage } from './pages'
+import { ShortcutGroup, shortcutGroups } from './shortcutGroups'
 import { buttonsUsing, newlyHeld } from './tester'
 import { useButtonTester } from './useButtonTester'
 
@@ -160,6 +161,21 @@ describe('shortcuts to remember', () => {
     expect(labels(lines[1]!.keys)).toEqual([['L3', 'RB']])
     expect(labels(lines[2]!.keys)).toEqual([['L3', 'D-pad left', 'D-pad right']])
     expect(lines[0]!.keys).toHaveLength(1)
+  })
+
+  it('groups the shortcuts in their order and leaves out an empty group', () => {
+    const groups = shortcutGroups([
+      combo('fps', 'north'),
+      combo('menu', 'start'),
+      combo('pause', 'south'),
+      combo('save', 'r1'),
+      combo('screenshot', 'east'),
+    ])
+    expect(groups.map(g => [g.group, g.rows.map(r => r.hotkey)])).toEqual([
+      [ShortcutGroup.Menu, ['menu', 'save']],
+      [ShortcutGroup.Speed, ['pause']],
+      [ShortcutGroup.Screen, ['fps', 'screenshot']],
+    ])
   })
 
   it('lists every key of the keyboard table', () => {
