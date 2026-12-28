@@ -161,11 +161,13 @@
 }
 
 /* Ridisegno 2 · 04: the package's type names its scenes read (game-open.css, scan.css) that the
-   repository had under other names only: the heading's weight (bundle.css `--ty-heading-fw` 500,
-   the scan's title) and the TV display size and line (76 / 88, scaled by `--tv-scale` like every TV
+   repository had under other names only: the heading's and the label's weights (bundle.css
+   `--ty-heading-fw`, `--ty-label-fw`, 500: the scan's title, the onboarding scenes' chips) and the
+   TV display size and line (76 / 88, scaled by `--tv-scale` like every TV
    value: the opening's title). Plain properties, not Tailwind namespaces. */
 :root {
   --ty-heading-fw: 500;
+  --ty-label-fw: 500;
   --ty-display-tv-fs: var(--text-display-tv);
   --ty-display-tv-lh: var(--text-display-tv--line-height);
 }
