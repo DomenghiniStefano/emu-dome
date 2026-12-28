@@ -148,14 +148,6 @@
     inset 0 1px 0 var(--glass-edge),
     var(--shadow-lg);
 }
-/* A Chip's movement (bundle.css `.ed-chip`): its fill, text and press all 150 ms. */
-@utility transition-chip {
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    scale var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
 /* A field's edge changing colour (bundle.css `.ed-input`), 150 ms. */
 @utility transition-edge {
   transition: border-color var(--duration-fast) var(--ease-out);
