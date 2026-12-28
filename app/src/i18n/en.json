@@ -2718,11 +2718,17 @@
   },
   "qm": {
     "picks": {
-      "label": "Quick picks",
+      "label": "Presets",
       "sharp": "Sharp pixels",
       "soft": "Soft",
-      "lcd": "LCD screen",
-      "crt": "CRT TV"
+      "lcd": "Soft LCD",
+      "crt": "Soft CRT",
+      "text": {
+        "sharp": "No effect, sharp pixels",
+        "soft": "No effect, blurred pixels",
+        "lcd": "With the LCD screen effect",
+        "crt": "With the CRT TV effect"
+      }
     },
     "auto": "Automatic",
     "slot": "Slot {slot}",

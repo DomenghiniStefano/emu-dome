@@ -2718,11 +2718,17 @@
   },
   "qm": {
     "picks": {
-      "label": "Scelte rapide",
+      "label": "Preset",
       "sharp": "Pixel netti",
       "soft": "Morbido",
-      "lcd": "Schermo LCD",
-      "crt": "TV a tubo catodico"
+      "lcd": "LCD morbido",
+      "crt": "CRT morbido",
+      "text": {
+        "sharp": "Senza effetti, pixel nitidi",
+        "soft": "Senza effetti, pixel sfumati",
+        "lcd": "Con l’effetto Schermo LCD",
+        "crt": "Con l’effetto TV a tubo catodico"
+      }
     },
     "auto": "Automatico",
     "slot": "Slot {slot}",

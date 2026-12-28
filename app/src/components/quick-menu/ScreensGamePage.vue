@@ -18,9 +18,9 @@ import {
   type SettingsScope,
   type SettingValue,
 } from '@/emu'
-import { backendKey, useI18n } from '@/i18n/typed'
+import { backendKey, useI18n, type MessageKey } from '@/i18n/typed'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
-import { isShown, msg, platformIncludes } from '@/lib/settingsModel'
+import { isShown, lockReason, msg, platformIncludes } from '@/lib/settingsModel'
 import { Button } from '@/design-system/components/button'
 import { FieldNote } from '@/design-system/components/field'
 import { QuickMenuRows } from '@/design-system/components/quick-menu'
@@ -38,7 +38,7 @@ import {
 } from './screensGame'
 import { pickChanges, screenPicks, type ScreenPickId } from './screenPicks'
 import { useScopedRows } from './useScopedRows'
-import { FocusMark, openerMark } from './view'
+import { APPLIES_ON_REOPEN, FocusMark, openerMark } from './view'
 
 const props = defineProps<{
   game: GameInfo
@@ -86,12 +86,17 @@ const layout = computed(() =>
     : null,
 )
 
-const picks = computed(() =>
-  screenPicks({
-    value,
-    locked: key => !entries.value.some(e => e.key === key),
-  }),
-)
+/** Why a setting cannot change here: not on this page for this game, locked at the game's level
+ * (`lockReason`: the effects on the Compatible method), or held (`heldWhy`). */
+function lockOf(key: SettingKey): MessageKey | null {
+  const e = entries.value.find(x => x.key === key)
+  if (!e || !props.schema) return 'settingsUi.lockedConsole'
+  return heldWhy(key) ?? lockReason(e, props.schema, 'game', props.game.consoleId)
+}
+/** The image size while the touch layout places the screens: it has no effect (SCHERMATE). */
+const heldWhy = (key: SettingKey): MessageKey | null =>
+  key === 'video.scale' && placedByTouch.value ? 'qm.layoutPhone.why' : null
+const picks = computed(() => screenPicks({ value, locked: lockOf }))
 
 /** The «Annulla» of the Snackbar shown, null with none (screensGame.ts `addToBatch`). */
 let batch: UndoBatch | null = null
@@ -204,6 +209,8 @@ onMounted(load)
       :level-name="levelName"
       :scoped="false"
       :console="game.consoleId"
+      :held="heldWhy(e.key)"
+      :note="APPLIES_ON_REOPEN.includes(e.key) ? t('qm.reopen') : undefined"
       @set="v => setRow(e.key, v)"
       @reset="reset(e.key)"
     />

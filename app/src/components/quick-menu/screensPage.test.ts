@@ -20,8 +20,10 @@ afterEach(() => {
 const pick = (id: ScreenPickId, on = false, available = true): ScreenPick => ({
   id,
   label: `qm.picks.${id}`,
+  text: `qm.picks.text.${id}`,
   on,
   available,
+  why: available ? null : 'settingsUi.lockedNeedsNative',
 })
 
 describe('G09 quick picks', () => {
@@ -47,6 +49,12 @@ describe('G09 quick picks', () => {
     await cards[1]!.trigger('click')
     await cards[2]!.trigger('click')
     expect(w.emitted('pick')).toEqual([[ScreenPickId.Soft]])
+    // «Preset» over the cards, each with its description; the unavailable one says why.
+    expect(w.text()).toContain(i18n.global.t('qm.picks.label'))
+    expect(cards[0]!.text()).toContain(i18n.global.t('qm.picks.text.sharp'))
+    expect(cards[2]!.get('[data-slot="ed-card__why"]').text()).toBe(
+      i18n.global.t('settingsUi.lockedNeedsNative'),
+    )
   })
   it('leaves every pick unchecked when none is in force', () => {
     mounted = mount(ScreenPicks, {

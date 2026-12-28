@@ -478,7 +478,7 @@ describe('screen picks', () => {
   const value = (key: string) => values[key] ?? null
 
   it('marks the pick whose every value is the current one', () => {
-    const picks = screenPicks({ value, locked: () => false })
+    const picks = screenPicks({ value, locked: () => null })
     expect(picks.map(p => [p.id, p.on])).toEqual([
       [ScreenPickId.Sharp, true],
       [ScreenPickId.Soft, false],
@@ -490,8 +490,14 @@ describe('screen picks', () => {
   })
 
   it('disables a pick that would change a locked setting (the effects on Compatible)', () => {
-    const picks = screenPicks({ value, locked: key => key === 'fx.fxpick' })
+    const picks = screenPicks({
+      value,
+      locked: key => (key === 'fx.fxpick' ? 'settingsUi.lockedNeedsNative' : null),
+    })
     expect(picks.filter(p => p.available).map(p => p.id)).toEqual([ScreenPickId.Sharp])
+    // Its card says why (SCHERMATE: the effects on Compatible are off with the reason).
+    expect(picks[2]?.why).toBe('settingsUi.lockedNeedsNative')
+    expect(picks[0]?.why).toBeNull()
   })
 
   it('changes only the values that differ', () => {
