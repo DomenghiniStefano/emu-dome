@@ -72,7 +72,7 @@ export const bannerBodyVariants = cva('min-w-0 flex-1', {
       // Ridisegno 2 · 02 (`ed-banner--inline`, bundle.css 2252-2257): on the desktop and in TV the
       // title and the actions share the first line, the text under them; on the phone a column.
       [BannerLayout.Inline]:
-        'flex flex-row flex-wrap items-center gap-x-4 touch:flex-col touch:items-stretch touch:gap-0.5',
+        'flex flex-row flex-wrap items-center gap-x-4 gap-y-2 touch:flex-col touch:items-stretch touch:gap-0.5',
       [BannerLayout.Status]:
         'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-4 touch:flex touch:flex-col touch:items-stretch touch:gap-4',
     },
