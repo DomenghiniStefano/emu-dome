@@ -3620,7 +3620,12 @@
       "emptyHint": "Search for the name of a game, a setting or an action."
     },
     "slot": {
-      "empty": "Empty"
+      "empty": "Empty",
+      "open": "Open {name}, {when}",
+      "playHere": "Play from here: {name}",
+      "showMore": "Show more | Show one more | Show {n} more",
+      "showLess": "Show less",
+      "free": "Free"
     },
     "qset": {
       "previous": "Previous value: {name}",

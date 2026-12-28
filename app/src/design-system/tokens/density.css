@@ -848,3 +848,60 @@
   --qm-pad: calc(48px * var(--tv-scale));
   --qm-gap: calc(20px * var(--tv-scale));
 }
+
+/* Ridisegno 2 · 04: the slot rows, cells and tags (DS.md §4 «SlotTile · SlotRow · SlotStrip»,
+   bundle-aggiunte-dal-v2.2.css 801-866, 1091, 1179, 1486-1489, 1559, 1565). Literals of the package
+   with no name there; named in its style. TV values drawn for 1920 x 1080, scaled.
+   - `--d-slot-thumb` / `--d-slot-row` / `--d-slot-empty`: a full row's picture width and height,
+     an empty row's height: 60 · 52 · 32 on the computer, 84 · 64 · 48 on the phone, 132 · 104 · 72 in
+     TV; in the phone's quick menu sheet and drawer and the game's list (`data-slot-rows="compact"`)
+     64 · 56 (and 4 above and below).
+   - `--d-slot-check` / `--d-slot-check-glyph`: the chosen row's check, 24 / 16, TV 36 / 24.
+   - `--d-slot-warn`: the warning's triangle, 14 (TV, in the game's list, the density's icon).
+   - `--d-tag-h` / `--d-tag-icon` / `--d-tag-gap`: a slot tag 20 · 22 · 36 tall, its icon 12 (TV 22),
+     4 (TV 6) apart; on a cell's picture 18 (TV 32), 4 (TV 8) from its corner (`--d-cell-tag-*`).
+   - `--d-r-slot-shot` / `--d-r-cell-shot`: the pictures' radius inside the field's, less 6 / 4.
+   - `--border-width-check`: the check's 1.5 `accent-text` ring in the light theme. */
+:root,
+[data-density],
+[data-layout] {
+  --d-slot-thumb: 60px;
+  --d-slot-row: 52px;
+  --d-slot-empty: 32px;
+  --d-slot-check: 24px;
+  --d-slot-check-glyph: 16px;
+  --d-slot-warn: 14px;
+  --d-tag-h: 20px;
+  --d-tag-icon: 12px;
+  --d-tag-gap: 4px;
+  --d-cell-tag-h: 18px;
+  --d-cell-tag-at: 4px;
+  --d-r-slot-shot: calc(var(--d-r-field) - 6px);
+  --d-r-cell-shot: calc(var(--d-r-field) - 4px);
+  --border-width-check: 1.5px;
+}
+[data-density='touch'] {
+  --d-slot-thumb: 84px;
+  --d-slot-row: 64px;
+  --d-slot-empty: 48px;
+  --d-tag-h: 22px;
+}
+[data-density='touch'] [data-slot-rows='compact'] {
+  --d-slot-thumb: 64px;
+  --d-slot-row: 56px;
+}
+[data-layout='tv'] {
+  --d-slot-thumb: calc(132px * var(--tv-scale));
+  --d-slot-row: calc(104px * var(--tv-scale));
+  --d-slot-empty: calc(72px * var(--tv-scale));
+  --d-slot-check: calc(36px * var(--tv-scale));
+  --d-slot-check-glyph: calc(24px * var(--tv-scale));
+  --d-tag-h: calc(36px * var(--tv-scale));
+  --d-tag-icon: calc(22px * var(--tv-scale));
+  --d-tag-gap: calc(6px * var(--tv-scale));
+  --d-cell-tag-h: calc(32px * var(--tv-scale));
+  --d-cell-tag-at: calc(8px * var(--tv-scale));
+}
+[data-layout='tv'] [data-slot-list='game'] {
+  --d-slot-warn: var(--d-icon);
+}

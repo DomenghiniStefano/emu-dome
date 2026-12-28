@@ -61,10 +61,11 @@ export const SLOT_WARNING = 'inline-flex flex-none rounded-xs'
 export const SLOT_WARNING_ICON = 'icon size-(--d-caption-lh) p-px text-warning'
 export const SLOT_WARNING_NAME = 'sr-only'
 export const SLOT_ACTIONS = 'mt-auto flex gap-1 pt-1'
-// The check of the chosen slot: 24 in `selected-mark`, 4 from the corner, concentric with the
-// slot's 16 (1833), its tick 16 (1835).
+// The check of the chosen slot: 24, 4 from the corner, concentric with the slot's 16 (1833), its
+// tick 16 (1835). Ridisegno 2 · 04 (bundle.css 3369-3370): as the Radio, `accent` with the
+// `on-accent` tick, in the light theme a 1.5 `accent-text` ring.
 export const SLOT_CHECK =
-  'absolute top-1 right-1 hidden size-check place-items-center rounded-full bg-selected-mark text-on-selected-mark group-data-[state=checked]/slot:grid'
+  'absolute top-1 right-1 hidden size-check place-items-center rounded-full bg-accent text-on-accent light:inset-ring-(length:--border-width-check) light:inset-ring-accent-text group-data-[state=checked]/slot:grid'
 export const SLOT_CHECK_GLYPH = 'size-4 stroke-3'
 
 // How the slots are laid out (`ed-slots` and its modifiers).
@@ -92,3 +93,136 @@ export const slotTilesVariants = cva('grid gap-(--d-slots-gap)', {
   defaultVariants: { form: SlotTilesForm.Grid },
 })
 export type SlotTilesVariants = VariantProps<typeof slotTilesVariants>
+
+// ---- Ridisegno 2 · 04: the slot list, row and strip (DS.md §4 «SlotTile · SlotRow · SlotStrip»,
+// bundle-aggiunte-dal-v2.2.css 801-866 and the later rules named beside each constant). They take
+// the place of SlotTile / SlotTiles (`ed-slot`, `ed-slots`), which stay until the screens move.
+
+/** Where a slot list is: the quick menu (`Menu`: a radio choice, the check on the chosen one, the
+ * free slot last) or the game's details (`Game`, `ed-slotlist--game`: no radio, the whole row
+ * opens the slot, «Gioca da qui» and «…» at its end, the 3 newest then «Mostra altri N»). */
+export const SlotListForm = { Menu: 'menu', Game: 'game' } as const
+export type SlotListForm = (typeof SlotListForm)[keyof typeof SlotListForm]
+
+/** The game's details show the 3 newest slots, the others behind «Mostra altri N» (1613). */
+export const SLOTS_SHOWN = 3
+/** The FLIP move after a save: 280 (`--dur-3`), the list taking no taps meanwhile (1279-1290). */
+export const SLOT_MOVE_MS = 280
+export const SLOT_MOVE = 'ed-slot-move'
+
+export const SLOT_LIST_BLOCK = 'flex flex-col gap-1 tv:gap-2'
+export const slotListVariants = cva('m-0 flex list-none flex-col gap-1 p-0 tv:gap-2', {
+  variants: { reordering: { true: 'pointer-events-none', false: '' } },
+  defaultVariants: { reordering: false },
+})
+/** «Mostra altri N» under the game's list, on its start (1614-1621); TV in `ink`. */
+export const SLOT_LIST_MORE = 'self-start tv:text-ink'
+
+// A row (801-847): picture · words · end, on the tonal veil, the field's radius; chosen (a radio
+// checked inside it): the `selected` veil and a 2 `ink` edge in every theme, «quando» in `ink`
+// (994). Empty: low, no picture, a 1 `line` edge, «Slot 3 · Vuoto» on one line.
+export const slotRowVariants = cva(
+  'group/slotrow relative box-border grid min-h-(--d-slot-row) items-center rounded-(--d-r-field) font-sans text-ink has-data-[state=checked]:bg-selected has-data-[state=checked]:inset-ring-(length:--border-width-strong) has-data-[state=checked]:inset-ring-ink',
+  {
+    variants: {
+      empty: {
+        false:
+          'grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 bg-tonal p-1.5 in-data-[slot-rows=compact]:touch:py-1 tv:gap-x-5 tv:p-2',
+        true: 'min-h-(--d-slot-empty) grid-cols-[minmax(0,1fr)_auto] gap-x-3 bg-transparent py-1 pr-2 pl-3 inset-ring-(length:--border-width) inset-ring-outline-variant tv:pr-3 tv:pl-5',
+      },
+      // The game's list: the row lit under a pointer and pressed (1521-1525).
+      game: {
+        true: 'pointer-hover:has-[>[data-slot=ed-slotrow__hit]:hover]:bg-tonal-hover has-[>[data-slot=ed-slotrow__hit]:active]:bg-tonal-press',
+        false: '',
+      },
+    },
+    defaultVariants: { empty: false, game: false },
+  },
+)
+/** The whole row's hit (a radio in the menu, the open button in the game's list): over it all,
+ * under the end's buttons, which come after it (813, 1520). */
+export const SLOT_ROW_HIT =
+  'absolute inset-0 m-0 cursor-pointer appearance-none rounded-(--d-r-field) border-0 bg-transparent p-0 font-inherit text-inherit'
+export const SLOT_ROW_SHOT =
+  'pointer-events-none relative aspect-3/2 w-(--d-slot-thumb) overflow-hidden rounded-(--d-r-slot-shot) bg-letterbox *:block *:size-full *:object-cover *:object-top *:[image-rendering:pixelated]'
+export const slotRowTextVariants = cva('pointer-events-none flex min-w-0', {
+  variants: {
+    empty: { false: 'flex-col gap-0.5', true: 'flex-row items-baseline gap-2' },
+  },
+  defaultVariants: { empty: false },
+})
+export const SLOT_ROW_NAME =
+  'm-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium'
+export const SLOT_ROW_WHEN =
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted tabular-nums group-has-data-[state=checked]/slotrow:text-ink'
+export const SLOT_ROW_WARN =
+  'flex items-center gap-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink'
+export const SLOT_ROW_WARN_ICON = 'icon size-(--d-slot-warn) text-warning'
+/** The end: over the hit (826-827); in the game's list its icons `ink`, 4 apart (0 on the phone,
+ * 8 in TV, 1526-1530). */
+export const slotRowTrailVariants = cva('relative flex items-center', {
+  variants: {
+    game: { true: 'gap-1 touch:gap-0 tv:gap-2 *:text-ink', false: 'gap-2' },
+  },
+  defaultVariants: { game: false },
+})
+export const SLOT_ROW_CHECK =
+  'pointer-events-none hidden size-(--d-slot-check) place-items-center rounded-full bg-accent text-on-accent light:inset-ring-(length:--border-width-check) light:inset-ring-accent-text group-has-data-[state=checked]/slotrow:grid'
+export const SLOT_ROW_CHECK_GLYPH = 'size-(--d-slot-check-glyph) stroke-3'
+
+// A slot tag (849-856, 995, 1040): «Rapido» full and neutral with the bolt, the automatic slot's
+// interval («Ogni 5 min») faint; on a chosen row the interval is a 1 `line-strong` thread.
+export const SlotTagKind = { Quick: 'quick', Auto: 'auto' } as const
+export type SlotTagKind = (typeof SlotTagKind)[keyof typeof SlotTagKind]
+export const slotTagVariants = cva(
+  'inline-flex h-(--d-tag-h) items-center gap-(--d-tag-gap) rounded-full pr-2 pl-1.5 font-sans text-(length:--d-caption-fs) leading-none font-medium whitespace-nowrap tv:pr-3 tv:pl-2',
+  {
+    variants: {
+      kind: {
+        [SlotTagKind.Quick]: 'bg-surface-inverse text-ink-inverse',
+        [SlotTagKind.Auto]:
+          'bg-tonal text-ink group-has-data-[state=checked]/slotrow:bg-transparent group-has-data-[state=checked]/slotrow:inset-ring-(length:--border-width) group-has-data-[state=checked]/slotrow:inset-ring-outline',
+      },
+    },
+    defaultVariants: { kind: SlotTagKind.Auto },
+  },
+)
+export const SLOT_TAG_ICON = 'size-(--d-tag-icon)'
+
+// The strip (860-866): the first level of the quick menu on the computer and in TV, three slots and
+// «Tutti gli slot»; a cell picture over name and when, chosen as the row.
+export const SLOT_STRIP = 'grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,.8fr)] gap-2 tv:gap-3'
+export const slotCellVariants = cva(
+  'group/slotcell relative flex min-w-0 cursor-pointer flex-col rounded-(--d-r-field) bg-tonal font-sans text-ink no-underline data-[state=checked]:bg-selected data-[state=checked]:inset-ring-(length:--border-width-strong) data-[state=checked]:inset-ring-ink',
+  {
+    variants: {
+      more: {
+        false: 'gap-0.5 px-1 pt-1 pb-1.5 tv:gap-1 tv:px-2 tv:pt-2 tv:pb-3',
+        true: 'items-center justify-center gap-1 text-center text-(length:--d-caption-fs) leading-stacked font-medium',
+      },
+    },
+    defaultVariants: { more: false },
+  },
+)
+export const slotCellShotVariants = cva(
+  'relative aspect-3/2 overflow-hidden rounded-(--d-r-cell-shot)',
+  {
+    variants: {
+      empty: {
+        false: 'bg-letterbox',
+        true: 'bg-transparent inset-ring-(length:--border-width) inset-ring-outline',
+      },
+    },
+    defaultVariants: { empty: false },
+  },
+)
+/** The picture under the tag (an <img> or any element), its top kept, whole pixels. */
+export const SLOT_CELL_PIC =
+  'absolute inset-0 *:block *:size-full *:object-cover *:object-top *:[image-rendering:pixelated]'
+export const SLOT_CELL_TAG =
+  'absolute top-(--d-cell-tag-at) left-(--d-cell-tag-at) *:h-(--d-cell-tag-h) *:pr-1.5 *:pl-1'
+const CELL_LINE =
+  'truncate px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) tv:overflow-visible tv:whitespace-normal'
+export const SLOT_CELL_NAME = `${CELL_LINE} font-semibold`
+export const SLOT_CELL_WHEN = `${CELL_LINE} text-ink-muted tabular-nums group-data-[state=checked]/slotcell:text-ink`
+export const SLOT_CELL_MORE_ICON = 'icon size-(--d-icon-solo)'

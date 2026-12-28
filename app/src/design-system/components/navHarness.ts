@@ -96,6 +96,12 @@ export const TEST_TEXTS: DsTexts = {
   paletteCount: (n: number) => (n === 0 ? 'No results' : `${n} results`),
   // Ridisegno 10
   slotEmpty: 'Empty',
+  // Ridisegno 2 · 04
+  slotOpen: 'Open {name}, {when}',
+  slotPlayHere: 'Play from here: {name}',
+  slotShowMore: (n: number) => (n === 1 ? 'Show one more' : `Show ${n} more`),
+  slotShowLess: 'Show less',
+  slotFree: 'Free',
   qsetPrevious: 'Previous value: {name}',
   qsetNext: 'Next value: {name}',
   qsetTrial: 'On trial',
