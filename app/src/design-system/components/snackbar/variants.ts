@@ -58,8 +58,9 @@ export const snackbarVariants = cva(
         [SnackbarHostForm.PhoneLand]: 'w-auto max-w-snackbar',
         // Ridisegno 2 · 02: up to 560 (bundle.css 2289).
         [SnackbarHostForm.Desk]: 'w-auto max-w-snackbar-wide min-w-snackbar-min',
+        // In TV the Snackbar's own size stands (bundle.css 1724, after 1712).
         [SnackbarHostForm.Game]:
-          'min-h-snackbar-game w-auto rounded-full py-0.5 text-(length:--text-body) leading-(--text-body--line-height)',
+          'min-h-snackbar-game w-auto rounded-full py-0.5 text-(length:--text-body) leading-(--text-body--line-height) tv:min-h-(--d-snack-h) tv:py-2 tv:text-(length:--d-body-fs) tv:leading-(--d-body-lh)',
         [SnackbarHostForm.Tv]: 'w-auto',
         [SnackbarHostForm.QuickMenu]: '',
         [SnackbarHostForm.QuickMenuOver]:
