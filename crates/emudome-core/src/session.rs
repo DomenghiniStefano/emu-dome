@@ -22,6 +22,7 @@ use parking_lot::Mutex;
 pub use emu_loop::{Core, CoreInfo};
 
 use crate::audio::AudioRing;
+use crate::close_flow::ExitStep;
 use crate::core::{GameFiles, StartError};
 use crate::error::ErrorCode;
 use crate::frame::Frame;
@@ -278,6 +279,9 @@ pub struct Shared {
     /// This session's save writes in progress ([`Writing`]): closing waits while one is
     /// ([`Session::close`]).
     pub(crate) writing: AtomicUsize,
+    /// The exit writes started by the ending session, in order, until the close flow takes them
+    /// ([`Session::take_exit_steps`]).
+    pub(crate) exit_steps: Mutex<Vec<ExitStep>>,
 }
 
 /// A save write in progress, counted in [`Shared::writing`] while this lives: its end, an error
@@ -785,6 +789,12 @@ impl Session {
             }
         }
         Some(written)
+    }
+
+    /// The exit writes started since the last call, in order: the close flow reads them while
+    /// it waits after [`Session::stop`]. A [`Command::Flush`] reports none.
+    pub fn take_exit_steps(&self) -> Vec<ExitStep> {
+        std::mem::take(&mut *self.shared.exit_steps.lock())
     }
 
     /// Lets go of an emulation thread that stopped answering (E11) without waiting for it, since

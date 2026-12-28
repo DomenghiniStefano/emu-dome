@@ -253,7 +253,7 @@ fn start(app: &AppHandle, state: &AppState, exit: ExitSave) {
 fn worker(app: &AppHandle) {
     let state = app.state::<AppState>();
     loop {
-        let (written, after_end) = {
+        let (written, steps, after_end) = {
             let mut closing = state.closer.closing.lock();
             let Some(current) = closing.as_mut() else {
                 // Let go («Close anyway») or closed by the last resort: nothing to report.
@@ -261,12 +261,18 @@ fn worker(app: &AppHandle) {
             };
             // Once it answers, the game's files are free again (the Saves screen refused them).
             let written = current.wait(POLL);
+            // Taken after the wait, so a thread that ended has said all of its writes.
+            let steps = current.take_exit_steps();
             let after_end = match written {
                 Some(_) => closing.take().and_then(|mut ended| ended.take_after_end()),
                 None => None,
             };
-            (written, after_end)
+            (written, steps, after_end)
         };
+        // Told before the end is, in the order they started.
+        for step in steps {
+            feed(app, &state, Input::Writing(step), ExitSave::Setting);
+        }
         // What the session left behind is looked at once its thread ended, off the lock.
         if let Some(check) = after_end {
             check();

@@ -16,6 +16,7 @@ use super::{
     write_on_exit, Command, Event, ExitSave, ExitWrites, Outbox, Resume, SessionOptions, Shared,
     Speed, Writer, AUTO_SLOT,
 };
+use crate::close_flow::ExitStep;
 use crate::core::GameFiles;
 use crate::core_profile::StateLoadBlock;
 use crate::error::ErrorCode;
@@ -731,7 +732,7 @@ impl<C: Core> EmuLoop<C> {
     fn flush(&mut self, now: Instant, done: Option<std::sync::mpsc::Sender<()>>) {
         self.io.sync();
         // Failures are logged and sent as events; the next flush tries again.
-        let _ = self.exit_writes(ExitSave::Setting);
+        let _ = self.exit_writes(ExitSave::Setting, |_| {});
         self.sram.written(self.core.sram(), now);
         if let Some(done) = done {
             // Nobody waits any more (timed out): nothing to tell.
@@ -882,8 +883,8 @@ impl<C: Core> EmuLoop<C> {
 
     /// The in-game save, and the state `exit` asks for ([`ExitSave`]): one automatic save when
     /// `saves.autoexit` says so, the quick slot for «Salva e chiudi». Written here and waited
-    /// for: closing and [`Command::Flush`] only.
-    fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
+    /// for: closing and [`Command::Flush`] only. `starting` is told each write as it starts.
+    fn exit_writes(&self, exit: ExitSave, starting: impl Fn(ExitStep)) -> ExitWrites {
         let slot = match exit {
             // Nothing was played: EmuDome writes nothing, the in-game save included.
             ExitSave::Nothing => return Ok(()),
@@ -900,7 +901,15 @@ impl<C: Core> EmuLoop<C> {
                 )
             }),
         };
+        if self.core.sram().is_some() {
+            starting(ExitStep::GameSave);
+        }
         write_on_exit(&self.core, &self.writer(), slot, |core, slot| {
+            starting(if crate::is_auto(slot) {
+                ExitStep::AutoSave
+            } else {
+                ExitStep::QuickSlot
+            });
             self.save_state_now(core, slot)
         })
     }
@@ -965,7 +974,9 @@ impl<C: Core> EmuLoop<C> {
         self.end_rumble();
         let io = std::mem::replace(&mut self.io, io::Io::Finished);
         io.finish();
-        let written = self.exit_writes(self.exit_save);
+        let written = self.exit_writes(self.exit_save, |step| {
+            self.shared.exit_steps.lock().push(step);
+        });
         let Self { core, events, .. } = self;
         core.end(false);
         let _ = events.send(Event::Stopped);
@@ -1228,6 +1239,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::{EmuLoop, Flow};
+    use crate::close_flow::ExitStep;
     use crate::core::GameFiles;
     use crate::core_profile::StateLoadBlock;
     use crate::error::ErrorCode;
@@ -2036,6 +2048,32 @@ mod tests {
         } = r;
         assert_eq!(lp.finish(), Ok(()));
         (files, _dir)
+    }
+
+    #[test]
+    fn stopping_says_each_exit_write_and_a_flush_says_none() {
+        for (name, exit, expected) in [
+            (
+                "loop-steps-auto",
+                ExitSave::Setting,
+                vec![ExitStep::GameSave, ExitStep::AutoSave],
+            ),
+            (
+                "loop-steps-quick",
+                ExitSave::QuickSlot,
+                vec![ExitStep::GameSave, ExitStep::QuickSlot],
+            ),
+            ("loop-steps-skip", ExitSave::Skip, vec![ExitStep::GameSave]),
+            ("loop-steps-nothing", ExitSave::Nothing, Vec::new()),
+        ] {
+            let mut r = rig(name);
+            r.frames(2);
+            r.cmd(Command::Flush(None));
+            let shared = r.lp.shared.clone();
+            assert!(shared.exit_steps.lock().is_empty(), "{name}: a flush");
+            let _kept = stop_as(r, exit);
+            assert_eq!(*shared.exit_steps.lock(), expected, "{name}");
+        }
     }
 
     #[test]

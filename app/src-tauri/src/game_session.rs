@@ -14,6 +14,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use emudome_core::close_flow::ExitStep;
 use emudome_core::core_profile::CoreId;
 use emudome_core::settings::core_values::MappedOption;
 use emudome_core::{
@@ -224,6 +225,11 @@ impl Leaving {
     /// says (`ExitSave::Setting`: with `saves.autoexit`).
     pub fn stop(&self, exit: ExitSave) {
         self.session.stop_with(exit);
+    }
+
+    /// The exit writes its thread started since the last call (`Session::take_exit_steps`).
+    pub fn take_exit_steps(&self) -> Vec<ExitStep> {
+        self.session.take_exit_steps()
     }
 
     /// Waits up to `timeout` for the thread after [`Leaving::stop`]: `Some` with the exit writes'
