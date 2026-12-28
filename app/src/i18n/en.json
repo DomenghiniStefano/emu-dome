@@ -904,7 +904,7 @@
     "biosDsMenuFilesMissing": "Starting from the DS menu needs your DS system files, so the game starts directly. Add them in Settings › BIOS and firmware.",
     "cloudNotConfigured": "This version of EmuDome was built without Google Drive sync. Install an official release to use it.",
     "cloudNotSignedIn": "You’re not signed in to Google Drive. Sign in from the Cloud section to sync.",
-    "cloudSignInFailed": "You didn’t finish signing in to Google. {reason}",
+    "cloudSignInFailed": "Google sign-in didn’t work. {reason}",
     "cloudSignInUnsupported": "Google Drive sign-in isn’t available on this device yet. It arrives in a future update.",
     "cloudAccessExpired": "Your Google Drive access expired or you removed it. Sign in again from the Cloud section.",
     "cloudOffline": "Can’t reach Google Drive. Nothing was changed; EmuDome tries again at the next sync.",
