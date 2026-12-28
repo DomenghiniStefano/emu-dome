@@ -139,8 +139,12 @@ provideToasts(menuToasts)
 const outcomes = ref<InstanceType<typeof MenuSnackbars> | null>(null)
 
 // ---- State ----
+/** The panel's element (the DS QuickMenu's root) or an editor's wrapper. */
 const root = ref<HTMLElement | null>(null)
-/** The panel's element (the DS QuickMenu's root) or an editor's wrapper: the nav scope. */
+/** The nav scope: the whole layer, so the outcomes drawn over the panel's edge (`gameRoom`) are in
+ * the d-pad's reach; an editor, with no layer, is its own. */
+const layerEl = ref<HTMLElement | null>(null)
+const scopeRoot = computed(() => layerEl.value ?? root.value)
 /** The panel itself, to scroll its level to the top after a save. */
 let panel: { toStart?: () => void } | null = null
 function bindRoot(el: Element | ComponentPublicInstance | null) {
@@ -356,7 +360,7 @@ const ALL_SLOTS_CELL = 'all-slots'
 function whenFocusLost(then: () => void) {
   void nextTick(() => {
     const at = document.activeElement
-    const lost = !at || at === document.body || !root.value?.contains(at)
+    const lost = !at || at === document.body || !scopeRoot.value?.contains(at)
     if (lost || at?.hasAttribute(FocusMark.Back)) then()
   })
 }
@@ -366,7 +370,7 @@ function pageLoaded() {
   void nextTick(() => {
     const at = document.activeElement
     const waiting = at?.hasAttribute(FocusMark.Back) || at?.hasAttribute(FocusMark.Resume)
-    if (waiting || !at || at === document.body || !root.value?.contains(at)) focusPage()
+    if (waiting || !at || at === document.body || !scopeRoot.value?.contains(at)) focusPage()
   })
 }
 const focusMarked = (mark: string) => () =>
@@ -403,7 +407,7 @@ function own(action: string) {
   emit('undoLoad')
   return true
 }
-useNavScope(root, { back, own, autofocus: true })
+useNavScope(scopeRoot, { back, own, autofocus: true })
 
 onMounted(async () => {
   void loadCheats()
@@ -430,7 +434,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
   </div>
 
   <!-- The layer takes every press over the game; on the phone a tap outside the panel resumes. -->
-  <div v-else :class="layer" @pointerdown="tapOutside.down" @click="tapOutside.click">
+  <div v-else ref="layerEl" :class="layer" @pointerdown="tapOutside.down" @click="tapOutside.click">
     <!-- Lets the taps through to the layer (a tap outside resumes). -->
     <div
       ref="gameRoom"
