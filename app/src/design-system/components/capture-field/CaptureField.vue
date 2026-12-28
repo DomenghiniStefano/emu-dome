@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Assigns a key by pressing it (Kit «CaptureField»): the key table, the shortcuts. Drawn only: the
 // screen that uses it listens for the key (lib/controls.ts `useCapture`) and gives the states.
-// A press (or A) emits `start`; while `listening` it shows «Premi un tasto» and the seconds left
+// A press (or A) emits `start`; while `listening` it shows «Premi un tasto» («Premi un pulsante» with `controller`) and the seconds left
 // (`countdown`), and Esc emits `cancel` (on the controller Home cancels, in the screen's listener,
 // since B can be assigned too). The assigned key in the slot, as a Kbd (key, face or shoulder),
 // else «Nessun tasto» (both the design system's own texts, `useDsTexts`). `conflict`: the `warning`
@@ -19,6 +19,8 @@ const props = defineProps<{
   listening?: boolean
   countdown?: number
   conflict?: boolean
+  /** Listening on a controller: «Premi un pulsante». */
+  controller?: boolean
   labelledby?: string
   /** The width its container gives it (a BindingRow's key column). */
   class?: HTMLAttributes['class']
@@ -53,7 +55,7 @@ function onKey(e: KeyboardEvent, listening: boolean) {
     @keydown="onKey($event, listening)"
   >
     <template v-if="listening">
-      <span>{{ texts.captureListening }}</span>
+      <span>{{ controller ? texts.captureListeningPad : texts.captureListening }}</span>
       <span
         v-if="countdown !== undefined"
         data-slot="ed-capture__count"

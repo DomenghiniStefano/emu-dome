@@ -204,11 +204,3 @@ export function bannerError(e: ErrorCode): BannerError | null {
 
 /** A cloud error's identity, for telling it once while it lasts (E07 / E08 / E09). */
 export const errorKey = (e: ErrorCode | null): string | null => (e ? e.code : null)
-
-/** The label of `ms` (`whenLabel`) inside a sentence: «oggi, 11:06», «ieri, 12:06»; a date as it
- * is. */
-export function midSentence(label: string, ms: number, now = Date.now()): string {
-  const today = new Date(now)
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime()
-  return ms >= yesterday ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label
-}

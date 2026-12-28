@@ -36,6 +36,7 @@ export const TEST_TEXTS: DsTexts = {
   inputNext: 'Next value',
   captureEmpty: 'No key',
   captureListening: 'Press a key',
+  captureListeningPad: 'Press a button',
   captureChange: 'Change',
   captureCancelKeyboard: 'Esc to cancel',
   captureCancelController: 'Hold {key} to cancel',

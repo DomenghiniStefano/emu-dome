@@ -208,6 +208,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
           :aria-describedby="describedby"
           :aria-disabled="soon ? 'true' : undefined"
           :listening="listening"
+          :controller="controller"
           :countdown="countdown"
           :conflict="warning !== undefined || resolve !== undefined"
           @start="start"

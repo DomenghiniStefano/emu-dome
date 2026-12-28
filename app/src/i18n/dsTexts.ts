@@ -9,6 +9,7 @@ export const dsTexts = (): DsTexts => ({
   inputNext: t('ds.input.next'),
   captureEmpty: t('ds.capture.empty'),
   captureListening: t('ds.capture.listening'),
+  captureListeningPad: t('ds.capture.listeningPad'),
   captureChange: t('ds.capture.change'),
   captureCancelKeyboard: t('ds.capture.cancelKeyboard'),
   captureCancelController: t('ds.capture.cancelController', { key: '{key}' }),

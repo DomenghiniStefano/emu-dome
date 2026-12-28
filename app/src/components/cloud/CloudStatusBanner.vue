@@ -38,11 +38,10 @@ import { CardText } from '@/design-system/components/card'
 import { Progress } from '@/design-system/components/progress'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
-import { errorText, sizeLabel, whenLabel } from '@/i18n/labels'
+import { errorText, sizeLabel, whenMidLabel } from '@/i18n/labels'
 import {
   bannerError,
   cancelTarget,
-  midSentence,
   spaceBar,
   statusLine,
   transferKey,
@@ -110,7 +109,6 @@ const icon = computed(() =>
 )
 
 /** «oggi, 11:06», as the title and the line under it say when. */
-const whenMid = (at: number) => midSentence(whenLabel(at), at)
 
 /** The state's word before the title, for the screen reader. */
 const state = computed(() => {
@@ -132,7 +130,7 @@ const title = computed(() => {
   }
   if (l.kind === 'conflicts' || l.kind === 'pending')
     return t(`cloud.status.${l.kind}`, { n: l.n }, l.n)
-  if (l.kind === 'synced') return t('cloud.banner.synced', { when: whenMid(l.at) })
+  if (l.kind === 'synced') return t('cloud.banner.synced', { when: whenMidLabel(l.at) })
   return t(`cloud.status.${l.kind}`)
 })
 
@@ -165,7 +163,7 @@ const meta = computed(() => {
   const at = props.status.lastSync
   // A synced card says when in its title.
   if (at === null || l.kind === 'busy' || l.kind === 'never' || l.kind === 'synced') return null
-  const when = whenMid(at)
+  const when = whenMidLabel(at)
   return t(l.kind === 'conflicts' ? 'cloud.banner.rest' : 'cloud.banner.last', { when })
 })
 
