@@ -49,6 +49,17 @@ describe('ToolTiles', () => {
     expect(tiles[2]?.getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('only the row of the quick menu marks itself, for its own look', async () => {
+    const { root } = await tools(() => {})
+    expect(root.querySelector('[data-slot="ed-tools"]')?.hasAttribute('data-row')).toBe(false)
+    const row = await scope(() => [
+      h(ToolTiles, { columns: ToolTilesColumns.Row, 'aria-label': 'Strumenti' }, () => [
+        h(ToolTile, { icon: Camera, label: 'Cattura' }),
+      ]),
+    ])
+    expect(row.querySelector('[data-slot="ed-tools"]')?.hasAttribute('data-row')).toBe(true)
+  })
+
   it('the controller skips an unavailable tool and confirms the next', async () => {
     const onClick = vi.fn()
     const { tiles } = await tools(onClick)
