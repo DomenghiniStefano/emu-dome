@@ -1,0 +1,5 @@
+export { default as OnboardingLayout } from './OnboardingLayout.vue'
+export { default as OnboardingScene } from './OnboardingScene.vue'
+export { default as Splash } from './Splash.vue'
+export { OnbForm, SetupScene, ShowScene, SplashForm } from './variants'
+export type { OnbScene, OnbWords } from './variants'
