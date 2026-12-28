@@ -2861,22 +2861,17 @@
       "pad": "Quale pulsante fa cosa",
       "keys": "Quale tasto fa cosa"
     },
-    "noPadHelp": "Nessun controller collegato. Collegane uno con il cavo o via Bluetooth: EmuDome lo riconosce da solo.",
-    "tabsLabel": "Controller",
-    "tab": {
-      "remap": "Rimappa",
-      "shortcuts": "Scorciatoie",
-      "sticks": "Stick e grilletti"
-    },
+    "noPadHelp": "Nessun controller collegato. Collega un controller via cavo o Bluetooth.",
     "e05": {
       "title": "Nessun controller collegato",
-      "text": "Collegalo con il cavo o via Bluetooth: EmuDome lo riconosce da solo."
+      "text": "Collega un controller via cavo o Bluetooth.",
+      "touch": "Usa i controlli touch",
+      "touchSub": "Posizione dei pulsanti, aspetto, vibrazione"
     },
     "levelGame": "Solo questo gioco",
     "captureHintPad": "Premi il pulsante da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
     "captureHintKey": "Premi il tasto da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
     "otherActions": "Altre azioni",
-    "menus": "Menu",
     "soon": "Prossimamente.",
     "remapTitle": "Rimappatura dei pulsanti",
     "gameKeys": "Tasti del gioco",
@@ -3040,18 +3035,16 @@
     "stickHint": "Muovi lo stick: il cerchio tratteggiato è la zona morta, il punto la posizione attuale.",
     "overview": {
       "battery": "batteria {percent} %",
-      "shortcuts": "Scorciatoie da ricordare",
-      "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante.",
+      "shortcuts": "Scorciatoie",
+      "shortcutsSub": "Tieni premuto {modifier} e premi un pulsante",
       "keyboardKeys": "Tasti della tastiera",
-      "editShortcuts": "Modifica le scorciatoie",
+      "keyboardShortcuts": "Scorciatoie da tastiera",
       "remap": "Rimappa i pulsanti",
       "remapKeys": "Rimappa i tasti",
-      "remapSub": "Tutti i giochi, una console o un gioco",
+      "remapSub": "Per tutti i giochi, una console o un gioco",
       "sticks": "Stick e grilletti",
       "sticksSub": "Zona morta {dead} % · grilletti {trig} %",
-      "touch": "Controlli touch",
-      "touchSub": "Disposizione, aspetto, vibrazione",
-      "touchOnPhone": "I controlli touch si personalizzano dal telefono.",
+      "menus": "Nei menu di EmuDome",
       "inUse": "In uso"
     }
   },

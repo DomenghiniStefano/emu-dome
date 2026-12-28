@@ -8,7 +8,7 @@ import { RemapLevel, lastPlayedConsole, levelScope, remapLevels } from './levels
 import { isUsedTwice, sourceUses } from './remapTable'
 import { keyboardRememberLines, padRememberLines } from './shortcutLines'
 import { axisUnit, deadZoneDiameter, stickDot } from './stick'
-import { ControlsTab, tabOrRemap, tabsFor } from './tabs'
+import { ControlsPage, hasPage } from './pages'
 import { buttonsUsing, newlyHeld } from './tester'
 import { useButtonTester } from './useButtonTester'
 
@@ -70,15 +70,12 @@ describe('devices', () => {
   })
 })
 
-describe('tabs', () => {
-  it('drops sticks for the keyboard', () => {
-    expect(tabsFor('keyboard')).toEqual([ControlsTab.Remap, ControlsTab.Shortcuts])
-    expect(tabsFor('generic')).toHaveLength(3)
-  })
-
-  it('falls back to remap for a tab the device has not', () => {
-    expect(tabOrRemap(tabsFor('keyboard'), ControlsTab.Sticks)).toBe(ControlsTab.Remap)
-    expect(tabOrRemap(tabsFor('xbox'), ControlsTab.Sticks)).toBe(ControlsTab.Sticks)
+describe('pages', () => {
+  it('gives the keyboard the remap page alone', () => {
+    expect(hasPage('keyboard', ControlsPage.Remap)).toBe(true)
+    expect(hasPage('keyboard', ControlsPage.Shortcuts)).toBe(false)
+    expect(hasPage('keyboard', ControlsPage.Sticks)).toBe(false)
+    expect(Object.values(ControlsPage).every(p => hasPage('generic', p))).toBe(true)
   })
 })
 

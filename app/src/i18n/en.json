@@ -2861,22 +2861,17 @@
       "pad": "Which button does what",
       "keys": "Which key does what"
     },
-    "noPadHelp": "No controller connected. Connect one with a cable or over Bluetooth: EmuDome recognises it by itself.",
-    "tabsLabel": "Controller",
-    "tab": {
-      "remap": "Remap",
-      "shortcuts": "Shortcuts",
-      "sticks": "Sticks and triggers"
-    },
+    "noPadHelp": "No controller connected. Connect a controller with a cable or over Bluetooth.",
     "e05": {
       "title": "No controller connected",
-      "text": "Connect it with a cable or over Bluetooth: EmuDome recognises it by itself."
+      "text": "Connect a controller with a cable or over Bluetooth.",
+      "touch": "Use the touch controls",
+      "touchSub": "Button positions, look, vibration"
     },
     "levelGame": "This game only",
     "captureHintPad": "Press the button to use for “{button}”. Hold {back} for a second to cancel.",
     "captureHintKey": "Press the key to use for “{button}”. Hold {back} for a second to cancel.",
     "otherActions": "Other actions",
-    "menus": "Menus",
     "restoreDefaults": "Restore the default buttons",
     "copyFrom": "Copy from another controller…",
     "turbo": "Rapid fire (turbo)…",
@@ -3040,18 +3035,16 @@
     "stickHint": "Move the stick: the dashed circle is the dead zone, the dot its current position.",
     "overview": {
       "battery": "battery {percent}%",
-      "shortcuts": "Shortcuts to remember",
-      "shortcutsHint": "Hold {modifier} and press a button.",
+      "shortcuts": "Shortcuts",
+      "shortcutsSub": "Hold {modifier} and press a button",
       "keyboardKeys": "Keyboard keys",
-      "editShortcuts": "Edit shortcuts",
+      "keyboardShortcuts": "Keyboard shortcuts",
       "remap": "Remap buttons",
       "remapKeys": "Remap keys",
-      "remapSub": "All games, one console or one game",
+      "remapSub": "For all games, one console or one game",
       "sticks": "Sticks and triggers",
       "sticksSub": "Dead zone {dead}% · triggers {trig}%",
-      "touch": "Touch controls",
-      "touchSub": "Layout, look, vibration",
-      "touchOnPhone": "Touch controls are customised on the phone.",
+      "menus": "In EmuDome's menus",
       "inUse": "In use"
     }
   },

@@ -180,7 +180,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
       />
     </List>
     <div class="mt-3">
-      <BindingGroup :label="t('controls.tab.shortcuts')" :under="touchDensity">
+      <BindingGroup :label="t('controls.overview.shortcuts')" :under="touchDensity">
         <BindingHead :kind="BindingHeadKind.Shortcuts" />
         <BindingRow
           v-for="r in rows"
