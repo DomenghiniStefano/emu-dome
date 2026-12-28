@@ -435,9 +435,9 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             :size="ButtonSize.Small"
             :tone="ButtonTone.DangerInk"
             :icon="Power"
-            :aria-label="phone ? t('qm.close') : undefined"
+            :aria-label="sheet ? t('qm.close') : undefined"
             @click="emit('close')"
-            >{{ phone ? t('qm.closeShort') : t('qm.close') }}</Button
+            >{{ sheet ? t('qm.closeShort') : t('qm.close') }}</Button
           >
         </template>
       </QuickMenuTop>
