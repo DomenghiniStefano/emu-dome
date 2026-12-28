@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { GameInfo, Stats } from '@/emu'
+import { CLOSE_DONE_MS } from '@/design-system/components/game-open'
 import { SLOW_MS, flow, gameStarted } from './gameFlow'
 import { createGameState } from './gameState'
 import { useGameEnding } from './useGameEnding'
@@ -191,6 +192,26 @@ describe('the game ending', () => {
     done()
     await vi.advanceTimersByTimeAsync(399)
     expect(state.game.value).not.toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    await closing
+    expect(flow.closing).toBeNull()
+    expect(state.game.value).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('after «Salvato» G14 stays for its whole party, though Rust ends the close sooner', async () => {
+    let done!: () => void
+    bridge.closeGame.mockImplementation(() => new Promise<void>(r => (done = r)))
+    const { state, ending, wrapper } = setup(true)
+    const closing = ending.close()
+    await vi.advanceTimersByTimeAsync(1000)
+    // useClosing's part: `saved` arrives, the party starts.
+    flow.closePhase = 'saved'
+    flow.savedAt = Date.now()
+    await vi.advanceTimersByTimeAsync(600)
+    done()
+    await vi.advanceTimersByTimeAsync(CLOSE_DONE_MS - 600 - 1)
+    expect(flow.closing).not.toBeNull()
     await vi.advanceTimersByTimeAsync(1)
     await closing
     expect(flow.closing).toBeNull()

@@ -30,6 +30,10 @@ export type CloseState = (typeof CloseState)[keyof typeof CloseState]
 export const READY_AFTER_MS = 2100
 /** The dive (`ed-open-become`, `ed-open-splash`: 1150 ms). */
 export const DIVE_MS = 1150
+/** The closing's party (`is-done`), whole, from the moment the state is set: its last part is the
+ * second ring's burst (`ed-close-burst` 1100 ms at 2850 ms; the cheer ends at 2600 + 1200, the
+ * sparks at 2720 + 90 + 900). The scene leaves after it. */
+export const CLOSE_DONE_MS = 3950
 
 export const ED_LAUNCH = 'ed-launch ed-launch--domi'
 export const ED_OPEN = 'ed-open'

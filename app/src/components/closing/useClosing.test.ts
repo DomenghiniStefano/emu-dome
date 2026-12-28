@@ -76,6 +76,19 @@ describe('useClosing', () => {
     expect(flow.closePhase).toBe('saving')
   })
 
+  it('marks when the party starts, once per close (a quit arriving says saved again)', async () => {
+    const { send } = await setup()
+    send({ phase: 'saving', purpose: 'game', error: null })
+    expect(flow.savedAt).toBeNull()
+    send({ phase: 'saved', purpose: 'game', error: null })
+    const at = flow.savedAt
+    expect(at).not.toBeNull()
+    vi.spyOn(Date, 'now').mockReturnValue((at ?? 0) + 500)
+    send({ phase: 'saved', purpose: 'quit', error: null })
+    expect(flow.savedAt).toBe(at)
+    vi.restoreAllMocks()
+  })
+
   it('sends the choice back', async () => {
     const { closing } = await setup()
     await closing.wait()

@@ -29,6 +29,11 @@ export function useClosing(toasts: Toasts) {
         // waiting: the scene never plays the steps it already showed again.
         if (p.phase === 'closed') return
         if (running && p.phase === 'saving' && flow.closePhase === 'timeout') return
+        // The party's start, once per close (a quit arriving meanwhile says `saved` again).
+        if (!running) flow.savedAt = null
+        if (p.phase === 'saved' && (!running || flow.closePhase !== 'saved')) {
+          flow.savedAt = Date.now()
+        }
         flow.closePhase = p.phase
       }),
     )

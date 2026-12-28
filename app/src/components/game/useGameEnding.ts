@@ -12,6 +12,7 @@ import {
   savedOnClose,
   type ResumePoint,
 } from './closeAsk'
+import { CLOSE_DONE_MS } from '@/design-system/components/game-open'
 import { flow, sample } from './gameFlow'
 import { crashReport } from './session'
 import type { GameState } from './gameState'
@@ -112,6 +113,7 @@ export function useGameEnding(state: GameState) {
       game: state.playingGame.value,
     }
     flow.closePhase = null
+    flow.savedAt = null
     menuOpen.value = false
     closingNow = true
     const shown = Date.now()
@@ -121,14 +123,22 @@ export function useGameEnding(state: GameState) {
       // Only the bridge can fail (`close_game` answers nothing): back to the shell all the same.
       reportError(e)
     } finally {
-      // Long enough to read, never longer than the work; nothing to read when nothing is written
-      // («Torna alla libreria» from the resume question).
-      const least = exit === 'nothing' ? 0 : CLOSING_MIN_MS
-      await new Promise(r => window.setTimeout(r, Math.max(0, least - (Date.now() - shown))))
+      await new Promise(r => window.setTimeout(r, closingLeft(exit, shown, Date.now())))
       closingNow = false
       flow.closing = null
       end()
     }
+  }
+
+  /** How long G14 stays once the close is done: long enough to read, never longer than the work;
+   * after «Salvato» the whole party (`CLOSE_DONE_MS` from `saved`, Rust ends the close sooner);
+   * nothing when nothing is written («Torna alla libreria» from the resume question, which draws
+   * no party). */
+  function closingLeft(exit: ExitSave, shown: number, now: number): number {
+    if (exit === 'nothing') return 0
+    const read = shown + CLOSING_MIN_MS
+    const party = flow.savedAt === null ? 0 : flow.savedAt + CLOSE_DONE_MS
+    return Math.max(0, read - now, party - now)
   }
 
   /** E11: the emulator stopped, or stopped answering. */

@@ -65,6 +65,8 @@ export const flow = reactive({
   /** The close flow's phase (`emu://closing`, useClosing), `closed` keeping the one before it: G14's
    * scene state. */
   closePhase: null as Exclude<ClosingPhase, 'closed'> | null,
+  /** When that phase became `saved` (ms): G14's party runs from there, `CLOSE_DONE_MS` long. */
+  savedAt: null as number | null,
   /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the auto quick save the next open
    * resumes from, which the text names. */
   closeAsk: null as null | { resume: ResumePoint },
