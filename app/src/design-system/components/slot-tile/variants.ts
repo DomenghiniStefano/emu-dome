@@ -110,8 +110,8 @@ export const SLOTS_SHOWN = 3
 export const SLOT_MOVE_MS = 280
 export const SLOT_MOVE = 'ed-slot-move'
 
-export const SLOT_LIST_BLOCK = 'flex flex-col gap-1 tv:gap-2'
-export const slotListVariants = cva('m-0 flex list-none flex-col gap-1 p-0 tv:gap-2', {
+export const SLOT_LIST_BLOCK = 'flex flex-col gap-(--d-slotlist-gap)'
+export const slotListVariants = cva('m-0 flex list-none flex-col gap-(--d-slotlist-gap) p-0', {
   variants: { reordering: { true: 'pointer-events-none', false: '' } },
   defaultVariants: { reordering: false },
 })
@@ -127,8 +127,8 @@ export const slotRowVariants = cva(
     variants: {
       empty: {
         false:
-          'grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 bg-tonal p-1.5 in-data-[slot-rows=compact]:touch:py-1 tv:gap-x-5 tv:p-2',
-        true: 'min-h-(--d-slot-empty) grid-cols-[minmax(0,1fr)_auto] gap-x-3 bg-transparent py-1 pr-2 pl-3 inset-ring-(length:--border-width) inset-ring-outline-variant tv:pr-3 tv:pl-5',
+          'grid-cols-(--slotrow-cols) gap-x-(--d-slotrow-gap) bg-tonal px-(--d-slotrow-pad) py-(--d-slotrow-pad-y)',
+        true: 'min-h-(--d-slot-empty) grid-cols-(--slotrow-empty-cols) gap-x-(--d-slotrow-gap) bg-transparent py-1 pr-(--d-slotrow-empty-pr) pl-(--d-slotrow-empty-pl) inset-ring-(length:--border-width) inset-ring-outline-variant',
       },
       // The game's list: the row lit under a pointer and pressed (1521-1525).
       game: {
@@ -143,8 +143,12 @@ export const slotRowVariants = cva(
  * under the end's buttons, which come after it (813, 1520). */
 export const SLOT_ROW_HIT =
   'absolute inset-0 m-0 cursor-pointer appearance-none rounded-(--d-r-field) border-0 bg-transparent p-0 font-inherit text-inherit'
-export const SLOT_ROW_SHOT =
-  'pointer-events-none relative aspect-3/2 w-(--d-slot-thumb) overflow-hidden rounded-(--d-r-slot-shot) bg-letterbox *:block *:size-full *:object-cover *:object-top *:[image-rendering:pixelated]'
+/** A slot's picture (566-567): the game's screen covering it in whole pixels, its middle kept, or
+ * its top (`top`, `ed-shot--top`: a DS game's upper screen). */
+export const slotRowShotVariants = cva(
+  'pointer-events-none relative aspect-3/2 w-(--d-slot-thumb) overflow-hidden rounded-(--d-r-slot-shot) bg-letterbox *:block *:size-full *:object-cover *:pixelated',
+  { variants: { top: { true: '*:object-top', false: '' } }, defaultVariants: { top: false } },
+)
 export const slotRowTextVariants = cva('pointer-events-none flex min-w-0', {
   variants: {
     empty: { false: 'flex-col gap-0.5', true: 'flex-row items-baseline gap-2' },
@@ -162,7 +166,7 @@ export const SLOT_ROW_WARN_ICON = 'icon size-(--d-slot-warn) text-warning'
  * 8 in TV, 1526-1530). */
 export const slotRowTrailVariants = cva('relative flex items-center', {
   variants: {
-    game: { true: 'gap-1 touch:gap-0 tv:gap-2 *:text-ink', false: 'gap-2' },
+    game: { true: 'gap-(--d-slotrow-trail-gap) *:text-ink', false: 'gap-2' },
   },
   defaultVariants: { game: false },
 })
@@ -175,7 +179,7 @@ export const SLOT_ROW_CHECK_GLYPH = 'size-(--d-slot-check-glyph) stroke-3'
 export const SlotTagKind = { Quick: 'quick', Auto: 'auto' } as const
 export type SlotTagKind = (typeof SlotTagKind)[keyof typeof SlotTagKind]
 export const slotTagVariants = cva(
-  'inline-flex h-(--d-tag-h) items-center gap-(--d-tag-gap) rounded-full pr-2 pl-1.5 font-sans text-(length:--d-caption-fs) leading-none font-medium whitespace-nowrap tv:pr-3 tv:pl-2',
+  'inline-flex h-(--d-tag-h) items-center gap-(--d-tag-gap) rounded-full pr-(--d-tag-pr) pl-(--d-tag-pl) font-sans text-(length:--d-caption-fs) leading-none font-medium whitespace-nowrap',
   {
     variants: {
       kind: {
@@ -191,13 +195,14 @@ export const SLOT_TAG_ICON = 'size-(--d-tag-icon)'
 
 // The strip (860-866): the first level of the quick menu on the computer and in TV, three slots and
 // «Tutti gli slot»; a cell picture over name and when, chosen as the row.
-export const SLOT_STRIP = 'grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,.8fr)] gap-2 tv:gap-3'
+export const SLOT_STRIP = 'grid grid-cols-(--slotstrip-cols) gap-(--d-slotstrip-gap)'
 export const slotCellVariants = cva(
   'group/slotcell relative flex min-w-0 cursor-pointer flex-col rounded-(--d-r-field) bg-tonal font-sans text-ink no-underline data-[state=checked]:bg-selected data-[state=checked]:inset-ring-(length:--border-width-strong) data-[state=checked]:inset-ring-ink',
   {
     variants: {
       more: {
-        false: 'gap-0.5 px-1 pt-1 pb-1.5 tv:gap-1 tv:px-2 tv:pt-2 tv:pb-3',
+        false:
+          'gap-(--d-slotcell-gap) px-(--d-slotcell-pad-x) pt-(--d-slotcell-pt) pb-(--d-slotcell-pb)',
         true: 'items-center justify-center gap-1 text-center text-(length:--d-caption-fs) leading-stacked font-medium',
       },
     },
@@ -216,11 +221,12 @@ export const slotCellShotVariants = cva(
     defaultVariants: { empty: false },
   },
 )
-/** The picture under the tag (an <img> or any element), its top kept, whole pixels. */
-export const SLOT_CELL_PIC =
-  'absolute inset-0 *:block *:size-full *:object-cover *:object-top *:[image-rendering:pixelated]'
-export const SLOT_CELL_TAG =
-  'absolute top-(--d-cell-tag-at) left-(--d-cell-tag-at) *:h-(--d-cell-tag-h) *:pr-1.5 *:pl-1'
+/** The picture under the tag (an <img> or any element), as a row's. */
+export const slotCellPicVariants = cva(
+  'absolute inset-0 *:block *:size-full *:object-cover *:pixelated',
+  { variants: { top: { true: '*:object-top', false: '' } }, defaultVariants: { top: false } },
+)
+export const SLOT_CELL_TAG = 'absolute top-(--d-cell-tag-at) left-(--d-cell-tag-at) flex'
 const CELL_LINE =
   'truncate px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) tv:overflow-visible tv:whitespace-normal'
 export const SLOT_CELL_NAME = `${CELL_LINE} font-semibold`

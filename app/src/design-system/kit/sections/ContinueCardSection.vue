@@ -26,7 +26,8 @@ const w = (px: number) => ({ width: `${px}px` })
 const hazeColours = { '--cover-1': '#2f5d8a', '--cover-2': '#5b3c6b', '--cover-3': '#2c6e78' }
 const [pocket, dual, , pixel, colour] = GAMES
 const shot = art('#2c3f73', '#3f6d52', 240, 160)
-const shotDual = art('#4a2c5b', '#2f5a6b', 240, 160)
+// A DS game: its two screens one above the other, the card keeps the upper one (`shot-top`).
+const shotDual = art('#4a2c5b', '#2f5a6b', 240, 320)
 const last = ref('—')
 // The carousel's title and arrows, as the Library's block head draws them (ed-block__head).
 const carouselHead = 'flex items-center justify-between gap-4'
@@ -60,6 +61,7 @@ const carouselHead = 'flex items-center justify-between gap-4'
               :title="dual!.title"
               :color="dual!.color"
               :shot="shotDual"
+              shot-top
               :meta="`${dual!.short} · 40 h · 7 dic`"
               from="Slot 3"
               @open="last = 'Apri: Dual Screen Tales'"

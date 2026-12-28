@@ -39,6 +39,7 @@ import {
   SlotTileUse,
 } from '@/design-system/components/slot-tile'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
+import { art } from './gameSamples'
 
 const kit = useKit()
 const is = (density: KitDensity) => kit.density === density
@@ -122,6 +123,8 @@ const gameSlots = menuSlots.value
   .filter(s => !s.empty)
   .concat([{ id: '5', name: 'Slot 5', when: '2 nov, 10:44' }])
 const stripChosen = ref('1')
+// A DS game's two screens one above the other: the row keeps the upper one (`shot-top`).
+const dsShot = art('#4a2c5b', '#2f5a6b', 240, 320)
 // What the game list's last press did, under it (the screen opens, plays, deletes).
 const slotDid = ref('')
 const did = (what: string) => (slotDid.value = what)
@@ -198,10 +201,13 @@ const did = (what: string) => (slotDid.value = what)
             :when="item.when"
             :warning="item.warning"
             :hidden
+            :shot-top="item.id === '2'"
             @open="did(`Apri ${item.name}`)"
             @play="did(`Gioca da ${item.name}`)"
           >
-            <template #shot><span :style="pic(index)" /></template>
+            <template #shot
+              ><img v-if="item.id === '2'" :src="dsShot" alt="" /><span v-else :style="pic(index)"
+            /></template>
             <template v-if="item.tag" #tags
               ><SlotTag :kind="item.tag">{{ item.tagText }}</SlotTag></template
             >
@@ -220,8 +226,9 @@ const did = (what: string) => (slotDid.value = what)
         </template>
       </SlotList>
       <span :class="cap"
-        >La riga intera apre lo slot, ▷ «Gioca da qui», «…»; i 3 più recenti, poi «Mostra altri N».
-        Ultima azione: {{ slotDid || 'nessuna' }}</span
+        >La riga intera apre lo slot, ▷ «Gioca da qui», «…»; i 3 più recenti, poi «Mostra altri N»;
+        lo Slot 2 è di un DS: ne resta lo schermo in alto (shot-top). Ultima azione:
+        {{ slotDid || 'nessuna' }}</span
       >
     </div>
   </section>

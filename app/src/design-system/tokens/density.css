@@ -914,3 +914,66 @@
 [data-density='touch'] {
   --d-carousel-nav: 44px;
 }
+/* Ridisegno 2 · 04 (literals of bundle-aggiunte-dal-v2.2.css 803, 838, 860 with no name there): a slot
+   row's columns (picture · words · end), an empty one's (words · end), the strip's (three slots and
+   «Tutti gli slot» a little narrower). The same at every density. */
+:root {
+  --slotrow-cols: auto minmax(0, 1fr) auto;
+  --slotrow-empty-cols: minmax(0, 1fr) auto;
+  --slotstrip-cols: repeat(3, minmax(0, 1fr)) minmax(0, 0.8fr);
+}
+/* Ridisegno 2 · 04: the slot family's spacing (bundle-aggiunte-dal-v2.2.css 801-866, 1091, 1179,
+   1559, 1616-1617), TV's scaled like every TV value:
+   - `--d-slotlist-gap`: between rows, and «Mostra altri N» under the last (4, TV 8);
+   - `--d-slotrow-gap` / `--d-slotrow-pad` / `--d-slotrow-pad-y`: a full row's column gap and padding
+     (12 / 6, TV 20 / 8; above and below 4 in the phone's compact rows);
+   - `--d-slotrow-empty-pl` / `-pr`: an empty row's sides (12 / 8, TV 20 / 12);
+   - `--d-slotrow-trail-gap`: the game list's ▷ and «…» (4, phone 0, TV 8);
+   - `--d-tag-pl` / `--d-tag-pr`: a tag's sides (6 / 8, TV 8 / 12);
+   - `--d-slotstrip-gap`, `--d-slotcell-gap`, `--d-slotcell-pad-x` / `-pt` / `-pb`: the strip's cells
+     (8, 2, 4 · 4 · 6; TV 12, 4, 8 · 8 · 12). */
+:root,
+[data-density],
+[data-layout] {
+  --d-slotlist-gap: var(--spacing-1);
+  --d-slotrow-gap: var(--spacing-3);
+  --d-slotrow-pad: 6px;
+  --d-slotrow-pad-y: var(--d-slotrow-pad);
+  --d-slotrow-empty-pl: var(--spacing-3);
+  --d-slotrow-empty-pr: var(--spacing-2);
+  --d-slotrow-trail-gap: var(--spacing-1);
+  --d-tag-pl: 6px;
+  --d-tag-pr: var(--spacing-2);
+  --d-slotstrip-gap: var(--spacing-2);
+  --d-slotcell-gap: 2px;
+  --d-slotcell-pad-x: var(--spacing-1);
+  --d-slotcell-pt: var(--spacing-1);
+  --d-slotcell-pb: 6px;
+}
+[data-density='touch'] {
+  --d-slotrow-trail-gap: 0px;
+}
+[data-density='touch'] [data-slot-rows='compact'] {
+  --d-slotrow-pad-y: var(--spacing-1);
+}
+[data-layout='tv'] {
+  --d-slotlist-gap: calc(8px * var(--tv-scale));
+  --d-slotrow-gap: calc(20px * var(--tv-scale));
+  --d-slotrow-pad: calc(8px * var(--tv-scale));
+  --d-slotrow-empty-pl: calc(20px * var(--tv-scale));
+  --d-slotrow-empty-pr: calc(12px * var(--tv-scale));
+  --d-slotrow-trail-gap: calc(8px * var(--tv-scale));
+  --d-tag-pl: calc(8px * var(--tv-scale));
+  --d-tag-pr: calc(12px * var(--tv-scale));
+  --d-slotstrip-gap: calc(12px * var(--tv-scale));
+  --d-slotcell-gap: calc(4px * var(--tv-scale));
+  --d-slotcell-pad-x: calc(8px * var(--tv-scale));
+  --d-slotcell-pt: calc(8px * var(--tv-scale));
+  --d-slotcell-pb: calc(12px * var(--tv-scale));
+}
+/* A tag on a strip cell's picture (857-858): 18 tall (TV 32), 4 · 6 on its sides at every density. */
+[data-slot='ed-slotcell__tag'] {
+  --d-tag-h: var(--d-cell-tag-h);
+  --d-tag-pl: var(--spacing-1);
+  --d-tag-pr: 6px;
+}

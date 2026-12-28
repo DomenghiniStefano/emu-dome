@@ -32,7 +32,12 @@ export const continueShotVariants = cva(
     defaultVariants: { missing: false },
   },
 )
-export const CONTINUE_SHOT_IMAGE = 'absolute inset-0 size-full object-contain'
+// Ridisegno 2 · 04 (bundle-aggiunte-dal-v2.2.css 566-567): covering the well in whole pixels, its
+// top kept with `top` (`ed-shot--top`, a DS game's upper screen).
+export const continueShotImageVariants = cva('absolute inset-0 size-full object-cover pixelated', {
+  variants: { top: { true: 'object-top', false: '' } },
+  defaultVariants: { top: false },
+})
 export const CONTINUE_SHOT_ICON = 'icon size-(--d-icon)'
 
 /** The body's parts sit in the card's grid. */
@@ -66,4 +71,4 @@ export const CONTINUE_WARNING = 'col-span-full tv:px-(--d-continue-x)'
 // container at full strength, its icon faded (AD R25).
 export const CONTINUE_NAV = 'flex flex-none items-center gap-2 touch:hidden tv:hidden'
 export const CONTINUE_NAV_BUTTON =
-  'size-(--d-carousel-nav) aria-disabled:opacity-100 aria-disabled:[&>svg]:opacity-carousel-off'
+  'size-(--d-carousel-nav) aria-disabled:opacity-100 aria-disabled:*:opacity-carousel-off'

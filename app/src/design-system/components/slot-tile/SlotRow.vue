@@ -9,7 +9,7 @@
 // - In the game's details (the list's `Game` form): the whole row a button that opens the slot
 //   (`open`, «Apri Slot 1, ieri, 13:15»), then «Gioca da qui» (`play`) and the `more` slot (the
 //   screen's Menu behind «…», «Altre azioni: Slot 1»). Empty slots are not shown there.
-// - `shot` slot: the game's screen (an <img>), its top kept. `empty`: «Slot 3 · Vuoto» on one line.
+// - `shot` slot: the game's screen (an <img>), its middle kept, its top with `shotTop`. `empty`: «Slot 3 · Vuoto» on one line.
 // - `hidden`: past the game's list's 3 newest while it is closed (the list's `row` slot gives it).
 import type { HTMLAttributes } from 'vue'
 import { computed, inject, ref } from 'vue'
@@ -25,12 +25,12 @@ import {
   SLOT_ROW_CHECK_GLYPH,
   SLOT_ROW_HIT,
   SLOT_ROW_NAME,
-  SLOT_ROW_SHOT,
   SLOT_ROW_WARN,
   SLOT_ROW_WARN_ICON,
   SLOT_ROW_WHEN,
   SlotListForm,
   slotRowTextVariants,
+  slotRowShotVariants,
   slotRowTrailVariants,
   slotRowVariants,
 } from './variants'
@@ -43,6 +43,8 @@ const props = defineProps<{
   /** The radio's value in the quick menu's choice. */
   value?: string
   hidden?: boolean
+  /** The picture's top kept (a DS game's upper screen). */
+  shotTop?: boolean
   class?: HTMLAttributes['class']
 }>()
 const emit = defineEmits<{ open: []; play: [] }>()
@@ -81,7 +83,11 @@ const spoken = computed(() =>
         :class="SLOT_ROW_HIT"
       ></button>
     </RadioGroupItem>
-    <span v-if="!empty" data-slot="ed-slotrow__shot" :class="SLOT_ROW_SHOT" aria-hidden="true"
+    <span
+      v-if="!empty"
+      data-slot="ed-slotrow__shot"
+      :class="slotRowShotVariants({ top: shotTop })"
+      aria-hidden="true"
       ><slot name="shot"
     /></span>
     <span data-slot="ed-slotrow__text" :class="slotRowTextVariants({ empty })">

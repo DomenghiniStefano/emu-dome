@@ -13,9 +13,9 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import {
   SLOT_CELL_MORE_ICON,
   SLOT_CELL_NAME,
-  SLOT_CELL_PIC,
   SLOT_CELL_TAG,
   SLOT_CELL_WHEN,
+  slotCellPicVariants,
   slotCellShotVariants,
   slotCellVariants,
 } from './variants'
@@ -26,6 +26,8 @@ const props = defineProps<{
   empty?: boolean
   value?: string
   more?: boolean
+  /** The picture's top kept (a DS game's upper screen). */
+  shotTop?: boolean
   class?: HTMLAttributes['class']
 }>()
 const emit = defineEmits<{ open: [] }>()
@@ -54,8 +56,10 @@ const spoken = computed(() =>
     :class="cn(slotCellVariants({ more: false }), props.class)"
   >
     <span data-slot="ed-slotcell__shot" :class="slotCellShotVariants({ empty })" aria-hidden="true">
-      <span v-if="!empty" :class="SLOT_CELL_PIC"><slot name="shot" /></span>
-      <span v-if="$slots.tag" :class="SLOT_CELL_TAG"><slot name="tag" /></span>
+      <span v-if="!empty" :class="slotCellPicVariants({ top: shotTop })"><slot name="shot" /></span>
+      <span v-if="$slots.tag" data-slot="ed-slotcell__tag" :class="SLOT_CELL_TAG"
+        ><slot name="tag"
+      /></span>
     </span>
     <span data-slot="ed-slotcell__name" :class="SLOT_CELL_NAME" aria-hidden="true">{{ name }}</span>
     <span data-slot="ed-slotcell__when" :class="SLOT_CELL_WHEN" aria-hidden="true">{{

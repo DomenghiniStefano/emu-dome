@@ -328,3 +328,8 @@
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: calc(100% / 32) calc(100% / 32);
 }
+/* Ridisegno 2 · 04: a game's picture in whole pixels (bundle-aggiunte-dal-v2.2.css 566: the slots'
+   and the continue cards' shots). */
+@utility pixelated {
+  image-rendering: pixelated;
+}

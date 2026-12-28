@@ -29,9 +29,9 @@ import {
   CONTINUE_FROM,
   CONTINUE_OPEN,
   CONTINUE_SHOT_ICON,
-  CONTINUE_SHOT_IMAGE,
   CONTINUE_TEXT,
   CONTINUE_WARNING,
+  continueShotImageVariants,
   continueShotVariants,
   continueTitleVariants,
 } from './variants'
@@ -41,6 +41,8 @@ const props = defineProps<{
   color: string
   /** The last moment's picture. */
   shot?: string
+  /** The picture's top kept (a DS game's upper screen, `ed-shot--top`). */
+  shotTop?: boolean
   meta: string
   /** Where it resumes from; none: nothing saved, «Gioca». */
   from?: string
@@ -99,7 +101,7 @@ function open(e: MouseEvent) {
         alt=""
         loading="lazy"
         decoding="async"
-        :class="CONTINUE_SHOT_IMAGE"
+        :class="continueShotImageVariants({ top: shotTop })"
       />
       <Save v-else :class="CONTINUE_SHOT_ICON" />
     </span>
