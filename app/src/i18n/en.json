@@ -911,7 +911,7 @@
     "cloudAccessExpired": "Your Google Drive access expired or you removed it. Sign in again from the Cloud section.",
     "cloudOffline": "Can’t reach Google Drive. Nothing was changed; EmuDome tries again at the next sync.",
     "cloudQuotaFull": "Your Google Drive is full, so EmuDome uploaded nothing. Free up space on Google Drive, then sync again.",
-    "cloudDownloadNoRoom": "Not enough space on this device to download the game: it needs {needed} and only {free} is free. Free up space, then try again.",
+    "cloudDownloadNoRoom": "Not enough space on this device to download from Google Drive: it needs {needed} and only {free} is free. Free up space, then try again.",
     "cloudRequestFailed": "Google Drive refused the request. Nothing was lost; try again later.",
     "cloudIndexReadFailed": "The sync file can’t be read, so EmuDome paused sync and left the file as it is. {cause}",
     "cloudCredentialsUnavailable": "EmuDome can’t keep your Google sign-in on this computer. Turn on your system’s keyring or password manager, then sign in again.",

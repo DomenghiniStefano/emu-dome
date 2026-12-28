@@ -1789,10 +1789,11 @@ async fn read_file(path: &Path) -> Result<Vec<u8>, SyncError> {
 
 async fn write_file(path: &Path, bytes: Vec<u8>) -> Result<(), SyncError> {
     let target = path.to_path_buf();
+    let needed = bytes.len() as u64;
     tokio::task::spawn_blocking(move || emudome_core::write_atomic(&target, &bytes))
         .await
         .map_err(SyncError::local_other)?
-        .map_err(|e| SyncError::local(path, &e))
+        .map_err(|e| SyncError::local_write(path, needed, &e))
 }
 
 /// Sets `path`'s mtime to `modified_ms` (Unix ms); a failure is logged: the file is whole either

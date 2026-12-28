@@ -1007,6 +1007,7 @@ impl<D: DriveApi> CloudService<D> {
         game: Option<&GameKey>,
         result: Result<T, SyncError>,
     ) -> Result<T, SyncError> {
+        let result = result.map_err(|e| self.with_room_left(e));
         self.copy_folder();
         match &result {
             Ok(_) => self.live.lock().error = None,
@@ -1021,6 +1022,17 @@ impl<D: DriveApi> CloudService<D> {
         }
         (self.notify)(Notice::Status);
         result
+    }
+
+    /// A write that found the disk full ([`SyncError::local_write`]) says how much room is left
+    /// by the saves, when the system tells.
+    fn with_room_left(&self, e: SyncError) -> SyncError {
+        if let SyncError::NoRoom { needed, free: 0 } = e {
+            let ask = self.free_space.as_ref();
+            let free = ask.and_then(|ask| ask(&self.paths.saves_root)).unwrap_or(0);
+            return SyncError::NoRoom { needed, free };
+        }
+        e
     }
 
     fn progress(&self, phase: Phase, game: Option<&GameKey>, done: u64, total: u64) {

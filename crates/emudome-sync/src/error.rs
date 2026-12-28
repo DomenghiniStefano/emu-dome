@@ -31,8 +31,9 @@ pub enum SyncError {
     Offline(String),
     /// Drive has no room for `needed` bytes (`available` left, `u64::MAX` when unlimited).
     QuotaFull { needed: u64, available: u64 },
-    /// This device's disk has no room for a game file coming down: `needed` bytes (the file and
-    /// the fixed margin), `free` left. Raised before any request or file.
+    /// This device's disk has no room for what comes down from Drive: `needed` bytes, `free`
+    /// left. A game file is refused before any request or file (its size and the fixed margin); a
+    /// save or setting is the write that found the disk full ([`SyncError::local_write`]).
     NoRoom { needed: u64, free: u64 },
     /// Drive answered with an error none of the others names (status and reason).
     Request(String),
@@ -65,6 +66,16 @@ impl SyncError {
     /// The local file at `path` failed with `e`.
     pub fn local(path: &Path, e: &std::io::Error) -> Self {
         SyncError::Local(IoCause::of(e), format!("{}: {e}", path.display()))
+    }
+
+    /// A write of `needed` bytes to `path` failed with `e`: a full disk is
+    /// [`SyncError::NoRoom`], with 0 free until the service asks the system.
+    pub fn local_write(path: &Path, needed: u64, e: &std::io::Error) -> Self {
+        if e.kind() == std::io::ErrorKind::StorageFull {
+            SyncError::NoRoom { needed, free: 0 }
+        } else {
+            SyncError::local(path, e)
+        }
     }
 
     /// A local failure that is not the file system's (a conversion, a serialization).
@@ -194,6 +205,27 @@ mod tests {
     use serde_json::json;
 
     use super::SyncError;
+
+    #[test]
+    fn a_write_that_finds_the_disk_full_is_no_room() {
+        let path = std::path::Path::new("game.sav");
+        let failed = |kind: std::io::ErrorKind| {
+            SyncError::local_write(path, 32, &std::io::Error::from(kind))
+        };
+        assert_eq!(
+            ErrorCode::from(failed(std::io::ErrorKind::StorageFull)),
+            ErrorCode::CloudDownloadNoRoom {
+                needed: 32,
+                free: 0
+            }
+        );
+        assert_eq!(
+            ErrorCode::from(failed(std::io::ErrorKind::PermissionDenied)),
+            ErrorCode::SaveFileFailed {
+                cause: IoCause::PermissionDenied
+            }
+        );
+    }
 
     #[test]
     fn every_failure_reaches_the_interface_as_a_code_without_its_text() {

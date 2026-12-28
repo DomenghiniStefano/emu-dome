@@ -517,7 +517,8 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          from those rows, no Drive call, #187) / `upload_game` (quota checked) /
                          `download_game` (room checked first through the injected `FreeSpace`, the
                          file's size + `DOWNLOAD_MARGIN`, `cloudDownloadNoRoom`, #331; temp file, MD5,
-                         free name) / `remove_game` (Drive's trash),
+                         free name; a sync or a conflict answer whose write finds the disk full says the same code) /
+                         `remove_game` (Drive's trash),
                          `cancel` (the X of a sync or a game
                          file: stops before its next file or chunk, nothing half written; `games` /
                          `folders` end after `LIST_TIMEOUT` with `cloudTimedOut` and never wait for a
