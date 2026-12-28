@@ -30,6 +30,7 @@ import { ListItem } from '@/design-system/components/list'
 import { ShellLayout, useShellLayout } from '@/design-system/components/app-shell/appShell'
 import { AppBarBack } from '@/design-system/components/app-shell'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
+import { ED_EMPTY, ED_EMPTY_COMPACT } from '@/design-system/components/empty-state/variants'
 import {
   PaletteGroup,
   type PaletteItem,
@@ -44,6 +45,10 @@ import {
   PALETTE_EMPTY_ILLO,
   PALETTE_EMPTY_TEXT,
   PALETTE_EMPTY_TITLE,
+  PALETTE_ENTER_BACK,
+  PALETTE_ENTER_FIELD,
+  PALETTE_ENTER_RESULTS,
+  PALETTE_ENTER_STAGGER,
   PALETTE_FIELD,
   PALETTE_FRAME,
   PALETTE_GROUP,
@@ -213,23 +218,33 @@ onBeforeUnmount(() => clearTimeout(timer))
     <slot name="title" />
     <div ref="panel" data-slot="ed-palette" :tabindex="tv ? -1 : undefined" :class="PALETTE">
       <div data-slot="ed-palette__top" :class="PALETTE_TOP">
-        <AppBarBack v-if="touch" :label="texts.paletteCloseSearch" @back="emit('close')" />
+        <AppBarBack
+          v-if="touch"
+          :label="texts.paletteCloseSearch"
+          :class="PALETTE_ENTER_BACK"
+          @back="emit('close')"
+        />
         <Input
           v-model="query"
           :type="InputType.Palette"
-          :class="PALETTE_FIELD"
+          :class="[PALETTE_FIELD, PALETTE_ENTER_FIELD]"
           role="combobox"
           aria-expanded="true"
           aria-autocomplete="list"
           :aria-controls="listId"
           :aria-activedescendant="tv ? undefined : activeId"
           :aria-label="texts.palettePlaceholder"
-          :placeholder="texts.palettePlaceholder"
+          :placeholder="touch ? texts.palettePlaceholderTouch : texts.palettePlaceholder"
           data-nav-initial
           @keydown.enter="onEnter"
         />
       </div>
-      <div v-if="empty" data-slot="ed-empty" data-compact :class="PALETTE_EMPTY">
+      <div
+        v-if="empty"
+        data-slot="ed-empty"
+        data-compact
+        :class="[PALETTE_EMPTY, ED_EMPTY, ED_EMPTY_COMPACT]"
+      >
         <div v-if="$slots.empty" data-slot="ed-empty__illo" :class="PALETTE_EMPTY_ILLO">
           <slot name="empty" />
         </div>
@@ -248,7 +263,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         :aria-label="texts.paletteResults"
         :aria-activedescendant="tv && !keyboard ? activeId : undefined"
         :tabindex="tv ? -1 : undefined"
-        :class="PALETTE_RESULTS"
+        :class="[PALETTE_RESULTS, PALETTE_ENTER_RESULTS, touch && PALETTE_ENTER_STAGGER]"
       >
         <div
           v-for="g in grouped"

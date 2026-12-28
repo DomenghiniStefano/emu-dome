@@ -59,6 +59,7 @@ import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
 import SettingsScope from './SettingsScope.vue'
 import { navGroups, PAD, SPACE, type NavPage } from './settingsNav'
+import { forgetResults, reopenResults } from '@/components/search/useSearch'
 import {
   INTROS,
   NO_FILTER,
@@ -215,6 +216,12 @@ const blockAside = (sec: ShownSection) =>
 const ownBlock = (sec: ShownSection) =>
   !!schema.value?.sections.find(s => s.page === sec.page && s.id === sec.id)?.untitled
 
+/** A page the user picks (the SideNav, the overview, the phone's list): Back no longer leads to
+ * the search's results a setting was opened from. */
+function pickPage(p: string) {
+  forgetResults()
+  pick(p)
+}
 function pick(p: string) {
   page.value = p
   query.value = ''
@@ -230,8 +237,13 @@ function pick(p: string) {
  * the list's row that had it is gone. */
 function pickFromList(p: string) {
   if (p === SPACE) return choose('saves.space')
-  pick(p)
+  pickPage(p)
   void nextTick(() => pageColumn.value && focusInitial(pageColumn.value))
+}
+/** The phone's way back from a page: to the search's results when the page was opened from them
+ * (a13-001, useSearch.ts `reopenResults`), else to the list. */
+function backFromPage() {
+  if (!reopenResults()) showList()
 }
 /** The phone, from a page: back to the list, on that page's row. */
 function showList() {
@@ -249,7 +261,7 @@ function focusCategory() {
 function openRecent(r: SettingRecent) {
   const e = byKey.value.get(r.key)
   if (!e) return
-  pick(e.page)
+  pickPage(e.page)
   scopeBar.goTo(r.level, r.console)
 }
 
@@ -336,7 +348,7 @@ useNavSection(root, {
     // The phone on a page: back to the list; anywhere else the shell's back.
     if (pane.value === SettingsPane.Page || pane.value === SettingsPane.Search) {
       if (searching.value) query.value = ''
-      else showList()
+      else backFromPage()
       return
     }
     // TV, from the page: back to its category.
@@ -575,7 +587,7 @@ watchEffect(() => {
           :groups="sideGroups"
           :current="searching ? null : page"
           :label="t('settingsUi.categories')"
-          @pick="pick"
+          @pick="pickPage"
         >
           <h1 v-if="uiMode.tv" :id="titleId" class="sr-only">{{ t('settingsUi.title') }}</h1>
           <template v-else>
@@ -664,7 +676,7 @@ watchEffect(() => {
                 :lead="pageLead"
                 :back="oneColumn && !searching"
                 :own-title="searching"
-                @back="showList"
+                @back="backFromPage"
               >
                 <SettingsOverview
                   v-if="page === OVERVIEW && !searching"
@@ -672,7 +684,7 @@ watchEffect(() => {
                   :values="values"
                   :recent="store.recent.value"
                   :level-name="levelName"
-                  @pick="pick"
+                  @pick="pickPage"
                   @open-recent="openRecent"
                   @set="store.set"
                   @reset="store.reset"

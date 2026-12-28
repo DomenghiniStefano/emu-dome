@@ -2,7 +2,15 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { SHELL } from './searchContext'
-import { searchHost, searchState, useSearchHost, type SearchHost } from './useSearch'
+import {
+  forgetResults,
+  rememberResults,
+  reopenResults,
+  searchHost,
+  searchState,
+  useSearchHost,
+  type SearchHost,
+} from './useSearch'
 
 // Ctrl + K asks nav.ts which scope has the steps.
 const nav = vi.hoisted(() => ({ root: null as HTMLElement | null }))
@@ -98,6 +106,26 @@ describe('useSearchHost', () => {
     open()
     expect(searchState.open).toBe(true)
     wrapper.unmount()
+    expect(searchState.open).toBe(false)
+  })
+})
+
+// Ridisegno 2 · 14 (a13-001): Back on a setting's page opened from the results.
+describe('reopenResults', () => {
+  it('opens the search again on the remembered query, once', () => {
+    rememberResults('volume')
+    expect(reopenResults()).toBe(true)
+    expect(searchState.open).toBe(true)
+    expect(searchState.query).toBe('volume')
+    searchState.open = false
+    expect(reopenResults()).toBe(false)
+    expect(searchState.open).toBe(false)
+  })
+
+  it('a move elsewhere forgets the results: Back is the shell’s again', () => {
+    rememberResults('volume')
+    forgetResults()
+    expect(reopenResults()).toBe(false)
     expect(searchState.open).toBe(false)
   })
 })

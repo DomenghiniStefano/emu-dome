@@ -6,8 +6,9 @@
 // tardi» (Low Small, unavailable meanwhile). It lives in the shell only, so it never shows in game
 // (it waits until the library is back). Controller: inside the shell's nav scope, reached by the
 // normal spatial steps (nav.ts), no focus taken when it appears. In TV it sits over the TV button
-// bar, on the TV margin. Not on the phone: there it covered the tab bar (#212), and the phone has
-// its Dialog instead (UpdateReadyDialog).
+// bar, on the TV margin. Not on the phone: there it covered the tab bar (#212), and X06 is the
+// desktop's only (Ridisegno 2 · 14): the phone updates through Google Play, the bell's update
+// notice keeps its «Aggiorna».
 import { useI18n } from '@/i18n/typed'
 import { Clock, RefreshCw } from '@lucide/vue'
 import { Banner } from '@/design-system/components/banner'

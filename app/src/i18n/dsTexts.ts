@@ -151,4 +151,6 @@ export const dsTexts = (): DsTexts => ({
   speedOf: t('ds.speed.of', { mode: '{mode}' }),
   modCount: (n: number) => t('ds.modCount.shown', { n }, n),
   modCountName: (n: number) => t('ds.modCount.name', { n }, n),
+  // Ridisegno 2 · 14
+  palettePlaceholderTouch: t('ds.palette.placeholderTouch'),
 })

@@ -8,6 +8,7 @@ import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav, useNavScope } from '@/nav'
 import { useNavHarness } from '@/design-system/components/navHarness'
+import { forgetResults, rememberResults, searchState } from '@/components/search/useSearch'
 import SettingsView from './SettingsView.vue'
 import { tvSettingsKeys } from './tvSettingsKeys'
 
@@ -209,6 +210,9 @@ beforeEach(() => {
   ]
 })
 afterEach(() => {
+  forgetResults()
+  searchState.open = false
+  searchState.query = ''
   delete document.documentElement.dataset.layout
   document.body.innerHTML = ''
 })
@@ -666,6 +670,40 @@ describe('SettingsView', () => {
     await flushPromises()
     const back = document.querySelector('[data-setting-key="library.folders"] button')
     expect(document.activeElement).toBe(back)
+    w.unmount()
+  })
+
+  // Ridisegno 2 · 14 (a13-001): Settings takes Back first on the phone, so it asks the search.
+  it('phone: Back on a setting opened from the search opens its results again, once', async () => {
+    rememberResults('volume')
+    const w = show({ row: 'audio.out' })
+    await flushPromises()
+    await nextTick()
+    document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
+    expect(searchState.open).toBe(true)
+    expect(searchState.query).toBe('volume')
+    // The page stays under the search; with the results taken, Back is the list again.
+    searchState.open = false
+    document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
+    await flushPromises()
+    expect(searchState.open).toBe(false)
+    // The list is back: its rows, the pages' names.
+    const rows = [...document.querySelectorAll('[data-slot="ed-item"]')].map(e => e.textContent)
+    expect(rows.some(r => r?.includes(i18n.global.t('settings.pages.video.name')))).toBe(true)
+    w.unmount()
+  })
+
+  it('phone: a page picked in Settings forgets the results', async () => {
+    rememberResults('volume')
+    const w = show()
+    await flushPromises()
+    const item = [...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')].find(el =>
+      el.textContent?.includes(i18n.global.t('settings.pages.audio.name')),
+    )!
+    item.click()
+    await flushPromises()
+    document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
+    expect(searchState.open).toBe(false)
     w.unmount()
   })
 })

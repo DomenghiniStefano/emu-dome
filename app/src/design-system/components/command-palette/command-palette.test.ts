@@ -406,4 +406,18 @@ describe('CommandPalette', () => {
       illo!.compareDocumentPosition(document.querySelector('[data-slot="ed-empty__title"]')!),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
+
+  it.each([
+    ['', 'Search games, actions and settings'],
+    ['touch', 'Search games and settings'],
+  ])(
+    'Ridisegno 2 · 14: the field’s words (density «%s»), its name always the whole one',
+    async (density, words) => {
+      if (density) document.documentElement.dataset.density = density
+      palette()
+      await settle()
+      expect(field()?.placeholder).toBe(words)
+      expect(field()?.getAttribute('aria-label')).toBe('Search games, actions and settings')
+    },
+  )
 })
