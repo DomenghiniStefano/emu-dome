@@ -72,9 +72,7 @@ export const hotkeyName = (h: KeyAction) =>
 
 /** The short name of a line of «Scorciatoie da ricordare» (C01: «Salva nello slot rapido»). */
 export const shortName = (a: KeyAction | 'slot') =>
-  a === 'next_slot' || a === 'prev_slot' || a === 'layout'
-    ? t(`controls.hotkey.${a}`)
-    : t(`controls.short.${a}`)
+  a === 'next_slot' || a === 'prev_slot' ? t(`controls.hotkey.${a}`) : t(`controls.short.${a}`)
 
 /**
  * The `pad.remap` list after giving `changes` (button → source, null for nothing) to `family`.

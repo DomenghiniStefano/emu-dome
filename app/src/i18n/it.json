@@ -3019,8 +3019,9 @@
       "screenshot": "Screenshot",
       "fps": "Mostra gli FPS",
       "swap": "Scambia gli schermi (Nintendo DS e 3DS)",
+      "layout": "Disposizione degli schermi successiva (Nintendo DS e 3DS)",
       "lid": "Chiudi il coperchio (Nintendo DS e 3DS)",
-      "mic": "Microfono (tieni premuto)",
+      "mic": "Microfono (tieni premuto, solo Nintendo DS)",
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",
       "inputdisplay": "Tasti a schermo"

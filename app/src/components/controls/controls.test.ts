@@ -192,6 +192,12 @@ describe('shortcuts to remember', () => {
     ])
   })
 
+  it('names the two-screen keys as such: they are listed for every console', () => {
+    const names = Object.fromEntries(keyboardRememberLines().map(l => [l.key, l.name]))
+    for (const k of ['swap', 'layout', 'lid']) expect(names[k]).toContain('Nintendo DS and 3DS')
+    expect(names.mic).toContain('Nintendo DS only')
+  })
+
   it('lists every key of the keyboard table', () => {
     const lines = keyboardRememberLines()
     expect(lines.find(l => l.key === 'save')?.keys.map(alt => alt.map(k => k.label))).toEqual([
