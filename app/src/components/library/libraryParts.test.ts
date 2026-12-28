@@ -190,9 +190,7 @@ describe('LibraryBanners', () => {
 
   it('a closed folder’s Banner comes back for another problem of the same folder', async () => {
     try {
-      // Its own path: a Banner of `C:/unreachable` from the test before can still be in the page
-      // (seen failing once when run after it).
-      const gone = { ...folder('unreachable'), path: 'D:/Games' }
+      const gone = folder('unreachable')
       const w = mountBanners([gone])
       await settle()
       const banner = () => document.querySelector(`[data-banner-key="${gone.path}"]`)
