@@ -72,7 +72,6 @@
 .ed-onb .ed-chips > .ed-chip{flex:none;width:auto}
 .ed-onb .ed-chip:not([aria-disabled="true"]):active{transform:scale(var(--scale-press))}
 .ed-onb .ed-chip{transition:background-color var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard),transform 100ms var(--ease-standard)}
-[data-motion="reduce"] .ed-onb .ed-chip:active{transform:none}
 [data-theme="light"] .ed-onb :is(.ed-chip[aria-pressed="true"],.ed-tool[aria-pressed="true"]){background:var(--selected);color:var(--ink)}
 .ed-onb :is(.ed-btn,.ed-chip,.ed-seg__opt,.ed-select--inline,.ed-link--standalone,.ed-hit)::after{content:"";position:absolute;left:50%;top:50%;
   width:max(100%,var(--d-target));height:max(100%,var(--d-target));transform:translate(-50%,-50%)}
@@ -154,7 +153,6 @@
 .ed-onb .ed-chips > .ed-chip{flex:none;width:auto}
 .ed-onb .ed-chip:not([aria-disabled="true"]):active{transform:scale(var(--scale-press))}
 .ed-onb .ed-chip{transition:background-color var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard),transform 100ms var(--ease-standard)}
-[data-motion="reduce"] .ed-onb .ed-chip:active{transform:none}
 [data-theme="light"] .ed-onb :is(.ed-chip[aria-pressed="true"],.ed-tool[aria-pressed="true"]){background:var(--selected);color:var(--ink)}
 .ed-onb :is(.ed-btn,.ed-chip,.ed-seg__opt,.ed-select--inline,.ed-link--standalone,.ed-hit)::after{content:"";position:absolute;left:50%;top:50%;
   width:max(100%,var(--d-target));height:max(100%,var(--d-target));transform:translate(-50%,-50%)}
@@ -206,7 +204,6 @@
 .ed-onb .ed-speed__thumb--fast{left:var(--fast)}
 [data-theme="light"] .ed-onb .ed-speed__thumb{box-shadow:var(--shadow-md),inset 0 0 0 1px var(--line-strong)}
 .ed-onb .ed-speed__thumb:focus-visible,.ed-onb .ed-speed__thumb.is-focus{outline:var(--d-ring) solid var(--focus-ring);outline-offset:var(--d-ring-off)}
-[data-motion="reduce"] .ed-onb .ed-speed__thumb{transition:none}
 .ed-onb .ed-speed__scale{position:relative;height:var(--d-caption-lh);margin-inline:calc(var(--speed-thumb) / 2)}
 .ed-onb .ed-speed__scale > span{position:absolute;top:0;transform:translateX(-50%);font-size:var(--d-caption-fs);line-height:var(--d-caption-lh);color:var(--ink-muted);
   font-variant-numeric:tabular-nums;white-space:nowrap}

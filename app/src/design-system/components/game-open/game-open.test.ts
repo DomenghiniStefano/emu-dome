@@ -61,6 +61,17 @@ describe('GameOpen', () => {
     w.unmount()
   })
 
+  it('a state that leaves Ready during the dive cancels it: no dived', async () => {
+    const w = mount(GameOpen, { props: { title: 'X', consoleName: 'GBA', state: OpenState.P50 } })
+    vi.advanceTimersByTime(READY_AFTER_MS)
+    await w.setProps({ state: OpenState.Ready })
+    vi.advanceTimersByTime(DIVE_MS - 1)
+    await w.setProps({ state: OpenState.P75 })
+    vi.advanceTimersByTime(DIVE_MS)
+    expect(w.emitted('dived')).toBeUndefined()
+    w.unmount()
+  })
+
   it('unmounted before the gate: nothing fires', async () => {
     const w = mount(GameOpen, { props: { title: 'X', consoleName: 'GBA', state: OpenState.Ready } })
     expect(scene(w).className).toBe('ed-open')

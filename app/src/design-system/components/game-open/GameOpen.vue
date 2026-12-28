@@ -60,12 +60,17 @@ const image = computed(() => ({ '--ed-open-img': cssImage(props.src) }))
 let timers: ReturnType<typeof setTimeout>[] = []
 const reduced = () => document.documentElement.dataset.motion === 'reduce'
 onMounted(() => timers.push(setTimeout(() => (gate.value = true), READY_AFTER_MS)))
+// The dive: cancelled if the state leaves Ready before it ends (the opening cancelled, an error).
+let dive: ReturnType<typeof setTimeout> | undefined
 watch(shown, s => {
+  clearTimeout(dive)
+  dive = undefined
   if (s !== OpenState.Ready) return
-  timers.push(setTimeout(() => emit('dived'), props.still || reduced() ? 0 : DIVE_MS))
+  dive = setTimeout(() => emit('dived'), props.still || reduced() ? 0 : DIVE_MS)
 })
 onBeforeUnmount(() => {
   timers.forEach(clearTimeout)
+  clearTimeout(dive)
   timers = []
 })
 </script>
