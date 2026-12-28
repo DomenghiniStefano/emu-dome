@@ -24,7 +24,7 @@
 // never reaches this list. The backend is done (#304): `emu.controls.mapping` (`list`, `start`,
 // `step`, `cancel`, `save`, `remove`, `onUnmapped` for the banner, `onProgress`, `onEnded`,
 // `onSaved`); `supported` false (Android) means no banner and no setup.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { GameFocus } from '@/lib/gameDetails'
 import { useErrorSink } from '@/composables/useToasts'
@@ -47,7 +47,7 @@ import {
   type DeviceId,
 } from './devices'
 import { isShown, lockReason } from '@/lib/settingsModel'
-import { ControlsPage, hasPage } from './pages'
+import { ControlsPage, hasPage, pageAfter } from './pages'
 import { useControlsData } from './useControlsData'
 
 const props = defineProps<{
@@ -98,6 +98,8 @@ const empty = computed(() => device.value === null)
 const shown = computed(() =>
   page.value !== null && !empty.value && hasPage(family.value, page.value) ? page.value : null,
 )
+// A page hidden by its device leaving is closed: a reconnection leaves the user on the hub.
+watch(shown, (now, before) => (page.value = pageAfter(page.value, now, before)))
 /** The menu's «back» (`pad.confirm`): B held 1 s cancels a capture. */
 const captureDevice = computed(() =>
   captureDeviceOf(device.value, menuBackPos(globalRows.value['pad.confirm']?.value)),

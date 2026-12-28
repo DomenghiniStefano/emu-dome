@@ -9,7 +9,7 @@ import { lastPlayedConsole, levelScope } from './levels'
 import { isUsedTwice, neighbourAt, shownRows, sourceUses } from './remapTable'
 import { keyboardRememberLines, padRememberLines } from './shortcutLines'
 import { axisUnit, deadZoneDiameter, stickDot } from './stick'
-import { ControlsPage, hasPage } from './pages'
+import { ControlsPage, hasPage, pageAfter } from './pages'
 import { ShortcutGroup, shortcutGroups } from './shortcutGroups'
 import { buttonsUsing, newlyHeld } from './tester'
 import { useButtonTester } from './useButtonTester'
@@ -78,6 +78,13 @@ describe('pages', () => {
     expect(hasPage('keyboard', ControlsPage.Shortcuts)).toBe(false)
     expect(hasPage('keyboard', ControlsPage.Sticks)).toBe(false)
     expect(Object.values(ControlsPage).every(p => hasPage('generic', p))).toBe(true)
+  })
+
+  it('closes a page that stops being shown, keeps one not shown yet', () => {
+    const S = ControlsPage.Shortcuts
+    expect(pageAfter(S, null, S)).toBeNull()
+    expect(pageAfter(ControlsPage.Remap, null, null)).toBe(ControlsPage.Remap)
+    expect(pageAfter(S, S, null)).toBe(S)
   })
 })
 

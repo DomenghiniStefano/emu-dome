@@ -13,3 +13,12 @@ export type ControlsPage = (typeof ControlsPage)[keyof typeof ControlsPage]
  * the hub, and it has no sticks). */
 export const hasPage = (family: PadFamily, page: ControlsPage): boolean =>
   family !== 'keyboard' || page === ControlsPage.Remap
+
+/** The page to keep once the page shown changed: a page that stops being shown (its controller
+ * gone, the keyboard taking its place) is closed, so the hub stays when the controller comes back
+ * or another device is picked. A page not shown yet (an arrival waiting for the devices) is kept. */
+export const pageAfter = (
+  page: ControlsPage | null,
+  shownNow: ControlsPage | null,
+  shownBefore: ControlsPage | null,
+): ControlsPage | null => (shownNow === null && shownBefore !== null ? null : page)
