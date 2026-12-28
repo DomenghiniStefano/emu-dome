@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// «Aggiungi giochi» (r02 L01): in the Library's head on the desktop and in TV (a Medium Small with
-// its words), in the phone's top bar (`bar`: a Low icon, the words its name). It opens a Menu of
-// the two ways games come in: a folder (its games found and followed) or files picked one by one
-// (where Android refuses a folder, Download, its files can still be picked); then «Cerca di nuovo i
-// giochi» (the library's scan Banner shows it running, L11's Banner what it added: no toast) and
-// «Gestisci cartelle», the page
-// «Cartelle dei giochi» (#471). While a picker is open the button is busy and a second press does
-// nothing.
+// «Aggiungi giochi» (package SCHERMATE.md 02 «L01 · Aggiungi giochi», a02-024 / 025 / 026): in the
+// Library's head on the desktop and in TV (a Medium Small, «Aggiungi giochi…»), in the phone's top
+// bar (`bar`: a Low icon, «Aggiungi giochi» its name). It opens a Menu (the phone's sheet, the
+// desktop's panel under the button, lit while open: the Menu's own forms) of the two ways games
+// come in: a folder (its games found and followed) or files picked one by one (where Android
+// refuses a folder, Download, its files can still be picked); then «Cerca di nuovo i giochi» (the
+// scan scene or Banner shows it running, a Snackbar what it added) and, after a separator,
+// «Gestisci cartelle» with «Impostazioni ↗» (`ed-menu__jump`): the page «Cartelle dei giochi» in
+// Settings › Libreria (#471), through the shell's route. While a picker is open the button is busy
+// and a second press does nothing.
 import { FilePlus, FolderCog, FolderPlus, Plus, RefreshCw } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -35,15 +37,19 @@ const jump = useShellJump()
       />
       <!-- no-action: the Menu's trigger, which opens it -->
       <Button v-else :size="ButtonSize.Small" :icon="Plus" :busy="busy !== null">{{
-        t('library.addGames')
+        t('library.addGamesMenu')
       }}</Button>
     </template>
     <MenuItem :icon="FolderPlus" @select="addFolder">{{ t('library.folders.add') }}</MenuItem>
     <MenuItem :icon="FilePlus" @select="addFiles">{{ t('library.folders.addFiles') }}</MenuItem>
     <MenuItem :icon="RefreshCw" @select="rescan">{{ t('library.folders.rescan') }}</MenuItem>
     <MenuSeparator />
-    <MenuItem :icon="FolderCog" :disabled="!jump" @select="jump?.('manageFolders')">{{
-      t('library.folders.manage')
-    }}</MenuItem>
+    <MenuItem
+      :icon="FolderCog"
+      :jump="t('shell.settings')"
+      :disabled="!jump"
+      @select="jump?.('manageFolders')"
+      >{{ t('library.folders.manage') }}</MenuItem
+    >
   </Menu>
 </template>

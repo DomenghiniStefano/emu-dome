@@ -38,7 +38,8 @@ const viewModel = computed({
 <template>
   <template v-if="view">
     <GroupLabel>{{ t('library.filters.view') }}</GroupLabel>
-    <Segmented v-model="viewModel" :label="t('library.filters.view')">
+    <!-- a02-008: equal segments across the sheet. -->
+    <Segmented v-model="viewModel" :label="t('library.filters.view')" block>
       <SegmentedItem v-for="id in GAMES_VIEWS" :key="id" :value="id">{{
         t(`settings.library.view.option.${id}`)
       }}</SegmentedItem>

@@ -78,6 +78,7 @@
       "chooseAgainName": "Choose again: {name}"
     },
     "addGames": "Add games",
+    "addGamesMenu": "Add games…",
     "yourGames": "Your games",
     "filterConsole": "Filter by console",
     "all": "All",

@@ -2,9 +2,10 @@
 // The Library section (r02 L01, L02, L03, L11; Kit «SectionPage»): «Libreria» with «Aggiungi
 // giochi» in its head (on the phone in the top bar, AppShell), the page states (LibraryBanners: the
 // scan, what it added, the folders not reachable), «Continua a giocare» (ContinuePlaying, up to four
-// games, whatever the filters), then «I tuoi giochi»: the chips and «Ordina e filtra»
-// (LibraryToolbar), the games as covers (CoverGrid) or as a list (GameList), as `library.view` says
-// for this device (the list on a phone, the covers elsewhere). No games at all: L02 (LibraryEmpty);
+// games, whatever the filters), then «I tuoi giochi»: «Ordina e filtra» in its head
+// (LibrarySortButton), the chips under it (LibraryToolbar), the games as covers (CoverGrid) or as
+// a list (GameList), as `library.view` says for this device (the list on a phone, the covers
+// elsewhere). No games at all: L02 (LibraryEmpty);
 // none left by the filters: «Nessun gioco corrisponde a questi filtri» and «Togli i filtri».
 //
 // A game opens its details (L04, #34); back from them, its cover takes the focus again
@@ -43,6 +44,7 @@ import CoverGrid from './CoverGrid.vue'
 import GameList from './GameList.vue'
 import LibraryBanners from './LibraryBanners.vue'
 import LibraryEmpty from './LibraryEmpty.vue'
+import LibrarySortButton from './LibrarySortButton.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
 import { recentlyPlayed, resumeTarget, unreachableFolders } from './libraryView'
 import { useCoverMenu } from './useCoverMenu'
@@ -187,19 +189,25 @@ const side = computed(() => !empty.value && recent.value.length > 0)
         @foreground="foreground"
       />
       <LabelledBlock :title="t('library.yourGames')" :class="cn(side && PAGE_SIDE_GAMES)">
+        <template #actions
+          ><LibrarySortButton
+            :sort="sort"
+            :show="show"
+            :phone="phone"
+            :view="view"
+            @sort="setSort"
+            @toggle="toggleShow"
+            @view="setView"
+            @reset="resetFilters"
+        /></template>
         <LibraryToolbar
           :chips="chips"
           :consoles="consoles"
-          :sort="sort"
           :show="show"
           :phone="phone"
-          :view="view"
           :initial="!recent.length"
           @console="setConsole"
-          @sort="setSort"
           @toggle="toggleShow"
-          @view="setView"
-          @reset="resetFilters"
         />
         <GameList
           v-if="view === 'list'"
