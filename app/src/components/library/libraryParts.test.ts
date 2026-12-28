@@ -193,6 +193,7 @@ describe('LibraryBanners', () => {
       const gone = folder('unreachable')
       const w = mountBanners([gone])
       await settle()
+      nextMillisecond()
       const banner = () => document.querySelector(`[data-banner-key="${gone.path}"]`)
       banner()!.querySelector<HTMLElement>('[data-slot="ed-banner__close"]')!.click()
       await settle()

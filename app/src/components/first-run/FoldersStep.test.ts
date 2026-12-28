@@ -98,8 +98,6 @@ describe('FoldersStep', () => {
     library.games = [] as never
     library.folders = [folder('Games')]
     library.summary = {
-      added: 0,
-      perConsole: {},
       skipped: { encrypted: 2, unrecognised: 0, unavailable: 0 },
     }
     const w = show('none')
