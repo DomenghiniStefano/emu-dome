@@ -909,9 +909,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                             "{rel}: the download does not match Drive's checksum"
                         )));
                     }
-                    let to =
-                        area.local_path(&format!("{CONFLICTS}/{}/{rel}", conflict_stamp(now, who)));
-                    write_file(&to, bytes).await?;
+                    keep_copy(area, &conflict_stamp(now, who), rel, bytes).await?;
                 }
                 let mut folder = vec![CONFLICTS.to_owned(), conflict_stamp(now, who)];
                 folder.extend(dir.iter().map(|s| (*s).to_owned()));
@@ -926,16 +924,12 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 log::info!("{}", transfer.line());
             }
             Keep::Remote => {
-                let from = area.local_path(rel);
-                let to = area.local_path(&format!(
-                    "{CONFLICTS}/{}/{rel}",
-                    conflict_stamp(now, &self.device.name)
-                ));
-                let bytes = read_file(&from).await?;
+                let bytes = read_file(&area.local_path(rel)).await?;
                 if md5_hex(&bytes) != local.md5 {
                     return Ok(false);
                 }
-                write_file(&to, bytes).await?;
+                let stamp = conflict_stamp(now, &self.device.name);
+                keep_copy(area, &stamp, rel, bytes).await?;
                 let Some(transfer) = self.pull(area, &step).await? else {
                     return Ok(false);
                 };
@@ -1681,7 +1675,43 @@ fn split_rel(rel: &str) -> (Vec<&str>, &str) {
     (parts, name)
 }
 
-/// `<ms>-<device>`, the device's name kept to letters, digits, `-` and `_`.
+/// Keeps `bytes`, the side of a conflict on `rel` that an answer leaves, as
+/// `conflicts/<stamp>/<rel>`, unless a copy of `rel` there already holds them: an answer that
+/// fails further on (the upload, the download) is given again, and writes none twice. The path
+/// of the copy holding them.
+async fn keep_copy(
+    area: &Area,
+    stamp: &str,
+    rel: &str,
+    bytes: Vec<u8>,
+) -> Result<PathBuf, SyncError> {
+    let (conflicts, rel_owned, md5) = (area.local_path(CONFLICTS), rel.to_owned(), md5_hex(&bytes));
+    let held = tokio::task::spawn_blocking(move || {
+        copies_of(&conflicts, &rel_owned)
+            .into_iter()
+            .find(|copy| std::fs::read(copy).is_ok_and(|b| md5_hex(&b) == md5))
+    })
+    .await
+    .map_err(SyncError::local_other)?;
+    if let Some(copy) = held {
+        return Ok(copy);
+    }
+    let copy = area.local_path(&format!("{CONFLICTS}/{stamp}/{rel}"));
+    write_file(&copy, bytes).await?;
+    Ok(copy)
+}
+
+/// The copies of `rel` kept under the folders of `conflicts`; none when it cannot be listed.
+fn copies_of(conflicts: &Path, rel: &str) -> Vec<PathBuf> {
+    std::fs::read_dir(conflicts)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|folder| rel.split('/').fold(folder.path(), |p, s| p.join(s)))
+        .filter(|copy| copy.is_file())
+        .collect()
+}
+
 async fn read_file(path: &Path) -> Result<Vec<u8>, SyncError> {
     tokio::fs::read(path)
         .await

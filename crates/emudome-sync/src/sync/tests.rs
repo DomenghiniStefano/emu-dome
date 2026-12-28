@@ -378,6 +378,68 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
         .is_none());
 }
 
+/// The names of the folders under the game's local `conflicts/`.
+fn kept(device: &Phone) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(device.dir.path("saves/gba/1a2b/conflicts"))
+        .into_iter()
+        .flatten()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+#[tokio::test]
+async fn an_answer_that_fails_and_is_given_again_keeps_one_local_copy() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("game.sav", b"pc-progress");
+    phone.save("game.sav", b"phone-progress");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+
+    // «This device»: the phone's save comes down, then Drive refuses its copy, twice.
+    drive.fail_on(Some("copy"));
+    for now in [5, 6] {
+        assert!(pc
+            .syncer(&drive)
+            .resolve(&a, "game.sav", Keep::Local, now)
+            .await
+            .is_err());
+    }
+    assert_eq!(kept(&pc), ["5-phone"]);
+
+    // «Drive's»: this device's save is kept, then the download fails, twice.
+    drive.fail_on(Some("download"));
+    for now in [7, 8] {
+        assert!(pc
+            .syncer(&drive)
+            .resolve(&a, "game.sav", Keep::Remote, now)
+            .await
+            .is_err());
+    }
+    assert_eq!(kept(&pc), ["5-phone", "7-pc"]);
+    assert_eq!(pc.read("game.sav").unwrap(), b"pc-progress");
+
+    drive.fail_on(None);
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "game.sav", Keep::Remote, 9)
+        .await
+        .unwrap());
+    assert_eq!(kept(&pc), ["5-phone", "7-pc"]);
+    assert_eq!(pc.read("game.sav").unwrap(), b"phone-progress");
+    assert_eq!(pc.read("conflicts/7-pc/game.sav").unwrap(), b"pc-progress");
+}
+
 /// Every version of every file, local or on Drive, is one of `allowed`.
 fn assert_whole(bytes: Option<Vec<u8>>, allowed: &[&[u8]]) {
     let bytes = bytes.expect("the file is there");
