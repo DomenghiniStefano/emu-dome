@@ -470,3 +470,7 @@
       radial-gradient(28% 24% at 72% 26%, var(--cover-3, #2c6e78), transparent 70%);
   }
 }
+
+/* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
+   zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
+[data-layout="tv"] :is(.ed-open,.ed-close){zoom:var(--tv-scale)}

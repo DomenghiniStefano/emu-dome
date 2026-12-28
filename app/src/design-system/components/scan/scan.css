@@ -450,3 +450,7 @@
 :root[data-motion="reduce"] .ed-scan:not(:has(.is-game)) .ed-scan__stage :is(.ed-scan__eyes,.ed-scan__beam){animation-duration:calc(var(--ed-scan-p) / 10)!important}
 :root[data-motion="reduce"] .ed-scan:not(:has(.is-game)) .ed-scan__stage .ed-scan__ring{animation-duration:calc(var(--ed-scan-p) / 2)!important}
 :root[data-motion="reduce"] .ed-scan:not(:has(.is-game)) .ed-scan__stage .ed-scan__mascot{animation-duration:calc(var(--ed-scan-p) / 4)!important}
+
+/* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
+   zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
+[data-layout="tv"] .ed-scan__stage{zoom:var(--tv-scale)}

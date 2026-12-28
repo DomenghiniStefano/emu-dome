@@ -358,3 +358,7 @@
 @keyframes ed-illo-settings-q-knob2{0%,43.333%,57.5%,100%{transform:translate(0,0)}50%{transform:translate(16.25%,0)}54.167%{transform:translate(16.25%,0);animation-timing-function:cubic-bezier(.3,1.7,.5,1)}}
 .ed-illo.is-live.is-still *,.ed-illo.is-live.is-still *::before,.ed-illo.is-live.is-still *::after{animation:none!important;transition:none!important}
 [data-motion="reduce"] .ed-illo.is-live *,[data-motion="reduce"] .ed-illo.is-live *::before,[data-motion="reduce"] .ed-illo.is-live *::after{animation:none!important;transition:none!important}
+
+/* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
+   zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
+[data-layout="tv"] .ed-illo{zoom:var(--tv-scale)}

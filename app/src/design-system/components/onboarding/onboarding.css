@@ -854,3 +854,7 @@
 .ed-onb--p [data-slot="ed-setting__control"] [data-slot="ed-btn"] svg{display:none}
 [data-motion="reduce"] .cs *,[data-motion="reduce"] .cs *::before,[data-motion="reduce"] .cs *::after{animation:none!important;transition:none!important}
 [data-motion="reduce"] .cs *,[data-motion="reduce"] .cs *::before,[data-motion="reduce"] .cs *::after,.cs.is-still *,.cs.is-still *::before,.cs.is-still *::after{animation:none!important;transition:none!important}
+
+/* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
+   zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
+[data-layout="tv"] .ed-onb__scene{zoom:var(--tv-scale)}
