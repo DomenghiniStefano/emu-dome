@@ -15,6 +15,10 @@ describe('the first run, pure parts', () => {
     expect(fillScene(m, { words: { library: '<Libreria>' }, covers: ['a.png'] })).toBe(
       '<b>&#60;Libreria&#62;</b><img alt="" src="a.png">',
     )
+    // A `$&` / `$'` in an address stays as written (not a replacement pattern).
+    expect(fillScene('<img src="{{cover:0}}">', { covers: ["a$&b$'.png"] })).toBe(
+      '<img src="a$&#38;b$&#39;.png">',
+    )
   })
 
   it('every scene the package draws for the phone, with its words named', () => {

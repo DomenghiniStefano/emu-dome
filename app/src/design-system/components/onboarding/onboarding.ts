@@ -1,4 +1,4 @@
-import { SETUP_PAGE, SetupScene, ShowScene } from './variants'
+import { DONE, ED_ONB, ON, SETUP_PAGE, ShowScene } from './variants'
 import type { OnbForm, OnbScene, OnbWords } from './variants'
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
@@ -12,9 +12,10 @@ export function fillScene(
   return markup
     .replace(/<img[^>]*src="\{\{cover:(\d+)\}\}"[^>]*>/g, (img, n: string) => {
       const src = fill.covers?.[Number(n)]
-      return src ? img.replace(`{{cover:${n}}}`, escape(src)) : ''
+      // Replaced by a function, so a `$&` or `$'` in the address is kept as written.
+      return src ? img.replace(`{{cover:${n}}}`, () => escape(src)) : ''
     })
-    .replace(/\{\{id\}\}/g, escape(fill.id ?? ''))
+    .replace(/\{\{id\}\}/g, () => escape(fill.id ?? ''))
     .replace(/\{\{(\w+)\}\}/g, (_, k: string) => escape(fill.words?.[k as keyof OnbWords] ?? ''))
 }
 
@@ -23,16 +24,14 @@ export const isShow = (s: OnbScene): s is ShowScene =>
 
 /** The root's classes: `ed-onb ed-onb--<form> ed-onb--show|setup` (+ `cs-pag cs-pag--<page>`). */
 export function onbClass(form: OnbForm, scene: OnbScene): string[] {
-  if (isShow(scene)) return ['ed-onb', `ed-onb--${form}`, 'ed-onb--show']
-  return ['ed-onb', `ed-onb--${form}`, 'ed-onb--setup', 'cs-pag', `cs-pag--${SETUP_PAGE[scene]}`]
+  if (isShow(scene)) return [ED_ONB, `ed-onb--${form}`, 'ed-onb--show']
+  return [ED_ONB, `ed-onb--${form}`, 'ed-onb--setup', 'cs-pag', `cs-pag--${SETUP_PAGE[scene]}`]
 }
 
 /** Each progress mark's class: the presentation's dots light only the current one; the setup's
  * segments mark the passed ones done (all of them past the last step, «Tutto pronto»). */
 export function marks(show: boolean, step: number, steps: number): (string | undefined)[] {
   return Array.from({ length: steps }, (_, i) =>
-    i + 1 === step ? 'is-on' : !show && i + 1 < step ? 'is-done' : undefined,
+    i + 1 === step ? ON : !show && i + 1 < step ? DONE : undefined,
   )
 }
-
-export const SEARCH = SetupScene.Search
