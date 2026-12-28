@@ -467,7 +467,8 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          pull before launch, push after exit, conflicts resolved keeping the other side
                          under `conflicts/<when>-<device>/` (or both sides, «Tieni entrambe»; the other side's
                          `game.sav` always comes to this device, where `emudome_core::saves` lists it with the game's
-                         backups and restores it, never rotating it away), `cloud.squick`'s quick
+                         backups and restores it, never rotating it away: with `saves.backups` = 0 the save a restore replaces
+                         is kept as one more copy), `cloud.squick`'s quick
                          saves filter, a cancel flag and a progress callback, the library list
                          `EmuDome/library/<device id>.json`; a game's `Area::core` is the core that plays it,
                          and its device caches (`Azahar/shaders/`) are neither pushed, pulled nor deleted and

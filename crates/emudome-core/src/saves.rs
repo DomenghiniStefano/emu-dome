@@ -620,8 +620,35 @@ pub fn rotate(save_dir: &Path, game: &GameKey, keep: usize) {
     }
 }
 
+/// Keeps the in-game save as one more conflict copy, of no named device, which no rotation
+/// removes; nothing when there is no save or a copy already holds it.
+fn keep_as_copy(files: &GameFiles, now_ms: u64) -> io::Result<()> {
+    let data = match std::fs::read(&files.sram) {
+        Ok(d) => d,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    let held = conflict_copies(files).iter().any(|b| {
+        conflict_copy(files, &b.name)
+            .and_then(|copy| std::fs::read(copy).ok())
+            .is_some_and(|kept| kept == data)
+    });
+    if held {
+        return Ok(());
+    }
+    // Never overwrite: two copies in the same millisecond get the next one.
+    let folder = |at_ms| files.dir().join(CONFLICTS).join(conflict_stamp(at_ms, ""));
+    let mut at_ms = now_ms;
+    while folder(at_ms).exists() {
+        at_ms += 1;
+    }
+    std::fs::create_dir_all(folder(at_ms))?;
+    write_atomic(&folder(at_ms).join(IN_GAME_SAVE), &data)
+}
+
 /// Puts a backup, or a conflict's copy, back as the in-game save; the save it replaces becomes a
-/// backup first. A conflict's copy stays where it is.
+/// backup first. A conflict's copy stays where it is; with `saves.backups` = 0 the save it
+/// replaces is kept as another copy, since the next launch removes every backup.
 pub fn restore(
     save_dir: &Path,
     game: &GameKey,
@@ -630,12 +657,10 @@ pub fn restore(
     keep: usize,
 ) -> io::Result<()> {
     let files = GameFiles::new(save_dir, game);
-    let (source, keep) = if parse_backup(name).is_some() {
-        (backups_dir(&files).join(name), keep)
+    let (source, from_conflict) = if parse_backup(name).is_some() {
+        (backups_dir(&files).join(name), false)
     } else if let Some(copy) = conflict_copy(&files, name) {
-        // A conflict's copy is there whatever `saves.backups` says, and with 0 the save it
-        // replaces would be rotated away at once: that one backup is kept.
-        (copy, keep.max(1))
+        (copy, true)
     } else {
         return Err(io::Error::new(
             std::io::ErrorKind::NotFound,
@@ -643,8 +668,12 @@ pub fn restore(
         ));
     };
     let data = std::fs::read(source)?;
-    // `data` is already read: the rotation may remove the backup it came from.
-    backup(save_dir, game, BackupReason::Restore, now_ms, keep + 1)?;
+    if from_conflict && keep == 0 {
+        keep_as_copy(&files, now_ms)?;
+    } else {
+        // `data` is already read: the rotation may remove the backup it came from.
+        backup(save_dir, game, BackupReason::Restore, now_ms, keep + 1)?;
+    }
     write_atomic(&files.sram, &data)?;
     rotate(save_dir, game, keep);
     Ok(())
@@ -1376,14 +1405,24 @@ mod tests {
         assert_eq!(listed_backups(&save_dir, game).len(), 1);
 
         restore(&save_dir, game, "conflicts/20-Deck", 40, 0).unwrap();
+        // The next launch, still with none kept: the replaced save is a copy too, and stays.
+        backup(&save_dir, game, BackupReason::Launch, 50, 0).unwrap();
         let read = |rel: &str| std::fs::read(dir.path(rel)).unwrap();
         assert_eq!(read("saves/gba/1a/game.sav"), b"theirs");
         assert_eq!(
-            read("saves/gba/1a/backups/40.restore.sav"),
+            read("saves/gba/1a/conflicts/40-/game.sav"),
             b"mine",
             "the replaced save is kept"
         );
         assert_eq!(read("saves/gba/1a/conflicts/20-Deck/game.sav"), b"theirs");
+        let list = listed_backups(&save_dir, game);
+        let names: Vec<&str> = list.iter().map(|b| b.name.as_str()).collect();
+        assert_eq!(names, ["conflicts/40-", "conflicts/20-Deck"]);
+
+        // Back and forth: each version is kept once.
+        restore(&save_dir, game, "conflicts/40-", 60, 0).unwrap();
+        assert_eq!(read("saves/gba/1a/game.sav"), b"mine");
+        assert_eq!(listed_backups(&save_dir, game).len(), 2);
     }
 
     #[test]
