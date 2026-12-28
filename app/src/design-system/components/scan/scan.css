@@ -442,3 +442,11 @@
 /* fermo: le tavole (.is-still), «Riduci le animazioni» del DS e del sistema mostrano t=0: cartuccia sotto il raggio, due sulla mensola, nastro fermo */
 .ed-scan.is-still .ed-scan__stage *,.ed-scan.is-still .ed-scan__stage *::before,.ed-scan.is-still .ed-scan__stage *::after,.ed-scan.is-still [data-slot="ed-progress__value"]{animation-play-state:paused!important}
 [data-motion="reduce"] .ed-scan__stage *,[data-motion="reduce"] .ed-scan__stage *::before,[data-motion="reduce"] .ed-scan__stage *::after,[data-motion="reduce"] .ed-scan [data-slot="ed-progress__value"]{animation-play-state:paused!important}
+/* Ridisegno 2 · 04: under «Riduci le animazioni» the app's global rule (styles.css) gives every
+   animation 1 ms and one run, so the pause above would stop past the end and show the base styles
+   (no cartridge on the shelf or under the reader). The stage gets its own durations and endless runs
+   back, so the pause at `--ed-scan-t0` holds the still frame the package draws. */
+:root[data-motion="reduce"] .ed-scan .ed-scan__stage *,:root[data-motion="reduce"] .ed-scan .ed-scan__stage *::before,:root[data-motion="reduce"] .ed-scan .ed-scan__stage *::after,:root[data-motion="reduce"] .ed-scan [data-slot="ed-progress__value"]{animation-duration:var(--ed-scan-p)!important;animation-iteration-count:infinite!important}
+:root[data-motion="reduce"] .ed-scan:not(:has(.is-game)) .ed-scan__stage :is(.ed-scan__eyes,.ed-scan__beam){animation-duration:calc(var(--ed-scan-p) / 10)!important}
+:root[data-motion="reduce"] .ed-scan:not(:has(.is-game)) .ed-scan__stage .ed-scan__ring{animation-duration:calc(var(--ed-scan-p) / 2)!important}
+:root[data-motion="reduce"] .ed-scan:not(:has(.is-game)) .ed-scan__stage .ed-scan__mascot{animation-duration:calc(var(--ed-scan-p) / 4)!important}
