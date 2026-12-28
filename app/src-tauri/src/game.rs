@@ -314,6 +314,16 @@ fn start_load(resume_setting: &str, picked: Option<u8>, newest: Option<u8>) -> (
     }
 }
 
+/// Whether unloading `core` writes the game's save, the core keeping it in files of its own.
+fn saves_on_unload(core: CoreId) -> bool {
+    core.profile().save_model == SaveModel::CoreFiles
+}
+
+/// What the newest save (`GameInfo::newest_save`) is to its game; `None` with no save.
+fn newest_save_kind(newest: Option<u8>, quick_slot: u8) -> Option<SlotKind> {
+    newest.map(|slot| SlotKind::of(slot, quick_slot))
+}
+
 /// A game file as the core reads it: a filesystem path, or a `content://` document (Android's
 /// picker, «Open with») opened by the platform without copying it, read through a path that
 /// stays valid while this value lives (`emudome_platform::open_content`). The session keeps it
@@ -699,7 +709,7 @@ fn open_path(
         label.start_error(e, core.name())
     })?;
 
-    if core.profile().save_model == SaveModel::CoreFiles {
+    if saves_on_unload(core) {
         session.saves_on_unload();
     }
     // `speed.spstart`: queued before the first frame runs.
@@ -756,7 +766,7 @@ fn open_path(
         core: core.name().into(),
         resumable,
         newest_save,
-        newest_save_kind: newest_save.map(|slot| SlotKind::of(slot, quick_slot)),
+        newest_save_kind: newest_save_kind(newest_save, quick_slot),
         autosave_on_exit: flow.autosave_on_exit,
         quick_slot,
         state_load_block,
@@ -796,9 +806,33 @@ pub(crate) fn abandon_game(state: tauri::State<'_, AppState>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{content_error, file_title, start_load, uri_file_name};
-    use emudome_core::{ErrorCode, IoCause, Resume};
+    use super::{
+        content_error, file_title, newest_save_kind, saves_on_unload, start_load, uri_file_name,
+    };
+    use emudome_core::core_profile::CoreId;
+    use emudome_core::saves::SlotKind;
+    use emudome_core::{ErrorCode, IoCause, Resume, AUTO_SLOTS};
     use emudome_platform::ContentError;
+
+    /// Azahar alone keeps the save in files of its own, so its unload is an exit write.
+    #[test]
+    fn only_a_core_with_its_own_save_files_saves_as_it_unloads() {
+        assert!(saves_on_unload(CoreId::Azahar));
+        assert!(!saves_on_unload(CoreId::Mgba));
+        assert!(!saves_on_unload(CoreId::MelonDsDs));
+    }
+
+    /// What «Riprendi» is told the newest save is: any automatic one, the game's quick slot,
+    /// another slot, or nothing.
+    #[test]
+    fn the_newest_save_is_said_to_be_what_it_is() {
+        for slot in AUTO_SLOTS {
+            assert_eq!(newest_save_kind(Some(slot), 2), Some(SlotKind::Auto));
+        }
+        assert_eq!(newest_save_kind(Some(2), 2), Some(SlotKind::Quick));
+        assert_eq!(newest_save_kind(Some(1), 2), Some(SlotKind::Numbered));
+        assert_eq!(newest_save_kind(None, 2), None);
+    }
 
     /// #257: a slot the open names (the library's «Riprendi», V03) is the start's one load and
     /// is never asked about, whatever `saves.resume` says; without one the setting decides.
