@@ -224,6 +224,9 @@ export type Jump =
   | 'remapKeyboard'
   /** Settings › Controlli touch with the C06 editor opened (its console chosen first). */
   | 'touchEditor'
+  /** Settings › Controlli touch, its editor's row lit, the editor not opened (E05's «Usa i
+   * controlli touch»). */
+  | 'touchSettings'
   /** Settings › Salvataggi with «Spazio» opened (E13's button, #29). */
   | 'manageSpace'
   /** Settings › Libreria with «Cartelle dei giochi» opened (E01's and «Aggiungi giochi»'s
@@ -298,6 +301,12 @@ export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): 
         ...r,
         section: 'settings',
         arrival: { section: 'settings', game: null, row: 'cloud.ssaves' },
+      }
+    case 'touchSettings':
+      return {
+        ...r,
+        section: 'settings',
+        arrival: { section: 'settings', game: null, row: 'touch.tedit' },
       }
   }
 }

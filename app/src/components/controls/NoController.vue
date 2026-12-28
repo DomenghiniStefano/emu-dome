@@ -3,7 +3,7 @@
 // (#118), so nothing to set: the EmptyState with Domì and the controller (`ed-illo--controller
 // ed-illo--xl`) says to connect one, and where the touch controls can be edited (`touchEditable`:
 // Settings' `touch.tedit` row open; #132) «Usa i controlli touch» leads to Settings › Controlli
-// touch (route.ts `touchEditor`, its console chosen first). With the keyboard's keys shown (a
+// touch (route.ts `touchSettings`: the page, its editor's row lit). With the keyboard's keys shown (a
 // computer) the hub has the keyboard instead (a09-001, ControlsOverview).
 import { useI18n } from '@/i18n/typed'
 import { useShellJump } from '@/components/shell/useShellJump'
@@ -51,7 +51,7 @@ const jump = useShellJump()
         :sub="t('controls.e05.touchSub')"
         :trail="ListItemTrail.Page"
         data-nav-initial
-        @click="jump('touchEditor')"
+        @click="jump('touchSettings')"
       />
     </List>
   </SectionPage>

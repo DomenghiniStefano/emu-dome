@@ -110,6 +110,10 @@ describe('the shell route', () => {
       row: 'touch.tedit',
       edit: true,
     })
+    // E05's «Usa i controlli touch»: the page, its editor's row lit, the editor not opened.
+    expect(arrivalFor(jumpTo(openSection(START, 'controls'), 'touchSettings'), 'settings')).toEqual(
+      { section: 'settings', game: null, row: 'touch.tedit' },
+    )
     // X03's notice of a new version: Settings › Informazioni with «Novità» open (#209).
     expect(arrivalFor(jumpTo(from, 'news'), 'settings')).toEqual({
       section: 'settings',
