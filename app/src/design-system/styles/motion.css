@@ -10,3 +10,366 @@
 :root[data-motion='reduce'] [data-spinner] {
   animation: var(--animate-spin-slow) !important;
 }
+
+/* Ridisegno 2 · 01: the package's enter and exit classes (DS.md §4 «Motion», bundle.css «G20» and
+   «v27_menu», animazioni/ANIMAZIONI.md), under its names and with its keyframes. The code puts a
+   class on what appears or leaves and takes it off at `animationend` (an element leaving is removed
+   then). Page transitions are not here: the package draws them in the navigation's code. */
+@keyframes ed-k-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ed-k-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ed-k-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ed-k-sheet-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes ed-k-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ed-k-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ed-k-drawer-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes ed-k-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-k-dialog-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes ed-k-snack-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-k-snack-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Over the game the Snackbar comes down from the top (bundle.css `.ed-snackbar-host--game
+   .ed-enter-snackbar`): the Snackbar's host sets this name there. */
+@keyframes ed-k-snack-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-k-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-k-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-k-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-k-slot-move {
+  from {
+    transform: translate(var(--slot-from-x, 0px), var(--slot-from-y, 0px));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ed-k-search-field {
+  from {
+    transform: translateY(var(--search-from-y, 12px));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ed-k-search-back {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-k-search-page {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A sheet from the bottom and its scrim: in 360 `ease-enter`, out in 200 `ease-exit`; after a drag
+   it goes back with `ed-sheet-settle` (a transition on the transform the drag wrote). */
+@utility ed-enter-sheet {
+  animation: ed-k-sheet-in var(--dur-4) var(--ease-enter) both;
+}
+@utility ed-exit-sheet {
+  animation: ed-k-sheet-out var(--dur-2) var(--ease-exit) both;
+}
+@utility ed-sheet-settle {
+  transition: transform var(--dur-3) var(--ease-settle);
+}
+@utility ed-enter-scrim {
+  animation: ed-k-scrim-in var(--dur-2) var(--ease-standard) both;
+}
+@utility ed-exit-scrim {
+  animation: ed-k-fade-out var(--dur-2) var(--ease-exit) both;
+}
+/* The quick menu's side panel (phone on its side, desktop, TV) from the right, and the game beside
+   it re-centring with it (transform only, never darkened); `is-leaving` while the menu goes. */
+@utility ed-enter-drawer {
+  animation: ed-k-drawer-in var(--dur-4) var(--ease-enter) both;
+}
+@utility ed-exit-drawer {
+  animation: ed-k-drawer-out var(--dur-2) var(--ease-exit) both;
+}
+@utility ed-qm-game {
+  transition: transform var(--dur-4) var(--ease-enter);
+  &.is-leaving {
+    transition: transform var(--dur-2) var(--ease-exit);
+  }
+}
+/* A Dialog: from 0.96 with a fade in 200, the same backwards. */
+@utility ed-enter-dialog {
+  animation: ed-k-dialog-in var(--dur-2) var(--ease-enter) both;
+}
+@utility ed-exit-dialog {
+  animation: ed-k-dialog-out var(--dur-2) var(--ease-exit) both;
+}
+/* A Snackbar: rises 8 with a fade in 200, leaves in 200. */
+@utility ed-enter-snackbar {
+  animation: ed-k-snack-in var(--dur-2) var(--ease-enter) both;
+}
+@utility ed-exit-snackbar {
+  animation: ed-k-snack-out var(--dur-2) var(--ease-exit) both;
+}
+/* A quick-menu level and a first-run step: from the right 24 with a fade in 280 (back: from the
+   left). */
+@utility ed-enter-page {
+  animation: ed-k-page-in var(--dur-3) var(--ease-enter) both;
+}
+@utility ed-enter-page-back {
+  animation: ed-k-page-back var(--dur-3) var(--ease-enter) both;
+}
+/* A slot changing place (FLIP): from where it was (`--slot-from-x` / `--slot-from-y`, px, from the
+   code) to its place in 280. */
+@utility ed-slot-move {
+  animation: ed-k-slot-move var(--dur-3) var(--ease-standard) both;
+}
+/* Rows appearing: a fade and 4 px, 24 apart, at most 6 (the seventh on with the sixth). */
+@utility ed-stagger {
+  & > * {
+    animation: ed-k-rise var(--dur-2) var(--ease-enter) both;
+    animation-delay: calc(var(--stagger) * 5);
+  }
+  & > :nth-child(1) {
+    animation-delay: 0ms;
+  }
+  & > :nth-child(2) {
+    animation-delay: var(--stagger);
+  }
+  & > :nth-child(3) {
+    animation-delay: calc(var(--stagger) * 2);
+  }
+  & > :nth-child(4) {
+    animation-delay: calc(var(--stagger) * 3);
+  }
+  & > :nth-child(5) {
+    animation-delay: calc(var(--stagger) * 4);
+  }
+}
+/* The phone's search opening: the field rises in place of the title (`--search-from-y` from the
+   code) in 280, «Indietro» enters from the left 8 in 200 after 60, the page before fades out in
+   120, the result groups rise 24 apart after 80 (`ed-enter-search__results ed-stagger`). */
+@utility ed-enter-search {
+  animation: ed-k-search-field var(--dur-3) var(--ease-enter) both;
+}
+@utility ed-enter-search__back {
+  animation: ed-k-search-back var(--dur-2) var(--ease-enter) 60ms both;
+}
+@utility ed-enter-search__results {
+  animation: ed-k-search-page var(--dur-2) var(--ease-enter) 80ms both;
+  &.ed-stagger > * {
+    animation-delay: calc(80ms + var(--stagger) * 5);
+  }
+  &.ed-stagger > :nth-child(1) {
+    animation-delay: 80ms;
+  }
+  &.ed-stagger > :nth-child(2) {
+    animation-delay: calc(80ms + var(--stagger));
+  }
+  &.ed-stagger > :nth-child(3) {
+    animation-delay: calc(80ms + var(--stagger) * 2);
+  }
+  &.ed-stagger > :nth-child(4) {
+    animation-delay: calc(80ms + var(--stagger) * 3);
+  }
+  &.ed-stagger > :nth-child(5) {
+    animation-delay: calc(80ms + var(--stagger) * 4);
+  }
+}
+@utility ed-exit-search {
+  animation: ed-k-fade-out var(--dur-1) var(--ease-exit) both;
+}
+
+/* «Riduci le animazioni» for the classes above (the system's preference or the app's
+   `data-motion="reduce"`, appearance.ts): only 120 ms fades, no translation, scale or spring; what
+   re-centres or settles jumps to its place. Unlayered and `!important` with a higher specificity
+   than styles.css's switch, which would stop every animation at its first frame. */
+@media (prefers-reduced-motion: reduce) {
+  :root
+    :is(
+      .ed-enter-sheet,
+      .ed-enter-scrim,
+      .ed-enter-drawer,
+      .ed-enter-dialog,
+      .ed-enter-snackbar,
+      .ed-enter-page,
+      .ed-enter-page-back,
+      .ed-slot-move,
+      .ed-enter-search,
+      .ed-enter-search__back,
+      .ed-enter-search__results,
+      .ed-stagger > *
+    ) {
+    animation: ed-k-fade-in var(--dur-1) linear both !important;
+    animation-delay: 0ms !important;
+  }
+  :root
+    :is(
+      .ed-exit-sheet,
+      .ed-exit-scrim,
+      .ed-exit-drawer,
+      .ed-exit-dialog,
+      .ed-exit-snackbar,
+      .ed-exit-search
+    ) {
+    animation: ed-k-fade-out var(--dur-1) linear both !important;
+  }
+  :root :is(.ed-sheet-settle, .ed-qm-game) {
+    transition: none !important;
+  }
+}
+:root[data-motion='reduce']
+  :is(
+    .ed-enter-sheet,
+    .ed-enter-scrim,
+    .ed-enter-drawer,
+    .ed-enter-dialog,
+    .ed-enter-snackbar,
+    .ed-enter-page,
+    .ed-enter-page-back,
+    .ed-slot-move,
+    .ed-enter-search,
+    .ed-enter-search__back,
+    .ed-enter-search__results,
+    .ed-stagger > *
+  ) {
+  animation: ed-k-fade-in var(--dur-1) linear both !important;
+  animation-delay: 0ms !important;
+}
+:root[data-motion='reduce']
+  :is(
+    .ed-exit-sheet,
+    .ed-exit-scrim,
+    .ed-exit-drawer,
+    .ed-exit-dialog,
+    .ed-exit-snackbar,
+    .ed-exit-search
+  ) {
+  animation: ed-k-fade-out var(--dur-1) linear both !important;
+}
+:root[data-motion='reduce'] :is(.ed-sheet-settle, .ed-qm-game) {
+  transition: none !important;
+}
