@@ -101,4 +101,12 @@ export const dsTexts = (): DsTexts => ({
   paletteEmptyHint: t('ds.palette.emptyHint'),
   // UX stream 4
   bindNdsOnly: t('ds.bind.ndsOnly'),
+  // Ridisegno 2 · 03
+  settingGo: t('ds.setting.go', { page: '{page}' }),
+  settingGoName: t('ds.setting.goName', { name: '{name}', page: '{page}' }),
+  noticeUnread: t('ds.notice.unread'),
+  noticeRead: t('ds.notice.read'),
+  noticeReadName: t('ds.notice.readName', { name: '{name}' }),
+  noticeDelete: t('ds.notice.delete'),
+  noticeDeleteName: t('ds.notice.deleteName', { name: '{name}' }),
 })

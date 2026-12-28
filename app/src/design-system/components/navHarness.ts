@@ -127,6 +127,14 @@ export const TEST_TEXTS: DsTexts = {
   paletteEmptyHint: 'Search for the name of a game, a setting or an action.',
   // UX stream 4
   bindNdsOnly: 'DS only',
+  // Ridisegno 2 · 03
+  settingGo: 'Change in {page}',
+  settingGoName: '{name}: change in {page}',
+  noticeUnread: 'Unread · ',
+  noticeRead: 'Mark as read',
+  noticeReadName: 'Mark as read: {name}',
+  noticeDelete: 'Delete',
+  noticeDeleteName: 'Delete the notification: {name}',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

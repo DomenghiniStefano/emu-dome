@@ -156,6 +156,18 @@ export interface DsTexts {
   paletteEmptyHint: string
   // UX stream 4: a two-screen shortcut that acts on the Nintendo DS alone (the microphone): «Solo DS».
   bindNdsOnly: string
+  // Ridisegno 2 · 03: a row that opens a page (`ed-setting__go`, its page's name in `{page}`):
+  // «Cambia in {page}» as its tooltip, «{name}: cambia in {page}» as its name.
+  settingGo: string
+  settingGoName: string
+  // Ridisegno 2 · 03: a notice of the notification centre (`ed-item--notice`): «Da leggere · »
+  // before its time for a screen reader, and its two buttons (the notice's title and time in
+  // `{name}` for their names).
+  noticeUnread: string
+  noticeRead: string
+  noticeReadName: string
+  noticeDelete: string
+  noticeDeleteName: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

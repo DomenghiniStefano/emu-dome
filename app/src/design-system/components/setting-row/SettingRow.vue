@@ -34,7 +34,7 @@
 // shortcut: choice cards (ChoiceGroup) own no arrow, so in TV ◀ ▶ move between them and A chooses;
 // the screen can step them through its section's `own` (cards 24 / 25).
 import { computed, onMounted, onUpdated, ref, useId, watch } from 'vue'
-import { Lock, Undo2 } from '@lucide/vue'
+import { ChevronRight, Layers, Lock, Undo2 } from '@lucide/vue'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import {
@@ -43,6 +43,7 @@ import {
   SETTING_MARK,
   SETTING_ORIGIN,
   SETTING_RESET,
+  useFound,
 } from '@/design-system/components/setting'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -50,7 +51,11 @@ import { neighbour } from './settingRow'
 import { focusNowhereOrIn, focusTarget, useFocusKeptOnUnmount } from './settingRowFocus'
 import {
   SETTING_CHOSEN,
+  SETTING_GO,
+  SETTING_GO_ICON,
   SETTING_LOCK,
+  SETTING_OVERRIDE,
+  SETTING_OVERRIDE_ICON,
   SETTING_REASON,
   SETTING_VALUE,
   SettingLayout,
@@ -85,11 +90,22 @@ const props = withDefaults(
     chosen?: string
     /** A summary's line under the value: the level above's value. */
     origin?: string
+    /** The arrival from a search result: an ink edge for 2 s (`is-found`). */
     highlighted?: boolean
+    /** Ridisegno 2 · 03 (`ed-setting--go`): the name of the page the whole row opens (`go`); its
+     * › at the top right, an inline control above the link working as always. */
+    go?: string
+    /** Ridisegno 2 · 03 (`ed-setting__override`, «Chi vince»): the sentence saying which level wins
+     * on this row («Pocket Quest Advance usa «Morbida».»). */
+    override?: string
+    /** Ridisegno 2 · 03 (DS.md «Riga spenta o bloccata con un valore»): a row that is off or
+     * locked shows its value at the right, in `ink-muted` while unavailable, and no control (no
+     * menu to open): «Copertine generate · Colore e titolo». */
+    still?: string
   }>(),
   { layout: SettingLayout.Beside, as: 'div' },
 )
-const emit = defineEmits<{ reset: [] }>()
+const emit = defineEmits<{ reset: []; go: [] }>()
 defineSlots<{
   default?: (p: {
     labelledby: string
@@ -108,12 +124,15 @@ const ids = {
   chosen: `${id}-chosen`,
   soon: `${id}-soon`,
   desc: `${id}-desc`,
+  override: `${id}-override`,
   origin: `${id}-origin`,
   control: `${id}-control`,
 }
 const summary = computed(() => props.value !== undefined)
 // A summary keeps its icon beside the value in every density.
-const shape = computed(() => (summary.value ? SettingLayout.Keep : props.layout))
+const shape = computed(() =>
+  summary.value || props.still !== undefined ? SettingLayout.Keep : props.layout,
+)
 const unavailable = computed(() => props.soon || props.locked !== undefined)
 const resettable = computed(
   () => !!props.modified && !props.noReset && !unavailable.value && !summary.value,
@@ -144,12 +163,22 @@ const describedby = computed(
       props.modified && !summary.value && ids.mark,
       props.soon && ids.soon,
       props.desc && ids.desc,
+      props.override && ids.override,
       originShown.value && ids.origin,
     ]
       .filter(Boolean)
       .join(' ') || undefined,
 )
 const fade = computed(() => (props.soon ? 'soon' : props.locked !== undefined ? 'locked' : 'none'))
+const found = useFound(() => props.highlighted)
+const goName = computed(() =>
+  props.go === undefined
+    ? undefined
+    : texts.value.settingGoName.replace('{name}', props.title).replace('{page}', props.go),
+)
+const goTitle = computed(() =>
+  props.go === undefined ? undefined : texts.value.settingGo.replace('{page}', props.go),
+)
 
 const row = ref<HTMLElement | null>(null)
 const control = ref<HTMLElement | null>(null)
@@ -243,13 +272,25 @@ function stepChoice(dir: -1 | 1): boolean {
         layout: shape,
         label: as === 'label',
         unavailable,
-        highlighted,
+        highlighted: found,
+        go: go !== undefined,
       })
     "
     @click.capture="guard"
     @keydown.capture="keys"
     @contextmenu="more"
   >
+    <a
+      v-if="go !== undefined"
+      href="#"
+      data-slot="ed-setting__go"
+      data-ring="inset"
+      :aria-label="goName"
+      :title="goTitle"
+      :class="SETTING_GO"
+      @click.prevent="emit('go')"
+      ><ChevronRight :class="SETTING_GO_ICON" aria-hidden="true"
+    /></a>
     <div
       data-slot="ed-setting__text"
       :class="cn(settingTextVariants({ top: originShown, layout: shape }))"
@@ -288,6 +329,14 @@ function stepChoice(dir: -1 | 1): boolean {
       >
         {{ desc }}
       </p>
+      <p
+        v-if="override"
+        :id="ids.override"
+        data-slot="ed-setting__override"
+        :class="SETTING_OVERRIDE"
+      >
+        <Layers :class="SETTING_OVERRIDE_ICON" aria-hidden="true" /><span>{{ override }}</span>
+      </p>
       <div
         v-if="originShown"
         :id="ids.origin"
@@ -317,9 +366,16 @@ function stepChoice(dir: -1 | 1): boolean {
     <div
       ref="control"
       data-slot="ed-setting__control"
-      :class="settingControlVariants({ layout: shape, fade })"
+      :class="settingControlVariants({ layout: shape, fade: still === undefined ? fade : 'none' })"
     >
+      <span
+        v-if="still !== undefined"
+        data-slot="ed-setting__value"
+        :class="cn(SETTING_VALUE, unavailable && 'text-ink-muted')"
+        >{{ still }}</span
+      >
       <slot
+        v-else
         :labelledby="ids.title"
         :describedby="describedby"
         :disabled="unavailable"

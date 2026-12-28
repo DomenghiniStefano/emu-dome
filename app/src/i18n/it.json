@@ -3553,7 +3553,16 @@
       "resetName": "Ripristina: {name}",
       "inherited": "Come in «{level}»",
       "useLevel": "Usa il valore di «{level}»",
-      "useLevelName": "Usa il valore di «{level}»: {name}"
+      "useLevelName": "Usa il valore di «{level}»: {name}",
+      "go": "Cambia in {page}",
+      "goName": "{name}: cambia in {page}"
+    },
+    "notice": {
+      "unread": "Da leggere · ",
+      "read": "Segna come letta",
+      "readName": "Segna come letta: {name}",
+      "delete": "Elimina",
+      "deleteName": "Elimina la notifica: {name}"
     },
     "order": {
       "edit": "Modifica l’elenco",

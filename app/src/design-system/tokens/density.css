@@ -848,3 +848,25 @@
   --qm-pad: calc(48px * var(--tv-scale));
   --qm-gap: calc(20px * var(--tv-scale));
 }
+
+/* Ridisegno 2 · 03: SettingRow's new parts (bundle.css `.ed-setting--go`, `.ed-setting__go > svg`,
+   `.ed-setting__override > svg`). Worked out from other `--d-*` values, so declared on every
+   density's element as they are. Names not in the package.
+   - `--d-setting-go-pad`: a row that opens a page keeps room on the right for its ›.
+   - `--d-setting-go-top`: the › on the name's line.
+   - `--d-setting-override-icon` / `-top`: «Chi vince»'s icon, 16 (TV 24), on the line's middle. */
+:root,
+[data-density],
+[data-layout] {
+  --d-setting-go-pad: calc(var(--d-card-pad) + var(--d-icon) + var(--spacing-3));
+  --d-setting-go-top: calc(var(--d-row-py) + (var(--d-label-lh) - var(--d-icon)) / 2);
+  --d-setting-override-icon: var(--size-icon-sm);
+  --d-setting-override-top: calc((var(--d-caption-lh) - var(--d-setting-override-icon)) / 2);
+  /* `.ed-list > .ed-item--notice + .ed-item--notice::before`: the separator after the round head
+     (40, then 12); in the computer's Popover after its 32, from the body's 16. */
+  --d-notice-rule: calc(var(--d-card-pad) + var(--spacing-10) + var(--spacing-3));
+  --d-notice-rule-popover: calc(var(--spacing-4) + var(--spacing-8) + var(--spacing-3));
+}
+[data-layout='tv'] {
+  --d-setting-override-icon: calc(24px * var(--tv-scale));
+}

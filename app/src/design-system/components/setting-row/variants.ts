@@ -1,5 +1,6 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
+import { FOUND } from '@/design-system/components/setting'
 
 // Kit «SettingRow» (DS v2): one setting in a group of rows (`ed-list`, beside ListItems): its name,
 // what it does, the control, and where the value comes from. The ListItem's sizes (at least 44 · 56
@@ -27,10 +28,6 @@ export type SettingLayout = (typeof SettingLayout)[keyof typeof SettingLayout]
 const SEPARATOR =
   'before:absolute before:top-0 before:right-0 before:left-(--d-card-pad) before:border-t before:border-outline-variant not-[[data-slot=ed-list]>:is([data-slot=ed-item],[data-slot=ed-setting])+&]:before:hidden'
 
-// The focus ring drawn inside the whole row (`outline-offset: -ring`).
-const ROW_RING =
-  'outline-solid outline-(length:--d-ring) -outline-offset-(--d-ring) outline-focus-ring'
-
 // The row. In TV it is the focus' unit: `surface-bright` and the ring on the whole row while its
 // control has the focus (the control draws none, styles/focus.css). A row that is its Switch's
 // label (`label.ed-setting`) is pressed anywhere: the hover veil under a pointer and on the press,
@@ -49,7 +46,17 @@ export const settingRowVariants = cva(
       },
       label: { true: '', false: '' },
       unavailable: { true: '', false: '' },
-      highlighted: { true: `${ROW_RING} tv:bg-surface-bright`, false: '' },
+      // Ridisegno 2 · 03 (`is-found`): the row opened from a search result, an ink edge of 2 inside
+      // for 2 s (SettingRow's timer), in every density.
+      highlighted: { true: FOUND, false: '' },
+      // Ridisegno 2 · 03 (`ed-setting--go`): the whole row opens a page (`ed-setting__go`, its
+      // first child, under the rest), room on the right for its ›; under a pointer on the link the
+      // row takes the hover veil. The text lets the press through to the link; the control and
+      // the origin's Button stay above it and work as always.
+      go: {
+        true: 'pr-(--d-setting-go-pad) pointer-hover:has-[>[data-slot=ed-setting__go]:hover]:bg-state-hover [&>[data-slot=ed-setting__text]]:pointer-events-none [&>[data-slot=ed-setting__control]]:relative [&>[data-slot=ed-setting__control]]:z-raised [&_[data-slot=ed-setting__origin]_[data-slot=ed-btn]]:pointer-events-auto [&_[data-slot=ed-setting__origin]_[data-slot=ed-btn]]:relative [&_[data-slot=ed-setting__origin]_[data-slot=ed-btn]]:z-raised',
+        false: '',
+      },
     },
     compoundVariants: [
       {
@@ -64,6 +71,7 @@ export const settingRowVariants = cva(
       label: false,
       unavailable: false,
       highlighted: false,
+      go: false,
     },
   },
 )
@@ -111,6 +119,17 @@ export const SETTING_VALUE =
 // Select «Telefono», `ed-item__sub`): `caption` in `ink-muted`, cut with an ellipsis.
 export const SETTING_CHOSEN =
   'm-0 truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+// Ridisegno 2 · 03 (`a.ed-setting__go`): the link over the whole row, its › at the top right on
+// the name's line, `ink-muted` (`ink` under a pointer); the ring inside the row.
+export const SETTING_GO = 'absolute inset-0 text-ink-muted cursor-pointer pointer-hover:text-ink'
+export const SETTING_GO_ICON =
+  'icon absolute top-(--d-setting-go-top) right-(--d-card-pad) size-(--d-icon)'
+// Ridisegno 2 · 03 (`ed-setting__override`, «Chi vince»): one sentence on a row where another level
+// wins, after the `layers` icon (16, TV 24, `ink-muted`), `caption` in `ink`, no action.
+export const SETTING_OVERRIDE =
+  'mt-1 mb-0 flex items-start gap-1.5 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink'
+export const SETTING_OVERRIDE_ICON =
+  'icon mt-(--d-setting-override-top) size-(--d-setting-override-icon) flex-none text-ink-muted'
 // The lock and why, side by side: the reason wraps beside the icon, never under it.
 export const SETTING_LOCK = 'icon size-(--d-icon) flex-none'
 export const SETTING_REASON = 'min-w-0 flex-1'

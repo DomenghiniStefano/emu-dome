@@ -561,3 +561,86 @@ describe('Swatches unavailable (review 07, item 39)', () => {
     expect(second!.getAttribute('aria-disabled')).toBe('true')
   })
 })
+
+describe('SettingRow parts (Ridisegno 2 · 03)', () => {
+  it('`go`: the link is the first child, named by the row and the page; a press on it emits go, one on the control does not', async () => {
+    const go = vi.fn()
+    const on = ref(false)
+    const root = await scope(() => [
+      h(
+        SettingRow,
+        {
+          title: 'Effetto schermo',
+          go: 'Schermi e immagine',
+          layout: SettingLayout.Keep,
+          onGo: go,
+        },
+        {
+          default: (p: SlotProps) =>
+            h(Switch, {
+              labelledby: p.labelledby,
+              modelValue: on.value,
+              'onUpdate:modelValue': (v: boolean) => (on.value = v),
+            }),
+        },
+      ),
+    ])
+    const row = root.querySelector<HTMLElement>('[data-slot="ed-setting"]')!
+    const link = row.firstElementChild as HTMLAnchorElement
+    expect(link.dataset.slot).toBe('ed-setting__go')
+    expect(link.getAttribute('aria-label')).toBe('Effetto schermo: change in Schermi e immagine')
+    expect(link.title).toBe('Change in Schermi e immagine')
+    row.querySelector<HTMLInputElement>('input[role="switch"]')!.click()
+    await nextTick()
+    expect(on.value).toBe(true)
+    expect(go).not.toHaveBeenCalled()
+    link.click()
+    expect(go).toHaveBeenCalledTimes(1)
+  })
+
+  it('«Chi vince» describes the row; «Modificato» is in danger', async () => {
+    const root = await scope(() => [
+      switchRow({ override: 'Pocket Quest Advance usa «Morbida».', modified: true }),
+    ])
+    const p = root.querySelector<HTMLElement>('[data-slot="ed-setting__override"]')!
+    const input = root.querySelector<HTMLInputElement>('input[role="switch"]')!
+    expect(input.getAttribute('aria-describedby')!.split(' ')).toContain(p.id)
+    expect(p.textContent).toBe('Pocket Quest Advance usa «Morbida».')
+    expect(root.querySelector('[data-slot="ed-setting__mark"]')!.className).toContain('text-danger')
+  })
+
+  it('`highlighted` rings the row for 2 s, then the ring goes', async () => {
+    // Only the timers: `scope` waits for `Date.now()` to move.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const root = await scope(() => [switchRow({ highlighted: true })])
+      const row = root.querySelector<HTMLElement>('[data-slot="ed-setting"]')!
+      expect(row.className).toContain('inset-ring-ink')
+      vi.advanceTimersByTime(1999)
+      await nextTick()
+      expect(row.className).toContain('inset-ring-ink')
+      vi.advanceTimersByTime(1)
+      await nextTick()
+      expect(row.className).not.toContain('inset-ring-ink')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('`still`: an unavailable row shows its value at the right and no control', async () => {
+    const control = vi.fn(() => h('span', 'control'))
+    const root = await scope(() => [
+      h(
+        SettingRow,
+        { title: 'Copertine generate', soon: true, still: 'Colore e titolo' },
+        { default: control },
+      ),
+    ])
+    const value = root.querySelector<HTMLElement>(
+      '[data-slot="ed-setting__control"] > [data-slot="ed-setting__value"]',
+    )!
+    expect(value.textContent).toBe('Colore e titolo')
+    expect(value.className).toContain('text-ink-muted')
+    expect(control).not.toHaveBeenCalled()
+  })
+})

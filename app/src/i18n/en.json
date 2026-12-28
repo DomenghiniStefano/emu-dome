@@ -3553,7 +3553,16 @@
       "resetName": "Reset: {name}",
       "inherited": "As in “{level}”",
       "useLevel": "Use the value of “{level}”",
-      "useLevelName": "Use the value of “{level}”: {name}"
+      "useLevelName": "Use the value of “{level}”: {name}",
+      "go": "Change in {page}",
+      "goName": "{name}: change in {page}"
+    },
+    "notice": {
+      "unread": "Unread · ",
+      "read": "Mark as read",
+      "readName": "Mark as read: {name}",
+      "delete": "Delete",
+      "deleteName": "Delete the notification: {name}"
     },
     "order": {
       "edit": "Edit the list",
