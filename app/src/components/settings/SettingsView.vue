@@ -20,11 +20,13 @@
 import {
   computed,
   nextTick,
+  onBeforeUnmount,
   onMounted,
   provide,
   ref,
   useId,
   watch,
+  toRef,
   watchEffect,
   type Component,
 } from 'vue'
@@ -96,6 +98,7 @@ import {
   type Subpage,
 } from './settingsSubpages'
 import { useCloudNavLine } from './useCloudNavLine'
+import { settingsSearch } from './settingsSearch'
 import { cloud, signInState } from '@/components/cloud/cloudState'
 import FoldersPage from './FoldersPage.vue'
 import SettingsList from './SettingsList.vue'
@@ -179,7 +182,11 @@ const intro = computed(() => INTROS.get(page.value))
 const elsewhere = computed(() => ELSEWHERE.get(page.value))
 const gameFocus = props.game
 const onlyChanged = ref(false)
-const query = ref('')
+// The search's words: on the computer the top bar's field (settingsSearch.ts, a11-033), on the
+// phone the field over the list; emptied when Settings opens and when it closes.
+const query = toRef(settingsSearch, 'query')
+query.value = ''
+onBeforeUnmount(() => (query.value = ''))
 const searching = computed(() => query.value.trim() !== '')
 
 const byKey = computed(() => new Map((schema.value?.entries ?? []).map(e => [e.key, e])))
@@ -842,20 +849,14 @@ watchEffect(() => {
           @pick="pickPage"
         >
           <h1 v-if="uiMode.tv" :id="titleId" class="sr-only">{{ t('settingsUi.title') }}</h1>
-          <template v-else>
-            <h1
-              :id="titleId"
-              class="m-0 text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title"
-            >
-              {{ t('settingsUi.title') }}
-            </h1>
-            <Input
-              v-model="query"
-              :type="InputType.Search"
-              :placeholder="t('settingsUi.searchPlaceholder')"
-              :aria-label="t('settingsUi.searchPlaceholder')"
-            />
-          </template>
+          <!-- The computer's search is the top bar's field (a11-033, settingsSearch.ts). -->
+          <h1
+            v-else
+            :id="titleId"
+            class="m-0 text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title"
+          >
+            {{ t('settingsUi.title') }}
+          </h1>
         </SideNav>
         <!-- The phone's search, over the list and over its results: one field, so typing the first
            letter (the list becomes the results) keeps the focus and the keyboard. -->

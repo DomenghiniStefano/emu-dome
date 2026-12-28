@@ -14,6 +14,7 @@ import { useNavHarness } from '@/design-system/components/navHarness'
 import { provideShellJump } from '@/components/shell/useShellJump'
 import { cloud } from '@/components/cloud/cloudState'
 import SettingsView from './SettingsView.vue'
+import { settingsSearch } from './settingsSearch'
 
 useNavHarness()
 
@@ -199,11 +200,8 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
   it('a found row that opens a page under the page already shown opens it, the search closed', async () => {
     const w = show({ startPage: 'saves' })
     await flushPromises()
-    const field = document.querySelector<HTMLInputElement>(
-      `input[aria-label="${i18n.global.t('settingsUi.searchPlaceholder')}"]`,
-    )!
-    field.value = 'other emulators'
-    field.dispatchEvent(new Event('input'))
+    // The computer's search: the top bar's field (the shell's), its words in settingsSearch.
+    settingsSearch.query = 'other emulators'
     await flushPromises()
     await nextTick()
     const row = document.querySelector<HTMLElement>('[data-setting-key="saves.import"]')!
@@ -211,7 +209,7 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
     ;(row.matches('button') ? row : row.querySelector<HTMLElement>('button')!).click()
     await flushPromises()
     await nextTick()
-    expect(field.value).toBe('')
+    expect(settingsSearch.query).toBe('')
     expect(shown('ImportSavePage')).toBe(true)
     expect(jumps).toEqual([])
     w.unmount()
@@ -301,5 +299,22 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
     expect(w.findComponent(SettingsView).emitted('openLibrary')).toHaveLength(1)
     expect(jumps).toEqual([])
     w.unmount()
+  })
+})
+
+describe('SettingsView, the computer’s one search field (a11-033)', () => {
+  it('reads the top bar’s words, and leaves none behind for another section', async () => {
+    settingsSearch.query = 'left over'
+    const w = show({ startPage: 'saves' })
+    await flushPromises()
+    expect(settingsSearch.query).toBe('')
+    settingsSearch.query = 'autoexit'
+    await flushPromises()
+    await nextTick()
+    // The results in the page's place: the page's own top is gone.
+    expect(shown('SavesSettingsPage')).toBe(false)
+    expect(document.querySelector('[data-setting-key="saves.autoexit"]')).not.toBeNull()
+    w.unmount()
+    expect(settingsSearch.query).toBe('')
   })
 })

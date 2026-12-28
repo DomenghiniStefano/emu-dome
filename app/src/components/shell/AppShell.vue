@@ -44,7 +44,8 @@ import { dispatchNav, useEscapeBack, useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
 import { AppShell as Frame } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
-import { InputTrigger } from '@/design-system/components/input'
+import { Input, InputTrigger, InputType } from '@/design-system/components/input'
+import { settingsSearch } from '@/components/settings/settingsSearch'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
 import { Navigation, NavigationEdge } from '@/design-system/components/navigation'
 import { gamepadName } from '@/i18n/labels'
@@ -287,6 +288,8 @@ watch(
  * the bell's sheet (frame r13-x03-p), no longer a page in the sections' room.
  */
 const lit = computed<Section | null>(() => (searchState.open ? null : sectionOf(section.value)))
+/** Settings (and «Controller e tastiera», a page of it) shows, not a game's details. */
+const inSettings = computed(() => details.value === null && sectionOf(section.value) === 'settings')
 /** The phone's bar: the section's title; none on a game's details (the way back alone).
  * «Controller e tastiera» and Settings' pages tell the shell their own (innerPage). */
 const title = computed(() => {
@@ -423,6 +426,14 @@ const hints = computed(() =>
           aria-haspopup="dialog"
           :aria-expanded="searchState.open"
           @click="openSearch"
+        />
+        <!-- In Settings the computer's one field searches the settings in the page (a11-033). -->
+        <Input
+          v-else-if="bar(inner).field && inSettings"
+          v-model="settingsSearch.query"
+          :type="InputType.Search"
+          :placeholder="t('settingsUi.searchPlaceholder')"
+          :aria-label="t('settingsUi.searchPlaceholder')"
         />
         <InputTrigger
           v-else-if="bar(inner).field"
