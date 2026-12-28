@@ -6,17 +6,21 @@
 // by itself when the search ends; a Snackbar then says what it added (useScanSnackbar). «Riduci le
 // animazioni» holds its still pose (Scan's own). The frames' «Nella cartella <b>Giochi</b>» is not
 // drawn: the scan's events do not name the folder they read.
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Progress, ProgressForm } from '@/design-system/components/progress'
 import { Scan } from '@/design-system/components/scan'
 import { uiMode } from '@/composables/useUiMode'
 import { library } from '@/lib/library'
+import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { EMPTY } from './variants'
 
 const props = defineProps<{ phone: boolean }>()
 const { t } = useI18n()
 const found = computed(() => library.progress?.found ?? 0)
+// The TV keys' bar names no game's keys over the scene.
+onMounted(() => (tvLibraryAt.value = 'scanning'))
+onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
 </script>
 
 <template>

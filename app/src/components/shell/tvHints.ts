@@ -29,6 +29,8 @@ const LIBRARY: Record<LibraryAt, TvHint[]> = {
   cover: [DETAILS, { actions: ['more'], label: 'tv.hint.play' }, SEARCH],
   // No game yet (r02 L02 `-t`): «A Scegli · Y Cerca».
   empty: [CHOOSE, SEARCH],
+  // The search's scene in an empty library: no button on screen.
+  scanning: [SEARCH],
 }
 
 /**
