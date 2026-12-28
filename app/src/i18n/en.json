@@ -3630,6 +3630,7 @@
     "palette": {
       "label": "Search",
       "placeholder": "Search games, actions and settings",
+      "placeholderTouch": "Search games and settings",
       "results": "Results",
       "games": "Games",
       "actions": "Actions",

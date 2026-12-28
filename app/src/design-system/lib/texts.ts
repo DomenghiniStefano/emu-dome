@@ -217,6 +217,9 @@ export interface DsTexts {
   // («2 impostazioni modificate»).
   modCount: (n: number) => string
   modCountName: (n: number) => string
+  // Ridisegno 2 · 14: the phone's search field says less than its name (a13-000: «Cerca giochi e
+  // impostazioni», named «Cerca giochi, azioni e impostazioni», `palettePlaceholder`).
+  palettePlaceholderTouch: string
 }
 
 /** One text per state of the Cloud (CloudStatus' `CloudState`). */

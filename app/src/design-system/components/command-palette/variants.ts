@@ -62,3 +62,15 @@ export const PALETTE_TV_HINTS = 'mt-auto mb-layout-margin-y-tv hidden self-stret
 
 // The dialog's title and the count, for the screen reader only.
 export const PALETTE_SR = 'sr-only'
+
+// Ridisegno 2 · 14 (ANIMAZIONI.md «Apertura della ricerca», DS.md §4 «CommandPalette e ricerca»):
+// the opening. The phone: the field rises (`ed-enter-search`, from `--search-from-y`'s fallback),
+// the way back enters from the left after 60, the result groups rise 24 apart after 80 (the
+// literal `ed-stagger` the results' utility pairs with); the desktop and TV: the results fade in
+// rising 8 in 200. The empty state is the compact EmptyState's (`ed-empty--compact`, which sizes
+// its illustration).
+export const PALETTE_ENTER_FIELD = 'touch:ed-enter-search'
+export const PALETTE_ENTER_BACK = 'ed-enter-search__back'
+export const PALETTE_ENTER_RESULTS = 'ed-enter-search__results'
+export const PALETTE_ENTER_STAGGER = 'ed-stagger'
+export const PALETTE_EMPTY_COMPACT = 'ed-empty ed-empty--compact'

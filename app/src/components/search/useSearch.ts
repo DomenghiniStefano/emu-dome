@@ -30,8 +30,28 @@ export interface SearchHost {
 
 const hosts = shallowReactive<SearchHost[]>([])
 
-/** Whether the palette is open. */
-export const searchState = reactive({ open: false })
+/** Whether the palette is open; `query`: what it opens with (empty unless reopened on results). */
+export const searchState = reactive({ open: false, query: '' })
+
+// Ridisegno 2 · 14 (SCHERMATE.md «13», a13-001): a setting chosen in the results opens its page;
+// Back there goes back to the results, not to the page before the search. The palette remembers
+// the query here; the shell's back rule asks `reopenResults` first and drops the memory on any
+// other move (`forgetResults`).
+let resultsQuery: string | null = null
+export function rememberResults(query: string) {
+  resultsQuery = query
+}
+export function forgetResults() {
+  resultsQuery = null
+}
+/** Back on the page a result opened: the search opens again on its results. False with none. */
+export function reopenResults(): boolean {
+  if (resultsQuery === null) return false
+  searchState.query = resultsQuery
+  resultsQuery = null
+  searchState.open = true
+  return true
+}
 
 /** The host in use: the newest mounted. */
 export const searchHost = computed<SearchHost | null>(() => hosts.at(-1) ?? null)

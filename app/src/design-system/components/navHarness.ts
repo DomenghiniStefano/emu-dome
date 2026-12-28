@@ -172,6 +172,8 @@ export const TEST_TEXTS: DsTexts = {
   speedOf: '{mode} speed',
   modCount: (n: number) => `${n} changed`,
   modCountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
+  // Ridisegno 2 · 14
+  palettePlaceholderTouch: 'Search games and settings',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
