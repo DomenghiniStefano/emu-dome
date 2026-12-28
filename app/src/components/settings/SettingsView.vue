@@ -97,8 +97,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** «Controller e tastiera» picked: the shell's place becomes `controls`. */
   openControls: []
-  /** Another page picked from «Controller e tastiera»: the shell's place is Settings again. */
-  leaveControls: []
+  /** «Controller e tastiera» left: the shell's place is Settings again, on `page` when one was
+   * picked (the SideNav: Settings mounts again, so it opens there), else on the phone's list. */
+  leaveControls: [page: string | null]
   /** The Cloud page opened from a row; `page`: the page the row is on, for Back. */
   openCloud: [page: string]
   /** «Tutti i salvataggi» picked: the shell's place becomes `saves` (Ridisegno 2 · 05). */
@@ -222,7 +223,7 @@ function pick(p: string) {
   lit.value = null
   aside.value = null
   if (p === PAD && !props.inControls) emit('openControls')
-  else if (p !== PAD && props.inControls) emit('leaveControls')
+  else if (p !== PAD && props.inControls) emit('leaveControls', p)
   void nextTick(() => (oneColumn.value ? mainBox.value : pageColumn.value)?.scrollTo({ top: 0 }))
 }
 /** Where the phone's list was scrolled when a page opened over it: it comes back there. */
@@ -238,7 +239,7 @@ function pickFromList(p: string) {
 /** The phone, from a page: back to the list where it was, on that page's row, in view. */
 function showList() {
   listOpen.value = true
-  if (props.inControls) emit('leaveControls')
+  if (props.inControls) emit('leaveControls', null)
   void nextTick(() => {
     if (mainBox.value) mainBox.value.scrollTop = listScroll
     const row = root.value?.querySelector<HTMLElement>('[data-slot="ed-item"][aria-current="page"]')
@@ -638,7 +639,7 @@ watchEffect(() => {
                 :key="controlsVisit"
                 :arrival="controlsArrival ?? null"
                 :settings-back="oneColumn"
-                @leave="emit('leaveControls')"
+                @leave="emit('leaveControls', null)"
               />
               <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
               <NewsPage v-else-if="aside === 'news'" @close="closeAside" />

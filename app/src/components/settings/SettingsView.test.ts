@@ -305,6 +305,24 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('desk: a category picked from Controls names its page, for Settings to open on it', async () => {
+    layout.phone = false
+    const w = show({ inControls: true })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.audio.name')))!
+      .click()
+    expect(w.findComponent(SettingsView).emitted('leaveControls')).toEqual([['audio']])
+    w.unmount()
+    // Mounted again on it (the shell's place changed), the page shown is that one.
+    const again = show({ startPage: 'audio' })
+    await flushPromises()
+    expect(
+      document.querySelector('[data-slot="ed-sidenav__item"][aria-current]')?.textContent,
+    ).toContain(i18n.global.t('settings.pages.audio.name'))
+    again.unmount()
+  })
+
   it('desk and TV: Controls draws no way back of its own', async () => {
     layout.phone = false
     const w = show({ inControls: true })
