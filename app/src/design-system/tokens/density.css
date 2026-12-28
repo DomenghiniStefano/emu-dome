@@ -882,12 +882,24 @@
   --d-speed-track-my: calc((var(--d-speed-thumb) - var(--d-speed-hit)) / 2 + var(--spacing-0\.5));
   --d-speed-tick: calc(var(--d-track) + var(--spacing-2));
   --d-speed-tick-one: calc(var(--d-track) + var(--spacing-4));
+  /* `.ed-input--multiline`: at least 96 · 128 · 200 tall, 12 · 12 · 16 above and under the text. */
+  --d-multiline-min: 96px;
+  --d-multiline-py: var(--spacing-3);
+  /* `.ed-block__actions > .ed-btn--icon`: 36, 44 on the phone (no TV value in the package). */
+  --d-block-action: 36px;
+  /* `.ed-note > svg`: 16 (TV 24) on the caption's first line. */
+  --d-note-icon: var(--size-icon-sm);
+  --d-note-icon-top: calc((var(--d-caption-lh) - var(--d-note-icon)) / 2);
+  /* `.ed-preview__shot`: the field's radius less 4. */
+  --d-preview-shot-r: calc(var(--d-r-field) - var(--spacing-1));
 }
 [data-density='touch'] {
   --d-scope-voice-cols: minmax(0, auto);
   --d-scope-voice-min: var(--size-target-touch);
   --d-speed-hit: var(--size-target-touch);
   --d-speed-thumb: 28px;
+  --d-multiline-min: 128px;
+  --d-block-action: 44px;
 }
 [data-layout='tv'] {
   --d-setting-override-icon: calc(24px * var(--tv-scale));
@@ -895,4 +907,7 @@
   --d-scope-menu-top: calc(100% + var(--spacing-3));
   --d-speed-hit: calc(72px * var(--tv-scale));
   --d-speed-thumb: calc(40px * var(--tv-scale));
+  --d-multiline-min: calc(200px * var(--tv-scale));
+  --d-multiline-py: var(--spacing-4);
+  --d-note-icon: var(--size-icon-lg);
 }

@@ -3595,6 +3595,10 @@
       "fast": "Veloce",
       "of": "Velocità di {mode}"
     },
+    "modCount": {
+      "shown": "1 modificata | {n} modificate",
+      "name": "1 impostazione modificata | {n} impostazioni modificate"
+    },
     "bind": {
       "head": {
         "game": "Nel gioco",

@@ -125,4 +125,6 @@ export const dsTexts = (): DsTexts => ({
   speedNormal: t('ds.speed.normal'),
   speedFast: t('ds.speed.fast'),
   speedOf: t('ds.speed.of', { mode: '{mode}' }),
+  modCount: (n: number) => t('ds.modCount.shown', { n }, n),
+  modCountName: (n: number) => t('ds.modCount.name', { n }, n),
 })

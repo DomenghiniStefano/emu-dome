@@ -189,6 +189,10 @@ export interface DsTexts {
   speedNormal: string
   speedFast: string
   speedOf: string
+  // Ridisegno 2 · 03: a category's count of changed settings, shown («2 modificate») and read
+  // («2 impostazioni modificate»).
+  modCount: (n: number) => string
+  modCountName: (n: number) => string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

@@ -8,11 +8,16 @@
 //   «Tutti gli slot») or `aside` («Valgono per tutti i giochi»); with both, the Link.
 // - `hideTitle`: no head, where the context already says what it is; the title stays for the
 //   screen reader.
+// - Ridisegno 2 · 03: the `actions` slot (`ed-block__actions`): buttons at the head's end («Ordina e
+//   filtra», a row's ‹ ›), the head's parts then centred.
 import { computed } from 'vue'
+import { cn } from '@/design-system/lib/cn'
 import {
   BLOCK,
+  BLOCK_ACTIONS,
   BLOCK_ASIDE,
   BLOCK_HEAD,
+  BLOCK_HEAD_ACTIONS,
   BLOCK_LINK,
   BLOCK_NOTE,
   BLOCK_SR_TITLE,
@@ -36,7 +41,11 @@ const heading = computed(() => `h${props.level}`)
 <template>
   <section data-slot="ed-block" :class="BLOCK">
     <component :is="heading" v-if="hideTitle" :class="BLOCK_SR_TITLE">{{ title }}</component>
-    <div v-else data-slot="ed-block__head" :class="BLOCK_HEAD">
+    <div
+      v-else
+      data-slot="ed-block__head"
+      :class="cn(BLOCK_HEAD, $slots.actions && BLOCK_HEAD_ACTIONS)"
+    >
       <div data-slot="ed-block__titles" :class="BLOCK_TITLES">
         <component :is="heading" data-slot="ed-block__title" :class="BLOCK_TITLE">{{
           title
@@ -45,6 +54,9 @@ const heading = computed(() => `h${props.level}`)
       </div>
       <span v-if="$slots.link" :class="BLOCK_LINK"><slot name="link" /></span>
       <p v-else-if="aside" data-slot="ed-block__aside" :class="BLOCK_ASIDE">{{ aside }}</p>
+      <div v-if="$slots.actions" data-slot="ed-block__actions" :class="BLOCK_ACTIONS">
+        <slot name="actions" />
+      </div>
     </div>
     <slot />
   </section>

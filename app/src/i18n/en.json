@@ -3595,6 +3595,10 @@
       "fast": "Fast",
       "of": "Speed of {mode}"
     },
+    "modCount": {
+      "shown": "{n} changed | {n} changed",
+      "name": "1 setting changed | {n} settings changed"
+    },
     "bind": {
       "head": {
         "game": "In the game",

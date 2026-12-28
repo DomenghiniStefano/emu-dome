@@ -151,6 +151,8 @@ export const TEST_TEXTS: DsTexts = {
   speedNormal: 'Normal',
   speedFast: 'Fast',
   speedOf: 'Speed of {mode}',
+  modCount: (n: number) => `${n} changed`,
+  modCountName: (n: number) => `${n} settings changed`,
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

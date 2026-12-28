@@ -189,3 +189,8 @@ export const SWATCH_TICK =
 // 400 in TV too: bundle.css 1227 sets no weight, not in the TV 500 list (1640).
 export const SWATCH_NAME =
   'min-w-swatch-name text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
+
+// Ridisegno 2 · 03: `ed-modcount` (bundle.css additions): the caption at 500 in `danger`, its dot
+// (`--d-dot`) in the same colour, 6 apart, on one line.
+export const MOD_COUNT =
+  'inline-flex items-center gap-1.5 font-sans text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium whitespace-nowrap text-danger before:size-(--d-dot) before:flex-none before:rounded-full before:bg-current'

@@ -163,3 +163,11 @@ export const NOTICE_TRAIL =
   '-me-1 -mt-1.5 flex flex-none items-start in-popover-body:m-0 in-popover-body:gap-1'
 export const NOTICE_TRAIL_BUTTON = 'touch:size-12'
 export const NOTICE_READ = 'text-ink'
+
+// Ridisegno 2 · 03: «Come funziona» (`ed-howto`, DS.md): rows of text with their icon that do
+// nothing, two columns on the computer and in TV (the last one alone across both), a line between
+// the rows of a column instead of the list's separators.
+export const HOWTO = 'not-touch:grid not-touch:grid-cols-2'
+export const HOWTO_ITEM =
+  'cursor-default border-0 not-touch:border-t not-touch:border-solid not-touch:border-outline-variant not-touch:before:hidden not-touch:nth-[-n+2]:border-t-0 not-touch:last:odd:col-span-2'
+export const HOWTO_TEXT = 'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) text-ink'

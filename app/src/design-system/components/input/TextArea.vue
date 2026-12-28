@@ -8,12 +8,15 @@ import type { HTMLAttributes } from 'vue'
 import { cn } from '@/design-system/lib/cn'
 import { FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
 import { followInput } from './follow'
-import { INPUT_DISABLED, TEXTAREA, TEXTAREA_EL } from './variants'
+import { INPUT_DISABLED, TEXTAREA, TEXTAREA_CODE, TEXTAREA_EL, TEXTAREA_TEXT } from './variants'
 
 defineOptions({ inheritAttrs: false })
 
+// Ridisegno 2 · 03: the package's `ed-input--multiline` (at least 96 · 128 · 200 tall, growing with
+// its text); `code`: `ed-input--code`, a cheat's code in the mono face.
 const props = withDefaults(
   defineProps<{
+    code?: boolean
     rows?: number
     invalid?: boolean
     disabled?: boolean
@@ -30,6 +33,7 @@ const follow = (e: Event) => followInput(e, text => (model.value = text))
   <div
     data-slot="ed-input"
     data-ring="field"
+    :data-code="code ? '' : undefined"
     :class="
       cn(fieldBoxVariants({ kind: FieldBoxKind.Text }), TEXTAREA, INPUT_DISABLED, props.class)
     "
@@ -42,7 +46,7 @@ const follow = (e: Event) => followInput(e, text => (model.value = text))
       :rows="rows"
       :disabled="disabled"
       :aria-invalid="invalid ? 'true' : undefined"
-      :class="TEXTAREA_EL"
+      :class="cn(TEXTAREA_EL, code ? TEXTAREA_CODE : TEXTAREA_TEXT)"
       @input="follow"
       @compositionend="follow"
     />

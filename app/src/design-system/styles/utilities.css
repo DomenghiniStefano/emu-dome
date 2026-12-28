@@ -421,6 +421,25 @@
 @utility align-caret {
   vertical-align: -0.05em;
 }
+/* Ridisegno 2 · 03: a zone that scrolls with rows taking the focus (`.ed-scrollarea`, DS.md «Zona
+   che scorre con righe a fuoco»): room above and under for the ring, given back outside, so the
+   ring of the first and last row is not cut; a row brought into view keeps 24 from the edge. */
+@utility ed-scrollarea {
+  min-height: 0;
+  overflow: auto;
+  padding-block: calc(var(--d-ring) + var(--d-ring-off));
+  margin-block: calc((var(--d-ring) + var(--d-ring-off)) * -1);
+  scroll-padding-block: var(--spacing-6);
+}
+/* Ridisegno 2 · 03: code (`.ed-code`, `.ed-input--code textarea`): a cheat's lines in the mono
+   face at the body's size, a line of 1.6, 0.02em apart, no ligatures. */
+@utility ed-code {
+  font-family: var(--font-mono);
+  font-size: var(--d-body-fs);
+  line-height: var(--leading-code);
+  letter-spacing: var(--tracking-code);
+  font-variant-ligatures: none;
+}
 /* Ridisegno 2 · 03: SpeedSlider's knob (`.ed-speed__thumb`): raised; in Chiaro an inner edge in
    `line-strong` too (the Slider's knob has it outside, `shadow-knob`). */
 @utility shadow-speed-knob {
