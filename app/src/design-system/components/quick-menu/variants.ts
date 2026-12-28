@@ -165,7 +165,7 @@ export const qmPanelVariants = cva(
     variants: {
       form: {
         [QuickMenuForm.Sheet]:
-          'relative h-2/3 max-h-full w-full flex-none rounded-t-2xl shadow-qm-sheet motion-ok:transition-[height] motion-ok:duration-panel motion-ok:ease-out',
+          'relative h-qm-sheet max-h-qm-sheet-max w-full flex-none rounded-t-2xl shadow-qm-sheet motion-ok:transition-[height] motion-ok:duration-panel motion-ok:ease-out',
         [QuickMenuForm.Drawer]:
           'absolute inset-y-0 right-0 z-overlay w-(--qm-drawer-w) max-w-full border-l border-outline-variant shadow-qm-drawer',
         // The older forms draw with quickMenuVariants.
@@ -176,28 +176,31 @@ export const qmPanelVariants = cva(
       },
       expanded: { true: '', false: '' },
     },
-    compoundVariants: [{ form: QuickMenuForm.Sheet, expanded: true, class: 'h-full' }],
+    compoundVariants: [{ form: QuickMenuForm.Sheet, expanded: true, class: 'h-qm-sheet-max' }],
     defaultVariants: { form: QuickMenuForm.Drawer, expanded: false },
   },
 )
 
-// The sheet's handle (bundle-aggiunte 1059): a button 22 tall across the top, its bar 32 × 4 at 10.
+// The sheet's handle (bundle.css 2931-2933): a button 22 tall across the top, its bar 32 × 4 at 10,
+// and a hit area of 96 × 48 from its top (`::after`), over the top's start.
 export const QM_HANDLE =
-  'relative h-qm-handle-h w-full flex-none cursor-grab touch-none border-0 bg-transparent p-0 before:absolute before:top-2.5 before:left-1/2 before:h-1 before:w-8 before:-translate-x-1/2 before:rounded-full before:bg-outline'
+  'relative z-raised h-qm-handle-h w-full flex-none cursor-grab touch-none border-0 bg-transparent p-0 before:absolute before:top-2.5 before:left-1/2 before:h-1 before:w-8 before:-translate-x-1/2 before:rounded-full before:bg-outline after:absolute after:top-0 after:left-1/2 after:h-12 after:w-24 after:-translate-x-1/2'
 
 // The top (603-612): 12 between its parts, as tall as a large control; a line under it once the
 // body has scrolled.
 export const QM_TOP =
-  'relative flex min-h-(--d-ctl-lg) flex-none items-center gap-3 border-b border-transparent px-(--qm-pad) pt-(--qm-pad) pb-1 tv:pt-8 data-scrolled:border-outline-variant'
+  'relative flex min-h-(--d-ctl-lg) flex-none items-center gap-3 border-b border-transparent px-(--qm-pad) pt-(--qm-pad) pb-1 in-data-[qm=sheet]:pt-0 tv:pt-8 data-scrolled:border-outline-variant'
 export const QM_NAME =
   'm-0 min-w-0 flex-1 truncate text-heading font-semibold text-ink tv:text-(length:--d-heading-fs) tv:leading-(--d-heading-lh)'
 
 // The body (616-618): it scrolls, its blocks never shrink, `--qm-gap` between them. `end`: the
 // first level leans on the base (the frequent things near «Riprendi»).
 export const qmBodyVariants = cva(
-  'flex min-h-0 flex-1 flex-col gap-(--qm-gap) overflow-auto overscroll-contain px-(--qm-pad) pt-1 pb-2 *:flex-none',
+  'flex min-h-0 flex-1 flex-col gap-(--qm-gap) overscroll-contain px-(--qm-pad) pt-1 pb-2 *:flex-none',
   {
     variants: {
+      // The sheet at rest: the body does not scroll; a drag on it grows the sheet (bundle.css 2937).
+      locked: { true: 'touch-none overflow-hidden', false: 'overflow-auto' },
       more: {
         none: '',
         below: 'qm-more-below',
@@ -205,7 +208,7 @@ export const qmBodyVariants = cva(
         both: 'qm-more-both',
       },
     },
-    defaultVariants: { more: 'none' },
+    defaultVariants: { locked: false, more: 'none' },
   },
 )
 
@@ -241,22 +244,30 @@ export const QM_NOTE =
 export const QM_RESUME_WIDE =
   'h-auto min-h-(--d-ctl-lg) w-full in-data-qm-row:px-2 in-data-qm-row:whitespace-nowrap in-data-qm-row:[&>svg]:hidden'
 
-// The pages (702-718): on the sheet cards on two columns (a row of 3 or 4 on its side and
-// `row`), in the side panel rows on one column; each on the tonal veil.
-export const qmPagesVariants = cva(
-  'grid gap-2 *:min-h-(--d-ctl-lg) *:rounded-(--d-r-field) *:bg-tonal tv:*:min-h-16',
-  {
-    variants: {
-      layout: {
-        cards: 'grid-cols-2 *:min-h-14',
-        row: 'grid-flow-col auto-cols-fr',
-        list: 'grid-cols-1',
-      },
+// The pages (702-718): on the phone, upright and on its side, one row of three or four vertical
+// cards (`row`, bundle.css 2940-2947, 3049-3051, 3073-3077: icon and arrow on top, the title below,
+// wrapping and balanced, the value as a line under it; 72 tall with four, 60 with three, 8 apart);
+// in the side panel rows on one column (`list`). Each on the tonal veil.
+export const qmPagesVariants = cva('grid gap-2 *:rounded-(--d-r-field) *:bg-tonal', {
+  variants: {
+    layout: {
+      row: [
+        'grid-flow-col auto-cols-fr',
+        '*:grid *:min-h-qm-page-card-3 *:grid-cols-qm-page-card *:grid-rows-qm-page-card *:content-start *:items-center *:gap-0.5 *:px-2.5 *:py-1.5',
+        'has-[>:nth-child(4)]:*:min-h-qm-page-card has-[>:nth-child(4)]:*:gap-1 has-[>:nth-child(4)]:*:p-2 has-[>:nth-child(4)]:*:pl-2.5',
+        '**:data-[slot=ed-item__lead]:col-start-1 **:data-[slot=ed-item__lead]:row-start-1',
+        '**:data-[slot=ed-item__trail]:col-start-2 **:data-[slot=ed-item__trail]:row-start-1 **:data-[slot=ed-item__trail]:justify-self-end',
+        '**:data-[slot=ed-item__text]:col-span-2 **:data-[slot=ed-item__text]:row-start-2 **:data-[slot=ed-item__text]:self-start',
+        '**:data-[slot=ed-item__title]:text-qm-page **:data-[slot=ed-item__title]:whitespace-normal **:data-[slot=ed-item__title]:text-balance',
+        '**:data-[slot=ed-item__sub]:text-caption **:data-[slot=ed-item__lead]:*:size-5',
+        'has-[>:nth-child(4)]:**:data-[slot=ed-item__trail]:*:size-icon-sm',
+      ],
+      list: 'grid-cols-1 *:min-h-(--d-ctl-lg) tv:*:min-h-16 tv:*:py-3',
     },
-    defaultVariants: { layout: 'list' },
   },
-)
-export type QmPagesLayout = 'cards' | 'row' | 'list'
+  defaultVariants: { layout: 'list' },
+})
+export type QmPagesLayout = 'row' | 'list'
 
 // A page's rows (727-730): SettingRows with no list ground, 20 apart (32 in TV).
 export const QM_ROWS = 'flex flex-col gap-5 tv:gap-8'

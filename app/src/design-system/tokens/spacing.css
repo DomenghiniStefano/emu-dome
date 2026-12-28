@@ -279,6 +279,16 @@
      its side the base's one row gives «Riprendi il gioco» the widest column (664). */
   --spacing-qm-handle-h: 22px;
   --grid-template-columns-qm-base-row: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.45fr);
+  /* The phone's page cards, one row of four (bundle.css 2941-2947, 3049-3050, 3073-3077): icon and
+     arrow on top, the title below, 72 tall (60 with three). */
+  --grid-template-columns-qm-page-card: auto minmax(0, 1fr);
+  --grid-template-rows-qm-page-card: auto 1fr;
+  --spacing-qm-page-card: 72px;
+  --spacing-qm-page-card-3: 60px;
+  /* The sheet: 66 % of the game's area at rest, at most all of it but the 48 of the status bar
+     (bundle.css 2928-2929, 2992); grown, that much. */
+  --spacing-qm-sheet: 66%;
+  --spacing-qm-sheet-max: calc(100% - 48px);
 }
 @theme inline reference {
   --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);

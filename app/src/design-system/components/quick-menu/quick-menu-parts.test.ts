@@ -123,4 +123,22 @@ describe('the quick menu’s parts (Ridisegno 2 · 10)', () => {
     await nextTick()
     expect(w.get('[data-slot="ed-qm__cue"]').text()).toBe('More below')
   })
+
+  it('the sheet at rest does not scroll; a drag up on its body grows it (bundle.css 2937)', async () => {
+    const w = track(
+      mount(QuickMenu, {
+        props: { form: QuickMenuForm.Sheet },
+        slots: { default: () => [h(QuickMenuBody, () => h('button', { id: 'card' }))] },
+        attachTo: document.body,
+      }),
+    )
+    const body = w.get('[data-slot="ed-qm__body"]')
+    expect(body.classes()).toContain('overflow-hidden')
+    await body.trigger('pointerdown', { clientY: 300 })
+    await body.trigger('pointerup', { clientY: 290 })
+    expect(w.emitted('update:expanded')).toBeUndefined()
+    await body.trigger('pointerdown', { clientY: 300 })
+    await body.trigger('pointerup', { clientY: 200 })
+    expect(w.emitted('update:expanded')?.[0]).toEqual([true])
+  })
 })

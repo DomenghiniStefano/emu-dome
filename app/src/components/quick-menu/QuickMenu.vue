@@ -209,11 +209,12 @@ const touchEditorShown = computed(() => view.value === QuickMenuView.TouchEditor
 
 const form = computed(() => (sheet.value ? QuickMenuForm.Sheet : QuickMenuForm.Drawer))
 const layer = computed(() =>
-  sheet.value ? 'fixed inset-0 z-menu flex flex-col justify-end pt-12' : 'fixed inset-0 z-menu',
+  sheet.value ? 'fixed inset-0 z-menu flex flex-col justify-end' : 'fixed inset-0 z-menu',
 )
 const panelStyle = computed(() => travelStyle(direction.value))
+// Grown, the sheet leaves no game to fit: the game keeps the place it had (no report).
 const insetKind = computed<MenuInset>(() =>
-  touchEditorShown.value || view.value === QuickMenuView.Restart
+  touchEditorShown.value || view.value === QuickMenuView.Restart || (sheet.value && expanded.value)
     ? MenuInset.Own
     : sheet.value
       ? MenuInset.Sheet
@@ -255,8 +256,10 @@ async function loadCheats() {
     if (props.game.id === id) failWith(e)
   }
 }
-const pagesLayout = computed<QmPagesLayout>(() =>
-  sheet.value ? 'cards' : landscape.value ? 'row' : 'list',
+/** The phone, upright and on its side: one row of vertical cards; the side panel: rows. */
+const pagesLayout = computed<QmPagesLayout>(() => (phone.value ? 'row' : 'list'))
+const cheatsLine = computed(() =>
+  cheatsOn.value ? t('qm.cheatsOn', { n: cheatsOn.value }, cheatsOn.value) : undefined,
 )
 
 // ---- «Riavvolgi» (#381, D1) ----
@@ -432,7 +435,8 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
               as="button"
               :icon="Sparkles"
               :title="t('qm.cheatsTitle')"
-              :value="cheatsOn ? t('qm.cheatsOn', { n: cheatsOn }, cheatsOn) : undefined"
+              :value="phone ? undefined : cheatsLine"
+              :sub="phone ? cheatsLine : undefined"
               :trail="ListItemTrail.Page"
               @click="open(QuickMenuView.Cheats, $event)"
             />

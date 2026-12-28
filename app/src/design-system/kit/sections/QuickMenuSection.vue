@@ -151,7 +151,7 @@ const expanded = ref(false)
           </template>
         </QuickMenuTop>
         <QuickMenuBody>
-          <QuickMenuPages label="Pagine" layout="cards">
+          <QuickMenuPages label="Pagine" layout="row">
             <ListItem :icon="LayoutGrid" title="Tutti gli slot" :trail="ListItemTrail.Page" />
             <ListItem :icon="Monitor" title="Schermi e immagine" :trail="ListItemTrail.Page" />
             <ListItem
