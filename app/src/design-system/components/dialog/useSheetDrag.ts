@@ -9,6 +9,7 @@
 // when the drag starts or ends.
 import type { Ref } from 'vue'
 import { computed, nextTick, ref } from 'vue'
+import { pageZoom } from '@/design-system/lib/zoomed'
 
 /** The speed of a fling, px per ms (DS.md «Motion»: «lancio ≥ 0,5 px/ms»). */
 export const FLING = 0.5
@@ -30,23 +31,32 @@ export function sheetStop(y: number, room: number, rest: number, velocity: numbe
   return room > 0 && y < room / 2 ? SheetStop.Full : SheetStop.Rest
 }
 
-/** The sheet's full height: its `max-height` (90 % of the window on the phone). */
+/** A pause longer than this before the release is no fling (ms). */
+export const FLING_PAUSE_MS = 100
+
+/** The sheet's full height in CSS px: its `max-height` (90 % of the window on the phone). */
 function fullHeight(el: HTMLElement): number {
   const max = parseFloat(getComputedStyle(el).maxHeight)
-  return Number.isFinite(max) && max > 0 ? max : window.innerHeight
+  return Number.isFinite(max) && max > 0 ? max : window.innerHeight / pageZoom()
 }
 
-/** Runs `then` once the settle's transition is over, at once when there is none (reduced motion). */
-async function afterSettle(el: HTMLElement, then: () => void) {
+/**
+ * Runs `then` once the settle's transition is over: at once when there is none (reduced motion)
+ * or when the settle does not move the sheet (`moved` false: a tap on the handle, a release where
+ * it already is), since no `transitionend` would come.
+ */
+async function afterSettle(el: HTMLElement, moved: boolean, then: () => void) {
   await nextTick()
   const takes = parseFloat(getComputedStyle(el).transitionDuration) || 0
-  if (takes <= 0) return then()
+  if (takes <= 0 || !moved) return then()
   const done = (e: Event) => {
     if (e.target !== el) return
     el.removeEventListener('transitionend', done)
+    el.removeEventListener('transitioncancel', done)
     then()
   }
   el.addEventListener('transitionend', done)
+  el.addEventListener('transitioncancel', done)
 }
 
 export function useSheetDrag(sheet: Readonly<Ref<HTMLElement | null>>, exit: () => void) {
@@ -70,27 +80,32 @@ export function useSheetDrag(sheet: Readonly<Ref<HTMLElement | null>>, exit: () 
   function start(down: PointerEvent) {
     const el = sheet.value
     if (!el || settling.value || dropped.value) return
+    // The rectangle and the pointer are in screen px, the page's zoom included (`a11y.textsize`);
+    // the sheet's height and its move are CSS px: everything measured is divided by the zoom.
+    const zoom = pageZoom()
     height.value = fullHeight(el)
-    if (!full.value) rest = el.getBoundingClientRect().height
+    if (!full.value) rest = el.getBoundingClientRect().height / zoom
     const room = Math.max(0, height.value - rest)
     const from = full.value ? 0 : room
     y.value = from
     const target = down.currentTarget instanceof HTMLElement ? down.currentTarget : null
     target?.setPointerCapture?.(down.pointerId)
     // The last two positions, for the speed at the release.
-    let last = { at: down.clientY, t: down.timeStamp }
+    let last = { at: down.clientY / zoom, t: down.timeStamp }
     let before = last
     const move = (e: PointerEvent) => {
       before = last
-      last = { at: e.clientY, t: e.timeStamp }
-      y.value = Math.max(0, from + e.clientY - down.clientY)
+      last = { at: e.clientY / zoom, t: e.timeStamp }
+      y.value = Math.max(0, from + (e.clientY - down.clientY) / zoom)
     }
     const end = (e: PointerEvent) => {
       target?.removeEventListener('pointermove', move)
       target?.removeEventListener('pointerup', end)
       target?.removeEventListener('pointercancel', end)
       const dt = last.t - before.t
-      const velocity = dt > 0 ? (last.at - before.at) / dt : 0
+      // A pause before letting go is no fling.
+      const paused = e.timeStamp - last.t > FLING_PAUSE_MS
+      const velocity = dt > 0 && !paused ? (last.at - before.at) / dt : 0
       // A cancelled pointer (the system took it) only puts it back.
       const stop =
         e.type !== 'pointerup'
@@ -107,8 +122,9 @@ export function useSheetDrag(sheet: Readonly<Ref<HTMLElement | null>>, exit: () 
 
   function settle(el: HTMLElement, stop: SheetStop, room: number) {
     settling.value = true
+    const was = y.value
     y.value = stop === SheetStop.Full ? 0 : stop === SheetStop.Rest ? room : height.value
-    void afterSettle(el, () => {
+    void afterSettle(el, y.value !== was, () => {
       settling.value = false
       // Gone off the screen: it stays there while the Dialog closes.
       if (stop === SheetStop.Close) {

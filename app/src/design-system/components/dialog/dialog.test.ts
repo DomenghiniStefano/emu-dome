@@ -611,6 +611,58 @@ describe('the phone’s sheet', () => {
     await screen({ locked: true, drag: true, actions: [cancel()] })
     expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
   })
+
+  // The layout a real browser computes: the settle's transition takes time, the page is zoomed.
+  function computed({ settle = '0s', zoom = '1' }: { settle?: string; zoom?: string }) {
+    const real = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo)
+      return new Proxy(style, {
+        get(target, key) {
+          if (key === 'transitionDuration' && el.getAttribute('data-slot') === 'ed-dialog')
+            return settle
+          if (key === 'zoom' && el === document.documentElement) return zoom
+          const value = Reflect.get(target, key) as unknown
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+    })
+  }
+
+  it('fix round: a tap on its handle, which moves nothing, does not leave it stuck', async () => {
+    phone()
+    computed({ settle: '0.3s' })
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    handle().dispatchEvent(at('pointerdown', 0, 0))
+    handle().dispatchEvent(at('pointerup', 0, 10))
+    await settle()
+    // Dragged away now: it waits for its transition, then closes.
+    drag(handle(), 5)
+    await settle()
+    sheet().dispatchEvent(new Event('transitionend'))
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('fix round: at a page zoom its full height is in CSS px', async () => {
+    phone()
+    computed({ zoom: '2' })
+    await screen({ drag: true, actions: [cancel()] })
+    drag(handle(), -500)
+    await settle()
+    expect(sheet().style.height).toBe(`${window.innerHeight / 2}px`)
+  })
+
+  it('fix round: a pause before letting go is no fling', async () => {
+    phone()
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    // 2 down in 2 ms is a fling (1 px/ms), short of a quarter: held 300 ms, it stays.
+    handle().dispatchEvent(at('pointerdown', 0, 0))
+    handle().dispatchEvent(at('pointermove', 2, 2))
+    handle().dispatchEvent(at('pointerup', 2, 300))
+    await settle()
+    expect(exit).not.toHaveBeenCalled()
+  })
 })
 
 describe('sheetStop', () => {
