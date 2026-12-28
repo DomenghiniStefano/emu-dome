@@ -171,6 +171,15 @@ describe('Splash', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('taken away mid-wake (a game opened at startup) leaves nothing running and says nothing', () => {
+    vi.useFakeTimers()
+    const w = mount(Splash)
+    vi.advanceTimersByTime(1000)
+    w.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(w.emitted('done')).toBeUndefined()
+  })
+
   it('ends with his awakening, not with the clock: a held-up start is not cut', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     let next: FrameRequestCallback = () => {}
