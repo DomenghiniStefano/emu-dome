@@ -159,9 +159,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- The package's TV page starts 40 under the sections (`.ed-shell__main > .ed-page`); the
-       page's `in-shell-main:` does not reach it through the shell's own boxes. -->
-  <SectionPage ref="page" :title="t('shell.library')" tab-title class="tv:pt-(--d-shell-top)">
+  <SectionPage ref="page" :title="t('shell.library')" tab-title>
     <DetailsHero
       v-if="hero"
       v-bind="coverOf(hero)"

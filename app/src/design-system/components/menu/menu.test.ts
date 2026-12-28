@@ -372,9 +372,7 @@ describe('Ridisegno 2 · 02: an item that jumps to another section', () => {
       'Impostazioni',
     )
     expect(item.classes()).toContain('items-center')
-    expect(w.find('[data-slot="ed-menu"]').classes()).toContain(
-      'has-data-[slot=ed-menu__jump]:min-w-menu-jump',
-    )
+    expect(w.find('[data-slot="ed-menu"]').classes()).toContain('has-menu-jump:min-w-menu-jump')
   })
 
   it('a plain item has neither', () => {

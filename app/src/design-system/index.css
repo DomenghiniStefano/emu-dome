@@ -82,12 +82,24 @@
 @custom-variant lead-after-lead ([data-slot='ed-item']:has(> [data-slot='ed-item__lead']) + &:has(> [data-slot='ed-item__lead']));
 @custom-variant in-popover-body ([data-slot='ed-popover__body'] &);
 
-/* Ridisegno 11: the patterns' places, by slots with `__` (see above). `in-shell-main:` a page right
-   inside the AppShell's content (`.ed-shell__main > .ed-page`, its TV top); `in-shell-bar:` inside
+/* Ridisegno 11: the patterns' places, by slots with `__` (see above). `in-shell-main:` a page inside
+   the AppShell's content (`.ed-shell__main > .ed-page`, its TV top; the app has boxes of its own in
+   between); `in-shell-bar:` inside
    its top bar (`.ed-shell__bar > .ed-input--trigger`, the search's size and ground);
    `in-palette-results:` a row of the search's results (`.ed-palette .ed-item`). */
-@custom-variant in-shell-main ([data-slot='ed-shell__main'] > &);
+@custom-variant in-shell-main ([data-slot='ed-shell__main'] &);
 @custom-variant in-shell-bar ([data-slot='ed-shell__bar'] &);
+/* Slots with `__` (see above): the Menu's jumps, the ScopeBar's top and last voice, a SettingRow that
+   opens a page, a slot row's pressable area. */
+@custom-variant has-menu-jump (&:has([data-slot='ed-menu__jump']));
+@custom-variant scope-top (& > [data-slot='ed-scope__top']);
+@custom-variant in-last-scope-voice ([data-slot='ed-scope__opt']:last-child &);
+@custom-variant has-setting-go-hover (&:has(> [data-slot='ed-setting__go']:hover));
+@custom-variant setting-text (& > [data-slot='ed-setting__text']);
+@custom-variant setting-control (& > [data-slot='ed-setting__control']);
+@custom-variant setting-origin-btn (& [data-slot='ed-setting__origin'] [data-slot='ed-btn']);
+@custom-variant has-slotrow-hover (&:has([data-slot='ed-slotrow__hit']:hover));
+@custom-variant has-slotrow-press (&:has([data-slot='ed-slotrow__hit']:active));
 @custom-variant in-palette-results ([data-slot='ed-palette__results'] &);
 
 /* Ridisegno 2 · 10, same reason: a list row's parts, from a box around the rows (the quick menu's

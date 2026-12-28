@@ -89,7 +89,7 @@ export const BAR_LAST = 'whitespace-nowrap'
 export const BAR_CARET = 'icon ml-1 inline-block size-inline-chevron align-caret'
 // With no voices (`ed-scope--none`): the note «Valgono per tutta l’app.» takes the line, the filter
 // beside it (under it on the phone, 12 apart).
-export const BAR_NONE = 'touch:gap-3 [&>[data-slot=ed-scope__top]]:items-center'
+export const BAR_NONE = 'touch:gap-3 scope-top:items-center'
 export const BAR_NONE_NOTE = 'min-w-0 flex-1'
 // `ed-scope__pickhint`: «Premi di nuovo…», for the screen reader only.
 export const BAR_PICKHINT = 'sr-only'
@@ -102,4 +102,4 @@ export const BAR_NOTE =
 // A long list (every game of the library) scrolls inside it, no taller than a window's dialog:
 // in TV the bar sticks at the top, and a taller list would run past the screen's bottom edge.
 export const BAR_MENU =
-  'absolute top-(--d-scope-menu-top) left-0 z-menu box-border flex max-h-(--d-dialog-basic-max-h) min-w-full flex-col overflow-y-auto overscroll-contain gap-0.5 rounded-lg border border-outline-variant p-1 text-left font-sans glass-list in-[[data-slot=ed-scope__opt]:last-child]:right-0 in-[[data-slot=ed-scope__opt]:last-child]:left-auto'
+  'absolute top-(--d-scope-menu-top) left-0 z-menu box-border flex max-h-(--d-dialog-basic-max-h) min-w-full flex-col overflow-y-auto overscroll-contain gap-0.5 rounded-lg border border-outline-variant p-1 text-left font-sans glass-list in-last-scope-voice:right-0 in-last-scope-voice:left-auto'
