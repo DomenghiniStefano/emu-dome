@@ -15,6 +15,7 @@ import { Search } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useSettingsChanged } from '@/composables/useSettingsChanged'
+import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
 import { library } from '@/lib/library'
 import { EmptyState, EmptyStateShape, IlloScene } from '@/design-system/components/empty-state'
@@ -90,7 +91,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
       v-if="loaded && withSaves.length === 0"
       :autoq="settings.autoq.value"
       :combo="shortcut.combo.value"
-      :save-key="layout.touchDensity.value ? null : shortcut.key"
+      :save-key="layout.touchDensity.value || uiMode.tv ? null : shortcut.key"
       @open-library="emit('openLibrary')"
       @import="emit('openImport')"
     />
