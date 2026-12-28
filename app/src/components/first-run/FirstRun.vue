@@ -231,10 +231,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="fixed inset-0 isolate overflow-hidden bg-bg font-sans text-ink">
-    <div class="absolute top-(--safe-t) right-(--safe-r) bottom-0 left-(--safe-l)">
-      <Splash v-if="splash" :form="uiMode.tv ? SplashForm.Tv : form" @done="splashDone" />
+    <!-- The splash covers the whole window, under the system bars too: its graphite never leaves
+         the insets as bands of the theme's background. -->
+    <Splash v-if="splash" :form="uiMode.tv ? SplashForm.Tv : form" @done="splashDone" />
+    <div v-else class="absolute top-(--safe-t) right-(--safe-r) bottom-0 left-(--safe-l)">
       <OnboardingLayout
-        v-else
         :form
         :scene
         :step="number"
