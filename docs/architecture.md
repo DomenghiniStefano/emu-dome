@@ -643,8 +643,6 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          (the folder on the Drive website in the system browser; on Android an
                          `ACTION_VIEW` intent, Drive's app; `opensLinks`; `cloudLinkNotOpened`),
                          `cloud_game_saves` (the game details' Cloud row, no Drive call),
-                         `cloud_saves_summary` (the last sync and how many games wait or are in conflict,
-                         `CloudSavesSummary`, the local state and index only; no screen calls it yet) and
                          `cloud_game_sync` (that game's saves both ways, refused while it is open))
                          push_notices.rs (#195: the pushes' starts, progress and ends, and whether
                          EmuDome is in front, into `emudome_sync::notices` (the decision, pure),

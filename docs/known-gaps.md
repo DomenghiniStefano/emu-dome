@@ -469,9 +469,7 @@ before working on any area listed here, and update it in the same commit as a ch
   (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
   «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
   newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
-  No row with `cloud.ssaves` off. The backend also has the saves summary for the whole section
-  (`cloud_saves_summary`: last sync, games waiting, games in conflict, from the local files); no
-  screen calls it.
+  No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in «Giochi su Google
   Drive» only («Scarica»), not in the library (by design: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
