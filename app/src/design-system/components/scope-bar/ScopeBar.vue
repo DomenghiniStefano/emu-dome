@@ -20,7 +20,7 @@
 //   keyboard's ← → move and choose (never «Un gioco» with no game, which needs its picker), never
 //   open; the controller's move the focus, A chooses.
 // - `step(dir)`: L2 / R2 in TV, the level before or after without opening, false at an end.
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { Check, ChevronDown, Info } from '@lucide/vue'
 import { Dialog } from '@/design-system/components/dialog'
 import { SelectSheet, type SelectOption } from '@/design-system/components/select'
@@ -127,6 +127,19 @@ const opened = ref<ScopePick>(ScopePick.None)
 const sheet = ref(false)
 let before: ScopeKind | null = null
 const root = ref<HTMLElement | null>(null)
+
+// Stuck: its page has scrolled and it stands at the top of the scroller.
+const stuck = ref(false)
+function scrolled(e: Event) {
+  const el = root.value
+  const by = e.target
+  if (!el || !(by instanceof Element) || !by.contains(el)) return
+  const top = el.getBoundingClientRect().top - by.getBoundingClientRect().top
+  stuck.value = by.scrollTop > 0 && top <= parseFloat(getComputedStyle(by).paddingTop || '0') + 1
+}
+// Scroll events do not bubble: heard on their way down.
+onMounted(() => document.addEventListener('scroll', scrolled, true))
+onBeforeUnmount(() => document.removeEventListener('scroll', scrolled, true))
 const radios = new Map<ScopeKind, HTMLInputElement>()
 const keep = (k: ScopeKind) => (el: unknown) => {
   if (el instanceof HTMLInputElement) radios.set(k, el)
@@ -212,6 +225,7 @@ defineExpose({ step })
     data-slot="ed-scope"
     :data-scope-none="none ? '' : undefined"
     data-nav-sticky
+    :data-stuck="stuck ? '' : undefined"
     :class="cn(BAR, none && BAR_NONE)"
   >
     <div data-slot="ed-scope__top" data-nav-row :class="BAR_TOP">

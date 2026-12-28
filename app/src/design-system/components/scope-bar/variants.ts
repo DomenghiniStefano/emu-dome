@@ -57,7 +57,9 @@ export const SCOPE_NONE_ICON = 'icon mt-(--d-scope-icon-top) size-(--d-scope-ico
 // additions): «Valgono per» over a pill track of voices, `Tutti i giochi · <Console ⌄> · Un gioco ⌄`.
 // In TV it stays at the top while the rows scroll.
 export const BAR =
-  'flex flex-col gap-2 py-(--d-scope-py) font-sans text-ink tv:sticky tv:top-0 tv:z-sticky tv:bg-bg'
+  // The page's background only once the rows run under it (`data-stuck`): at rest it would draw a
+  // darker rectangle over the haze.
+  'flex flex-col gap-2 py-(--d-scope-py) font-sans text-ink tv:sticky tv:top-0 tv:z-sticky tv:data-[stuck]:bg-bg'
 // «Valgono per» and «Mostra solo le modificate» on one line; on the phone the label above the
 // voices, the filter under them with its Switch at the right edge.
 export const BAR_TOP = 'flex items-center justify-between gap-4 pr-(--d-ring-room) touch:contents'
