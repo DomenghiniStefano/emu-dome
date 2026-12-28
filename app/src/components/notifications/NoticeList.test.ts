@@ -1,15 +1,16 @@
-// X03's list, mounted (Ridisegno 27): a row removed or marked read takes its focused control away,
-// so the focus goes to the row now at that place, else the one before, else the panel's first
-// control; nothing moves while the focus is still inside (a removal that failed). «Elimina le
-// lette» going with the read ones leaves the focus on the last row, else on the filters. Unread
-// rows say so in words; each section is named.
+// X03's list, mounted (Ridisegno 2 · 14): a row removed or marked read takes its focused control
+// away, so the focus goes to the row now at that place, else the one before, else the chosen
+// filter; nothing moves while the focus is still inside (a removal that failed). The chosen filter
+// is the first focus; the counts sit after the filters' words; each group names its rows; unread
+// rows say so in words; nothing at all shows the illustration and no filters, a filter with
+// nothing in it its title alone; `focusNearest` (after the head's deletions) finds the nearest
+// control left.
 import { describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, ref } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import type { Notification } from '@/emu'
 import { useNavHarness } from '@/design-system/components/navHarness'
-import { Popover } from '@/design-system/components/popover'
 import NoticeList from './NoticeList.vue'
 import { NoticeTone, type NoticeFilter } from './notifications'
 import type { useNoticeRows } from './useNoticeRows'
@@ -26,6 +27,7 @@ const notice = (id: number, read = false): Notification =>
 
 function fakeRows(ids: number[], read: number[] = []) {
   const list = ref(ids.map(id => notice(id, read.includes(id))))
+  const filter = ref<NoticeFilter>('all')
   const row = (n: Notification) => ({
     n,
     view: {
@@ -37,33 +39,30 @@ function fakeRows(ids: number[], read: number[] = []) {
       tone: NoticeTone.Faint,
       action: null,
     },
-    when: 'now',
-    cover: null,
+    when: '11:20',
+    text: `Pad ${n.id}`,
     action: null,
   })
+  const shown = computed(() => list.value.filter(n => filter.value !== 'unread' || !n.read))
   const remove = vi.fn(async () => {})
   const open = vi.fn(async () => {})
-  const clearAll = vi.fn(async () => {
-    list.value = []
-  })
   const rows = {
     sections: computed(() =>
-      list.value.length ? [{ key: 'today' as const, rows: list.value.map(row) }] : [],
+      shown.value.length ? [{ key: 'today' as const, rows: shown.value.map(row) }] : [],
     ),
-    counts: computed(() => ({ all: list.value.length, todo: 0, unread: list.value.length })),
-    filter: ref<NoticeFilter>('all'),
-    setFilter: vi.fn(),
-    hasRead: computed(() => list.value.some(n => n.read)),
+    counts: computed(() => ({
+      all: list.value.length,
+      todo: 0,
+      unread: list.value.filter(n => !n.read).length,
+    })),
+    filter,
+    setFilter: (f: NoticeFilter) => (filter.value = f),
     acting: ref(new Set<number>()),
     open,
     act: vi.fn(async () => false),
     remove,
-    clearRead: vi.fn(async () => {
-      list.value = list.value.filter(n => !n.read)
-    }),
-    clearAll,
   } as unknown as ReturnType<typeof useNoticeRows>
-  return { rows, list, remove, open, clearAll }
+  return { rows, list, filter, remove, open }
 }
 
 function mountList(ids: number[], read: number[] = []) {
@@ -72,17 +71,22 @@ function mountList(ids: number[], read: number[] = []) {
     {
       components: { NoticeList },
       setup: () => made,
-      template: '<div role="dialog"><NoticeList :rows="rows" /></div>',
+      template: '<div data-slot="ed-notices"><NoticeList :rows="rows" /></div>',
     },
     { global: { plugins: [i18n] }, attachTo: document.body },
   )
   return { w, ...made }
 }
 
+const items = (w: ReturnType<typeof mount>) => w.findAll('[data-slot="ed-item"]')
 const removeOf = (w: ReturnType<typeof mount>, i: number) =>
-  w.findAll('[data-slot="ed-item"]')[i]?.findAll('button').at(-1)
+  items(w)[i]?.find('[data-notice="del"]')
 const titleOfFocus = () =>
   document.activeElement?.closest('[data-slot="ed-item"]')?.textContent ?? null
+const settle = async () => {
+  await nextTick()
+  await nextTick()
+}
 
 describe('NoticeList', () => {
   it('after removing a row the focus goes to the row now at its place', async () => {
@@ -92,8 +96,7 @@ describe('NoticeList', () => {
     await x?.trigger('click')
     expect(remove).toHaveBeenCalledTimes(1)
     list.value = list.value.filter(n => n.id !== 1)
-    await nextTick()
-    await nextTick()
+    await settle()
     expect(titleOfFocus()).toContain('Title 2')
     w.unmount()
   })
@@ -104,182 +107,92 @@ describe('NoticeList', () => {
     ;(x?.element as HTMLElement).focus()
     await x?.trigger('click')
     list.value = list.value.filter(n => n.id !== 2)
-    await nextTick()
-    await nextTick()
+    await settle()
     expect(titleOfFocus()).toContain('Title 1')
     w.unmount()
   })
 
-  it('the only row removed: the panel’s first control (the filters) takes the focus', async () => {
-    const { w, list } = mountList([1])
-    const x = removeOf(w, 0)
-    ;(x?.element as HTMLElement).focus()
-    await x?.trigger('click')
-    list.value = []
-    await nextTick()
-    await nextTick()
-    expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
-    w.unmount()
-  })
-
-  it('marked read: «Mark as read» goes, the focus stays on that row', async () => {
-    const { w, list, open } = mountList([1, 2])
-    const read = w.findAll('[data-slot="ed-item"]')[0]?.findAll('button')[0]
+  it('marked read under «Unread»: the row goes, the chosen filter takes the focus', async () => {
+    const { w, list, filter, open } = mountList([1])
+    filter.value = 'unread'
+    await settle()
+    const read = items(w)[0]?.find('[data-notice="read"]')
     ;(read?.element as HTMLElement).focus()
     await read?.trigger('click')
     expect(open).toHaveBeenCalledTimes(1)
-    list.value = [notice(1, true), notice(2)]
-    await nextTick()
-    await nextTick()
-    expect(titleOfFocus()).toContain('Title 1')
+    list.value = [notice(1, true)]
+    await settle()
+    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement?.textContent).toContain('Unread')
     w.unmount()
   })
 
-  it('the first row’s first control is the list’s first focus', () => {
-    const { w } = mountList([1, 2])
+  it('a removal that failed (the focus still inside): nothing moves', async () => {
+    const { w, list } = mountList([1, 2])
+    const x = removeOf(w, 0)
+    ;(x?.element as HTMLElement).focus()
+    await x?.trigger('click')
+    list.value = [...list.value]
+    await settle()
+    expect(document.activeElement).toBe(x?.element)
+    w.unmount()
+  })
+
+  it('the chosen filter is the first focus; the counts follow the words', async () => {
+    const { w, filter } = mountList([1, 2], [2])
+    filter.value = 'unread'
+    await settle()
     const first = w.find('[data-nav-initial]')
-    expect(first.attributes('aria-label')).toBe('Mark as read')
-    expect(first.element.closest('[data-slot="ed-item"]')?.textContent).toContain('Title 1')
+    expect(first.attributes('aria-checked')).toBe('true')
+    const options = w
+      .findAll('[data-slot="ed-seg__opt"]')
+      .map(o => [o.text(), o.find('[data-slot="ed-seg__count"]').text()])
+    expect(options).toEqual([
+      ['All2', '2'],
+      ['To do0', '0'],
+      ['Unread1', '1'],
+    ])
     w.unmount()
   })
 
-  const clearButton = (w: ReturnType<typeof mount>) =>
-    w.findAll('button').find(b => b.text() === 'Delete the read ones')
-
-  it('«Delete the read ones» goes with the read ones: the focus goes to the last row left', async () => {
-    const { w } = mountList([1, 2, 3], [3])
-    const clear = clearButton(w)
-    ;(clear?.element as HTMLElement).focus()
-    await clear?.trigger('click')
-    await flushPromises()
-    expect(clearButton(w)).toBeUndefined()
-    expect(titleOfFocus()).toContain('Title 2')
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Mark as read')
-    w.unmount()
-  })
-
-  it('«Delete the read ones» with every row read: the focus goes to the filters', async () => {
-    const { w } = mountList([1, 2], [1, 2])
-    const clear = clearButton(w)
-    ;(clear?.element as HTMLElement).focus()
-    await clear?.trigger('click')
-    await flushPromises()
-    expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
-    expect(document.activeElement?.textContent).toContain('All')
-    w.unmount()
-  })
-
-  const pageButton = (text: string) =>
-    [...document.querySelectorAll('button')].filter(b => b.textContent?.trim() === text)
-
-  it('«Delete all» asks first; confirmed, every row goes and the focus goes to the filters', async () => {
-    const { w, clearAll } = mountList([1, 2], [2])
-    const focused: string[] = []
-    const log = (e: FocusEvent) => focused.push((e.target as HTMLElement).textContent?.trim() ?? '')
-    document.addEventListener('focusin', log)
-    const ask = pageButton('Delete all')[0]
-    ask?.focus()
-    ask?.click()
-    await flushPromises()
-    expect(document.body.textContent).toContain('Delete all notifications?')
-    expect(clearAll).not.toHaveBeenCalled()
-    // The Dialog's own «Delete all» (the list's is the first).
-    pageButton('Delete all').at(-1)?.click()
-    await flushPromises()
-    await nextTick()
-    expect(clearAll).toHaveBeenCalledTimes(1)
-    expect(document.body.textContent).not.toContain('Delete all notifications?')
-    expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
-    expect(focused.at(-1)).toContain('All')
-    document.removeEventListener('focusin', log)
-    w.unmount()
-  })
-
-  it('«Delete all» cancelled: nothing goes', async () => {
-    const { w, clearAll } = mountList([1])
-    pageButton('Delete all')[0]?.click()
-    await flushPromises()
-    pageButton('Cancel').at(-1)?.click()
-    await flushPromises()
-    expect(clearAll).not.toHaveBeenCalled()
-    expect(document.body.textContent).not.toContain('Delete all notifications?')
-    w.unmount()
-  })
-
-  it('an unread row says so in words, a read one does not', () => {
+  it('each group names its rows; an unread row says so in words, a read one does not', () => {
     const { w } = mountList([1, 2], [2])
-    const [unread, read] = w.findAll('[data-slot="ed-item"]')
+    const list = w.find('[role="list"]')
+    const label = document.getElementById(list.attributes('aria-labelledby') ?? '')
+    expect(label?.textContent?.trim()).toBe('Today')
+    const [unread, read] = items(w)
     expect(unread?.text()).toContain('Unread')
     expect(read?.text()).not.toContain('Unread')
     w.unmount()
   })
 
-  it('each section is named by its label', () => {
-    const { w } = mountList([1])
-    expect(w.find('section').attributes('aria-label')).toBe('Today')
+  it('nothing at all: the illustration, its words, no filters', () => {
+    const { w } = mountList([])
+    expect(w.find('[data-slot="ed-seg"]').exists()).toBe(false)
+    expect(w.find('[data-slot="ed-illo"]').exists()).toBe(true)
+    expect(w.text()).toContain('No notifications')
     w.unmount()
   })
-})
 
-// #470: in the desktop Popover (as the bell opens it), «Elimina tutte»'s question takes the focus
-// over the panel: the panel stays; confirmed, the list empties and the focus goes to the filters;
-// cancelled, back on «Delete all».
-describe('NoticeList in the bell’s Popover', () => {
-  async function inPopover(ids: number[]) {
-    const made = fakeRows(ids)
-    const open = ref(true)
-    const w = mount(
-      {
-        components: { NoticeList, Popover },
-        setup: () => ({ ...made, open }),
-        template:
-          '<Popover v-model:open="open" title="Notifiche"><template #trigger><button>Bell</button></template><NoticeList :rows="rows" /></Popover>',
-      },
-      { global: { plugins: [i18n] }, attachTo: document.body },
-    )
-    for (let i = 0; i < 6; i++) await nextTick()
-    const focused: string[] = []
-    const log = (e: FocusEvent) =>
-      focused.push((e.target as HTMLElement).textContent?.trim().slice(0, 20) ?? '')
-    document.addEventListener('focusin', log)
-    const done = () => {
-      document.removeEventListener('focusin', log)
-      w.unmount()
-    }
-    return { ...made, open, focused, done }
-  }
-  const press = async (text: string, at: 'first' | 'last' = 'first') => {
-    const all = [...document.querySelectorAll<HTMLElement>('button')].filter(
-      b => b.textContent?.trim() === text,
-    )
-    const b = at === 'first' ? all[0] : all.at(-1)
-    b?.focus()
-    b?.click()
-    await flushPromises()
-    for (let i = 0; i < 6; i++) await nextTick()
-  }
-
-  it('confirmed: the panel stays, the list empties, the focus goes to the filters', async () => {
-    const { open, clearAll, focused, done } = await inPopover([1, 2])
-    await press('Delete all')
-    expect(document.querySelector('[role=alertdialog]')).not.toBeNull()
-    expect(focused).toContain('Cancel')
-    expect(open.value).toBe(true)
-    await press('Delete all', 'last')
-    expect(clearAll).toHaveBeenCalledTimes(1)
-    expect(document.querySelector('[role=alertdialog]')).toBeNull()
-    expect(open.value).toBe(true)
-    expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
-    done()
+  it('a filter with nothing in it: its title alone, the filters stay', async () => {
+    const { w, filter } = mountList([1], [1])
+    filter.value = 'unread'
+    await settle()
+    expect(w.find('[data-slot="ed-seg"]').exists()).toBe(true)
+    expect(w.find('[data-slot="ed-illo"]').exists()).toBe(false)
+    expect(w.text()).toContain('No unread notifications')
+    w.unmount()
   })
 
-  it('cancelled: the panel stays and «Delete all» has the focus again', async () => {
-    const { open, clearAll, focused, done } = await inPopover([1])
-    await press('Delete all')
-    await press('Cancel', 'last')
-    expect(clearAll).not.toHaveBeenCalled()
-    expect(open.value).toBe(true)
-    expect(focused.at(-1)).toBe('Delete all')
-    done()
+  it('focusNearest: the last row left, else the empty state', async () => {
+    const { w, list } = mountList([1, 2])
+    const nl = w.findComponent(NoticeList).vm as unknown as { focusNearest: () => void }
+    nl.focusNearest()
+    expect(titleOfFocus()).toContain('Title 2')
+    list.value = []
+    await settle()
+    nl.focusNearest()
+    expect(document.activeElement?.textContent).toContain('No notifications')
+    w.unmount()
   })
 })

@@ -52,11 +52,14 @@ export function useNotifications() {
     }
   }
 
-  async function markAllRead() {
+  /** True once done; a failure reaches the user and answers false. */
+  async function markAllRead(): Promise<boolean> {
     try {
       await emu.notifications.markAllRead()
+      return true
     } catch (e) {
       failWith(e)
+      return false
     }
   }
 
@@ -68,19 +71,25 @@ export function useNotifications() {
     }
   }
 
-  async function clearRead() {
+  /** True once done; a failure reaches the user and answers false. */
+  async function clearRead(): Promise<boolean> {
     try {
       await emu.notifications.clearRead()
+      return true
     } catch (e) {
       failWith(e)
+      return false
     }
   }
 
-  async function clearAll() {
+  /** True once done; a failure reaches the user and answers false. */
+  async function clearAll(): Promise<boolean> {
     try {
       await emu.notifications.clearAll()
+      return true
     } catch (e) {
       failWith(e)
+      return false
     }
   }
 

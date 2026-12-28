@@ -1,15 +1,14 @@
-// X03's list as rows (#386), shared by the bell's panel (desktop, TV) and the phone's notifications
-// page: the filter (Tutte / Da fare / Non lette) with its counts, the sections («Da fare», Oggi,
-// Ieri, Prima), each notification in words with its game's cover and when it happened, and what
+// X03's list as rows (#386), shared by the bell's Popover (desktop) and the phone's Notifiche page:
+// the filter (Tutte / Da fare / Non lette) with its counts, the groups Oggi / Prima (Ridisegno 2 ·
+// 14: «Oggi» says the time alone, «Prima» the day and time), each notification in words, and what
 // its button does: «Riprova» pushes the game's saves again, «Scegli» asks G04, «Aggiorna» installs
 // the update offered, «Mostra» / «Leggi» / the settings open the shell's place. Any action marks
 // the notification read; a row's × removes it, «Elimina le lette» the read ones. `now` is read
-// once per opening (`refresh`): «5 minuti fa» does not tick while the list is shown.
+// once per opening (`refresh`): the groups do not move while the list is shown.
 import { computed, ref } from 'vue'
 import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
-import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
-import { library } from '@/lib/library'
+import { clockLabel, whenLabel } from '@/i18n/labels'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useUpdateOffer } from '@/composables/useUpdateOffer'
 import type { Jump } from '@/components/shell/route'
@@ -19,9 +18,9 @@ import { useCloudSync } from '@/components/cloud/useCloudSync'
 import {
   filterCounts,
   filterNotices,
+  localDay,
   noticeSections,
   noticeView,
-  noticeWhen,
   offersUpdate,
   type NoticeAction,
   type NoticeFilter,
@@ -46,11 +45,13 @@ export function useNoticeRows() {
 
   const row = (n: Notification) => {
     const view = noticeView(n, i18n, device.value)
+    const today = localDay(n.at) === localDay(now.value)
     return {
       n,
       view,
-      when: noticeWhen(n.at, now.value, { ago: timeAgoLabel, time: saveWhenLabel }),
-      cover: view.game ? (library.games.find(g => g.id === view.game) ?? null) : null,
+      when: today ? clockLabel(n.at, now.value) : whenLabel(n.at, now.value),
+      // The game it is about leads its text (the package draws no game's notice: its name kept).
+      text: [view.gameTitle, view.text].filter(Boolean).join(' · '),
       // «Aggiorna» only while that version is the one offered; else the update row is words.
       action:
         view.action === 'update' && !offersUpdate(n, offer.version.value) ? null : view.action,

@@ -3254,36 +3254,38 @@
     "title": "Notifications",
     "bell": "Notifications | Notifications: 1 unread | Notifications: {n} unread",
     "markAll": "Mark all as read",
-    "markRead": "Mark as read",
-    "allRead": "They’re all read already.",
-    "unread": "Unread",
+    "markedAll": "1 notification marked as read | {n} notifications marked as read",
+    "moreActions": "More actions",
+    "moreActionsName": "More actions on the notifications",
+    "readNewsName": "Read what’s new in EmuDome {version}",
     "now": "now",
     "timeLeft": "Time before it goes",
     "later": "Later",
     "more": "+{n} in the notification centre",
     "moreTv": "+{n} more notifications",
-    "emptyText": "Saves to upload, updates and connected controllers show up here.",
-    "remove": "Delete",
+    "emptyText": "EmuDome’s news and the outcome of each sync show up here.",
     "clearRead": "Delete the read ones",
+    "noneRead": "No notification read",
+    "removed": "1 notification deleted | {n} notifications deleted",
     "clearAll": "Delete all",
+    "clearAllAsk": "Delete all…",
     "clearAllTitle": "Delete all notifications?",
-    "clearAllText": "To-do ones too. They come back only if something new happens.",
+    "clearAllText": "You also delete the unread one. | You also delete the {n} unread ones.",
+    "cancel": "Cancel",
     "filters": "Show",
     "filter": {
-      "all": "All {n}",
-      "todo": "To do {n}",
-      "unread": "Unread {n}"
+      "all": "All",
+      "todo": "To do",
+      "unread": "Unread"
     },
     "section": {
-      "todo": "To do",
       "today": "Today",
-      "yesterday": "Yesterday",
       "earlier": "Earlier"
     },
     "empty": {
       "all": "No notifications",
       "todo": "Nothing to do",
-      "unread": "You have read everything"
+      "unread": "No unread notifications"
     },
     "action": {
       "retryPush": "Try again",

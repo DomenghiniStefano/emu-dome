@@ -1,51 +1,33 @@
-// X03's notifications (Ridisegno 27), composed of the Kit's Popover, List, ListItem, Segmented,
-// Banner: only where the parts sit, no look of their own.
+// X03's notifications (Ridisegno 2 · 14), composed of the design system's Popover, List,
+// NoticeItem, Segmented, EmptyState, Banner: only where the parts sit, no look of their own.
 
-import { cva } from 'class-variance-authority'
-import { NoticeTone } from './notifications'
+import { GROUP_LABEL } from '@/design-system/components/popover/variants'
+import { cn } from '@/design-system/lib/cn'
 
 /** A row: the browser leaves a sideways drag to the row's script (the phone's swipe to remove,
  * swipe.ts), a vertical one scrolls the list. */
 export const NOTICE_ROW = 'touch-pan-y'
-/** Under a row's line: its action and «Da leggere» (as the Cloud's place badge under a row:
- * `spacing-1` above). */
-export const NOTICE_BELOW = 'mt-1 flex flex-wrap items-center gap-2'
-/** The row's head: the game's cover, with the type's icon on its corner; or the type's icon. */
-export const NOTICE_LEAD = 'relative'
-/** The type's icon on the cover's corner, on a disc of the row's ground. */
-export const NOTICE_BADGE =
-  'absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-surface-high'
-export const NOTICE_BADGE_ICON = 'size-3'
-/** The type's icon in its tone (the old rows' colours: an offer in the accent, something to look
- * at in warning, something not working in danger, a fact faint). */
-export const noticeToneVariants = cva('', {
-  variants: {
-    tone: {
-      [NoticeTone.Accent]: 'text-accent-text',
-      [NoticeTone.Warning]: 'text-warning',
-      [NoticeTone.Danger]: 'text-danger',
-      [NoticeTone.Faint]: 'text-ink-faint',
-    },
-  },
-})
-/** A section: its label (and «Da fare»'s count at the end), then its rows. */
-export const NOTICE_SECTION = 'flex flex-none flex-col gap-1'
-export const NOTICE_SECTION_LABEL = 'flex items-baseline justify-between'
+/** The filters at the head of the body (bundle.css `.ed-popover--notices .ed-popover__body >
+ * .ed-seg`: 4 more under them in the Popover). */
+export const NOTICE_FILTERS = 'flex-none in-popover-body:mb-1'
+/** A group's label «Oggi» / «Prima» (`.ed-notices > .ed-group-label`: 16 above, 4 for the first;
+ * the Popover's body 8). */
+export const NOTICE_GROUP_LABEL = cn(GROUP_LABEL, 'mt-4 first:mt-1 in-popover-body:mt-2')
+/** A filter with nothing in it; in the Popover 24 above (`.ed-popover__body > .ed-empty--compact`). */
+export const NOTICE_EMPTY = 'in-popover-body:pt-6'
+/** Nothing at all: the page's whole empty state 64 lower (a13-007), the Popover's as a filter's. */
+export const NOTICE_EMPTY_ALL = 'mt-16 in-popover-body:mt-0 in-popover-body:pt-6'
+/** The phone's Notifiche page (`.ed-notices`): one column, 8 apart. */
+export const NOTICE_PAGE = 'flex flex-col gap-2'
+/** The head's ✓✓ and «…» side by side (`.ed-popover__acts`, the phone's bar). */
+export const NOTICE_ACTS = 'flex items-center gap-1'
+/** ✓✓'s reason while nothing is unread, for a screen reader (a13-011 `ed-sr`). */
+export const NOTICE_SR = 'sr-only'
+
 /** An arriving one's foot: «ora», then the bar counting its time down; the whole foot line wide
  * (Banner's foot is a flex row, where it would shrink to «ora» and leave the bar no width). */
 export const NOTICE_TIMER = 'flex w-full items-center gap-2'
 export const NOTICE_TIMER_BAR = 'flex-1'
-/** The filters' row at the head of the body: the filters at their own width; where the three do
- * not fit (the phone's sheet, 22 px short at 360) the row scrolls sideways, inside the sheet's
- * width (the Dialog's one column holds it). */
-export const NOTICE_FILTERS = 'flex flex-none overflow-x-auto touch-pan-x'
-/** One section's rows: as tall as they are (the body scrolls, never the lists squeezed). */
-export const NOTICE_LIST = 'flex-none'
-/** «Elimina le lette» and «Elimina tutte»: Lows in line with the text, as the Popover's foot
- * action, side by side (one under the other where they do not fit). */
-export const NOTICE_CLEAR = '-ml-(--d-pad-x-sm) flex flex-wrap self-start'
-/** Ridisegno 2 · 05: the phone's Notifiche page (`ed-notices`), the Popover's body in a column. */
-export const NOTICE_PAGE = 'flex flex-col gap-4'
 
 /** The arriving ones, placed as X06's floating Banner (frame r13-x06: `container-sm` wide, 12 from
  * the edge, `z-toast`), top right under the desktop's bar; the phone's whole width under the

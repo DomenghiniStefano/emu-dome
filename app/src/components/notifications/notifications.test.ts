@@ -143,24 +143,21 @@ describe('sections and filters', () => {
     expect(list.filter(isToDo)).toEqual([update, todo, earlier])
   })
 
-  it('«Da fare» first, then today, yesterday and earlier; empty sections left out', () => {
+  it('today, then earlier, whatever is to do; the list order kept, empty groups left out', () => {
     expect(noticeSections(list, now, dayOf)).toEqual([
-      { key: 'todo', items: [update, todo, earlier] },
-      { key: 'today', items: [today] },
-      { key: 'yesterday', items: [yesterday] },
+      { key: 'today', items: [update, today] },
+      { key: 'earlier', items: [yesterday, todo, earlier] },
     ])
     expect(noticeSections([today], now, dayOf)).toEqual([{ key: 'today', items: [today] }])
     expect(noticeSections([], now, dayOf)).toEqual([])
   })
 
-  it('a notice just after midnight is today, one just before is yesterday, older is earlier', () => {
+  it('a notice just after midnight is today, one just before is earlier', () => {
     const midnight = Date.UTC(2026, 11, 9)
     const after = note({ kind: 'gamesFound', count: 1 }, { at: midnight + 1 })
     const before = note({ kind: 'gamesFound', count: 1 }, { at: midnight - 1 })
-    const old = note({ kind: 'gamesFound', count: 1 }, { at: midnight - DAY - 1 })
-    expect(noticeSections([after, before, old], now, dayOf).map(s => s.key)).toEqual([
+    expect(noticeSections([after, before], now, dayOf).map(s => s.key)).toEqual([
       'today',
-      'yesterday',
       'earlier',
     ])
   })

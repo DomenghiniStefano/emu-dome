@@ -3254,36 +3254,38 @@
     "title": "Notifiche",
     "bell": "Notifiche | Notifiche: 1 da leggere | Notifiche: {n} da leggere",
     "markAll": "Segna tutte come lette",
-    "markRead": "Segna come letta",
-    "allRead": "Sono già tutte lette.",
-    "unread": "Da leggere",
+    "markedAll": "1 notifica segnata come letta | {n} notifiche segnate come lette",
+    "moreActions": "Altre azioni",
+    "moreActionsName": "Altre azioni sulle notifiche",
+    "readNewsName": "Leggi le novità di EmuDome {version}",
     "now": "ora",
     "timeLeft": "Tempo prima che sparisca",
     "later": "Più tardi",
     "more": "+{n} nel centro notifiche",
     "moreTv": "+{n} altre notifiche",
-    "emptyText": "Qui ritrovi i salvataggi da caricare, gli aggiornamenti e i controller collegati.",
-    "remove": "Elimina",
+    "emptyText": "Qui trovi le novità di EmuDome e gli esiti delle sincronizzazioni.",
     "clearRead": "Elimina le lette",
+    "noneRead": "Nessuna notifica letta",
+    "removed": "1 notifica eliminata | {n} notifiche eliminate",
     "clearAll": "Elimina tutte",
+    "clearAllAsk": "Elimina tutte…",
     "clearAllTitle": "Eliminare tutte le notifiche?",
-    "clearAllText": "Anche quelle da fare. Tornano solo se succede qualcosa di nuovo.",
+    "clearAllText": "Elimini anche quella da leggere. | Elimini anche le {n} da leggere.",
+    "cancel": "Annulla",
     "filters": "Mostra",
     "filter": {
-      "all": "Tutte {n}",
-      "todo": "Da fare {n}",
-      "unread": "Non lette {n}"
+      "all": "Tutte",
+      "todo": "Da fare",
+      "unread": "Non lette"
     },
     "section": {
-      "todo": "Da fare",
       "today": "Oggi",
-      "yesterday": "Ieri",
       "earlier": "Prima"
     },
     "empty": {
       "all": "Nessuna notifica",
       "todo": "Niente da fare",
-      "unread": "Hai letto tutto"
+      "unread": "Nessuna notifica da leggere"
     },
     "action": {
       "retryPush": "Riprova",

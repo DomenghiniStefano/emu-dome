@@ -11,11 +11,11 @@ import {
   GitCompareArrows,
   HardDrive,
   Library,
+  Megaphone,
   MonitorX,
   RefreshCw,
   Settings,
   Smartphone,
-  Sparkles,
 } from '@lucide/vue'
 import { BannerTone } from '@/design-system/components/banner'
 import { NoticeTone, type NoticeAction, type NoticeIcon } from './notifications'
@@ -27,7 +27,8 @@ export const NOTICE_ICON: Record<NoticeIcon, Component> = {
   library: Library,
   sync: RefreshCw,
   update: Download,
-  news: Sparkles,
+  // Ridisegno 2 · 14 (DS.md §4 «ListItem»): EmuDome's news, the megaphone.
+  news: Megaphone,
   audio: AudioLines,
   video: MonitorX,
   controller: Gamepad2,

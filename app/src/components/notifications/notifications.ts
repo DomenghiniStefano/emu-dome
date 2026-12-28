@@ -1,6 +1,6 @@
 // X03, the notification centre (#386): what each notification says (its code and values from
-// Rust, `Notice`, turned into words here), its icon, tone and action, the «Da fare» / Oggi / Ieri
-// / Prima sections, the filters, when it happened, and the bell's count. Pure.
+// Rust, `Notice`, turned into words here), its icon, tone and action, the Oggi / Prima groups,
+// the filters, when it happened, and the bell's count. Pure.
 import type { GameId, Notification, SettingDevice } from '@/emu'
 import type { useI18n } from '@/i18n/typed'
 
@@ -226,7 +226,7 @@ export const filterCounts = (list: readonly Notification[]): Record<NoticeFilter
   unread: unreadCount(list),
 })
 
-export type NoticeSectionKey = 'todo' | 'today' | 'yesterday' | 'earlier'
+export type NoticeSectionKey = 'today' | 'earlier'
 export interface NoticeSection {
   key: NoticeSectionKey
   items: Notification[]
@@ -236,8 +236,9 @@ export interface NoticeSection {
 export const localDay = (ms: number) => new Date(ms).toDateString()
 
 /**
- * «Da fare» first (however old), then the rest by the day it happened: today, yesterday,
- * earlier; newest first as the list is, empty sections left out. `dayOf` names a time's day.
+ * Ridisegno 2 · 14 (package SCHERMATE.md «13», `a13-006`): two groups by the day it happened,
+ * «Oggi» and «Prima» (what is to do is a filter, no longer a section); newest first as the list
+ * is, an empty group left out. `dayOf` names a time's day.
  */
 export function noticeSections(
   list: readonly Notification[],
@@ -245,14 +246,8 @@ export function noticeSections(
   dayOf: (ms: number) => string = localDay,
 ): NoticeSection[] {
   const today = dayOf(now)
-  const yesterday = dayOf(now - 86_400_000)
-  const keyOf = (n: Notification): NoticeSectionKey => {
-    if (isToDo(n)) return 'todo'
-    const day = dayOf(n.at)
-    if (day === today) return 'today'
-    return day === yesterday ? 'yesterday' : 'earlier'
-  }
-  const order: NoticeSectionKey[] = ['todo', 'today', 'yesterday', 'earlier']
+  const keyOf = (n: Notification): NoticeSectionKey => (dayOf(n.at) === today ? 'today' : 'earlier')
+  const order: NoticeSectionKey[] = ['today', 'earlier']
   return order
     .map(key => ({ key, items: list.filter(n => keyOf(n) === key) }))
     .filter(s => s.items.length > 0)

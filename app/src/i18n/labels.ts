@@ -192,6 +192,12 @@ export function settingDateTimeLabel(text: string): string {
   return format(ms, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+/** The time alone, «18:32», under a heading that already says the day (the notifications'
+ * «Oggi», Ridisegno 2 · 14). */
+export function clockLabel(ms: number, now = Date.now()): string {
+  return timeText(ms, dateContext(now))
+}
+
 /** When something was saved, on a line of its own: «Oggi, 18:32», «Ieri, 22:10», «3 nov, 09:05». */
 export function whenLabel(ms: number, now = Date.now()): string {
   return dateTimeText(ms, dateContext(now), t)
