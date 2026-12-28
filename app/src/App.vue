@@ -333,8 +333,8 @@ onMounted(async () => {
 
   <!-- Google Drive sync (#31): G05, G04 outside the game (the saves going up: the top bar's sign). -->
   <CloudFlowOverlays v-if="game || firstRun === false" :in-game="!!game" />
-  <!-- The Drive folder question after a sign-in (the Cloud section or the first run's Drive row);
-       the sync waits for its answer. -->
+  <!-- The Drive folder question after a sign-in (the Cloud section); the sync waits for its
+       answer. -->
   <CloudFolderDialog v-if="!game && cloud.status?.chooseFolder" />
   <!-- The TV question (#30): a controller connected / the last one gone; not over the first run,
        nor while a game closes. -->

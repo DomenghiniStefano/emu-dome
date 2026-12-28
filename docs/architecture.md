@@ -172,7 +172,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          one launched last, else the GBC one, then the one added first (#102);
                          the rows in a fixed order: Europe, USA, Japan, the other regions, none,
                          then GBC, then added first (`region_rank`, #192); pure, unit-tested)
-                         first_run.rs (first run: its steps, whether to show it; pure, unit-tested)
+                         first_run.rs (first run: whether to show it, its marker; pure, unit-tested; its
+                         `first_run_steps` command has no caller in the interface any more)
                          storage.rs («Gestisci lo spazio», #29: sizes walked without following links,
                          the quick saves (`auto.state` / `slotN.state` with their thumbnail and
                          record) and screenshots of every game, the temporary files, and the only
@@ -839,8 +840,12 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          moved to the nearest inner corner at the window's edge, and the size `dragSize`, aspect
                          kept, limits clamped, top-left anchored; shared by C09 and C06, which clamp to their own
                          minimum and maximum: `dragCorner` for screens, `resizeFromHandle` for controls)),
-                         first-run (FirstRun, 4 steps, once per device: marker `<app local data>/first-run/done`,
-                         src-tauri/src/first_run.rs), cover (GameCover; L12 CoverPicker: CoverChoices,
+                         first-run (FirstRun, once per device: marker `<app local data>/first-run/done`,
+                         src-tauri/src/first_run.rs; the splash, then the presentation (4 scenes, «Salta la
+                         presentazione») and the setup: folders, controller, the saves of another emulator
+                         (shown while the library has or may still get games: a search running counts) and
+                         «Tutto pronto», on the design system's OnboardingLayout; steps.ts the order, scenes
+                         and foot, pure, tested; TV shows the splash only), cover (GameCover; L12 CoverPicker: CoverChoices,
                          ScreenshotGrid and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
                          pure, tested; CoverCropDialog for the screenshot toast's «Usa come copertina»,
                          useCoverRequest), toasts, closing (the loader while a game closes),
