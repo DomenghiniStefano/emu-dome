@@ -108,8 +108,6 @@ const icon = computed(() =>
   line.value.kind === 'transfer' ? PHASE_ICON[line.value.phase] : ICON[line.value.kind],
 )
 
-/** «oggi, 11:06», as the title and the line under it say when. */
-
 /** The state's word before the title, for the screen reader. */
 const state = computed(() => {
   const l = line.value
