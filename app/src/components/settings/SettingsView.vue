@@ -897,26 +897,9 @@ watchEffect(() => {
                   </List>
                 </LabelledBlock>
               </FoldersPage>
-              <!-- #497's pages under Salvataggi and Cloud, in the page's place (their own head). -->
-              <AllSavesPage
-                v-else-if="subpage === 'allSaves' && !searching"
-                @close="closeSubpage"
-                @open-details="g => emit('openDetails', g)"
-                @open-library="emit('openLibrary')"
-                @open-import="openSubpage('importSave')"
-              />
-              <ImportSavePage
-                v-else-if="subpage === 'importSave' && !searching"
-                :game="saveGame"
-                @close="closeSubpage"
-              />
-              <component
-                :is="cloudSubpage"
-                v-else-if="cloudSubpage && !searching"
-                @close="closeSubpage"
-              />
               <SectionPage
                 v-else
+                v-show="!subpage || searching"
                 as="div"
                 grow
                 :title="pageTitle"
@@ -1051,6 +1034,31 @@ watchEffect(() => {
                 <!-- The keys' help line, under «Impostazioni più usate» too (r11 «Impostazioni» -d). -->
                 <FieldNote v-if="navHint">{{ t('settingsUi.hint') }}</FieldNote>
               </SectionPage>
+            </Transition>
+            <!-- #497's pages under Salvataggi and Cloud, in the page's place (their own head). The page
+                 stays mounted under them, hidden, so closing one puts the focus back on its row; a
+                 search hides the subpage without closing it. -->
+            <Transition v-bind="innerSlide(oneColumn, true)">
+              <AllSavesPage
+                v-if="subpage === 'allSaves'"
+                v-show="!searching"
+                @close="closeSubpage"
+                @open-details="g => emit('openDetails', g)"
+                @open-library="emit('openLibrary')"
+                @open-import="openSubpage('importSave')"
+              />
+              <ImportSavePage
+                v-else-if="subpage === 'importSave'"
+                v-show="!searching"
+                :game="saveGame"
+                @close="closeSubpage"
+              />
+              <component
+                :is="cloudSubpage"
+                v-else-if="cloudSubpage"
+                v-show="!searching"
+                @close="closeSubpage"
+              />
             </Transition>
           </div>
         </Transition>

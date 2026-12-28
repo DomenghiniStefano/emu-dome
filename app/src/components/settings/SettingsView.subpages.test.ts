@@ -118,6 +118,8 @@ vi.mock('@/components/cloud/CloudSettingsPage.vue', async () => {
         (_, { emit }) =>
         () =>
           h('div', { 'data-stub': 'CloudSettingsPage' }, [
+            // Two rows: the focus must come back to the one pressed, not to the page's first.
+            h('button', { 'data-ev': 'cloud:games', onClick: () => emit('open', 'games') }, 'g'),
             h(
               'button',
               { 'data-ev': 'cloud:devices', onClick: () => emit('open', 'devices') },
@@ -149,7 +151,11 @@ const press = async (ev: string) => {
   await flushPromises()
   await nextTick()
 }
-const shown = (name: string) => !!document.querySelector(`[data-stub="${name}"]`)
+/** Drawn and not hidden (the page stays mounted under its subpage, `display: none`). */
+const shown = (name: string) => {
+  const el = document.querySelector(`[data-stub="${name}"]`)
+  return !!el && !el.closest('[style*="display: none"]')
+}
 
 beforeEach(() => {
   i18n.global.locale.value = 'en'
@@ -182,6 +188,13 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
     expect(shown('SavesSettingsPage')).toBe(true)
     expect(document.querySelector('[data-setting-key="saves.import"]')).toBeNull()
     expect(document.querySelector('[data-setting-key="saves.autoexit"]')).not.toBeNull()
+    // «Importa un salvataggio…», the second of its rows: B comes back to it.
+    document.querySelector<HTMLElement>('[data-ev="SavesSettingsPage:openImport"]')!.focus()
+    await press('SavesSettingsPage:openImport')
+    expect(shown('ImportSavePage')).toBe(true)
+    expect(shown('SavesSettingsPage')).toBe(false)
+    await press('ImportSavePage:close')
+    expect(document.activeElement?.getAttribute('data-ev')).toBe('SavesSettingsPage:openImport')
     await press('SavesSettingsPage:openAll')
     expect(shown('AllSavesPage')).toBe(true)
     await press('AllSavesPage:openImport')
