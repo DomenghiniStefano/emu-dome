@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 import type { LibraryGame } from '@/emu'
+import { ScopeKind } from '@/design-system/components/scope-bar'
 import { useRemapLevel } from './useRemapLevel'
 
 const bindings = vi.hoisted(() => vi.fn())
@@ -65,5 +66,17 @@ describe('useRemapLevel', () => {
     first.resolve(answer('south'))
     await flush()
     expect(state().rows.value.map(r => r.source)).toEqual(['east'])
+  })
+
+  it('«Un gioco» puts the console back on the game’s', async () => {
+    bindings.mockReset()
+    bindings.mockResolvedValue(answer('south'))
+    const state = setup()
+    await flush()
+    state().pickGame(game('gba:1', 'gba'))
+    state().contextConsole.value = 'nds'
+    state().setLevel(ScopeKind.Console)
+    state().setLevel(ScopeKind.Game)
+    expect(state().contextConsole.value).toBe('gba')
   })
 })

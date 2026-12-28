@@ -66,6 +66,8 @@ export function useRemapLevel(options: {
   /** A voice chosen in the bar; the console's needs one in context. «Un gioco» puts the console
    * back on the game's (the bar keeps `console` on the game's, ScopeBar's header). */
   function setLevel(k: ScopeKind) {
+    if (k === ScopeKind.Game && gameScope.value?.level === 'game')
+      contextConsole.value = gameScope.value.console
     if (k === ScopeKind.Console && !contextConsole.value)
       contextConsole.value = consoles.value[0] ?? null
     level.value = k
