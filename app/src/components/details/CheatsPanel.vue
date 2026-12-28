@@ -158,9 +158,13 @@ const dialogOpen = computed({
     if (!open) editing.value = null
   },
 })
+/** Where the focus goes when the Dialog closes and its opener is gone (the first code added from
+ * the empty state, whose button went with it): the code edited, else the last one. */
+let refocus = 0
 function openAdd() {
   name.value = ''
   code.value = ''
+  refocus = list.value?.length ?? 0
   editing.value = 'new'
 }
 function openEdit(index: number) {
@@ -168,6 +172,7 @@ function openEdit(index: number) {
   if (!c) return
   name.value = c.name
   code.value = c.code
+  refocus = index
   editing.value = index
 }
 
@@ -223,6 +228,9 @@ async function importFile() {
       list.value = got
       const n = got.length - before
       toasts.notify(t('details.cheats.imported', { n }, n))
+      // From the empty state the import's own button is gone: the first code imported takes it.
+      await nextTick()
+      keepFocus(before)
     }
   } catch (e) {
     if (props.gameId === id) failWith(e)
@@ -350,6 +358,7 @@ async function importFile() {
       :form="touchDensity ? DialogForm.Fullscreen : DialogForm.Sheet"
       :actions="dialogActions"
       :note="hasCode(code) ? undefined : t('details.cheats.whyNoCode')"
+      @closed="keepFocus(refocus)"
     >
       <Field v-slot="{ id }" :label="t('details.cheats.name')">
         <Input :id="id" v-model="name" :placeholder="t('details.cheats.namePlaceholder')" />

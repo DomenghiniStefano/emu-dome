@@ -158,6 +158,32 @@ describe('CheatsPanel, the details’ tab', () => {
     expect(buttons(root, 'Add a code')).toHaveLength(1)
   })
 
+  it('the first code added from the empty state: its switch takes the focus', async () => {
+    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    await show()
+    buttons(document, 'Add a code')[0]!.click()
+    await settle()
+    const d = dialog()!
+    type(d.querySelector('textarea')!, '1111')
+    await settle()
+    buttons(d, 'Add')[0]!.click()
+    await settle()
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(rows()[0]!.querySelector('[role="switch"]'))
+  })
+
+  it('the first codes imported from the empty state: the first one takes the focus', async () => {
+    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    bridge.importFile.mockResolvedValue([one, two])
+    await show()
+    const imp = buttons(document, 'Import a .cht file')[0]!
+    imp.focus()
+    imp.click()
+    await settle()
+    expect(document.activeElement).toBe(rows()[0]!.querySelector('[role="switch"]'))
+  })
+
   it('on the phone the Dialog takes the whole screen: «Add» in its head, no foot', async () => {
     touch.value = true
     const root = await show()
