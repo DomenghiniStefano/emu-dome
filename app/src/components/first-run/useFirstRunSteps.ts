@@ -1,36 +1,22 @@
-// The first run's steps (#35): the list (S04 only while a controller is connected, from Rust),
-// the current one, and moving between them.
-import { computed, ref, type Ref } from 'vue'
-import { emu, type FirstRunStep, type PadInfo } from '@/emu'
+// The first run's steps (SCHERMATE.md «01 · Primo avvio»): the current one, moving between them
+// (steps.ts), and the end, told to Rust once (`emu.firstRun.done`) before the library shows.
+import { ref } from 'vue'
+import { emu } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
-import { DEFAULT_STEPS, mainActionKey, stepAfterChange } from './steps'
+import { Step, nextStep, prevStep } from './steps'
 
-export function useFirstRunSteps(pads: Ref<PadInfo[]>, on: { error: ErrorSink; done: () => void }) {
-  const steps = ref<FirstRunStep[]>([...DEFAULT_STEPS])
-  /** Rust has answered once: until then the list is the guess without a controller, and the dots
-   * stay hidden so they never show three and then four. */
-  const stepsKnown = ref(false)
-  const step = ref<FirstRunStep>('welcome')
-  const index = computed(() => Math.max(0, steps.value.indexOf(step.value)))
-  const isLast = computed(() => index.value === steps.value.length - 1)
-  /** The main button's message key: «Inizia», «Continua», «Fine». */
-  const mainKey = computed(() => mainActionKey(index.value, steps.value.length))
+export function useFirstRunSteps(
+  /** Whether the library has games now: the saves step is there only then. */
+  hasGames: () => boolean,
+  on: { error: ErrorSink; done: () => void },
+) {
+  const step = ref<Step>(Step.Welcome)
+  let finishing = false
 
-  /** The steps for the controllers connected now; a step that went away moves to the one now
-   * in its place (the controller unplugged on S04 → S06). */
-  async function refresh() {
-    try {
-      const next = await emu.firstRun.steps(pads.value.length > 0)
-      step.value = stepAfterChange(step.value, index.value, next)
-      steps.value = next
-    } catch (e) {
-      on.error(e)
-    } finally {
-      stepsKnown.value = true
-    }
-  }
-
+  /** The first run is over: recorded (a failure is said, the library shows anyway). Once. */
   async function finish() {
+    if (finishing) return
+    finishing = true
     try {
       await emu.firstRun.done()
     } catch (e) {
@@ -40,12 +26,15 @@ export function useFirstRunSteps(pads: Ref<PadInfo[]>, on: { error: ErrorSink; d
   }
 
   function next() {
-    if (isLast.value) return void finish()
-    step.value = steps.value[index.value + 1] ?? step.value
+    const n = nextStep(step.value, hasGames())
+    if (n) step.value = n
+    else void finish()
   }
   function back() {
-    if (index.value > 0) step.value = steps.value[index.value - 1] ?? step.value
+    step.value = prevStep(step.value, hasGames()) ?? step.value
   }
+  /** «Salta la presentazione»: straight to step 1 of the setup. */
+  const skipShow = () => (step.value = Step.Folders)
 
-  return { steps, stepsKnown, step, index, mainKey, refresh, next, back }
+  return { step, next, back, skipShow, finish }
 }

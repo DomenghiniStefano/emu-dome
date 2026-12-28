@@ -3191,22 +3191,38 @@
   },
   "firstRun": {
     "stepOf": "Step {n} of {total}",
+    "showOf": "Introduction, {n} of {total}",
     "back": "Back",
-    "start": "Start",
     "next": "Continue",
     "skip": "Skip",
-    "finish": "Go to the library",
+    "skipShow": "Skip the introduction",
+    "finish": "Go to the Library",
     "welcome": {
-      "title": "Welcome to EmuDome",
-      "points": {
-        "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS",
-        "devices": "On computer and phone, with a controller or the touch controls",
-        "games": "Add your own games: EmuDome doesn’t include any"
-      },
-      "language": "Language"
+      "title": "Meet EmuDome",
+      "lead": "EmuDome includes no games. Add your own from a folder.",
+      "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS",
+      "language": "Language",
+      "languageLabel": "Language: {choice}"
+    },
+    "find": {
+      "title": "Your games",
+      "lead": "EmuDome puts the games of the folders you choose in the Library, by console."
+    },
+    "resume": {
+      "title": "Saves",
+      "lead": "EmuDome saves on its own while you play. If you like, you save in a slot too."
+    },
+    "play": {
+      "title": "In game",
+      "leadTouch": "From the quick menu you change the speed and the screen effect. You can play with the touch controls or a controller.",
+      "leadKeyboard": "From the quick menu you change the speed and the screen effect. You can play with the keyboard or a controller."
+    },
+    "saves": {
+      "title": "Do you have saves from another emulator?"
     },
     "games": {
       "title": "Where do you keep your games?",
+      "pickOther": "Choose another folder…",
       "lead": "Choose one or more folders. EmuDome reads the games from there, without moving or copying them.",
       "folders": "Game folders",
       "count": "No games | 1 game | {n} games",

@@ -3191,22 +3191,38 @@
   },
   "firstRun": {
     "stepOf": "Passo {n} di {total}",
+    "showOf": "Presentazione, {n} di {total}",
     "back": "Indietro",
-    "start": "Inizia",
     "next": "Continua",
     "skip": "Salta",
-    "finish": "Vai alla libreria",
+    "skipShow": "Salta la presentazione",
+    "finish": "Vai alla Libreria",
     "welcome": {
-      "title": "Benvenuto in EmuDome",
-      "points": {
-        "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
-        "devices": "Su computer e telefono, con il controller o con i controlli touch",
-        "games": "Aggiungi i tuoi giochi: EmuDome non ne contiene"
-      },
-      "language": "Lingua"
+      "title": "Ecco EmuDome",
+      "lead": "EmuDome non include giochi. Aggiungi i tuoi da una cartella.",
+      "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
+      "language": "Lingua",
+      "languageLabel": "Lingua: {choice}"
+    },
+    "find": {
+      "title": "I tuoi giochi",
+      "lead": "EmuDome mette in Libreria i giochi delle cartelle che scegli, divisi per console."
+    },
+    "resume": {
+      "title": "Salvataggi",
+      "lead": "EmuDome salva in automatico mentre giochi. Se vuoi, salvi anche tu in uno slot."
+    },
+    "play": {
+      "title": "In gioco",
+      "leadTouch": "Dal menu rapido cambi velocità ed effetto schermo. Puoi giocare con i controlli touch o con un controller.",
+      "leadKeyboard": "Dal menu rapido cambi velocità ed effetto schermo. Puoi giocare con la tastiera o con un controller."
+    },
+    "saves": {
+      "title": "Hai salvataggi da un altro emulatore?"
     },
     "games": {
       "title": "Dove tieni i tuoi giochi?",
+      "pickOther": "Scegli un’altra cartella…",
       "lead": "Scegli una o più cartelle. EmuDome legge i giochi da lì, senza spostarli né copiarli.",
       "folders": "Cartelle dei giochi",
       "count": "Nessun gioco | 1 gioco | {n} giochi",

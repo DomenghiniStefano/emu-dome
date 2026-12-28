@@ -21,6 +21,14 @@ export function useLanguageChoice(onError: ErrorSink) {
     })),
   )
 
+  /** The language in use by its own name («Italiano»): the one chosen, or the system's. */
+  const shown = computed(() => {
+    const id = lang.value === 'it' || lang.value === 'en' ? lang.value : LOCALE
+    return t(`settings.general.lang.option.${id}`)
+  })
+  /** The choice as its option says it («Come il sistema (Italiano)»). */
+  const chosen = computed(() => options.value.find(o => o.id === lang.value)?.text ?? shown.value)
+
   /** The value saved (it can throw: the caller reports it). */
   async function load() {
     const v = (await readSetting('general.lang'))?.value
@@ -36,5 +44,5 @@ export function useLanguageChoice(onError: ErrorSink) {
     }
   }
 
-  return { lang, options, load, choose }
+  return { lang, options, shown, chosen, load, choose }
 }
