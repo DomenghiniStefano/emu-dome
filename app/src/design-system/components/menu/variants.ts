@@ -77,7 +77,7 @@ export const MENU_CHECK = 'visible'
  * `arrow-up-right` 16, 16 from the words; the row centres them on one line. */
 export const MENU_ITEM_JUMP = 'items-center'
 export const MENU_JUMP =
-  'ms-auto inline-flex flex-none items-center gap-1 ps-4 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
+  'ms-auto inline-flex flex-none items-center gap-1 ps-4 text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted'
 export const MENU_JUMP_ICON = 'icon size-4'
 
 /** The note under the items on the desktop, in line with their words. */
