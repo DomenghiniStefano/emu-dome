@@ -52,12 +52,13 @@ import { slotCount } from '@/components/details/gameSaves'
 
 import { useNavScope } from '@/nav'
 import { inputMode } from '@/lib/inputMode'
-import { useErrorSink, useToasts } from '@/composables/useToasts'
+import { createToasts, provideToasts, useErrorSink, useToasts } from '@/composables/useToasts'
 import { uiMode } from '@/composables/useUiMode'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import AllSlots from './AllSlots.vue'
 import BaseSaves from './BaseSaves.vue'
 import CheatsGamePage from './CheatsGamePage.vue'
+import MenuSnackbars from './MenuSnackbars.vue'
 import RestartConfirm from './RestartConfirm.vue'
 import ScreensGamePage from './ScreensGamePage.vue'
 import ScrubBar from './ScrubBar.vue'
@@ -137,6 +138,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const failWith = useErrorSink()
+/** The menu's outcomes show inside it (MenuSnackbars): its pages' toasts go to its own list. */
+const appToasts = useToasts()
+const menuToasts = createToasts()
+provideToasts(menuToasts)
+const outcomes = ref<InstanceType<typeof MenuSnackbars> | null>(null)
 
 // ---- State ----
 const root = ref<HTMLElement | null>(null)
@@ -167,7 +173,7 @@ const {
 /** A save made here says so with its «Annulla» (frame a06-237). */
 useSavedSnackbar({
   text: () => (savedSlot.value === null ? undefined : t('qm.saved', { slot: savedSlot.value })),
-  notify: useToasts().notify,
+  notify: menuToasts.notify,
   label: () => t('qm.undoSave'),
   name: () => t('qm.undoSaveRow'),
   undo: () => void undoSave(),
@@ -322,9 +328,14 @@ const resumeKey = computed(() =>
   tv.value ? t('flow.hintHome') : inputMode.value === 'keyboard' ? t('flow.hintEsc') : null,
 )
 
-// ---- Controller: B back, X undoes a load (frame a06-008: «X Annulla») ----
+// ---- Controller: B back; X is «Annulla» (DS.md §3, frame a06-008): the Snackbar's shown (a save,
+// a change of the picture), else the load's in the base, only where the base shows it ----
+const loadUndoShown = computed(() => showsSaves.value && undoableLoad.value !== null)
+const undoKeyShown = computed(() => loadUndoShown.value || (outcomes.value?.acting() ?? false))
 function own(action: string) {
-  if (action !== 'more' || undoableLoad.value === null) return false
+  if (action !== 'more') return false
+  if (outcomes.value?.act()) return true
+  if (!loadUndoShown.value) return false
   emit('undoLoad')
   return true
 }
@@ -481,6 +492,13 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       </QuickMenuBody>
 
       <QuickMenuBase :row="landscape && home">
+        <MenuSnackbars
+          ref="outcomes"
+          :toasts="menuToasts"
+          :app="appToasts"
+          :game="game.id"
+          :tv="tv"
+        />
         <SpeedSlider
           v-if="landscape && home"
           v-model="speedModel"
@@ -526,7 +544,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           <ButtonHint
             ><TvGlyph action="confirm" /><span>{{ t('tv.hint.choose') }}</span></ButtonHint
           >
-          <ButtonHint v-if="undoableLoad !== null"
+          <ButtonHint v-if="undoKeyShown"
             ><TvGlyph action="more" /><span>{{ t('qm.undoShort') }}</span></ButtonHint
           >
           <ButtonHint

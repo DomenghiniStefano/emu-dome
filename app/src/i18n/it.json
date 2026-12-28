@@ -2883,7 +2883,8 @@
     "changedGame": "Salvato per questo gioco: {name}",
     "undoChange": "Annulla la modifica",
     "speedMax": "Massima",
-    "loadedTv": "{text}. Puoi annullare dal menu rapido"
+    "loadedTv": "{text}. Puoi annullare dal menu rapido",
+    "undoTvNote": "Annulla con {key}"
   },
   "controls": {
     "keyboard": "Tastiera",

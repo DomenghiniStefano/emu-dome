@@ -1,7 +1,7 @@
 import { effectScope, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import type { ToastOptions } from '@/components/toasts/toasts'
-import { useSavedSnackbar } from './useSavedSnackbar'
+import { SAVE_UNDO_KEY, useSavedSnackbar } from './useSavedSnackbar'
 
 function setup(initial: string | undefined) {
   const text = ref(initial)
@@ -36,6 +36,8 @@ describe('the phone Snackbar of a save made in the quick menu', () => {
     const [said, options] = notify.mock.calls[0]!
     expect(said).toBe('Salvato nello slot 2')
     expect(options.game).toBe('gba:01')
+    // A newer save takes the place of the one shown: the backend undoes only the last.
+    expect(options.key).toBe(SAVE_UNDO_KEY)
     expect(options.action).toMatchObject({ label: 'Annulla', name: 'Annulla il salvataggio' })
   })
 

@@ -56,6 +56,24 @@ describe('«Schermi e immagine» in game: the level a reset goes back to', () =>
   })
 })
 
+describe('«Schermi e immagine» in game: one «Annulla» for the changes while its Snackbar shows', () => {
+  it("keeps each setting's first value and the first layout, so a slider's steps undo together", async () => {
+    const { addToBatch, undoSteps } = await import('./screensGame')
+    const row = (value: string, source: 'game' | 'global') =>
+      ({ key: 'video.filter', value, source, changed: source === 'game' }) as never
+    const first = addToBatch(null, { 'video.filter': row('sharp', 'global') }, ['video.filter'])
+    const second = addToBatch(first, { 'video.filter': row('soft', 'game') }, ['video.filter'])
+    const third = addToBatch(second, { 'fx.fxint': row('40', 'game') }, ['fx.fxint'], 'side')
+    const fourth = addToBatch(third, {}, [], 'big_small')
+    expect(fourth.keys).toEqual(['video.filter', 'fx.fxint'])
+    expect(fourth.layout).toBe('side')
+    expect(undoSteps(fourth.before, fourth.keys)).toEqual([
+      { key: 'video.filter', value: null },
+      { key: 'fx.fxint', value: '40' },
+    ])
+  })
+})
+
 describe('the speed’s eight stops', () => {
   it('a speed sits on its stop, else the nearest one; a stop gives its speed', async () => {
     const { speedStop, stopSpeed } = await import('./speedStops')

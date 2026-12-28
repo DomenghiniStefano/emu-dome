@@ -48,6 +48,9 @@ export interface ToastAction {
   run: () => void
 }
 export interface ToastOptions {
+  /** One per source: a toast with the key of the one shown (or waiting) takes its place, so an
+   * «Annulla» never outlives the change it undoes (a second save, a slider's next step). */
+  key?: string
   /** A second, quieter part of the text (G17 with a controller: «Annulla dal menu rapido»). */
   note?: string
   action?: ToastAction
@@ -78,6 +81,7 @@ export const stillCurrent = (t: Pick<Toast, 'game'>, openGame: string | null): b
 export function snackbarOf(t: Toast, openGame: () => string | null = () => null): SnackbarItem {
   const action = t.action
   return {
+    key: t.key,
     text: t.note ? `${t.text} · ${t.note}` : t.text,
     tone: t.kind === ToastKind.Error ? SnackbarTone.Error : SnackbarTone.Neutral,
     action: action && {

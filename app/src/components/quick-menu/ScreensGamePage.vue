@@ -20,7 +20,7 @@ import {
 } from '@/emu'
 import { backendKey, useI18n } from '@/i18n/typed'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
-import { isShown, platformIncludes } from '@/lib/settingsModel'
+import { isShown, msg, platformIncludes } from '@/lib/settingsModel'
 import { Button } from '@/design-system/components/button'
 import { FieldNote } from '@/design-system/components/field'
 import { QuickMenuRows } from '@/design-system/components/quick-menu'
@@ -28,7 +28,14 @@ import SettingRowView from '@/components/settings/SettingRow.vue'
 import ScreenCardView from './ScreenCard.vue'
 import ScreenPicks from './ScreenPicks.vue'
 import { cycleStartingAt, layoutCard } from './screenCards'
-import { SCREENS_GAME_KEYS, levelWords, undoSteps } from './screensGame'
+import {
+  SCREENS_GAME_KEYS,
+  SCREENS_UNDO_KEY,
+  addToBatch,
+  levelWords,
+  undoSteps,
+  type UndoBatch,
+} from './screensGame'
 import { pickChanges, screenPicks, type ScreenPickId } from './screenPicks'
 import { useScopedRows } from './useScopedRows'
 import { FocusMark, openerMark } from './view'
@@ -74,11 +81,7 @@ const layout = computed(() =>
         status: props.screens,
         row: rows.value['screens.cycle'],
         consoleName: t(`console.${props.game.consoleId}`),
-        set: id => {
-          emit('layout', id)
-          const cycle = value('screens.cycle')
-          if (Array.isArray(cycle)) void change([['screens.cycle', cycleStartingAt(cycle, id)]])
-        },
+        set: id => void setLayout(id),
       })
     : null,
 )
@@ -90,40 +93,68 @@ const picks = computed(() =>
   }),
 )
 
-/** Writes `changes` for this game at once, then offers to put back what they replaced. */
-async function change(changes: [SettingKey, SettingValue][], said?: string) {
+/** The «Annulla» of the Snackbar shown, null with none (screensGame.ts `addToBatch`). */
+let batch: UndoBatch | null = null
+/** The Snackbar's end, shared by all of them: one that replaces another keeps the batch. */
+const batchGone = () => (batch = null)
+
+/** Writes `changes` for this game at once, then says so with «Annulla» (`layout`: the layout shown
+ * before, when the change was the layout's). */
+async function change(
+  changes: [SettingKey, SettingValue][],
+  said: string,
+  layout?: ScreenLayoutId,
+) {
   const at = await gameScope().catch(e => (failWith(e), null))
   if (!at) return
-  const before = { ...rows.value }
+  const next = addToBatch(
+    batch,
+    rows.value,
+    changes.map(([key]) => key),
+    layout ?? null,
+  )
   try {
     for (const [key, v] of changes) await emu.settings.set(key, at, v)
   } catch (e) {
     failWith(e)
     return
   }
+  batch = next
   await load()
-  if (!said) return
-  const keys = changes.map(([key]) => key)
   notify(said, {
-    action: {
-      label: t('toast.undo'),
-      name: t('qm.undoChange'),
-      run: () => void undo(before, keys),
-    },
+    key: SCREENS_UNDO_KEY,
+    action: { label: t('toast.undo'), name: t('qm.undoChange'), run: () => void undo() },
     game: props.game.id,
+    gone: batchGone,
   })
 }
-async function undo(before: typeof rows.value, keys: SettingKey[]) {
+async function undo() {
+  const taken = batch
+  batch = null
+  if (!taken) return
+  if (taken.layout) emit('layout', taken.layout)
   const at = await gameScope().catch(e => (failWith(e), null))
   if (!at) return
   try {
-    for (const step of undoSteps(before, keys))
+    for (const step of undoSteps(taken.before, taken.keys))
       if (step.value === null) await emu.settings.reset(step.key, at)
       else await emu.settings.set(step.key, at, step.value)
   } catch (e) {
     failWith(e)
   }
   await load()
+}
+/** A layout picked: shown at once, and kept as the one the game opens with (the cycle's first). */
+function setLayout(id: ScreenLayoutId) {
+  const shown = props.screens?.layout
+  emit('layout', id)
+  const cycle = value('screens.cycle')
+  const name = t(msg.option('screens.cycle', id))
+  return change(
+    Array.isArray(cycle) ? [['screens.cycle', cycleStartingAt(cycle as string[], id)]] : [],
+    t('qm.changedGame', { name }),
+    shown,
+  )
 }
 async function reset(key: SettingKey) {
   const at = await gameScope().catch(e => (failWith(e), null))

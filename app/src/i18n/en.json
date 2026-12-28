@@ -2883,7 +2883,8 @@
     "changedGame": "Saved for this game: {name}",
     "undoChange": "Undo the change",
     "speedMax": "Maximum",
-    "loadedTv": "{text}. You can undo it from the quick menu"
+    "loadedTv": "{text}. You can undo it from the quick menu",
+    "undoTvNote": "Undo with {key}"
   },
   "controls": {
     "keyboard": "Keyboard",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionPos, confirmSide, padGlyph } from './padGlyphs'
+import { actionPos, confirmSide, padGlyph, padWordsKey } from './padGlyphs'
 
 describe('actionPos', () => {
   it('confirms on the right face button by default, goes back on the bottom one', () => {
@@ -58,5 +58,14 @@ describe('padGlyph', () => {
     expect(padGlyph('xbox', 'left')).toEqual({ shape: 'left' })
     expect(padGlyph('playstation', 'right')).toEqual({ shape: 'right' })
     expect(padGlyph(null, 'left')).toEqual({ shape: 'left' })
+  })
+})
+
+describe('padWordsKey', () => {
+  it('names a button in words, a PlayStation shape by its name', () => {
+    expect(padWordsKey('xbox', 'north')).toBe('controls.pos.xbox.north')
+    expect(padWordsKey(null, 'north')).toBe('controls.button.x')
+    expect(padWordsKey('playstation', 'north')).toBe('controls.pos.playstation.north')
+    expect(padWordsKey('playstation', 'left')).toBe('controls.pos.common.left')
   })
 })

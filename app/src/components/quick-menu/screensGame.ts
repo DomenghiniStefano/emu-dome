@@ -1,4 +1,11 @@
-import type { ConsoleId, SettingKey, SettingLevel, SettingRow, SettingValue } from '@/emu'
+import type {
+  ConsoleId,
+  ScreenLayoutId,
+  SettingKey,
+  SettingLevel,
+  SettingRow,
+  SettingValue,
+} from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 
 /** «Schermi e immagine» in game (Ridisegno 2 · 10): the settings it changes for the open game, at
@@ -42,4 +49,37 @@ export function levelWords(
   if (level === 'game') return { key: 'qm.thisGame' }
   if (level === 'console') return { key: 'settingsUi.scope.console', console: console_ }
   return { key: 'settingsUi.scope.global' }
+}
+
+/**
+ * What one «Annulla» puts back while its Snackbar shows (one Snackbar for the page's changes, the
+ * newest's words): each setting as it was before the first change since, so the steps of a slider
+ * or a second preset undo together, and the layout shown before the first layout change.
+ */
+/** The toasts' key of the page's changes: a newer one takes the place of the one shown. */
+export const SCREENS_UNDO_KEY = 'qm-screens'
+
+export interface UndoBatch {
+  before: Readonly<Record<string, SettingRow | undefined>>
+  keys: readonly SettingKey[]
+  layout: ScreenLayoutId | null
+}
+
+/** `batch` (null: none shown) with a change of `keys` made over `rows`, and of the layout from
+ * `layout` (null: the layout did not change). A key or a layout already in it keeps its first
+ * value. */
+export function addToBatch(
+  batch: UndoBatch | null,
+  rows: Readonly<Record<string, SettingRow | undefined>>,
+  keys: readonly SettingKey[],
+  layout: ScreenLayoutId | null = null,
+): UndoBatch {
+  const before = { ...batch?.before }
+  const all = [...(batch?.keys ?? [])]
+  for (const key of keys)
+    if (!all.includes(key)) {
+      all.push(key)
+      before[key] = rows[key]
+    }
+  return { before, keys: all, layout: batch?.layout ?? layout }
 }

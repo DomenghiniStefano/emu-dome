@@ -32,8 +32,10 @@ describe('snackbarOf', () => {
       note: 'Undo from the quick menu',
       action: { label: 'Undo', run },
       system: true,
+      key: 'qm-save',
     })
     expect(item).toMatchObject({
+      key: 'qm-save',
       text: 'Slot 2 loaded · Undo from the quick menu',
       tone: SnackbarTone.Neutral,
       action: { label: 'Undo' },
