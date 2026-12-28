@@ -413,9 +413,10 @@ const hints = computed(() =>
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
              picked again, mounts again at its root. Each page keeps its own margins and scrolls
              by itself; it changes as pageMotion.ts says (the leaving one over its place, clipped
-             here). The page takes the whole room (`*:flex-1`), so its empty state sits in the
-             middle (r02 L02). -->
-        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+             here: `overflow-clip`, not a scroll container, so a focus moved into the coming page
+             cannot scroll the box sideways). The page takes the whole room (`*:flex-1`), so its
+             empty state sits in the middle (r02 L02). -->
+        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
           <Transition v-bind="pageClasses" @before-leave="releaseLeaving">
             <main
               :key="`${details ?? section}:${visits}`"
