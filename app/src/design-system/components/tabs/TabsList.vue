@@ -1,48 +1,44 @@
 <script setup lang="ts">
-// The row of tabs (Kit `ed-tabs`). `loop` is off: past the last tab the step leaves the row
-// (nav.ts moves on) instead of Reka wrapping to the first. With `TabsOverflow.Scroll` it keeps
-// `data-scrolled` / `data-end` (the Kit's `is-scrolled` / `is-end`) as it scrolls and as its size
-// changes (the phone turning, the window resizing), for its fades.
+// The row of tabs (Kit `ed-seg ed-seg--tabs`, Ridisegno 2 · 03): `role="tablist"`, one Tab stop
+// (Reka's roving `tabindex`), the arrows move between the tabs. `loop` is off: past the last tab the
+// step leaves the row (nav.ts moves on) instead of Reka wrapping to the first.
+// `TabsOverflow.Fit` (up to four): `ed-seg--block` on the phone; `TabsOverflow.Scroll` (five or more,
+// or four that do not fit): inside the still `ed-tabrail`, the pills scrolling with their fades.
 import type { HTMLAttributes } from 'vue'
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed } from 'vue'
 import { TabsList } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
-import { scrollEdges } from './tabs'
-import { TabsOverflow, tabsListVariants } from './variants'
+import { TAB_RAIL, TabsOverflow, tabsListVariants } from './variants'
 
 const props = withDefaults(
   defineProps<{ overflow?: TabsOverflow; class?: HTMLAttributes['class'] }>(),
   { overflow: TabsOverflow.Fit },
 )
-
-const row = ref<InstanceType<typeof TabsList> | null>(null)
-const edges = reactive({ scrolled: false, end: true })
-function measure() {
-  const el = row.value?.$el as HTMLElement | undefined
-  if (!el || props.overflow !== TabsOverflow.Scroll) return
-  Object.assign(edges, scrollEdges(el.scrollLeft, el.clientWidth, el.scrollWidth))
-}
-let resized: ResizeObserver | undefined
-onMounted(() => {
-  measure()
-  const el = row.value?.$el as HTMLElement | undefined
-  if (el && typeof ResizeObserver !== 'undefined') {
-    resized = new ResizeObserver(measure)
-    resized.observe(el)
-  }
-})
-onBeforeUnmount(() => resized?.disconnect())
+// Its attributes (the row's `aria-label`) go to the tablist, not to the rail around it.
+defineOptions({ inheritAttrs: false })
+const rail = computed(() => props.overflow === TabsOverflow.Scroll)
 </script>
 
 <template>
+  <div v-if="rail" data-slot="ed-tabrail" :class="cn(TAB_RAIL, props.class)">
+    <TabsList
+      data-slot="ed-seg"
+      data-seg="tabs"
+      v-bind="$attrs"
+      :loop="false"
+      :class="tabsListVariants({ overflow })"
+    >
+      <slot />
+    </TabsList>
+  </div>
   <TabsList
-    ref="row"
-    data-slot="ed-tabs"
+    v-else
+    data-slot="ed-seg"
+    data-seg="tabs"
+    data-block
+    v-bind="$attrs"
     :loop="false"
-    :data-scrolled="edges.scrolled ? '' : undefined"
-    :data-end="edges.end ? '' : undefined"
     :class="cn(tabsListVariants({ overflow }), props.class)"
-    @scroll.passive="measure"
   >
     <slot />
   </TabsList>

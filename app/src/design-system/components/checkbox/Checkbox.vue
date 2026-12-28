@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One item of a list that turns on and off by itself (Kit «Checkbox»): «Mostra: Preferiti, Mai
-// giocati». Its own box now, 16 · 20 · 28: `outline` edge on `tonal` at rest, `surface-inverse`
-// with the tick in `ink-inverse` when chosen; `mixed` (some items of a group) shows the dash.
+// giocati». Its own box now, 16 · 20 · 28: `outline` edge on `tonal` at rest, the accent
+// with the tick in `on-accent` when chosen (Ridisegno 2 · 03); `mixed` (some items of a group) shows the dash.
 // A native checkbox, hidden, inside the row's <label> (components/choice.ts): the words are its
 // name, nav.ts reaches it and clicks it on `confirm` (A), Space toggles it, the ring is on the row.
 // The words in the slot (short, no «Abilita…»), an optional `hint` line under them.

@@ -8,8 +8,9 @@
 //   text (a `Text`), the icon aligned to its first line.
 // - `icon` (or the `lead` slot, a small cover): the head.
 // - `value`, then the `trail` slot (a Badge, a Switch, an icon button), then `trail` (`Page`:
-//   chevron-right; `Jump` with `section`: the section's name and arrow-up-right, part of the row's
-//   name; r11 «Cloud» -d: a Badge stands before the section).
+//   chevron-right, the package's `ed-item--go` (Ridisegno 2 · 03: a row with only ›, `as="a"`
+//   where it leads to a page); `Jump` with `section`: the section's name and arrow-up-right, part
+//   of the row's name; r11 «Cloud» -d: a Badge stands before the section).
 // - `disabled`: `aria-disabled`, never `disabled` (it keeps its place for a screen reader; nav.ts
 //   skips it); a press stops before any of the caller's listeners. The reason goes in `sub`.
 // - `checked` (Ridisegno 26, Kit: «una Checkbox» in coda): the row is a checkbox (`role`,
@@ -20,6 +21,7 @@ import { computed } from 'vue'
 import { ArrowUpRight, ChevronRight } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { CheckboxMark } from '@/design-system/components/checkbox'
+import { FOUND, useFound } from '@/design-system/components/setting'
 import {
   ITEM_LEAD,
   ITEM_LEAD_ICON,
@@ -46,6 +48,8 @@ const props = withDefaults(
     as?: string
     disabled?: boolean
     checked?: boolean | 'mixed'
+    /** Ridisegno 2 · 03 (`is-found`): the row opened from a search result, an ink edge for 2 s. */
+    found?: boolean
     class?: HTMLAttributes['class']
   }>(),
   // `checked` stays undefined when absent (a boolean prop would be cast to false).
@@ -63,6 +67,7 @@ const slots = defineSlots<{
 }>()
 
 const interactive = computed(() => props.as !== 'div')
+const lit = useFound(() => props.found)
 const arrow = computed(() =>
   props.trail === ListItemTrail.Page
     ? ChevronRight
@@ -110,6 +115,7 @@ function guard(e: MouseEvent) {
     :class="
       cn(
         listItemVariants({ interactive, text: title === undefined && !!$slots.default }),
+        lit && FOUND,
         props.class,
       )
     "

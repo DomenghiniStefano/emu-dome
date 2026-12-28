@@ -140,15 +140,12 @@
   --spacing-safe-left-touch: var(--size-safe-left-touch);
 }
 /* Ridisegno 04: the containers' sizes. Not in tokens.json: the Kit's components draw them
-   (the Tabs' mark, the choice card's check and grids; `--d-row-min` and `--d-tile` are in density.css). */
+   (the choice card's check and grids; `--d-row-min` and `--d-tile` are in density.css). */
 :root {
-  /* The mark under the current tab: 3 in every density. */
-  --size-tab-mark: 3px;
   /* A choice card's check, 24 in every density (its room and place: density.css `--d-check-*`). */
   --size-check: 24px;
 }
 @theme inline reference {
-  --spacing-tab-mark: var(--size-tab-mark);
   --spacing-check: var(--size-check);
 }
 /* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, an EmptyState's
@@ -317,6 +314,11 @@
   --spacing-update-tv-bottom: calc(
     var(--size-snackbar-tv-bottom) + var(--d-snack-h) + var(--spacing-4)
   );
+}
+/* Ridisegno 2 · 03: the phone's strip of choice cards, 124 columns (bundle.css
+   `[data-density="touch"] .ed-choices {grid-auto-columns:124px}`). Name not in the package. */
+@theme static {
+  --grid-auto-columns-choice-strip: 124px;
 }
 /* Ridisegno 2 · 02: the Snackbar on the desktop is at most 560 wide (bundle.css 2289, DS.md §4
    «Snackbar»: «fino a 560»). Not a package name. */

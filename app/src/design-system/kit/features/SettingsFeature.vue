@@ -4,7 +4,7 @@
 import { reactive } from 'vue'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List } from '@/design-system/components/list'
-import { ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
+import { ScopeBarLevels as ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
 import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Select } from '@/design-system/components/select'

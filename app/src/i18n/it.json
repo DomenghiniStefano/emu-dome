@@ -3553,7 +3553,16 @@
       "resetName": "Ripristina: {name}",
       "inherited": "Come in «{level}»",
       "useLevel": "Usa il valore di «{level}»",
-      "useLevelName": "Usa il valore di «{level}»: {name}"
+      "useLevelName": "Usa il valore di «{level}»: {name}",
+      "go": "Cambia in {page}",
+      "goName": "{name}: cambia in {page}"
+    },
+    "notice": {
+      "unread": "Da leggere · ",
+      "read": "Segna come letta",
+      "readName": "Segna come letta: {name}",
+      "delete": "Elimina",
+      "deleteName": "Elimina la notifica: {name}"
     },
     "order": {
       "edit": "Modifica l’elenco",
@@ -3566,7 +3575,29 @@
       "label": "Stai cambiando le impostazioni di",
       "changedOnly": "Solo le modificate",
       "appWide": "Valgono per tutta l’app.",
-      "console": "Console: {name}"
+      "console": "Console: {name}",
+      "for": "Valgono per",
+      "all": "Tutti i giochi",
+      "game": "Un gioco",
+      "gameName": "Gioco: {name}",
+      "consoleAgain": "Premi di nuovo per scegliere un’altra console.",
+      "gameOpens": "Apre l’elenco dei giochi della Libreria.",
+      "gameAgain": "Premi di nuovo per scegliere un altro gioco.",
+      "showChanged": "Mostra solo le modificate",
+      "consoles": "Console",
+      "gamePick": "Scegli un gioco",
+      "gamePickText": "Le righe mostrano i valori del gioco che scegli."
+    },
+    "speed": {
+      "label": "Velocità",
+      "slow": "Lento",
+      "normal": "Normale",
+      "fast": "Veloce",
+      "of": "Velocità di {mode}"
+    },
+    "modCount": {
+      "shown": "1 modificata | {n} modificate",
+      "name": "1 impostazione modificata | {n} impostazioni modificate"
     },
     "bind": {
       "head": {

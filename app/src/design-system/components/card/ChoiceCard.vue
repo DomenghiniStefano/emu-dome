@@ -22,8 +22,13 @@ import {
   CHOICE_MEDIA,
   CHOICE_ROW_TEXTS,
   CHOICE_ROW_TITLE,
+  CHOICE_SHOT,
+  CHOICE_SHOT_SOFT,
   CHOICE_TEXT,
+  CHOICE_TEXT_FADES,
+  CHOICE_TEXTS,
   CHOICE_TITLE,
+  CHOICE_WHY,
   ChoiceCardLayout,
   choiceCardVariants,
   choiceCheckVariants,
@@ -43,6 +48,13 @@ const props = withDefaults(
      * Spazio's screenshots): set, the card is a checkbox itself (`role`, `aria-checked`, the
      * chosen look); the caller's press toggles it. Unset under a ChoiceGroup's RadioGroupItem. */
     checked?: boolean
+    /** Ridisegno 2 · 03 (`img.ed-card__media--shot`): the address of the effect's real preview,
+     * 3:2, in place of the `media` slot. */
+    shot?: string
+    /** `ed-card__media--soft`: the preview blurred, the smoothing's. */
+    soft?: boolean
+    /** Ridisegno 2 · 03 (`ed-card__why`): why the card is unavailable, at full opacity. */
+    why?: string
     class?: HTMLAttributes['class']
   }>(),
   { layout: ChoiceCardLayout.Stack, checked: undefined },
@@ -70,20 +82,33 @@ const checkbox = computed(() =>
     :title="row ? title : undefined"
     :class="cn(choiceCardVariants({ layout }), props.class)"
   >
-    <span v-if="!row && $slots.media" data-slot="ed-card__media" :class="CHOICE_MEDIA">
+    <img
+      v-if="!row && shot"
+      data-slot="ed-card__media"
+      data-media="shot"
+      :src="shot"
+      alt=""
+      :class="cn(CHOICE_SHOT, soft && CHOICE_SHOT_SOFT)"
+    />
+    <span v-else-if="!row && $slots.media" data-slot="ed-card__media" :class="CHOICE_MEDIA">
       <slot name="media" />
     </span>
     <component :is="icon" v-if="row && icon" :class="CHOICE_ICON" aria-hidden="true" />
-    <span :class="row ? CHOICE_ROW_TEXTS : 'contents'">
+    <span data-slot="ed-choices__text" :class="row ? CHOICE_ROW_TEXTS : CHOICE_TEXTS">
       <span
         v-if="title"
         data-slot="ed-card__title"
         :class="cn(CHOICE_TITLE, row && CHOICE_ROW_TITLE)"
         >{{ title }}</span
       >
-      <span v-if="text || $slots.default" data-slot="ed-card__text" :class="CHOICE_TEXT">
+      <span
+        v-if="text || $slots.default"
+        data-slot="ed-card__text"
+        :class="why ? CHOICE_TEXT_FADES : CHOICE_TEXT"
+      >
         <slot>{{ text }}</slot>
       </span>
+      <span v-if="why" data-slot="ed-card__why" :class="CHOICE_WHY">{{ why }}</span>
     </span>
     <span data-slot="ed-card__check" :class="choiceCheckVariants({ layout })" aria-hidden="true">
       <Check :class="CHOICE_CHECK_GLYPH" />

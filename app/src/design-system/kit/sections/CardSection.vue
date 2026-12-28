@@ -19,6 +19,7 @@ import {
   ChoiceCardLayout,
   ChoiceGroup,
   ChoiceRows,
+  ChoicesColumns,
 } from '@/design-system/components/card'
 
 const block = 'flex flex-col gap-4'
@@ -74,6 +75,15 @@ const n3ds = [
 ]
 // Ridisegno 26: choice cards that are checkboxes, a picture told by its caption alone.
 const shots = reactive([true, false])
+// Ridisegno 2 · 03: an effect's preview stand-in (the package's fx-*.png are not in the repo).
+const shot =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3Cpath fill='%232f5d8a' d='M0 0h3v2H0z'/%3E%3Cpath fill='%23faa40f' d='M1 1h1v1H1z'/%3E%3C/svg%3E"
+const effects = [
+  { value: 'none', title: 'Pixel netti', text: 'Senza effetti, pixel nitidi', soft: false },
+  { value: 'soft', title: 'Morbidi', text: 'Bordi smussati', soft: true },
+  { value: 'lcd', title: 'LCD', text: 'La griglia dello schermo', soft: false },
+  { value: 'crt', title: 'CRT', text: 'Le righe di un televisore', soft: false },
+]
 </script>
 
 <template>
@@ -164,6 +174,64 @@ const shots = reactive([true, false])
         </RadioGroupItem>
       </ChoiceGroup>
       <span :class="cap">Raggio del campo TV, il focus staccato</span>
+    </div>
+  </section>
+
+  <!-- Ridisegno 2 · 03: `ed-choices` (a11 «Schermi e immagine», Preset and Effetto). -->
+  <section :class="block">
+    <h3 :class="head">Scelte · ed-choices--5 · Scrivania</h3>
+    <div :class="ex">
+      <ChoiceGroup
+        default-value="lcd"
+        aria-label="Effetto schermo"
+        :columns="ChoicesColumns.Five"
+        class="w-4xl"
+      >
+        <RadioGroupItem v-for="f in effects" :key="f.value" :value="f.value" as-child>
+          <ChoiceCard :title="f.title" :text="f.text" :shot="shot" :soft="f.soft" />
+        </RadioGroupItem>
+        <RadioGroupItem value="tv" disabled as-child>
+          <ChoiceCard title="TV curva" :shot="shot" why="Serve il video nativo." />
+        </RadioGroupItem>
+      </ChoiceGroup>
+      <span :class="cap"
+        >Anteprima 3:2, scelta con bordo d’inchiostro 2 e spunta in accento, perché</span
+      >
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelte · ed-choices--3 · Scrivania</h3>
+    <div :class="ex">
+      <ChoiceGroup
+        default-value="lcd"
+        aria-label="Effetto schermo"
+        :columns="ChoicesColumns.Three"
+        class="w-lg"
+      >
+        <RadioGroupItem v-for="f in effects.slice(0, 3)" :key="f.value" :value="f.value" as-child>
+          <ChoiceCard :title="f.title" :text="f.text" :shot="shot" :soft="f.soft" />
+        </RadioGroupItem>
+      </ChoiceGroup>
+      <span :class="cap">Tre colonne</span>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Scelte · Telefono · data-density="touch"</h3>
+    <div :class="ex" data-density="touch">
+      <div :class="phone">
+        <ChoiceGroup
+          default-value="crt"
+          aria-label="Effetto schermo"
+          :columns="ChoicesColumns.Four"
+        >
+          <RadioGroupItem v-for="f in effects" :key="f.value" :value="f.value" as-child>
+            <ChoiceCard :title="f.title" :text="f.text" :shot="shot" :soft="f.soft" />
+          </RadioGroupItem>
+        </ChoiceGroup>
+      </div>
+      <span :class="cap">Striscia che scorre, la scelta in vista all’apertura</span>
     </div>
   </section>
 

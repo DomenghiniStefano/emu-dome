@@ -34,7 +34,7 @@ import {
 import { Kbd } from '@/design-system/components/kbd'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List } from '@/design-system/components/list'
-import { ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
+import { ScopeBarLevels as ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { SettingRow as SettingRowView } from '@/design-system/components/setting-row'
 import { TesterCard } from '@/design-system/components/tester-card'

@@ -39,6 +39,8 @@ const settings = ref('sync')
 const speed = ref('Normale')
 const fit = ref('Adatta')
 const code = ref('02000000 0000270F\n02000004 00000063')
+const r2Search = ref('audio')
+const r2Notes = ref('')
 </script>
 
 <template>
@@ -199,6 +201,34 @@ const code = ref('02000000 0000270F\n02000004 00000063')
       <Field v-slot="f" label="Codice" help="Non disponibile" :style="w(360)">
         <TextArea :id="f.id" v-model="code" disabled :aria-describedby="f.describedby" />
       </Field>
+    </div>
+  </section>
+  <!-- Ridisegno 2 · 03: ed-input--search, --multiline, --code at the density chosen at the top. -->
+  <section :class="block">
+    <h3 :class="head">Ridisegno 2 · 03: ricerca, più righe, codice</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Input
+          v-model="r2Search"
+          :type="InputType.Search"
+          placeholder="Cerca nelle impostazioni"
+          aria-label="Cerca nelle impostazioni"
+          :style="w(320)"
+        />
+        <span :class="cap">ed-input--search: una sola ×, «{{ texts.inputClear }}»</span>
+      </div>
+      <div :class="ex">
+        <Field v-slot="f" label="Note" :style="w(320)">
+          <TextArea :id="f.id" v-model="r2Notes" :aria-describedby="f.describedby" />
+        </Field>
+        <span :class="cap">ed-input--multiline: cresce con il testo</span>
+      </div>
+      <div :class="ex">
+        <Field v-slot="f" label="Codice" :style="w(320)">
+          <TextArea :id="f.id" v-model="code" code :aria-describedby="f.describedby" />
+        </Field>
+        <span :class="cap">ed-input--code</span>
+      </div>
     </div>
   </section>
 </template>

@@ -69,6 +69,8 @@ describe('themeKeys', () => {
       'pad-face',
       'pad-shoulder',
       'pad-system',
+      // Ridisegno 2 · 03: a notice's title, 16 at 22 in every density.
+      'notice-title',
     ])
     expect(themeKeys(radius, ThemeNamespace.Radius)).toEqual([
       'xs',

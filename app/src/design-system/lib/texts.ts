@@ -172,6 +172,43 @@ export interface DsTexts {
   dialogCancel: string
   /** A Banner's × (`ed-banner__close`): «Chiudi l’avviso». */
   bannerClose: string
+  // Ridisegno 2 · 03: a row that opens a page (`ed-setting__go`, its page's name in `{page}`):
+  // «Cambia in {page}» as its tooltip, «{name}: cambia in {page}» as its name.
+  settingGo: string
+  settingGoName: string
+  // Ridisegno 2 · 03: a notice of the notification centre (`ed-item--notice`): «Da leggere · »
+  // before its time for a screen reader, and its two buttons (the notice's title and time in
+  // `{name}` for their names).
+  noticeUnread: string
+  noticeRead: string
+  noticeReadName: string
+  noticeDelete: string
+  noticeDeleteName: string
+  // Ridisegno 2 · 03: the package's ScopeBar. «Valgono per», its voices («Tutti i giochi», «Un
+  // gioco»; a chosen game's name in `{name}`: «Gioco: {name}», the console's `scopeConsole`), what
+  // a second press does, said to a screen reader, the filter, and its pickers' names.
+  scopeFor: string
+  scopeAll: string
+  scopeGame: string
+  scopeGameName: string
+  scopeConsoleAgain: string
+  scopeGameOpens: string
+  scopeGameAgain: string
+  scopeShowChanged: string
+  scopeConsoles: string
+  scopeGamePick: string
+  scopeGamePickText: string
+  // Ridisegno 2 · 03: SpeedSlider: «Velocità», the three modes, and a range knob's name («Velocità
+  // di {mode}»).
+  speedLabel: string
+  speedSlow: string
+  speedNormal: string
+  speedFast: string
+  speedOf: string
+  // Ridisegno 2 · 03: a category's count of changed settings, shown («2 modificate») and read
+  // («2 impostazioni modificate»).
+  modCount: (n: number) => string
+  modCountName: (n: number) => string
 }
 
 /** One text per state of the Cloud (CloudStatus' `CloudState`). */

@@ -128,3 +128,13 @@
 :root[data-nav] [data-ring='off']:is(:focus, [data-nav-focus]) {
   outline: none;
 }
+/* Ridisegno 2 · 03: a field of several lines draws the ring while its textarea has the focus
+   (`.ed-input--multiline:has(textarea:focus)`); on the phone a search draws it inside its edge
+   (`[data-density="touch"] .ed-input--search:has(input:focus)`). */
+[data-ring='field']:has(textarea:is(:focus, [data-nav-focus])) {
+  outline: var(--d-ring) solid var(--focus-ring);
+  outline-offset: var(--d-ring-off);
+}
+[data-density='touch'] [data-ring='field'][data-search]:has(input:is(:focus, [data-nav-focus])) {
+  outline-offset: calc(var(--d-ring) * -1);
+}

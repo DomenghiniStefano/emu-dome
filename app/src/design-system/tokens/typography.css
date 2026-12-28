@@ -159,3 +159,17 @@
 @theme static {
   --tracking-hero-touch: -0.01em;
 }
+/* Ridisegno 2 · 03: a notice's title (`.ed-notice__title`, DS.md «titolo 16 fino a 2 righe»), 16
+   at a line of 22 in every density; 14 / 20 (`text-body`) in the computer's Popover. Name not in
+   the package. */
+@theme static {
+  --text-notice-title: 16px;
+  --text-notice-title--line-height: 22px;
+  --text-notice-title--font-weight: 400;
+}
+/* Ridisegno 2 · 03: code (a cheat, `.ed-input--code textarea`, `.ed-code`): the body's size in the
+   mono face, at a line of 1.6, 0.02em apart, no ligatures. Names not in the package. */
+@theme static {
+  --leading-code: 1.6;
+  --tracking-code: 0.02em;
+}

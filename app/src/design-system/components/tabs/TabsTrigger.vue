@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A tab (Kit `ed-tab`): one or two words, and a Count badge in the slot if needed. The current one
+// A tab (Kit `ed-seg__opt` in `ed-seg--tabs`, Ridisegno 2 · 03): one or two words. The current one
 // is always brought whole into view (a row that scrolls). `disabled`: `aria-disabled`, never
 // `disabled` (nav.ts skips it, a screen reader finds it); a press, Enter and Space do nothing.
 // The Kit says such a tab is rarely shown at all.
@@ -20,7 +20,7 @@ const tab = ref<InstanceType<typeof TabsTrigger> | null>(null)
 // Only the row scrolls (never the page, as scrollIntoView would), on the press and at the start.
 function reveal() {
   const el = tab.value?.$el as HTMLElement | undefined
-  const row = el?.closest<HTMLElement>('[data-slot="ed-tabs"]')
+  const row = el?.closest<HTMLElement>('[role="tablist"]')
   if (!el || !row || tabs.modelValue.value !== props.value) return
   const [t, r] = [el.getBoundingClientRect(), row.getBoundingClientRect()]
   const pad = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0
@@ -43,7 +43,7 @@ function guard(e: Event) {
 <template>
   <TabsTrigger
     ref="tab"
-    data-slot="ed-tab"
+    data-slot="ed-seg__opt"
     data-ring="inset"
     :value="value"
     :aria-disabled="disabled ? 'true' : undefined"

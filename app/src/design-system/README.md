@@ -272,8 +272,12 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   roving item, taken only when it chooses) and its `contextmenu` (X)), SettingOrder (an
   ordered choice with its Dialog), Swatches (the accent circles). Drawn only: the screens give the
   catalogue's data (cards 24 and 25).
-- `components/scope-bar/`: ScopeBar (the level the Settings change, the Segmented's look; the
-  console's Select; «Solo le modificate»; the row with no levels; `step(dir)` for L2 / R2).
+- `components/scope-bar/`: ScopeBar (Ridisegno 2 · 03, the package's `ed-scope`: «Valgono per» over
+  the voices `Tutti i giochi · <Console ⌄> · Un gioco ⌄` as radios, a second press on the chosen
+  console or game opens its list under the voice (ScopeMenu) or a sheet on the phone; the note
+  under them; «Solo le modificate»; the row with no levels; `step(dir)` for L2 / R2), and
+  ScopeBarLevels (superseded: the Segmented's look and the console's Select, kept while screens
+  still use it).
 - `components/setting.ts`: what SettingRow and BindingRow share (the name's line, «Modificato», the
   origin line and its Button).
 - A slot whose name has `__` is selected in index.css (`lead-after-lead:`, `in-popover-body:`),

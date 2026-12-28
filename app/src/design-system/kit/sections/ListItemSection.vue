@@ -11,7 +11,12 @@ import { Text } from '@/design-system/components/text'
 import { reactive } from 'vue'
 import { ListItemTitle } from '@/design-system/components/list'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
+// Ridisegno 2 · 03
+import { Megaphone } from '@lucide/vue'
+import { ButtonSize } from '@/design-system/components/button'
+import { CheatItem, NoticeItem } from '@/design-system/components/list'
 const picks = reactive({ auto: true, slot3: false })
+const cheats = reactive({ coins: true, health: false })
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
@@ -249,6 +254,84 @@ const go = () => {}
           </ListItem>
         </List>
         <span :class="cap">below: il Badge sotto la riga (Cloud, telefono)</span>
+      </div>
+    </div>
+  </section>
+  <!-- Ridisegno 2 · 03: the package's ListItem rows (DS.md «ListItem»), frames a03-003 (go),
+       a03-101 (cheat), a13-006 (notice). -->
+  <section :class="block">
+    <h3 :class="head">Ridisegno 2 · 03: go · cheat · notice · is-found</h3>
+    <div :class="row">
+      <div :class="ex">
+        <List class="w-sm">
+          <ListItem
+            as="a"
+            href="#kit"
+            title="Rimappa i pulsanti"
+            sub="Come gli altri giochi GBA"
+            :trail="Page"
+          />
+          <ListItem
+            title="Controlli touch"
+            sub="Uguali per tutti i giochi GBA"
+            :trail="Page"
+            found
+            @click="go"
+          />
+        </List>
+        <span :class="cap">ed-item--go (trail Page) · is-found (found, 2 s)</span>
+      </div>
+      <div :class="ex">
+        <List class="w-sm">
+          <CheatItem v-model="cheats.coins" title="Monete infinite" sub="GameShark · 2 righe" />
+          <CheatItem
+            v-model="cheats.health"
+            title="Salute al massimo"
+            sub="Action Replay · 1 riga"
+          />
+        </List>
+        <span :class="cap">CheatItem (ed-item--cheat, ed-item__switch)</span>
+      </div>
+      <div :class="ex">
+        <List class="w-sm">
+          <CheatItem
+            v-model="cheats.coins"
+            title="Monete infinite"
+            sub="GameShark · 2 righe"
+            no-more
+          />
+        </List>
+        <span :class="cap">CheatItem no-more (in gioco, senza «…»)</span>
+      </div>
+      <div :class="ex">
+        <div class="ed-scrollarea h-24 w-sm">
+          <List>
+            <ListItem title="Lingua" :trail="Page" @click="go" />
+            <ListItem title="Tema" :trail="Page" @click="go" />
+            <ListItem title="Colore" :trail="Page" @click="go" />
+          </List>
+        </div>
+        <span :class="cap">ed-scrollarea (spazio per l’anello in alto e in basso)</span>
+      </div>
+      <div :class="ex">
+        <List class="w-sm">
+          <NoticeItem
+            :icon="RefreshCw"
+            title="Sincronizzazione completata"
+            text="1 file caricato su Google Drive."
+            time="11:20"
+            unread
+          />
+          <NoticeItem
+            :icon="Megaphone"
+            title="Novità della versione 0.0.42"
+            text="Il menu rapido ha le opzioni di velocità una sopra l’altra."
+            time="Ieri"
+          >
+            <Button :size="ButtonSize.Small">Leggi</Button>
+          </NoticeItem>
+        </List>
+        <span :class="cap">NoticeItem (ed-item--notice, is-unread, ed-notice__actions)</span>
       </div>
     </div>
   </section>

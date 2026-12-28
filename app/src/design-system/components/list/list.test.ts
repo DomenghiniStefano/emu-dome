@@ -6,9 +6,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { Settings } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
-import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { mount } from '@vue/test-utils'
+import { Button } from '@/design-system/components/button'
+import { place, scope, track, useNavHarness } from '@/design-system/components/navHarness'
 import List from './List.vue'
 import ListItem from './ListItem.vue'
+import CheatItem from './CheatItem.vue'
+import NoticeItem from './NoticeItem.vue'
 import { SettingRow } from '@/design-system/components/setting-row'
 import { ListItemTrail } from './variants'
 
@@ -180,5 +184,111 @@ describe('List separators with setting rows (Ridisegno 07)', () => {
     expect(hidden).toHaveLength(1)
     const lined = hidden[0]!.match(/:not\((.*)\)$/)![1]!
     expect(rows.map(r => r.matches(lined))).toEqual([false, true, true, true])
+  })
+})
+
+describe('CheatItem and NoticeItem (Ridisegno 2 · 03)', () => {
+  it('a cheat: its Switch named by its name, «…» says which cheat; both are stops', async () => {
+    const on = ref(false)
+    const more = vi.fn()
+    const root = await scope(() => [
+      h(List, () => [
+        h(CheatItem, {
+          title: 'Monete infinite',
+          sub: 'GameShark · 2 righe',
+          modelValue: on.value,
+          'onUpdate:modelValue': (v: boolean) => (on.value = v),
+          onMore: more,
+        }),
+      ]),
+    ])
+    const sw = root.querySelector<HTMLInputElement>('input[role="switch"]')!
+    const name = document.getElementById(sw.getAttribute('aria-labelledby')!)!
+    expect(name.textContent).toBe('Monete infinite')
+    expect(sw.closest('[data-slot="ed-item__switch"]')).not.toBeNull()
+    sw.click()
+    await nextTick()
+    expect(on.value).toBe(true)
+    const dots = root.querySelector<HTMLElement>('[aria-haspopup="menu"]')!
+    expect(dots.getAttribute('aria-label')).toBe('More actions: Monete infinite')
+    dots.click()
+    expect(more).toHaveBeenCalledTimes(1)
+  })
+
+  it('an unread notice: the dot, «Unread ·» before the time, ✓ then × last, named by the notice', async () => {
+    const read = vi.fn()
+    const remove = vi.fn()
+    const root = await scope(() => [
+      h(List, () => [
+        h(NoticeItem, {
+          icon: Settings,
+          title: 'Sincronizzazione completata',
+          text: '1 file caricato su Google Drive.',
+          time: '11:20',
+          unread: true,
+          onRead: read,
+          onRemove: remove,
+        }),
+      ]),
+    ])
+    const row = root.querySelector<HTMLElement>('[data-item="notice"]')!
+    expect(row.hasAttribute('data-unread')).toBe(true)
+    expect(row.querySelector('[data-slot="ed-notice__time"]')!.textContent!.trim()).toBe(
+      'Unread · 11:20',
+    )
+    const buttons = [...row.querySelectorAll<HTMLElement>('[data-slot="ed-notice__trail"] > *')]
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
+      'Mark as read: Sincronizzazione completata, 11:20',
+      'Delete the notification: Sincronizzazione completata, 11:20',
+    ])
+    buttons[0]!.click()
+    buttons[1]!.click()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  it('a notice’s buttons: the short words in their tooltips, the long names for a screen reader', () => {
+    const w = track(
+      mount(NoticeItem, { props: { icon: Settings, title: 'Novità', time: 'Ieri', unread: true } }),
+    )
+    const buttons = w.findAllComponents(Button)
+    expect(buttons.map(b => b.props('label'))).toEqual(['Mark as read', 'Delete'])
+    expect(buttons.map(b => b.attributes('aria-label'))).toEqual([
+      'Mark as read: Novità, Ieri',
+      'Delete the notification: Novità, Ieri',
+    ])
+  })
+
+  it('a cheat in game: no «…», the Switch the only stop', async () => {
+    const root = await scope(() => [
+      h(List, () => [h(CheatItem, { title: 'Monete infinite', noMore: true })]),
+    ])
+    expect(root.querySelector('[aria-haspopup="menu"]')).toBeNull()
+    expect(root.querySelector('input[role="switch"]')).not.toBeNull()
+  })
+
+  it('a read notice: no «Unread», only ×', async () => {
+    const root = await scope(() => [
+      h(List, () => [h(NoticeItem, { icon: Settings, title: 'Novità', time: 'Ieri' })]),
+    ])
+    expect(root.querySelector('[data-slot="ed-notice__time"]')!.textContent!.trim()).toBe('Ieri')
+    expect(root.querySelectorAll('[data-slot="ed-notice__trail"] > *')).toHaveLength(1)
+  })
+
+  it('ListItem `found` rings the row for 2 s', async () => {
+    // Only the timers: `scope` waits for `Date.now()` to move.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const root = await scope(() => [
+        h(List, () => [h(ListItem, { title: 'Lingua', found: true })]),
+      ])
+      const row = root.querySelector<HTMLElement>('[data-slot="ed-item"]')!
+      expect(row.className).toContain('inset-ring-ink')
+      vi.advanceTimersByTime(2000)
+      await nextTick()
+      expect(row.className).not.toContain('inset-ring-ink')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

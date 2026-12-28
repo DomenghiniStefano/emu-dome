@@ -513,3 +513,31 @@
   --color-ink-veil: var(--ink-veil);
   --color-ink-veil-low: var(--ink-veil-low);
 }
+/* Ridisegno 2 · 03: in Chiaro the chosen segment, ScopeBar level and open tab are a white cursor
+   with a shadow (bundle.css 2411-2441 `[data-theme="light"] :is(.ed-seg__opt[aria-checked="true"],
+   .ed-scope__opt:has(input:checked))`, `.ed-seg--tabs > .ed-seg__opt[aria-selected="true"]`); used
+   under `light:` only. Name not in the package. */
+:root,
+[data-theme] {
+  --selected-cursor: #ffffff;
+}
+@theme inline reference {
+  --color-selected-cursor: var(--selected-cursor);
+}
+/* Ridisegno 2 · 03: a chosen choice card's description in an `ed-choices` strip, `ink` at 85 %
+   (bundle.css 2794 `.ed-choices > .ed-card--choice:has(input:checked) .ed-card__text`). Without
+   color-mix() (a custom property keeps it as text, the colour would go transparent) plain `ink`.
+   Name not in the package. */
+:root,
+[data-theme] {
+  --choice-text-chosen: color-mix(in srgb, var(--ink) 85%, transparent);
+}
+@supports not (color: color-mix(in srgb, #000, #fff)) {
+  :root,
+  [data-theme] {
+    --choice-text-chosen: var(--ink);
+  }
+}
+@theme inline reference {
+  --color-choice-text-chosen: var(--choice-text-chosen);
+}

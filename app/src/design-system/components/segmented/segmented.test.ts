@@ -113,4 +113,18 @@ describe('Segmented', () => {
       vi.useRealTimers()
     }
   })
+
+  it('Ridisegno 2 · 03: a count follows the words inside the radio’s name', async () => {
+    const value = ref('all')
+    const root = await scope(() => [
+      h(Segmented, { label: 'Notifiche', modelValue: value.value }, () => [
+        h(SegmentedItem, { value: 'all' }, () => 'Tutte'),
+        h(SegmentedItem, { value: 'unread', count: 3 }, () => 'Non lette'),
+      ]),
+    ])
+    const [all, unread] = [...root.querySelectorAll<HTMLElement>('[role="radio"]')]
+    expect(all?.querySelector('[data-slot="ed-seg__count"]')).toBeNull()
+    expect(unread?.querySelector('[data-slot="ed-seg__count"]')?.textContent).toBe('3')
+    expect(unread?.textContent).toBe('Non lette3')
+  })
 })

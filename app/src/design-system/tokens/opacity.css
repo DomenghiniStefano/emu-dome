@@ -48,3 +48,9 @@
 @theme static {
   --opacity-pulse: 0.35;
 }
+/* Ridisegno 2 · 03 (literals in bundle.css): a Segmented's count after the words, fainter
+   (`.ed-seg__count`, .72; on the chosen option .8). Names not in the package. */
+@theme static {
+  --opacity-seg-count: 0.72;
+  --opacity-seg-count-on: 0.8;
+}

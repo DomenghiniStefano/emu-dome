@@ -149,6 +149,17 @@ function candidates(within: HTMLElement): HTMLElement[] {
 
 const shown = (el: HTMLElement) => getComputedStyle(el).visibility !== 'hidden'
 
+/**
+ * Where a step measures `el` from and to: its own box, or the box of its child marked
+ * `data-nav-box` for an element that lies over others it must reach (a settings row's link over
+ * the whole row, `ed-setting__go`, measured at its ›): a candidate inside the box it steps from
+ * is never in any direction (`score`), so the link and the control raised above it would not reach
+ * each other.
+ */
+function navRect(el: HTMLElement): DOMRect {
+  return (el.querySelector(':scope > [data-nav-box]') ?? el).getBoundingClientRect()
+}
+
 function focusables(root: HTMLElement): HTMLElement[] {
   return candidates(root).filter(shown)
 }
@@ -348,7 +359,7 @@ function nearest(
   for (const el of candidates(within)) {
     if (el === from || (bar && !follows(bar, el)) || (foot && !follows(el, foot))) continue
     if (skip?.contains(el)) continue
-    const to = el.getBoundingClientRect()
+    const to = navRect(el)
     const s = score(rect, to, dir)
     if (s !== null) scored.push({ el, to, s })
   }
@@ -417,7 +428,7 @@ function move(root: HTMLElement, dir: Direction) {
   const from = current(root)
   if (!from) return focusInitial(root)
   if (gridStep(from, dir)) return
-  const rect = from.getBoundingClientRect()
+  const rect = navRect(from)
   // ◀ ▶ look in the element's own line first (`data-nav-row`: a setting's row, whose «Ripristina»
   // sits under its name and its control at the top right), then in its scroll box, then anywhere.
   const line = dir === 'left' || dir === 'right' ? from.closest<HTMLElement>(NAV_ROW) : null
@@ -495,7 +506,7 @@ export function useNavGrid(root: Ref<HTMLElement | null>, step: GridStep) {
  * (`activeScopeRoot()`): once it is gone the focus is on the body and the newest scope would answer.
  */
 export function focusBelow(from: HTMLElement, within: HTMLElement) {
-  const rect = from.getBoundingClientRect()
+  const rect = navRect(from)
   focus(entering(nearest(from, rect, 'down', within) ?? nearest(from, rect, 'up', within), from))
 }
 
@@ -510,7 +521,7 @@ export function focusToward(
   within: HTMLElement,
   skip: Element | null = null,
 ): boolean {
-  const to = nearest(from, from.getBoundingClientRect(), dir, within, null, null, skip)
+  const to = nearest(from, navRect(from), dir, within, null, null, skip)
   if (!to) return false
   focus(entering(to, from))
   return true
@@ -567,11 +578,27 @@ function onceHere(action: NavAction): boolean {
   return along === '' || along === axis
 }
 
+/**
+ * Ridisegno 2 · 03: a held ◀ ▶ that brought a slider to its end stays there: only a new press
+ * goes on past it (to what is beside it), so holding a direction to reach the end does not leave.
+ */
+function repeatAtSliderEnd(action: NavAction): boolean {
+  const el = document.activeElement
+  const dir: Direction | null = action === 'left' || action === 'right' ? action : null
+  return (
+    dir !== null &&
+    el instanceof HTMLElement &&
+    el.getAttribute('role') === 'slider' &&
+    el.matches(ROVING_ITEM) &&
+    sliderAtEnd(el, dir)
+  )
+}
+
 /** One step to the scopes that receive the steps (`activePath`). `ring: false` for a step that is
  * not a move without the mouse (Android's own back, #131): the focus ring stays as it was.
  * `repeat`: the step comes again from a direction still held, not from a press (see above). */
 export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: boolean } = {}) {
-  if (opts.repeat && onceHere(action)) return
+  if (opts.repeat && (onceHere(action) || repeatAtSliderEnd(action))) return
   if (opts.ring !== false) showFocusRing()
   const path = activePath()
   const scope = movementScope(path)
@@ -635,7 +662,8 @@ export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: 
 //   untouched, and a controller step is sent to the element as that same key (`sendKey`), which
 //   App.vue's listener then ignores by this same rule;
 // - at the ends of a roving group (the primitives turn Reka's looping off) and on the other axis,
-//   nav.ts moves spatially as everywhere else; a slider and an open list have no ends;
+//   nav.ts moves spatially as everywhere else; so at a slider's ends (its `aria-valuenow` at
+//   `aria-valuemin` / `aria-valuemax`, Ridisegno 2 · 03); an open list has no ends;
 // - Enter on a tab, an option, a select field, a switch or a menu item is the element's:
 //   `confirm` sends it Enter instead of a click.
 // - any other arrow a control already handled (`defaultPrevented`; a slider thumb's and a closed
@@ -683,7 +711,9 @@ export function ownsArrow(el: Element, dir: Direction): boolean {
   if (!(el instanceof HTMLElement) || !el.matches(ROVING_ITEM)) return false
   const horizontal = dir === 'left' || dir === 'right'
   if ((el.dataset.orientation === 'horizontal') !== horizontal) return false
-  if (el.getAttribute('role') === 'slider') return true
+  // Ridisegno 2 · 03: a slider owns its arrows except the one past its end (`aria-valuenow` at
+  // `aria-valuemin` / `-max`), which nav.ts takes and moves on spatially.
+  if (el.getAttribute('role') === 'slider') return !sliderAtEnd(el, dir)
   // A roving group: the item's nearest ancestor with an orientation that is not an item itself.
   const group = el.parentElement?.closest('[data-orientation]:not([data-reka-collection-item])')
   if (!group) return true
@@ -695,6 +725,15 @@ export function ownsArrow(el: Element, dir: Direction): boolean {
   const at = items.indexOf(el)
   const forward = dir === 'right' || dir === 'down'
   return forward ? at < items.length - 1 : at > 0
+}
+
+/** Ridisegno 2 · 03: whether a slider's arrow of `dir` would go past its end (no value: never). */
+function sliderAtEnd(el: Element, dir: Direction): boolean {
+  const now = Number(el.getAttribute('aria-valuenow') ?? NaN)
+  const end = Number(
+    el.getAttribute(dir === 'right' || dir === 'down' ? 'aria-valuemax' : 'aria-valuemin') ?? NaN,
+  )
+  return Number.isFinite(now) && Number.isFinite(end) && now === end
 }
 
 /** Whether `el` acts on Enter itself. */

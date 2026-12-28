@@ -3553,7 +3553,16 @@
       "resetName": "Reset: {name}",
       "inherited": "As in “{level}”",
       "useLevel": "Use the value of “{level}”",
-      "useLevelName": "Use the value of “{level}”: {name}"
+      "useLevelName": "Use the value of “{level}”: {name}",
+      "go": "Change in {page}",
+      "goName": "{name}: change in {page}"
+    },
+    "notice": {
+      "unread": "Unread · ",
+      "read": "Mark as read",
+      "readName": "Mark as read: {name}",
+      "delete": "Delete",
+      "deleteName": "Delete the notification: {name}"
     },
     "order": {
       "edit": "Edit the list",
@@ -3566,7 +3575,29 @@
       "label": "You are changing the settings of",
       "changedOnly": "Changed only",
       "appWide": "They apply to the whole app.",
-      "console": "Console: {name}"
+      "console": "Console: {name}",
+      "for": "Apply to",
+      "all": "All games",
+      "game": "One game",
+      "gameName": "Game: {name}",
+      "consoleAgain": "Press again to choose another console.",
+      "gameOpens": "Opens the list of the games in the Library.",
+      "gameAgain": "Press again to choose another game.",
+      "showChanged": "Show only the changed ones",
+      "consoles": "Console",
+      "gamePick": "Choose a game",
+      "gamePickText": "The rows show the values of the game you choose."
+    },
+    "speed": {
+      "label": "Speed",
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast",
+      "of": "{mode} speed"
+    },
+    "modCount": {
+      "shown": "{n} changed | {n} changed",
+      "name": "1 setting changed | {n} settings changed"
     },
     "bind": {
       "head": {

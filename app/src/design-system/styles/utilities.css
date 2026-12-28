@@ -148,14 +148,6 @@
     inset 0 1px 0 var(--glass-edge),
     var(--shadow-lg);
 }
-/* A Chip's movement (bundle.css `.ed-chip`): its fill, text and press all 150 ms. */
-@utility transition-chip {
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    scale var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
 /* A field's edge changing colour (bundle.css `.ed-input`), 150 ms. */
 @utility transition-edge {
   transition: border-color var(--duration-fast) var(--ease-out);
@@ -179,23 +171,6 @@
   &::-webkit-search-cancel-button {
     appearance: none;
   }
-}
-/* Ridisegno 04: a row that scrolls sideways fades over 24 px on the edge where it goes on (the
-   phone's Tabs, bundle.css `ed-tabs--scroll`): at the start, in the middle, at the end. */
-@utility mask-fade-end {
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-}
-@utility mask-fade-both {
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent
-  );
-}
-@utility mask-fade-start {
-  mask-image: linear-gradient(to right, transparent, #000 24px);
 }
 /* Ridisegno 08: a touch control's key smaller than a finger takes the touch on 48 × 48 at every
    density, not only the phone's (bundle.css 789 `.ed-pad__shoulder::after`). */
@@ -327,6 +302,138 @@
     linear-gradient(var(--line) 1px, transparent 1px),
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: calc(100% / 32) calc(100% / 32);
+}
+/* Ridisegno 2 · 03: a game's picture keeps its pixels sharp (bundle.css `:is(.ed-slot__shot,
+   .ed-continue__shot,.ed-card__media) > img`), and a choice card's preview of the smoothing
+   (`.ed-card__media--soft`). Names not in the package. */
+@utility pixelated {
+  image-rendering: pixelated;
+}
+@utility card-media-soft {
+  filter: blur(1.6px) saturate(0.95);
+}
+/* Ridisegno 2 · 03: a Chip's and a segment's colours in `--dur-1` `ease-standard`, the press in
+   100 (bundle.css `.ed-chip,.ed-seg__opt {transition: …}`). */
+@utility transition-choice {
+  transition:
+    background-color var(--dur-1) var(--ease-standard),
+    color var(--dur-1) var(--ease-standard),
+    scale 100ms var(--ease-standard),
+    transform 100ms var(--ease-standard);
+}
+/* Ridisegno 2 · 03 (`ed-hit`, DS.md «Area di tocco»): a small control takes the touch on at least
+   `--d-target` (24 · 48 · 48) at every density, its drawing unchanged (bundle.css `.ed-root
+   :is(.ed-btn,.ed-chip,.ed-seg__opt,.ed-select--inline,.ed-link--standalone,.ed-hit)::after`). */
+@utility ed-hit {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--d-target));
+    height: max(100%, var(--d-target));
+    transform: translate(-50%, -50%);
+  }
+}
+/* Ridisegno 2 · 03: a row that scrolls sideways only (the chips, the tab rail's pills) fades 24 at
+   an edge only where it goes on, worked out from its own scroll (bundle.css B6 «ChipRow»,
+   `ed-k-chipfade`); with no scroll timeline the phone's row keeps the right fade. */
+@property --ed-fade-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ed-fade-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ed-k-chipfade {
+  0% {
+    --ed-fade-l: 0px;
+    --ed-fade-r: 24px;
+  }
+  6% {
+    --ed-fade-l: 24px;
+  }
+  94% {
+    --ed-fade-r: 24px;
+  }
+  100% {
+    --ed-fade-l: 24px;
+    --ed-fade-r: 0px;
+  }
+}
+@utility chip-fade {
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--ed-fade-l),
+    #000 calc(100% - var(--ed-fade-r)),
+    transparent
+  );
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    animation: ed-k-chipfade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @supports not (animation-timeline: scroll()) {
+    &:where([data-density='touch'] *) {
+      --ed-fade-r: 24px;
+    }
+  }
+}
+/* Ridisegno 2 · 03: the ScopeBar's ⌄ sits on the name's baseline as the package draws it
+   (`.ed-scope__name .ed-scope__caret`, vertical-align -0.05em). */
+@utility align-caret {
+  vertical-align: -0.05em;
+}
+/* Ridisegno 2 · 03: a zone that scrolls with rows taking the focus (`.ed-scrollarea`, DS.md «Zona
+   che scorre con righe a fuoco»): room above and under for the ring, given back outside, so the
+   ring of the first and last row is not cut; a row brought into view keeps 24 from the edge. */
+@utility ed-scrollarea {
+  min-height: 0;
+  overflow: auto;
+  padding-block: calc(var(--d-ring) + var(--d-ring-off));
+  margin-block: calc((var(--d-ring) + var(--d-ring-off)) * -1);
+  scroll-padding-block: var(--spacing-6);
+}
+/* Ridisegno 2 · 03: a strip that scrolls sideways with no scrollbar (choice cards on the phone,
+   the tab rail; bundle.css `scrollbar-width:none`). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
+/* Ridisegno 2 · 03: code (`.ed-code`, `.ed-input--code textarea`): a cheat's lines in the mono
+   face at the body's size, a line of 1.6, 0.02em apart, no ligatures. */
+@utility ed-code {
+  font-family: var(--font-mono);
+  font-size: var(--d-body-fs);
+  line-height: var(--leading-code);
+  letter-spacing: var(--tracking-code);
+  font-variant-ligatures: none;
+}
+/* Ridisegno 2 · 03: SpeedSlider's knob (`.ed-speed__thumb`): raised; in Chiaro an inner edge in
+   `line-strong` too (the Slider's knob has it outside, `shadow-knob`). */
+@utility shadow-speed-knob {
+  box-shadow: var(--shadow-md);
+  &:where([data-theme='light'] *) {
+    box-shadow:
+      var(--shadow-md),
+      inset 0 0 0 var(--border-width) var(--line-strong);
+  }
+}
+/* Ridisegno 2 · 03: a layer over its box takes the box's radius (`.ed-setting__go`,
+   `border-radius:inherit`), so its inset ring follows the corners. */
+@utility rounded-inherit {
+  border-radius: inherit;
 }
 
 /* Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes (package DS.md §4).

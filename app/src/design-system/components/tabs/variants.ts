@@ -1,30 +1,37 @@
 import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
-// Kit «Tabs» (DS v2): the tabs of a page, views of one object (the game's details, Controller e
-// tastiera, the Cloud). They say where you are, so they carry the accent's small mark: a 3 px pill
-// in `accent-text` under the current tab's words; no line under the row.
+// Kit «Tabs» (Ridisegno 2 · 03, DS.md «Tabs»): the tabs of a page, views of one object (the game's
+// details, Controller e tastiera, the Cloud), drawn as the Segmented's pills (`ed-seg ed-seg--tabs`):
+// the open tab is the `selected` veil alone (a white cursor with a shadow in Chiaro), no tick, no ink
+// bar; never the dots nor two lines. The 16 (TV 24) between a hero band and the tabs is the screen's
+// under the band (bundle.css `.ed-hero + .ed-page > .ed-seg--tabs:first-child`), not the tabs'.
 
 // What the row does when its tabs do not fit.
 export const TabsOverflow = {
-  // Three tabs fit in 360: the row neither scrolls nor fades.
+  // Up to four tabs: on the phone a track the whole width, the room shared (`ed-seg--block`); on the
+  // desktop and in TV a track as wide as its tabs, on the left.
   Fit: 'fit',
-  // On the phone (`ed-tabs--scroll`, the Cloud's five): flush with the screen's edges, the page's
-  // margin as scroll padding, fading over 24 px on the edge where it goes on. The phone on its
-  // side (the shell's rail, `data-shell="rail"` on an ancestor) keeps the row in its column: flush
-  // with the screen's right edge only.
+  // Five or more, or four that do not fit (`ed-tabrail`): the track stays still, the pills scroll in
+  // it, fading 24 where they go on, the open tab always whole (scroll padding 24). Never a column.
   Scroll: 'scroll',
 } as const
 export type TabsOverflow = (typeof TabsOverflow)[keyof typeof TabsOverflow]
 
+// The rail (`ed-tabrail`): the still track, `tonal`, a pill; the whole width on the phone.
+export const TAB_RAIL =
+  'flex w-fit max-w-full min-w-0 flex-none self-start rounded-full bg-tonal p-0 touch:w-full touch:self-stretch'
+
+// The row (`ed-seg ed-seg--tabs`): the Segmented's track, 4 in, 2 between the pills, as tall as a
+// control (32 · 48 · 72), scrolling sideways with no scrollbar.
 export const tabsListVariants = cva(
-  'flex shrink-0 gap-2 overflow-x-auto font-sans [scrollbar-width:none]',
+  'box-border flex h-(--d-ctl) max-w-full flex-none gap-0.5 rounded-full p-1 font-sans',
   {
     variants: {
       overflow: {
-        [TabsOverflow.Fit]: '',
-        [TabsOverflow.Scroll]:
-          'touch:-mx-layout-margin-touch touch:pr-layout-margin-touch touch:pl-0 touch:scroll-px-layout-margin-touch touch:mask-fade-end touch:data-scrolled:mask-fade-both touch:data-scrolled:data-end:mask-fade-start touch:in-data-[shell=rail]:-ml-(--d-pad-x-sm)',
+        [TabsOverflow.Fit]:
+          'w-fit self-start overflow-x-auto bg-tonal scrollbar-none touch:w-full touch:self-stretch',
+        [TabsOverflow.Scroll]: 'min-w-0 flex-1 chip-fade scroll-px-6',
       },
     },
     defaultVariants: { overflow: TabsOverflow.Fit },
@@ -32,8 +39,10 @@ export const tabsListVariants = cva(
 )
 export type TabsListVariants = VariantProps<typeof tabsListVariants>
 
-// A tab: `label` in `ink-muted`, `ink` under a pointer and when current; 40 · 56 · 80 tall; a pill
-// (the focus ring, inside it, is drawn on the small radius). The press gives the hover veil.
-// Unavailable: `aria-disabled` at `opacity-disabled`, its reason under the row.
+// A tab (`ed-seg__opt` under `ed-seg--tabs`): the label's words in `ink-muted`, its natural width
+// (16 at the sides, 24 in TV; on the phone's whole-width track 8, sharing the room), never shrunk.
+// Open: `selected` and `on-selected`; in Chiaro the white cursor. Pressed (not open): the hover veil;
+// the open one does not shrink on a press. The ring inside the pill; a focused closed tab also takes
+// `ink` and the hover veil. Unavailable: `aria-disabled` at `opacity-disabled`, its reason under the row.
 export const TAB =
-  'relative inline-flex h-(--d-ctl-lg) cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-(--d-pad-x-sm) text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap text-ink-muted after:absolute after:inset-x-(--d-pad-x-sm) after:bottom-0 after:h-tab-mark after:rounded-full not-aria-disabled:active:bg-tonal-hover not-aria-disabled:pointer-hover:text-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled data-[state=active]:text-ink data-[state=active]:after:bg-accent-text nav-focus:rounded-sm motion-ok:transition-[color] motion-ok:duration-fast motion-ok:ease-out'
+  'inline-flex h-full shrink-0 grow-0 basis-auto cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-transparent px-(--d-tab-px) text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap text-ink-muted ed-hit touch:in-data-block:grow touch:in-data-block:px-2 motion-ok:transition-choice motion-ok:not-aria-disabled:not-aria-selected:active:scale-(--scale-press) not-aria-disabled:not-aria-selected:active:bg-tonal-hover not-aria-disabled:not-aria-selected:pointer-hover:text-ink not-aria-selected:nav-focus:bg-tonal-hover not-aria-selected:nav-focus:text-ink aria-selected:text-on-selected not-light:aria-selected:bg-selected light:aria-selected:bg-selected-cursor light:aria-selected:shadow-cursor aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled'
