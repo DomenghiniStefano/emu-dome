@@ -76,8 +76,9 @@ design-system/
                      `navHarness.ts` the tests' stubbed layout, keyboard and nav scope
   brand/             the mark, «Domì spento»: `emudome-mark.svg` (with its glow, above 40 px; the startup
                      splash in index.html) and `-40` … `-16.svg`, redrawn for those sizes; the desktop
-                     icons and favicon come from them (scripts/app-icons.mjs). domiWake.ts (pure: springs,
-                     timeline) and domiWakeMount.ts wake it into Domì in the first run's splash
+                     and Android icons and the favicon come from them (scripts/app-icons.mjs). domiWake.ts
+                     (pure: springs, timeline) and domiWakeMount.ts wake it into Domì in the first run's
+                     splash
 ```
 
 ## A component: the pattern

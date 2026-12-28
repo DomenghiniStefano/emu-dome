@@ -187,8 +187,8 @@ pnpm test                                     # Vitest (pure functions, primitiv
 pnpm dev, then http://localhost:<port>/#kit   # Kit page of the design system (development only)
 node scripts/headless/compare-design.mjs <cdp> --design <Kit card or Screens frame> --app <url> --out <png>
                                               # the design beside the app at one size (its header: the options)
-node scripts/app-icons.mjs <cdp>              # the desktop icons and the favicon from the mark's SVGs, after the mark
-                                              # changes (a headless Chrome already running, its header: the flags)
+node scripts/app-icons.mjs <cdp>              # the desktop and Android icons and the favicon from the mark's SVGs, after
+                                              # the mark changes (a headless Chrome already running, its header: the flags)
 node scripts/scan-conventions.mjs             # design system conventions (--self-test: each rule on its fixture)
 cargo test --workspace
 cargo test -p emudome-core settings::         # one module (settings tests live in settings/tests.rs)
