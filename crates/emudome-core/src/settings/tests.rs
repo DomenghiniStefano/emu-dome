@@ -1761,7 +1761,10 @@ fn screens_and_picture_is_one_page_in_the_quick_menus_order() {
     };
     let screens = sections("screens");
     let ids: Vec<&str> = screens.iter().map(|(id, _)| *id).collect();
-    assert_eq!(ids, ["screens", "effect", "image", "surround"]);
+    // The quick menu's order (SCHERMATE.md T01): the DS / 3DS layout, the effect, the picture, the
+    // rest of the two screens, the sides.
+    assert_eq!(ids, ["layout", "effect", "image", "screens", "surround"]);
+    assert_eq!(screens[0].1, ["screens.cycle", "screens.custom"]);
     assert_eq!(
         screens[1].1,
         ["fx.fxpick", "fx.fxint", "fx.fxbright", "fx.fxfile"]
@@ -3516,11 +3519,13 @@ fn the_screens_rows_are_about_the_two_screen_consoles_only() {
         .filter(|c| crate::screens::console_screens(*c).len() == 2)
         .collect();
     assert_eq!(super::catalog::TWO_SCREENS, two.as_slice());
-    // The block «Schermi di DS e 3DS» of «Schermi e immagine» (its other blocks are every console's).
-    let block = SECTIONS
+    // The blocks «Disposizione degli schermi» and «Schermi di DS e 3DS» of «Schermi e immagine» (its
+    // other blocks are every console's).
+    let block: Vec<&str> = SECTIONS
         .iter()
-        .find(|s| s.page == "screens" && s.id == "screens")
-        .map_or(&[][..], |s| s.keys);
+        .filter(|s| s.page == "screens" && (s.id == "layout" || s.id == "screens"))
+        .flat_map(|s| s.keys.iter().copied())
+        .collect();
     assert!(!block.is_empty());
     for e in block.iter().filter_map(|k| entry(k)) {
         let consoles = e.applies_to();

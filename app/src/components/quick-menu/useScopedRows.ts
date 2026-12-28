@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import { emu, type SettingKey, type SettingRow, type SettingsScope, type SettingValue } from '@/emu'
 import { useSettingsChanged } from '@/composables/useSettingsChanged'
 import type { ErrorSink } from '@/i18n/labels'
+import { loadSchema } from '@/lib/settingsModel'
 
 /**
  * `keys` read at `scope()` (null: no scope, no rows, nothing set). Reads again on any change of
@@ -17,8 +18,6 @@ export function useScopedRows(
 ) {
   /** The rows of `keys`, by key. */
   const rows = ref<Record<string, SettingRow>>({})
-  /** The pages they are on: a key's prefix (`touch.tvib` → `touch`). */
-  const pages = [...new Set(keys.map(k => k.replace(/\..*/, '')))]
   /** The newest read. */
   let latest = 0
 
@@ -33,6 +32,13 @@ export function useScopedRows(
         rows.value = {}
         return
       }
+      // The pages they are on, as the schema says: not the key's prefix («Schermi e immagine»
+      // holds `fx.*` and `video.scale`, Ridisegno 2 · 11).
+      const schema = await loadSchema()
+      if (ask !== latest) return
+      const pages = [
+        ...new Set(keys.flatMap(k => schema.entries.find(e => e.key === k)?.page ?? [])),
+      ]
       const read = await Promise.all(pages.map(p => emu.settings.page(p, at)))
       if (ask !== latest) return
       rows.value = Object.fromEntries(

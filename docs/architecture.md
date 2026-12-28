@@ -1227,7 +1227,8 @@ before changing it, and keep it current in the same commit.
 - **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 185 entries on 16 pages in `GROUPS`,
   the package's tree: an untitled first group (Cloud), Gioco, Controlli, App, and «Avanzate» folded into one row whose
   page lists its four pages; key `<prefix>.<key>`, page (its own field: «Motore di emulazione» keeps the `perf.` /
-  `cores.` / `adv.` keys, «Schermi e immagine» holds the `fx.` rows and the picture's `video.` rows, «Velocità di gioco»
+  `cores.` / `adv.` keys, «Schermi e immagine» holds the `fx.` rows and the picture's `video.` rows in the quick menu's order, so a
+  reader takes a key's page from the schema, never from its prefix (`useScopedRows`), «Velocità di gioco»
   `audio.ff`, «Generale» the `presets.` rows), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform

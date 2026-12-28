@@ -56,6 +56,8 @@ import {
 } from './layoutEditors'
 import SettingRowView from './SettingRow.vue'
 import SpeedRangeRow from './SpeedRangeRow.vue'
+import ScreenPicks from '@/components/quick-menu/ScreenPicks.vue'
+import { pickChanges, screenPicks, type ScreenPickId } from '@/components/quick-menu/screenPicks'
 import ElsewhereBlock from './ElsewhereBlock.vue'
 import FoldersPage from './FoldersPage.vue'
 import SettingsList from './SettingsList.vue'
@@ -233,6 +235,34 @@ const RANGE_SLOW: SettingKey = 'speed.slow'
 const RANGE_FAST: SettingKey = 'speed.ffval'
 const ranged = (sec: ShownSection) =>
   sec.entries.some(e => e.key === RANGE_FAST) && sec.entries.some(e => e.key === RANGE_SLOW)
+/** «Schermi e immagine»'s «Preset» (the quick menu's, screenPicks.ts): at the level edited, each
+ * card setting size, smoothing and effect together; a card that would change a locked setting
+ * says why. Shown before the effect's block, not in a search. */
+const SCREENS = 'screens'
+const PRESETS_BEFORE = 'effect'
+const picks = computed(() => {
+  const s = schema.value
+  if (!s || page.value !== SCREENS || searching.value) return null
+  const console = 'console' in scope.value ? scope.value.console : null
+  const entry = (k: SettingKey) => byKey.value.get(k)
+  return screenPicks({
+    value: k => {
+      const e = entry(k)
+      return e ? rowValue(e, values[e.page]?.[k]) : null
+    },
+    locked: k => {
+      const e = entry(k)
+      return e ? lockReason(e, s, effective.value, console) : 'settingsUi.lockedConsole'
+    },
+  })
+})
+async function applyPick(id: ScreenPickId) {
+  const value = (k: SettingKey) => {
+    const e = byKey.value.get(k)
+    return e ? rowValue(e, values[e.page]?.[k]) : null
+  }
+  for (const [k, v] of pickChanges(id, value)) await store.set(k, v)
+}
 /** The line of a page with one level (settingsPage's `pageNote`). */
 const noteKey = computed(() =>
   schema.value ? pageNote(schema.value, page.value, pageEntries.value) : undefined,
@@ -786,50 +816,57 @@ watchEffect(() => {
                       />
                     </List>
                   </template>
-                  <LabelledBlock
-                    v-for="sec in sections"
-                    :key="`${sec.page}.${sec.id}`"
-                    :title="blockTitle(sec)"
-                    :aside="blockAside(sec)"
-                    :hide-title="ownBlock(sec)"
-                  >
-                    <List>
-                      <template v-for="e in sec.entries" :key="e.key">
-                        <SpeedRangeRow
-                          v-if="e.key === RANGE_FAST && ranged(sec)"
-                          :slow="byKey.get(RANGE_SLOW)!"
-                          :fast="e"
-                          :slow-row="values[sec.page]?.[RANGE_SLOW]"
-                          :fast-row="values[sec.page]?.[e.key]"
-                          :level="effective"
-                          @set="store.set"
-                          @reset="store.reset"
-                        />
-                        <SettingRowView
-                          v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
-                          :entry="e"
-                          :row="values[sec.page]?.[e.key]"
-                          :image-row="
-                            e.key === 'video.surround'
-                              ? values[sec.page]?.['video.surroundImg']
-                              : undefined
-                          "
-                          :schema="schema"
-                          :level="effective"
-                          :level-name="levelName"
-                          :scoped="scopeBar.scoped.value"
-                          :console="'console' in scope ? scope.console : null"
-                          :highlighted="lit === e.key"
-                          @set="v => store.set(e.key, v)"
-                          @reset="store.reset(e.key)"
-                          @open="pick(PAD)"
-                          @open-cloud="emit('openCloud', page)"
-                          @choose="choose(e.key)"
-                          @edit="editScreens(e.key)"
-                        />
-                      </template>
-                    </List>
-                  </LabelledBlock>
+                  <template v-for="sec in sections" :key="`${sec.page}.${sec.id}`">
+                    <!-- «Schermi e immagine»: «Preset» before the effect, the quick menu's cards (a11-010). -->
+                    <LabelledBlock
+                      v-if="sec.page === SCREENS && sec.id === PRESETS_BEFORE && picks"
+                      :title="t('qm.picks.label')"
+                    >
+                      <ScreenPicks :picks="picks" no-title @pick="applyPick" />
+                    </LabelledBlock>
+                    <LabelledBlock
+                      :title="blockTitle(sec)"
+                      :aside="blockAside(sec)"
+                      :hide-title="ownBlock(sec)"
+                    >
+                      <List>
+                        <template v-for="e in sec.entries" :key="e.key">
+                          <SpeedRangeRow
+                            v-if="e.key === RANGE_FAST && ranged(sec)"
+                            :slow="byKey.get(RANGE_SLOW)!"
+                            :fast="e"
+                            :slow-row="values[sec.page]?.[RANGE_SLOW]"
+                            :fast-row="values[sec.page]?.[e.key]"
+                            :level="effective"
+                            @set="store.set"
+                            @reset="store.reset"
+                          />
+                          <SettingRowView
+                            v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
+                            :entry="e"
+                            :row="values[sec.page]?.[e.key]"
+                            :image-row="
+                              e.key === 'video.surround'
+                                ? values[sec.page]?.['video.surroundImg']
+                                : undefined
+                            "
+                            :schema="schema"
+                            :level="effective"
+                            :level-name="levelName"
+                            :scoped="scopeBar.scoped.value"
+                            :console="'console' in scope ? scope.console : null"
+                            :highlighted="lit === e.key"
+                            @set="v => store.set(e.key, v)"
+                            @reset="store.reset(e.key)"
+                            @open="pick(PAD)"
+                            @open-cloud="emit('openCloud', page)"
+                            @choose="choose(e.key)"
+                            @edit="editScreens(e.key)"
+                          />
+                        </template>
+                      </List>
+                    </LabelledBlock>
+                  </template>
 
                   <ElsewhereBlock
                     v-if="elsewhere && !elsewhere.top && !searching"

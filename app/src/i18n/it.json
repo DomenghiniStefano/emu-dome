@@ -1081,9 +1081,10 @@
         "when": "Quando"
       },
       "screens": {
-        "screens": "Schermi di DS e 3DS",
+        "layout": "Disposizione degli schermi",
         "effect": "Effetto",
         "image": "Immagine",
+        "screens": "Schermi di DS e 3DS",
         "surround": "Sfondo ai lati"
       },
       "video": {

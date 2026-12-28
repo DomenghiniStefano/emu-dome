@@ -254,102 +254,6 @@
     },
     {
       "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.ratio",
-      "kind": "slider",
-      "levels": [
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.gap",
-      "kind": "slider",
-      "levels": [
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.rot",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "none",
-        "left",
-        "right",
-        "flip"
-      ],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.swap",
-      "kind": "choice",
-      "levels": [
-        "global"
-      ],
-      "options": [
-        "toggle",
-        "hold"
-      ],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.second",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "3ds"
-      ],
-      "key": "screens.stereo",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "off",
-        "side",
-        "anaglyph",
-        "interlaced"
-      ],
-      "page": "screens"
-    },
-    {
-      "consoles": [
         "gb",
         "gbc",
         "gba",
@@ -495,6 +399,102 @@
         "original",
         "4_3",
         "16_9"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.ratio",
+      "kind": "slider",
+      "levels": [
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.gap",
+      "kind": "slider",
+      "levels": [
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.rot",
+      "kind": "choice",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [
+        "none",
+        "left",
+        "right",
+        "flip"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.swap",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "toggle",
+        "hold"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.second",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "3ds"
+      ],
+      "key": "screens.stereo",
+      "kind": "choice",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [
+        "off",
+        "side",
+        "anaglyph",
+        "interlaced"
       ],
       "page": "screens"
     },
@@ -3517,7 +3517,7 @@
       "page": "cloud"
     },
     {
-      "id": "screens",
+      "id": "layout",
       "page": "screens"
     },
     {
@@ -3526,6 +3526,10 @@
     },
     {
       "id": "image",
+      "page": "screens"
+    },
+    {
+      "id": "screens",
       "page": "screens"
     },
     {

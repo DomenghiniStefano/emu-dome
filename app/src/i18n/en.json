@@ -1081,9 +1081,10 @@
         "when": "When"
       },
       "screens": {
-        "screens": "DS and 3DS screens",
+        "layout": "Screen layout",
         "effect": "Effect",
         "image": "Picture",
+        "screens": "DS and 3DS screens",
         "surround": "Side background"
       },
       "video": {

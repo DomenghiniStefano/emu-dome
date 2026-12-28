@@ -447,7 +447,8 @@ pub static ENTRIES: &[Entry] = &[
     // The automatic moves wait for Wi-Fi on a phone (`emudome_platform::cloud::on_wifi`); what
     // the user starts (Sincronizza ora, Carica, Scarica) goes on any network.
     sw("cloud.swifi", true, G).device().phone(),
-    // ---- Schermi e immagine (screens): the DS / 3DS screens, the effect, the picture, the sides ----
+    // ---- Schermi e immagine (screens), in the quick menu's order: the DS / 3DS layout, the effect,
+    // the picture, the rest of the DS / 3DS screens, the sides ----
     // `custom`: the user's own layout (`screens.custom`), stepped to only once one is saved.
     // On a phone a game opens on `auto` (owner, 2026-11-22: the screens apart and large, stacked
     // upright, side by side on its side); `vertical` and `side` are left out there, `auto` being
@@ -485,43 +486,6 @@ pub static ENTRIES: &[Entry] = &[
     )
     .device()
     .for_consoles(TWO_SCREENS),
-    slider("screens.ratio", 70, (50, 90, 5), Unit::Percent, CG)
-        .device()
-        .for_consoles(TWO_SCREENS)
-        .phase(2),
-    // Its «Come sul DS» button sets 90 px (the real gap at 1×).
-    slider("screens.gap", 0, (0, 120, 1), Unit::Px, CG)
-        .device()
-        .for_consoles(TWO_SCREENS)
-        .phase(2),
-    seg(
-        "screens.rot",
-        &["none", "left", "right", "flip"],
-        "none",
-        GM,
-    )
-    .device()
-    .for_consoles(TWO_SCREENS)
-    .phase(2),
-    seg("screens.swap", &["toggle", "hold"], "toggle", G)
-        .for_consoles(TWO_SCREENS)
-        .phase(2),
-    sw("screens.second", false, G)
-        .device()
-        .pc()
-        .for_consoles(TWO_SCREENS)
-        .phase(5)
-        .not_wired(),
-    // Stereoscopic 3D: the 3DS's top screen only.
-    sel(
-        "screens.stereo",
-        &["off", "side", "anaglyph", "interlaced"],
-        "off",
-        GM,
-    )
-    .for_consoles(&[ConsoleId::N3ds])
-    .phase(3)
-    .not_wired(),
     cards(
         "fx.fxpick",
         &[
@@ -568,6 +532,43 @@ pub static ENTRIES: &[Entry] = &[
     )
     .device()
     .on_page("screens"),
+    slider("screens.ratio", 70, (50, 90, 5), Unit::Percent, CG)
+        .device()
+        .for_consoles(TWO_SCREENS)
+        .phase(2),
+    // Its «Come sul DS» button sets 90 px (the real gap at 1×).
+    slider("screens.gap", 0, (0, 120, 1), Unit::Px, CG)
+        .device()
+        .for_consoles(TWO_SCREENS)
+        .phase(2),
+    seg(
+        "screens.rot",
+        &["none", "left", "right", "flip"],
+        "none",
+        GM,
+    )
+    .device()
+    .for_consoles(TWO_SCREENS)
+    .phase(2),
+    seg("screens.swap", &["toggle", "hold"], "toggle", G)
+        .for_consoles(TWO_SCREENS)
+        .phase(2),
+    sw("screens.second", false, G)
+        .device()
+        .pc()
+        .for_consoles(TWO_SCREENS)
+        .phase(5)
+        .not_wired(),
+    // Stereoscopic 3D: the 3DS's top screen only.
+    sel(
+        "screens.stereo",
+        &["off", "side", "anaglyph", "interlaced"],
+        "off",
+        GM,
+    )
+    .for_consoles(&[ConsoleId::N3ds])
+    .phase(3)
+    .not_wired(),
     cards(
         "video.surround",
         &["black", "cover", "blur", "builtin", "image"],
@@ -1212,17 +1213,8 @@ pub static SECTIONS: &[Section] = &[
     },
     Section {
         page: "screens",
-        id: "screens",
-        keys: &[
-            "screens.cycle",
-            "screens.custom",
-            "screens.ratio",
-            "screens.gap",
-            "screens.rot",
-            "screens.swap",
-            "screens.second",
-            "screens.stereo",
-        ],
+        id: "layout",
+        keys: &["screens.cycle", "screens.custom"],
         untitled: false,
     },
     Section {
@@ -1235,6 +1227,19 @@ pub static SECTIONS: &[Section] = &[
         page: "screens",
         id: "image",
         keys: &["video.scale", "video.filter", "video.aspect"],
+        untitled: false,
+    },
+    Section {
+        page: "screens",
+        id: "screens",
+        keys: &[
+            "screens.ratio",
+            "screens.gap",
+            "screens.rot",
+            "screens.swap",
+            "screens.second",
+            "screens.stereo",
+        ],
         untitled: false,
     },
     Section {
