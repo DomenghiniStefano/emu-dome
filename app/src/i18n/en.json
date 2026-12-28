@@ -2805,7 +2805,7 @@
       "where": "You change it in “Edit the layout”."
     },
     "restartTitle": "Restart the game?",
-    "restartText": "The game starts over. Your saves stay, progress since your last save is lost.",
+    "restartText": "The game starts over. Progress since the last save is lost.",
     "restartAfterLoad": "A load is still running. Restart once it’s done.",
     "restarting": "The game is starting over…",
     "cancel": "Cancel",
@@ -2856,7 +2856,33 @@
     "undoShort": "Undo",
     "undoLoadNote": "The load",
     "undoLoadName": "Undo the load of slot {slot}",
-    "undoLoadNameAuto": "Undo the load of the automatic slot"
+    "undoLoadNameAuto": "Undo the load of the automatic slot",
+    "tool": {
+      "restart": "Restart",
+      "capture": "Capture",
+      "captureName": "Capture a screenshot",
+      "fullscreen": "Full screen",
+      "muted": "Sound off",
+      "swap": "Swap",
+      "lid": "Lid"
+    },
+    "pages": "Pages",
+    "closeShort": "Close",
+    "cheatsTitle": "Cheats",
+    "cheatsOn": "{n} on | {n} on",
+    "touchControls": "Touch controls",
+    "touchControlsName": "Touch controls: edit the layout",
+    "cheatsWarn": "A cheat can spoil the save. Before turning one on, make a quick save.",
+    "cheatLines": "1 line | {n} lines",
+    "cheatsWhere": "Add or change the codes from the game’s details.",
+    "cheatsNone": "No codes for this game",
+    "cheatsNoneText": "Add the codes from the game’s details.",
+    "screensNote": "Changes apply to this game only. For every game, go to Settings.",
+    "thisGame": "This game",
+    "appliedGame": "{name} applied to this game",
+    "changedGame": "Saved for this game: {name}",
+    "undoChange": "Undo the change",
+    "speedMax": "Maximum"
   },
   "controls": {
     "keyboard": "Keyboard",

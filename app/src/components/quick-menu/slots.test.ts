@@ -28,3 +28,30 @@ describe('the slots from the newest (Ridisegno 2 · 10)', () => {
     expect(stripSlots(ordered, 2).map(s => s.slot)).toEqual([3, AUTO_SLOT, 2])
   })
 })
+
+describe('«Schermi e immagine» in game: «Annulla» puts back what a change replaced', () => {
+  it('writes the game’s own value back, or removes the one the change added', async () => {
+    const { undoSteps } = await import('./screensGame')
+    const before = {
+      'video.scale': { key: 'video.scale', value: 'fit', source: 'game', changed: true },
+      'video.filter': { key: 'video.filter', value: 'none', source: 'global', changed: false },
+    } as const
+    expect(undoSteps(before, ['video.scale', 'video.filter', 'fx.fxpick'])).toEqual([
+      { key: 'video.scale', value: 'fit' },
+      { key: 'video.filter', value: null },
+      { key: 'fx.fxpick', value: null },
+    ])
+  })
+})
+
+describe('the speed’s eight stops', () => {
+  it('a speed sits on its stop, else the nearest one; a stop gives its speed', async () => {
+    const { speedStop, stopSpeed } = await import('./speedStops')
+    expect(speedStop({ kind: 'factor', value: 0.5 })).toBe('0.5')
+    expect(speedStop({ kind: 'factor', value: 1.4 })).toBe('1')
+    expect(speedStop({ kind: 'factor', value: 8 })).toBe('4')
+    expect(speedStop({ kind: 'max' })).toBe('max')
+    expect(stopSpeed('3')).toEqual({ kind: 'factor', value: 3 })
+    expect(stopSpeed('max')).toEqual({ kind: 'max' })
+  })
+})

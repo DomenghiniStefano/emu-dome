@@ -2805,7 +2805,7 @@
       "where": "Si cambia in «Modifica la disposizione»."
     },
     "restartTitle": "Riavviare il gioco?",
-    "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
+    "restartText": "Il gioco riparte dall’inizio. Perdi i progressi dall’ultimo salvataggio.",
     "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
     "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
@@ -2856,7 +2856,33 @@
     "undoShort": "Annulla",
     "undoLoadNote": "Il caricamento",
     "undoLoadName": "Annulla il caricamento dello slot {slot}",
-    "undoLoadNameAuto": "Annulla il caricamento dello slot automatico"
+    "undoLoadNameAuto": "Annulla il caricamento dello slot automatico",
+    "tool": {
+      "restart": "Riavvia",
+      "capture": "Cattura",
+      "captureName": "Cattura schermata",
+      "fullscreen": "Schermo intero",
+      "muted": "Audio spento",
+      "swap": "Scambia",
+      "lid": "Coperchio"
+    },
+    "pages": "Pagine",
+    "closeShort": "Chiudi",
+    "cheatsTitle": "Trucchi",
+    "cheatsOn": "{n} attivo | {n} attivi",
+    "touchControls": "Controlli touch",
+    "touchControlsName": "Controlli touch: modifica la disposizione",
+    "cheatsWarn": "Un trucco può rovinare il salvataggio. Prima di attivarlo, fai un salvataggio rapido.",
+    "cheatLines": "1 riga | {n} righe",
+    "cheatsWhere": "Aggiungi o modifica i codici dalla scheda del gioco.",
+    "cheatsNone": "Nessun codice per questo gioco",
+    "cheatsNoneText": "Aggiungi i codici dalla scheda del gioco.",
+    "screensNote": "Le modifiche valgono solo per questo gioco. Per tutti i giochi, vai in Impostazioni.",
+    "thisGame": "Questo gioco",
+    "appliedGame": "{name} applicato a questo gioco",
+    "changedGame": "Salvato per questo gioco: {name}",
+    "undoChange": "Annulla la modifica",
+    "speedMax": "Massima"
   },
   "controls": {
     "keyboard": "Tastiera",

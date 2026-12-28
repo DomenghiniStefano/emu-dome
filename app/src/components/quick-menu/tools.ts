@@ -47,6 +47,8 @@ export interface Tool {
   why?: MessageKey
   /** A tool that stays on (Muto, A schermo intero, Scambia): whether it is on now. */
   pressed?: boolean
+  /** Ridisegno 2 · 10: the tile's short words («Riavvia»), `label` its accessible name. */
+  short?: MessageKey
 }
 
 export interface ToolContext {
@@ -125,4 +127,77 @@ export function toolsNotYet(tools: Tool[]): MessageKey[] {
 /** Why the other unavailable tools cannot be used (message keys), for the same note. */
 export function toolReasons(tools: Tool[]): MessageKey[] {
   return tools.flatMap(x => (!x.available && x.why ? [x.why] : []))
+}
+
+/**
+ * The quick menu's row of tools (Ridisegno 2 · 10, frames a06-005, a06-239, a06-240): on a DS or
+ * 3DS «Scambia» and «Coperchio» first, then «Riavvia», «Cattura», «Schermo intero» (the computer),
+ * «Muto» («Audio spento» while on), «Riavvolgi» last when the rewind holds something. Each with
+ * its short words on the tile and its full name for a screen reader. No key table: the package
+ * drops it from the menu.
+ */
+export function menuTools(c: ToolContext): Tool[] {
+  const list: Tool[] = []
+  if (c.dualScreen) {
+    const lid = c.screens?.lidSupported ?? true
+    list.push(
+      {
+        id: ToolId.SwapScreens,
+        icon: ArrowDownUp,
+        label: 'qm.swapScreens',
+        short: 'qm.tool.swap',
+        available: true,
+        pressed: c.screens?.swapped ?? false,
+      },
+      {
+        id: ToolId.CloseLid,
+        ...lidAction(c.screens?.lidClosed ?? false),
+        short: 'qm.tool.lid',
+        available: lid,
+        ...(lid ? {} : { why: 'qm.lidUnsupported' }),
+      },
+    )
+  }
+  list.push(
+    {
+      id: ToolId.Restart,
+      icon: RefreshCw,
+      label: 'qm.reset',
+      short: 'qm.tool.restart',
+      available: true,
+    },
+    {
+      id: ToolId.Screenshot,
+      icon: Camera,
+      label: 'qm.tool.captureName',
+      short: 'qm.tool.capture',
+      available: true,
+    },
+  )
+  if (!c.phone && !c.tv)
+    list.push({
+      id: ToolId.Fullscreen,
+      icon: Maximize,
+      label: 'qm.fullscreen',
+      short: 'qm.tool.fullscreen',
+      available: true,
+      pressed: c.fullscreen,
+    })
+  list.push({
+    id: ToolId.Mute,
+    icon: VolumeX,
+    label: 'qm.mute',
+    short: c.muted ? 'qm.tool.muted' : 'qm.mute',
+    available: true,
+    pressed: c.muted,
+  })
+  if (c.rewind)
+    list.push({
+      id: ToolId.Rewind,
+      icon: History,
+      label: 'qm.verb.rewind',
+      short: 'qm.verb.rewind',
+      available: true,
+    })
+  return list
 }
