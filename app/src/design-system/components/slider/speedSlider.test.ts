@@ -131,7 +131,7 @@ describe('SpeedSlider (Ridisegno 2 · 03)', () => {
               modelValue: v.value,
               'onUpdate:modelValue': (x: string) => (v.value = x),
             })
-          : null,
+          : h('span'),
       ])
       let thumb = root.querySelector<HTMLElement>('[role="slider"]')!
       thumb.focus()
