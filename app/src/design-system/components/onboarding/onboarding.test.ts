@@ -148,6 +148,23 @@ describe('OnboardingLayout', () => {
   })
 })
 
+describe('OnboardingScene', () => {
+  it('the welcome stays over once done: closing the language sheet does not redraw it', async () => {
+    const w = mount(OnboardingLayout, { props: { scene: ShowScene.Welcome, step: 1 } })
+    const scene = () => w.element.querySelector('.ed-onb__scene')!.firstElementChild!
+    await w.setProps({ done: true })
+    const drawn = scene()
+    expect(drawn.classList.contains('is-done')).toBe(true)
+    await w.setProps({ done: false })
+    expect(scene()).toBe(drawn)
+    // Another scene and back: the act plays again.
+    await w.setProps({ scene: ShowScene.Find })
+    await w.setProps({ scene: ShowScene.Welcome })
+    expect(scene().classList.contains('is-done')).toBe(false)
+    w.unmount()
+  })
+})
+
 describe('Splash', () => {
   afterEach(() => vi.useRealTimers())
 

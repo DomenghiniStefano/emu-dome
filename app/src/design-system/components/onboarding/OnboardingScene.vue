@@ -4,7 +4,7 @@
 // `ed-onb__scene`. Always `aria-hidden`: the title and the line beside it say it all. The scenes
 // play twice and stop on a pose; `still` (or «Riduci le animazioni») stops them on it at once.
 // The search is Scan's stage (`cs-scan`). OnboardingLayout places it.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Scan } from '@/design-system/components/scan'
 import { SETUP_SCENES, SHOW_SCENES } from './onbScenes'
 import { fillScene, isShow } from './onboarding'
@@ -25,12 +25,25 @@ const props = withDefaults(
   { form: OnbForm.Phone },
 )
 
+// Once its act was over it stays over: the markup is one string, and taking `is-done` off again
+// (the language sheet closing) would draw it anew and play the welcome a second time.
+const over = ref(false)
+watch(
+  () => props.scene,
+  () => (over.value = false),
+)
+watch(
+  () => props.done,
+  done => done && (over.value = true),
+  { immediate: true },
+)
+
 const html = computed(() => {
   if (props.scene === SetupScene.Search) return ''
   const forms = isShow(props.scene) ? SHOW_SCENES[props.scene] : SETUP_SCENES[props.scene]
   // A layout the package did not draw for this scene takes the phone's.
   let out = fillScene(forms[props.form] ?? forms[OnbForm.Phone] ?? '', props)
-  if (props.done) out = out.replace('ed-onb-welcome"', 'ed-onb-welcome is-done"')
+  if (over.value) out = out.replace('ed-onb-welcome"', 'ed-onb-welcome is-done"')
   if (props.still) out = out.replace('class="cs ', 'class="cs is-still ')
   return out
 })
