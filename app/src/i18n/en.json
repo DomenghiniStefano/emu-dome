@@ -3193,9 +3193,9 @@
     },
     "empty": {
       "title": "No saves yet",
-      "text1min": "EmuDome saves automatically every minute and when you close the game.",
-      "text5min": "EmuDome saves automatically every 5 minutes and when you close the game.",
-      "textNever": "EmuDome saves automatically when you close the game.",
+      "text1min": "EmuDome saves automatically every minute while you play.",
+      "text5min": "EmuDome saves automatically every 5 minutes while you play.",
+      "textNever": "EmuDome doesn’t save automatically while you play.",
       "quickKeys": "For a quick save, use the quick menu, press {combo} together, or press {key}.",
       "quickPad": "For a quick save, use the quick menu or press {combo} together.",
       "quickMenu": "For a quick save, use the quick menu.",

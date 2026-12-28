@@ -3193,9 +3193,9 @@
     },
     "empty": {
       "title": "Ancora nessun salvataggio",
-      "text1min": "EmuDome salva in automatico ogni minuto e quando chiudi il gioco.",
-      "text5min": "EmuDome salva in automatico ogni 5 minuti e quando chiudi il gioco.",
-      "textNever": "EmuDome salva in automatico quando chiudi il gioco.",
+      "text1min": "EmuDome salva in automatico ogni minuto mentre giochi.",
+      "text5min": "EmuDome salva in automatico ogni 5 minuti mentre giochi.",
+      "textNever": "EmuDome non salva in automatico mentre giochi.",
       "quickKeys": "Per un salvataggio rapido, usa il menu rapido, premi {combo} insieme oppure {key}.",
       "quickPad": "Per un salvataggio rapido, usa il menu rapido o premi {combo} insieme.",
       "quickMenu": "Per un salvataggio rapido, usa il menu rapido.",
