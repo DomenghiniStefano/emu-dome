@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // «Tutti gli slot» (DS.md «SlotRow», frames a06-0xx): every slot from the newest, one «Slot libero»
-// at the end (slots.ts `slotsByNewest`), a radio group named «Slot». The automatic slot tagged with
+// at the end (slots.ts `slotsByNewest`, `freeSlot`), a radio group named «Slot». The automatic slot tagged with
 // its period («Ogni 5 minuti»), the quick one «Rapido»; the chosen full slot that is not the quick
 // one offers «Rendi rapido». A slot just saved climbs to the top (SlotList's FLIP, 280).
 import { computed } from 'vue'
@@ -19,6 +19,8 @@ const props = defineProps<{
   slots: SlotInfo[]
   chosen: number
   quick: number
+  /** The one «Slot libero» (slots.ts `freeSlot`), null with none. */
+  free: number | null
   /** `saves.autoq`'s option id («5min»): the automatic slot's tag; null when it is off. */
   autoEvery: string | null
   /** The phone's sheet and side panel: the compact rows. */
@@ -28,7 +30,7 @@ const emit = defineEmits<{ pick: [number]; makeQuick: [] }>()
 
 const { t } = useI18n()
 const say = useSay()
-const ordered = computed(() => slotsByNewest(props.slots))
+const ordered = computed(() => slotsByNewest(props.slots, props.free))
 const model = computed({
   get: () => String(props.chosen),
   set: v => emit('pick', Number(v)),

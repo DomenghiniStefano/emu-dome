@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The strip of slots in the base on the computer and in TV (frame a06-240, DS.md «SlotStrip»):
-// the newest three (the chosen one always among them), the quick slot tagged «Rapido», then «Tutti
-// gli slot». A radio group named «Slot»; the chosen cell is the menu's first focus.
+// Automatico and the quick slot by date, then the free slot (slots.ts `stripSlots`: the chosen one
+// always among them), the quick slot tagged «Rapido», then «Tutti gli slot»; after a save the cells
+// move to their new places (SlotStrip's FLIP). A radio group named «Slot»; the chosen cell is the menu's first focus.
 import { computed } from 'vue'
 import type { SlotInfo } from '@/emu'
 import { useI18n } from '@/i18n/typed'
@@ -31,7 +32,7 @@ const chosenMarks = { [FocusMark.ChosenSlot]: '', [FocusMark.SubInitial]: '' }
 
 <template>
   <ChoiceGroup v-model="model" :aria-label="t('qm.slotsLabel')" as-child>
-    <SlotStrip>
+    <SlotStrip :order="slots.map(s => s.slot)">
       <SlotCell
         v-for="s in slots"
         :key="s.slot"

@@ -17,6 +17,8 @@ export interface QmState {
   reveal: () => void
   /** Set by the body: scrolls it to its end. */
   toEnd: Ref<() => void>
+  /** Set by the body: scrolls it to its start (a slot just saved climbs there). */
+  toStart: Ref<() => void>
 }
 
 /** How far from an edge still counts as at it. */

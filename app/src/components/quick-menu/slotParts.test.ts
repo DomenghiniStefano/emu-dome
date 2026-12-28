@@ -19,7 +19,10 @@ describe('the quick menu’s slots (Ridisegno 2 · 10)', () => {
     const names = strip.findAll('[role="radio"]').map(r => r.attributes('aria-label'))
     expect(names.find(n => n?.startsWith('Slot 1'))).toContain('Quick')
     const all = track(
-      mount(AllSlots, { props: { slots, chosen: 1, quick: 1, autoEvery: '5min' }, global }),
+      mount(AllSlots, {
+        props: { slots, chosen: 1, quick: 1, free: 2, autoEvery: '5min' },
+        global,
+      }),
     )
     const rows = all.findAll('[role="radio"]').map(r => r.attributes('aria-label') ?? '')
     expect(rows.length).toBe(4)

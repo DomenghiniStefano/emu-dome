@@ -14,7 +14,7 @@
 // from any level; X undoes a load that can still be undone. Hints show only the input in use.
 //
 // This component wires the state (quick-menu/use*.ts) to the parts (quick-menu/*.vue).
-import { computed, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Gamepad2, LayoutGrid, Monitor, Play, Power, Sparkles } from '@lucide/vue'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
@@ -36,6 +36,7 @@ import { ToolTile, ToolTiles, ToolTilesColumns } from '@/design-system/component
 import TvGlyph from '@/components/shell/TvGlyph.vue'
 
 import {
+  AUTO_SLOT,
   emu,
   type CustomScreen,
   type GameInfo,
@@ -66,7 +67,7 @@ import SlotStripChoice from './SlotStripChoice.vue'
 import SlowBanner from './SlowBanner.vue'
 import { menuHints } from './hints'
 import { MenuInset } from './panel'
-import { slotsByNewest, stripSlots } from './slots'
+import { freeSlot, stripSlots } from './slots'
 import { FAST_STOPS, SLOW_STOPS, speedStop, stopOf, stopSpeed } from './speedStops'
 import { menuTools, ToolId, type Tool } from './tools'
 import { useControllerShortcuts } from './useControllerShortcuts'
@@ -147,9 +148,12 @@ const outcomes = ref<InstanceType<typeof MenuSnackbars> | null>(null)
 // ---- State ----
 const root = ref<HTMLElement | null>(null)
 /** The panel's element (the DS QuickMenu's root) or an editor's wrapper: the nav scope. */
+/** The panel itself, to scroll its level to the top after a save. */
+let panel: { toStart?: () => void } | null = null
 function bindRoot(el: Element | ComponentPublicInstance | null) {
   const node = el && '$el' in el ? (el.$el as unknown) : el
   root.value = node instanceof HTMLElement ? node : null
+  panel = el && '$el' in el ? (el as { toStart?: () => void }) : null
 }
 const { schema, value: setting, start: loadSettings } = useMenuSettings(failWith)
 
@@ -178,6 +182,10 @@ useSavedSnackbar({
   name: () => t('qm.undoSaveRow'),
   undo: () => void undoSave(),
   game: () => props.game.id,
+})
+// The slot just saved climbs to the top of «Tutti gli slot», and the body with it (DS.md).
+watch(savedSlot, slot => {
+  if (slot !== null) panel?.toStart?.()
 })
 const { combos, modifier, load: loadShortcuts } = useControllerShortcuts(failWith)
 
@@ -305,8 +313,10 @@ const stops = computed(() => {
 })
 
 // ---- Quick saves ----
-const ordered = computed(() => slotsByNewest(slots.value))
-const strip = computed(() => stripSlots(ordered.value, chosen.value))
+/** The free slot the menu opened with: one saved into is not replaced until the next opening. */
+const openingFree = ref<number | null | undefined>(undefined)
+const free = computed(() => freeSlot(slots.value, chosen.value, openingFree.value))
+const strip = computed(() => stripSlots(slots.value, chosen.value, props.currentSlot, free.value))
 const chosenInfo = computed(() => slots.value.find(s => s.slot === chosen.value))
 /** A load that can be undone (`saves.undo` on): its slot, else null. The start's load only until
  * its first menu closes (#257), except on «Tutti gli slot». */
@@ -345,6 +355,7 @@ onMounted(async () => {
   void loadCheats()
   await loadSettings()
   await loadSlots()
+  openingFree.value = freeSlot(slots.value, AUTO_SLOT)
   void focusChosenSlot()
   await loadShortcuts()
 })
@@ -461,6 +472,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           :slots="slots"
           :chosen="chosen"
           :quick="currentSlot"
+          :free="free"
           :auto-every="autoEvery"
           :compact="phone"
           @pick="pick"

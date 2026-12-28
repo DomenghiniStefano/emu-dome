@@ -22,6 +22,9 @@ function measure() {
 function toEnd() {
   el.value?.scrollTo({ top: el.value.scrollHeight })
 }
+function toStart() {
+  el.value?.scrollTo({ top: 0 })
+}
 
 let resized: ResizeObserver | undefined
 let changed: MutationObserver | undefined
@@ -36,6 +39,7 @@ onMounted(async () => {
   if (state) {
     state.seen.value = false
     state.toEnd.value = toEnd
+    state.toStart.value = toStart
   }
   await nextTick()
   measure()

@@ -36,6 +36,7 @@ const more = ref<QmMore>('none')
 const scrolled = ref(false)
 const seen = ref(false)
 const toEnd = ref(() => {})
+const toStart = ref(() => {})
 provide(QM_STATE, {
   sheet,
   expanded,
@@ -43,11 +44,14 @@ provide(QM_STATE, {
   scrolled,
   seen,
   toEnd,
+  toStart,
   reveal: () => {
     if (sheet.value) expanded.value = true
     toEnd.value()
   },
 })
+/** The screen scrolls the level shown to its start (a slot just saved climbs to the top). */
+defineExpose({ toStart: () => toStart.value() })
 </script>
 
 <template>

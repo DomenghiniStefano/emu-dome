@@ -44,24 +44,56 @@ export function steppedSlot(slots: readonly number[], chosen: number, forward: b
 }
 
 /**
- * «Tutti gli slot» (Ridisegno 2 · 10, frames a06-0xx): the full slots from the newest to the
- * oldest, the automatic one among them, then one free slot, the first numbered one empty; never
- * more than one «Slot libero». The order follows the last save, so a slot just saved climbs to the
- * top (SlotList moves it, FLIP 280).
+ * The menu's one «Slot libero» (DS.md «QuickMenu»): the chosen slot when it is a numbered one still
+ * empty (F2 / F3 or a deleted save may pick it), else the free slot the menu opened with while it is
+ * still empty (`opening`; undefined: not known yet, the first empty numbered one). One just saved
+ * into is not replaced by the next empty one until the menu opens again (SCHERMATE «Tutti gli
+ * slot»). Null: none.
  */
-export function slotsByNewest(slots: readonly SlotInfo[]): SlotInfo[] {
+export function freeSlot(
+  slots: readonly SlotInfo[],
+  chosen: number,
+  opening?: number | null,
+): number | null {
+  const empty = (n: number) => slots.some(s => s.slot === n && s.savedAt === null)
+  if (!isAutoSlot(chosen) && empty(chosen)) return chosen
+  if (opening === undefined)
+    return slots.find(s => s.savedAt === null && !isAutoSlot(s.slot))?.slot ?? null
+  return opening !== null && empty(opening) ? opening : null
+}
+
+/**
+ * «Tutti gli slot» (Ridisegno 2 · 10, frames a06-0xx): the full slots from the newest to the
+ * oldest, the automatic one among them, then the free slot (`free`, freeSlot); never more than one
+ * «Slot libero». The order follows the last save, so a slot just saved climbs to the top (SlotList
+ * moves it, FLIP 280).
+ */
+export function slotsByNewest(slots: readonly SlotInfo[], free: number | null): SlotInfo[] {
   const full = slots
     .filter(s => s.savedAt !== null)
     .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
-  const free = slots.find(s => s.savedAt === null && !isAutoSlot(s.slot))
-  return free ? [...full, free] : full
+  const empty = slots.find(s => s.slot === free && s.savedAt === null)
+  return empty ? [...full, empty] : full
 }
 
-/** The strip's cells on the computer and in TV: the first `count` of `ordered`, the chosen slot
- * always among them (in the last cell when it is older). */
-export function stripSlots(ordered: readonly SlotInfo[], chosen: number, count = 3): SlotInfo[] {
-  const head = ordered.slice(0, count)
-  if (head.some(s => s.slot === chosen)) return head
-  const picked = ordered.find(s => s.slot === chosen)
-  return picked ? [...head.slice(0, count - 1), picked] : head
+/**
+ * The strip's cells on the computer and in TV (DS.md «QuickMenu», frame a06-007): the automatic
+ * slot and the quick slot, each when full, by date, then the free slot. A full chosen slot that is
+ * none of these takes the place of its kind (an automatic one Automatico's, a numbered one the
+ * quick slot's), so the chosen slot is always in sight.
+ */
+export function stripSlots(
+  slots: readonly SlotInfo[],
+  chosen: number,
+  quick: number,
+  free: number | null,
+): SlotInfo[] {
+  const full = slotsByNewest(slots, null)
+  const pick = full.find(s => s.slot === chosen)
+  const auto = pick && isAutoSlot(pick.slot) ? pick : full.find(s => isAutoSlot(s.slot))
+  const numbered =
+    pick && !isAutoSlot(pick.slot) ? pick : full.find(s => s.slot === quick && !isAutoSlot(s.slot))
+  const kept = full.filter(s => s === auto || s === numbered)
+  const empty = slots.find(s => s.slot === free && s.savedAt === null)
+  return empty ? [...kept, empty] : kept
 }
