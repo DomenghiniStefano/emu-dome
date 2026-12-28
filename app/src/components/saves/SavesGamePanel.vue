@@ -98,7 +98,8 @@ watch(
 </script>
 
 <template>
-  <div ref="root" class="contents">
+  <!-- The phone: a box of its own, so the panel can slide in over the list (SavesView). -->
+  <div ref="root" class="contents touch:block">
     <SavesPanel :title="game.title" :lead="lead" :form="form" @back="emit('back')">
       <template #cover>
         <GameCover v-bind="coverOf(game)" :size="CoverSize.Row" />

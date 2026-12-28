@@ -13,7 +13,14 @@ import {
   pickSection,
   type Route,
 } from './route'
-import { PAGE_TRANSITION, PageMotion, pageMotion, pageMove, releaseLeaving } from './pageMotion'
+import {
+  PAGE_TRANSITION,
+  PageMotion,
+  innerSlide,
+  pageMotion,
+  pageMove,
+  releaseLeaving,
+} from './pageMotion'
 
 const game = 'gba:01' as GameId
 const step = (from: Route, to: Route | null) => pageMove(from, to ?? START)
@@ -59,6 +66,43 @@ describe('pageMotion', () => {
     expect(pageMotion(true, 'root')).toBe(PageMotion.Through)
     for (const move of ['forward', 'back', 'root'] as const)
       expect(pageMotion(false, move)).toBe(PageMotion.Fade)
+  })
+})
+
+describe('innerSlide', () => {
+  /** A view's two pages in a real <Transition>, the list then the page. */
+  async function swap(phone: boolean) {
+    const open = ref(false)
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h(Transition, innerSlide(phone, open.value), () =>
+            open.value ? h('section', { key: 'page' }, 'page') : h('ul', { key: 'list' }, 'list'),
+          ),
+      }),
+      { attachTo: document.body, global: { stubs: { transition: false } } },
+    )
+    await nextTick()
+    open.value = true
+    await nextTick()
+    const list = w.element.parentElement?.querySelector('ul') ?? null
+    const page = w.element.parentElement?.querySelector('section') ?? null
+    w.unmount()
+    return { list, page }
+  }
+
+  it('the phone: the page comes in over the list as the list slides out', async () => {
+    const { list, page } = await swap(true)
+    // The page starts from the right (its active class follows on the next frame).
+    expect(page?.className).toContain('ed-page-push-from')
+    expect(list?.className).toContain('ed-page-push-leave')
+    expect(list?.inert).toBe(true)
+  })
+
+  it('the desktop: the page in place at once, nothing moves', async () => {
+    const { list, page } = await swap(false)
+    expect(list).toBeNull()
+    expect(page?.className ?? '').not.toContain('ed-page')
   })
 })
 

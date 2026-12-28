@@ -82,6 +82,20 @@ export const PAGE_TRANSITION: Record<
 }
 
 /**
+ * A page change inside a view (package DS.md «Motion»: the phone's inner pages): a Settings page
+ * over its list, Spazio, Licenze, Novità, Cartelle, a licence, the Saves panel. On the phone a
+ * push going in (`forward`), a pop coming back; elsewhere nothing moves (`css: false`: Vue swaps
+ * at once). The view's box around it is `relative`, clipped sideways.
+ */
+export function innerSlide(phone: boolean, forward: boolean) {
+  return {
+    ...PAGE_TRANSITION[forward ? PageMotion.Push : PageMotion.Pop],
+    css: phone,
+    onBeforeLeave: releaseLeaving,
+  }
+}
+
+/**
  * `<Transition>`'s `before-leave` for a page: the focus leaves it (else the new page's first focus
  * sees a moved focus and gives up, and the focus falls to `<body>` when the old page goes) and it
  * takes no press or focus while it goes.
