@@ -3,9 +3,10 @@
 // the most recent first. Each card: the newest save's picture, «GBA · 3 h · ieri», «Riprendi» from
 // where its newest save is (or «Gioca» with nothing saved), «Riparte da: …»; «Riprendi» High on the
 // first card only (`lead`: the Library's one accent and first focus; in TV, the desk view with the
-// hidden games shown, the card's link, A resuming). The card opens
-// the game's saves; a game that cannot be reached says why and its button is unavailable. On the
-// computer the row is a carousel, its arrows ‹ › beside the title (Ridisegno 2 · 04).
+// hidden games shown, the card's link). The card opens the game's details, its button starts the
+// game (package DS.md «ContinueCard»; in TV, no button, A on the card opens the details); a game
+// that cannot be reached says why and its button is unavailable. On the computer the row is a
+// carousel, its arrows ‹ › in the block's head (`ed-block__actions`, Ridisegno 2 · 04).
 import { computed, useId } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ContinueCard, ContinueCards, ContinueNav } from '@/design-system/components/continue-card'
@@ -22,7 +23,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   resume: [LibraryGame]
-  openSaves: [LibraryGame]
+  /** The card: the game's details. */
+  details: [LibraryGame]
   /** The pointer or the focus is on this game: its cover tints the haze. */
   foreground: [LibraryGame]
 }>()
@@ -54,7 +56,7 @@ const cards = computed(() =>
 
 <template>
   <LabelledBlock :title="t('library.continue.title')">
-    <template #link><ContinueNav :controls="row" /></template>
+    <template #actions><ContinueNav :controls="row" /></template>
     <ContinueCards :id="row">
       <ContinueCard
         v-for="(c, i) in cards"
@@ -67,7 +69,7 @@ const cards = computed(() =>
         :from="c.from"
         :lead="i === 0"
         :missing="c.missing"
-        @open="emit('openSaves', c.game)"
+        @open="emit('details', c.game)"
         @play="emit('resume', c.game)"
         @mouseenter="emit('foreground', c.game)"
         @focusin="emit('foreground', c.game)"

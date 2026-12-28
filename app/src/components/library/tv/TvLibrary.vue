@@ -2,8 +2,8 @@
 // The Library in TV mode (#30, r02 L01 `-t`): the same library and actions as the desk's, laid out
 // for the sofa. At the top the game played last (DetailsHero `compact`, the cover 200): «Riprendi»
 // (or «Gioca»), where the focus starts, and «Dettagli del gioco»; then «Continua a giocare» with the
-// other games played last (no buttons in TV: A on a card resumes), then the shelves «Preferiti» and
-// one per console (tvShelves.ts), each a block of CoverTiles in seven columns.
+// other games played last (no buttons in TV: A on a card opens its details), then the shelves
+// «Preferiti» and one per console (tvShelves.ts), each a block of CoverTiles in seven columns.
 //
 // Controller (Kit «Riprendere un gioco in TV»): A on a cover opens its details, X resumes or plays
 // it, Start opens its Menu «…» (GameTileMenu); the d-pad moves by nav.ts's spatial rule. Back from a
@@ -101,10 +101,10 @@ const cards = computed(() =>
     }
   }),
 )
-/** A card: A resumes (or plays), or opens the details of a game not reachable. */
+/** A card: A opens the game's details (a02-007; the keys' bar says «Dettagli del gioco»). */
 function onCardFocused(c: (typeof cards.value)[number]) {
   ambientGame.value = c.game
-  tvLibraryAt.value = c.missing ? 'details' : c.from ? 'resume' : 'play'
+  tvLibraryAt.value = 'details'
 }
 
 // ---- The covers each shelf renders (tvShelves.ts: a page, the next as the focus nears its end)

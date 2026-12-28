@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // «I tuoi giochi» as a list (Kit «GameRow» in a flush List, r02 L01; `library.view` «Lista», the
 // phone's default): one row per game, in the view's order and filters. The whole row opens the
-// game's details, its «Gioca» (a Low icon) plays it, or resumes it for the game played last
-// (`resumeId`, the phone's «Riprendi» in place, #29).
+// game's details, its ▷ (a Low icon) resumes a game played before, from its newest save, named
+// «Riprendi: <gioco>», or plays one never played, «Gioca: <gioco>» (package SCHERMATE.md 02 «L01»;
+// the caller finds where to resume from).
 //
 // Windowed like the cover grid (useCoverWindow.ts on one column): only the rows near the screen are
 // in the DOM, the list's padding stands for the others. The controller and the arrows move by row,
@@ -27,15 +28,12 @@ const ROW_ESTIMATE = 76
 
 const props = defineProps<{
   games: LibraryGame[]
-  /** The game whose «Gioca» resumes (the game played last, with a save), or none. */
-  resumeId: GameId | null
   /** A game whose row is rendered first (back from its details), read on mount. */
   anchor: GameId | null
 }>()
 const emit = defineEmits<{
   details: [LibraryGame]
   play: [LibraryGame]
-  resume: [LibraryGame]
   /** The pointer or the focus is on this game: its cover tints the haze. */
   foreground: [LibraryGame]
 }>()
@@ -68,9 +66,9 @@ useCoverGridNav(list, () => props.games, win, {
       :meta="gamePlayedLabel(g)"
       :versions="versionCount(libraryFamilies, g.id)"
       :missing="missingOf(g, library.folders)"
-      :resume="g.id === resumeId"
+      :resume="g.lastPlayed !== null"
       @open="emit('details', g)"
-      @play="g.id === resumeId ? emit('resume', g) : emit('play', g)"
+      @play="emit('play', g)"
       @mouseenter="emit('foreground', g)"
       @focusin="emit('foreground', g)"
     />

@@ -10,7 +10,7 @@ import ContinueCard from './ContinueCard.vue'
 useNavHarness()
 
 const game = { title: 'Pocket Quest', color: '#3d4a6d', meta: 'GBA · 14 h · today' }
-const TV_NAME = 'Resume: Pocket Quest'
+const OPEN_NAME = "Pocket Quest: open the game's details"
 const button = (root: Element) =>
   root.querySelector<HTMLElement>('[data-slot="ed-continue__actions"] button')!
 
@@ -60,7 +60,7 @@ describe('ContinueCard', () => {
     expect(document.activeElement).toBe(button(lead))
   })
 
-  it('in TV (no button) the first focus is the most recent card, where A resumes', async () => {
+  it('in TV (no button) the first focus is the most recent card', async () => {
     document.documentElement.dataset.layout = 'tv'
     try {
       const root = await scope(() => [h(ContinueCard, { ...game, from: 'Slot 3', lead: true })])
@@ -71,7 +71,7 @@ describe('ContinueCard', () => {
     }
   })
 
-  it('the card opens the details; in TV A on it resumes', async () => {
+  it('the card opens the details; in TV A on it opens them too (a02-007 «A Apri»)', async () => {
     const onOpen = vi.fn()
     const onPlay = vi.fn()
     const root = await scope(() => [
@@ -81,16 +81,15 @@ describe('ContinueCard', () => {
       ]),
     ])
     const [desk, tv] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-continue__open"]')]
-    expect(desk!.getAttribute('aria-label')).toBe("Pocket Quest: open the game's details")
+    expect(desk!.getAttribute('aria-label')).toBe(OPEN_NAME)
     desk!.focus()
     dispatchNav('confirm')
     expect(onOpen).toHaveBeenCalledTimes(1)
-    // In TV the link is named for what A does.
-    expect(tv!.getAttribute('aria-label')).toBe(TV_NAME)
+    expect(tv!.getAttribute('aria-label')).toBe(OPEN_NAME)
     tv!.focus()
     dispatchNav('confirm')
-    expect(onPlay).toHaveBeenCalledTimes(1)
-    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onOpen).toHaveBeenCalledTimes(2)
+    expect(onPlay).not.toHaveBeenCalled()
   })
 
   it('a game that cannot be reached: its button unavailable and described by why; in TV A opens', async () => {

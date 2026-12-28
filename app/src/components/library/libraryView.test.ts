@@ -11,7 +11,6 @@ import {
   ofConsole,
   recentlyPlayed,
   resumeSource,
-  resumeTarget,
   unreachableFolders,
 } from './libraryView'
 
@@ -153,26 +152,6 @@ describe('library.view', () => {
     expect(entry && 'options' in entry ? entry.options : null).toEqual([...GAMES_VIEWS])
     expect(isGamesView('list')).toBe(true)
     expect(isGamesView('rows')).toBe(false)
-  })
-})
-
-describe('resumeTarget', () => {
-  const point = (none: boolean) => ({ slot: 2, thumbUrl: null, none })
-  const recent = [game('last', { lastPlayed: 9 }), game('before', { lastPlayed: 5 })]
-
-  it('is the game played last when it has somewhere to pick up from', () => {
-    expect(resumeTarget(recent, { last: point(false), before: point(false) })).toBe('last')
-  })
-
-  it('is no game while its save is not known, without one, or with no game played', () => {
-    expect(resumeTarget(recent, {})).toBeNull()
-    expect(resumeTarget(recent, { last: point(true), before: point(false) })).toBeNull()
-    expect(resumeTarget([], {})).toBeNull()
-  })
-
-  it('is no game when the one played last cannot start', () => {
-    const gone = [game('last', { lastPlayed: 9, available: false })]
-    expect(resumeTarget(gone, { last: point(false) })).toBeNull()
   })
 })
 

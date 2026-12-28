@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref, type Ref } from 'vue'
 import type { GameId, LibraryGame } from '@/emu'
 import type { ResumePoint } from '@/lib/gameDetails'
-import { useResumePoints } from './useResumePoints'
+import { resumeSlotOf, useResumePoints } from './useResumePoints'
 
 const saves = vi.hoisted(() => ({
   slotCount: vi.fn<() => Promise<number>>(),
@@ -79,5 +79,25 @@ describe('useResumePoints', () => {
     setup(ref([]))
     await flush()
     expect(saves.slotCount).not.toHaveBeenCalled()
+  })
+})
+
+describe('resumeSlotOf', () => {
+  it('takes the point already read, reading nothing', async () => {
+    expect(await resumeSlotOf(game('a'), { a: point(3) })).toBe(3)
+    expect(saves.point).not.toHaveBeenCalled()
+  })
+
+  it('reads the saves of a game played before at the setting’s slot count', async () => {
+    saves.point.mockResolvedValue(point(7))
+    expect(await resumeSlotOf(game('b'), { a: point(3) })).toBe(7)
+    expect(saves.point).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }), 4)
+  })
+
+  it('nothing to resume from, or saves that cannot be read: no slot', async () => {
+    saves.slotCount.mockRejectedValue({ code: 'io' })
+    saves.point.mockResolvedValue(null)
+    expect(await resumeSlotOf(game('b'), {})).toBeUndefined()
+    expect(saves.point).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }), 10)
   })
 })

@@ -62,7 +62,8 @@ export const CONTINUE_TEXT = 'col-start-2 row-start-2 tv:px-(--d-continue-x)'
 /** «Riparte da: …». */
 export const CONTINUE_FROM =
   'col-start-2 row-start-3 m-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:px-(--d-continue-x) tv:font-medium'
-/** The one action, above the card's link; on the phone the whole width; none in TV (A resumes). */
+/** The one action, above the card's link; on the phone the whole width; none in TV (A opens the
+ * details). */
 export const CONTINUE_ACTIONS =
   'relative col-start-2 row-start-4 mt-3 flex flex-wrap gap-2 touch:col-span-full touch:*:flex-1 tv:hidden in-continues-desk:self-end'
 export const CONTINUE_WARNING = 'col-span-full tv:px-(--d-continue-x)'

@@ -11,7 +11,8 @@
 // A game opens its details (L04, #34); back from them, its cover takes the focus again
 // (`returnTo`, from the shell's route). A game that cannot start says why and offers the way back
 // (GameUnavailableDialog, AppShell's). «Riprendi» picks up from the newest save
-// (useResumePoints); on the phone's list the game played last resumes from its row's «Gioca».
+// (useResumePoints); a «Continua a giocare» card opens the details, its «Riprendi» the game; a
+// list row's ▷ resumes any game played before, plays one never played.
 //
 // The phone on its side: «Continua a giocare» a column on the left, the games beside it.
 // TV mode (#30): with games, tv/TvLibrary.vue; without, or with the hidden games shown (Settings'
@@ -46,14 +47,14 @@ import LibraryBanners from './LibraryBanners.vue'
 import LibraryEmpty from './LibraryEmpty.vue'
 import LibrarySortButton from './LibrarySortButton.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
-import { recentlyPlayed, resumeTarget, unreachableFolders } from './libraryView'
+import { recentlyPlayed, unreachableFolders } from './libraryView'
 import { useCoverMenu } from './useCoverMenu'
 import { useForegroundGame } from './useForegroundGame'
 import { useGamesView } from './useGamesView'
 import { useLibraryFilters } from './useLibraryFilters'
 import { useLibraryFocus } from './useLibraryFocus'
 import { useLibrarySort } from './useLibrarySort'
-import { useResumePoints } from './useResumePoints'
+import { resumeSlotOf, useResumePoints } from './useResumePoints'
 import { LIVE, PAGE_SIDE, PAGE_SIDE_GAMES, PAGE_SIDE_WIDE } from './variants'
 
 const props = defineProps<{
@@ -66,7 +67,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** `slot`: the quick save to load once the game runs («Riprendi»). */
   open: [game: LibraryGame, slot?: number]
-  /** A «Continua a giocare» card: the Saves section on that game. */
+  /** No longer emitted (a «Continua a giocare» card opens the details now, package DS.md
+   * «ContinueCard»): kept declared while AppShell still listens to it, so its listener does not
+   * fall through to this view's several roots. Goes with AppShell's `@open-saves`. */
   openSaves: [LibraryGame]
   /** L04: the game's details. */
   details: [LibraryGame]
@@ -97,9 +100,6 @@ const { menuFor, setMenu, setFlags, setSeparated, renaming, rename, closeRename 
   useSeparateGame(),
 )
 
-/** The phone's list: the game played last resumes from its row. */
-const resumeId = computed(() => (phone.value ? resumeTarget(recent.value, resume.value) : null))
-
 const page = useTemplateRef<{ $el: HTMLElement }>('page')
 const root = computed(() => page.value?.$el ?? null)
 // The way back from a game's details is read once, here: the shell's route lets go of it while
@@ -119,6 +119,12 @@ function open(g: LibraryGame, slot?: number) {
 const resumeGame = (g: LibraryGame) => open(g, resume.value[g.id]?.slot ?? undefined)
 /** A cover's «Gioca» / «Riprendi»: resumes when its newest save is known. */
 const playTile = (g: LibraryGame) => (resume.value[g.id] ? resumeGame(g) : open(g))
+/** A row's ▷: «Riprendi: <gioco>» for a game played before, from its newest save (read now when
+ * «Continua a giocare» has not), else «Gioca: <gioco>». */
+async function playRow(g: LibraryGame) {
+  if (g.lastPlayed === null || !g.available) return open(g)
+  open(g, await resumeSlotOf(g, resume.value))
+}
 
 const { busy, addFolder, addFiles } = useAddGames()
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
@@ -185,7 +191,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
         :games="recent"
         :resume="resume"
         @resume="resumeGame"
-        @open-saves="g => emit('openSaves', g)"
+        @details="g => emit('details', g)"
         @foreground="foreground"
       />
       <LabelledBlock :title="t('library.yourGames')" :class="cn(side && PAGE_SIDE_GAMES)">
@@ -212,11 +218,9 @@ const side = computed(() => !empty.value && recent.value.length > 0)
         <GameList
           v-if="view === 'list'"
           :games="games"
-          :resume-id="resumeId"
           :anchor="anchor"
           @details="g => emit('details', g)"
-          @play="g => open(g)"
-          @resume="resumeGame"
+          @play="playRow"
           @foreground="foreground"
         />
         <CoverGrid
