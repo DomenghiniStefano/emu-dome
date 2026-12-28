@@ -136,3 +136,32 @@
     }
   }
 }
+
+/* Ridisegno 2 · 01: the package's motion (DS.md §1 «Variabili CSS» and §4 «Motion», bundle.css
+   «G20 · Movimento: token», animazioni/ANIMAZIONI.md), under its names, beside the DS's own
+   durations above. `--dur-1` states, press, Switch, TV focus and every fade of «Riduci le
+   animazioni»; `--dur-2` fades, Dialog, Snackbar, scrim, every exit; `--dur-3` a dragged sheet
+   settling, a quick-menu level; `--dur-4` a sheet or side panel entering. `--stagger` the step
+   between rows appearing (`ed-stagger`); `--dur-outcome` / `--dur-outcome-undo` how long an outcome
+   Snackbar stays, without and with «Annulla». Durations are used by name (`duration-(--dur-2)`, a
+   bare `duration-1` is a number to Tailwind and the scanner refuses it); the curves are classes
+   (`ease-standard`, `ease-enter`, `ease-exit`, `ease-settle`). Only `transform` and `opacity` move. */
+:root {
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 280ms;
+  --dur-4: 360ms;
+  --stagger: 24ms;
+  --dur-outcome: 4s;
+  --dur-outcome-undo: 8s;
+}
+@theme static {
+  /* What changes staying in place. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* What enters. */
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  /* What leaves. */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* A sheet let go after a drag: a short spring, 1.25 % past its place. */
+  --ease-settle: cubic-bezier(0.3, 1.2, 0.5, 1);
+}
