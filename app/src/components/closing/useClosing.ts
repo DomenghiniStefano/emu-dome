@@ -21,11 +21,15 @@ export function useClosing(toasts: Toasts) {
     await listeners.add(
       emu.onClosing(p => {
         progress.value = p
+        const running = flow.ending
         // The core's `stopped` is expected now, not E11.
         flow.ending = p.phase !== 'closed'
         // G14's scene follows it; `closed` keeps what it drew (nothing saved after «Chiudi senza
-        // salvare»).
-        if (p.phase !== 'closed') flow.closePhase = p.phase
+        // salvare»), and «Aspetta» (`saving` again after `timeout`, in the same close) keeps it
+        // waiting: the scene never plays the steps it already showed again.
+        if (p.phase === 'closed') return
+        if (running && p.phase === 'saving' && flow.closePhase === 'timeout') return
+        flow.closePhase = p.phase
       }),
     )
   }

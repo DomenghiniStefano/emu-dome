@@ -59,6 +59,23 @@ describe('useClosing', () => {
     expect(flow.closePhase).toBe('failed')
   })
 
+  it('«Aspetta» keeps the scene waiting, never back to its first step; the next close starts afresh', async () => {
+    const { send } = await setup()
+    flow.closePhase = null
+    send({ phase: 'saving', purpose: 'quit', error: null })
+    send({ phase: 'timeout', purpose: 'quit', error: null })
+    // «Aspetta»: Rust says saving again.
+    send({ phase: 'saving', purpose: 'quit', error: null })
+    expect(flow.closePhase).toBe('timeout')
+    send({ phase: 'saved', purpose: 'quit', error: null })
+    expect(flow.closePhase).toBe('saved')
+    send({ phase: 'closed', purpose: 'quit', error: null })
+    // Another close, the phase left from the last one ignored.
+    flow.closePhase = 'timeout'
+    send({ phase: 'saving', purpose: 'quit', error: null })
+    expect(flow.closePhase).toBe('saving')
+  })
+
   it('sends the choice back', async () => {
     const { closing } = await setup()
     await closing.wait()
