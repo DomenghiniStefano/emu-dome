@@ -10,6 +10,10 @@
 //   «Esporta…» and «Gioca da qui».
 // Controller / keyboard: the Menu and the Dialogs open their own nav scope; B / Esc close them and
 // the focus goes back to the «…».
+// Ridisegno 2 · 08 (`row`): the same slot as a SlotRow in the game details' SlotList (package
+// SCHERMATE.md «L04 / L05»): the whole row opens its details (V03, for every slot: the automatic
+// one with its sentence), then «Gioca da qui» and the same «…»; Start in TV (nav.ts's
+// `contextmenu`) opens the «…» too. `hidden`: past the list's 3 newest while it is closed.
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Ellipsis, Play, Trash2, Upload } from '@lucide/vue'
@@ -20,7 +24,7 @@ import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/
 import { Dialog, DialogTone } from '@/design-system/components/dialog'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { Menu, MenuItem, MenuItemTone, MenuSeparator } from '@/design-system/components/menu'
-import { SlotTile } from '@/design-system/components/slot-tile'
+import { SlotRow, SlotTile } from '@/design-system/components/slot-tile'
 import { askBeforeDelete } from './askBeforeDelete'
 import { coverOf } from '@/components/cover/coverOf'
 import SlotShot from './SlotShot.vue'
@@ -31,6 +35,9 @@ const props = defineProps<{
   quick: QuickSave
   /** Where the slot is deleted from, for X04's sentence. */
   device: 'desk' | 'phone' | 'tv'
+  /** A SlotRow in the game details' list, not a SlotTile. */
+  row?: boolean
+  hidden?: boolean
 }>()
 const emit = defineEmits<{
   /** «Gioca da qui»: open the game on this slot. */
@@ -57,6 +64,14 @@ const outdatedNote = computed(() =>
 const menu = ref(false)
 const details = ref(false)
 const confirm = ref(false)
+/** Where the actions go: a tile's `actions` (with «Gioca da qui»), a row's `more`. */
+const actionsSlot = computed(() => (props.row ? 'more' : 'actions'))
+/** Start in TV on a row (nav.ts's `contextmenu`): the «…». */
+function more(e: Event) {
+  e.preventDefault()
+  if (auto.value) details.value = true
+  else menu.value = true
+}
 
 /** The export is running: its button turns (the «…» for the Menu's item, the Automatico Dialog's
  * «Esporta…»), a second press is ignored. */
@@ -136,18 +151,25 @@ const deleteActions = computed(() => [
 </script>
 
 <template>
-  <SlotTile
+  <!-- The row draws «Gioca da qui» itself and takes the «…» in its `more` slot. -->
+  <component
+    :is="row ? SlotRow : SlotTile"
     :data-save-slot="quick.slot"
     :name="name"
     :when="empty ? undefined : when"
     :empty="empty"
     :warning="quick.outdated && !empty ? t('saves.quick.mightNotLoad') : undefined"
+    :hidden="row ? hidden : undefined"
+    @open="details = true"
+    @play="emit('play', quick.slot)"
+    @contextmenu="(e: Event) => row && more(e)"
   >
     <template v-if="quick.thumbUrl && !empty" #shot>
       <img :src="quick.thumbUrl" alt="" />
     </template>
-    <template v-if="!empty" #actions>
+    <template v-if="!empty" #[actionsSlot]>
       <Button
+        v-if="!row"
         :emphasis="ButtonEmphasis.Low"
         :size="ButtonSize.Small"
         :icon="Play"
@@ -191,15 +213,15 @@ const deleteActions = computed(() => [
         </MenuItem>
       </Menu>
     </template>
-  </SlotTile>
+  </component>
 
-  <!-- V03 «Slot automatico» -->
+  <!-- V03 «Slot automatico» (and, from a row, any slot's details) -->
   <Dialog
-    v-if="auto"
+    v-if="auto || row"
     v-model:open="details"
     :title="name"
     :meta="t('saves.slot.meta', { when, size: sizeLabel(quick.size) })"
-    :text="t('saves.slot.autoText')"
+    :text="auto ? t('saves.slot.autoText') : undefined"
     :note="outdatedNote"
     :actions="detailActions"
   >
@@ -208,7 +230,7 @@ const deleteActions = computed(() => [
 
   <!-- X04 «Eliminare lo slot N?» -->
   <Dialog
-    v-else
+    v-if="!auto"
     v-model:open="confirm"
     :title="t('saves.slot.deleteTitle', { slot: quick.slot })"
     :text="t(`saves.slot.deleteText.${device}`, { when })"

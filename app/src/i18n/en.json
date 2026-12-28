@@ -275,8 +275,18 @@
     },
     "saves": {
       "noQuickTitle": "No quick saves yet",
-      "noQuickText": "You make them from the quick menu, while you play.",
-      "showBackups": "Show backups"
+      "noQuickText": "While you play, you can save from the quick menu.",
+      "moreName": "Show one more quick save | Show {n} more quick saves",
+      "lessName": "Show fewer quick saves",
+      "inGameNote": "The progress you save from the game’s own menu, as on the console.",
+      "inGameSub": "Last change · {size}",
+      "exportName": "Export the in-game save",
+      "noInGame": "You haven’t saved from the game’s menu yet.",
+      "importSub": "From a file or another emulator",
+      "backupsTitle": "Backups",
+      "backupNote": "EmuDome makes a backup when you open the game and before every import, if the save has changed.",
+      "noBackups": "No backups yet. EmuDome makes a backup when you open the game and before every import.",
+      "brokenNote": "The in-game save couldn’t be read. EmuDome set the file aside ({file}). Restore a backup below."
     },
     "settings": {
       "title": "Settings of this game",

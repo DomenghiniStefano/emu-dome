@@ -275,8 +275,18 @@
     },
     "saves": {
       "noQuickTitle": "Ancora nessun salvataggio rapido",
-      "noQuickText": "Li fai dal menu rapido, mentre giochi.",
-      "showBackups": "Mostra i backup"
+      "noQuickText": "Mentre giochi, puoi salvare dal menu rapido.",
+      "moreName": "Mostra un altro salvataggio rapido | Mostra altri {n} salvataggi rapidi",
+      "lessName": "Mostra meno salvataggi rapidi",
+      "inGameNote": "Qui ci sono i progressi che salvi dal menu del gioco, come sulla console.",
+      "inGameSub": "Ultima modifica · {size}",
+      "exportName": "Esporta il salvataggio del gioco",
+      "noInGame": "Non hai ancora salvato dal menu del gioco.",
+      "importSub": "Da un file o da un altro emulatore",
+      "backupsTitle": "Backup",
+      "backupNote": "EmuDome fa un backup quando apri il gioco e prima di ogni importazione, se il salvataggio è cambiato.",
+      "noBackups": "Ancora nessun backup. EmuDome fa un backup quando apri il gioco e prima di ogni importazione.",
+      "brokenNote": "Il salvataggio del gioco non era leggibile. EmuDome ha messo da parte il file ({file}). Ripristina un backup qui sotto."
     },
     "settings": {
       "title": "Impostazioni di questo gioco",

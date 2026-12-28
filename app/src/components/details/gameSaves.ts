@@ -1,7 +1,7 @@
 // The saves of one game, with as many quick save slots as the `saves.slots` setting asks for:
 // the one place that reads the setting (the game details, «Continua a giocare», Saves, the quick
 // menu). Reads throw; each caller reports or falls back its own way.
-import { emu, type GameSaves, type LibraryGame } from '@/emu'
+import { emu, type GameSaves, type LibraryGame, type QuickSave } from '@/emu'
 import { resumePoint, type ResumePoint } from '@/lib/gameDetails'
 import { readSetting } from '@/lib/settingsModel'
 
@@ -24,6 +24,11 @@ export async function loadGameSaves(
   slots?: number,
 ): Promise<GameSaves> {
   return emu.saves.game(game.id, slots ?? (await loadSlotCount()))
+}
+
+/** The game details' quick saves (package «L04 / L05»): the full slots only, newest first. */
+export function newestQuick(quick: readonly QuickSave[]): QuickSave[] {
+  return quick.filter(q => q.savedAt !== null).sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
 }
 
 /** Nothing saved at all: the button says «Gioca». */

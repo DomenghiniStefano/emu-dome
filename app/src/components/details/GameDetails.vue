@@ -59,7 +59,8 @@ const emit = defineEmits<{
   back: []
   /** `slot`: the quick save to load once the game runs. */
   play: [game: LibraryGame, slot?: number]
-  /** «Mostra i backup»: the Saves section on this game. */
+  /** Not sent any more (the backups are always open in «Salvataggi»): AppShell still listens to
+   * it; goes once the shell drops its `@backups`. */
   backups: [LibraryGame]
   /** «Importa…»: the Saves section's import, for this game. */
   import: [LibraryGame]
@@ -316,7 +317,6 @@ onMounted(async () => {
           v-if="current === 'saves'"
           :game="game"
           @play="slot => emit('play', game!, slot)"
-          @backups="emit('backups', game!)"
           @import="emit('import', game!)"
           @changed="reloadResume"
           @cloud="emit('cloud')"
