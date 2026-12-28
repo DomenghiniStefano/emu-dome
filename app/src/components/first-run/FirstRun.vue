@@ -164,8 +164,10 @@ const root = ref<HTMLElement | null>(null)
 useNavScope(root, {
   autofocus: true,
   escape: true,
+  // With a controller on the controller step, B is a button to try: it does not go back. With
+  // none, B and Esc go back as everywhere.
   back: () => {
-    if (step.value !== Step.Controller) back()
+    if (step.value !== Step.Controller || !tester.pad.value) back()
   },
 })
 /** Each step (and the first one after the splash) focuses its first element: the High, or the
@@ -188,10 +190,16 @@ watch(
 // then).
 watch(step, s => tester.listen(s === Step.Controller))
 // A controller connected while the step is on: its remap read, so the test names what each key does.
+// Connected or gone, the page changes under the focus (the A/B cards come or go): the focus goes to
+// the page's first control, the chosen card, so the first A tries the controller instead of
+// pressing a «Continua» that skips the step, and a disconnection never leaves it on <body>.
 watch(
   () => tester.pad.value?.id,
-  () => {
-    if (step.value === Step.Controller) void tester.load()
+  async () => {
+    if (step.value !== Step.Controller) return
+    void tester.load()
+    await nextTick()
+    if (root.value) focusInitial(root.value)
   },
 )
 

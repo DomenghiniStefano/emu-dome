@@ -12,6 +12,8 @@ const bridge = vi.hoisted(() => ({
   addFolder: vi.fn(),
   mode: { tv: false },
   unlisten: () => Promise.resolve(() => {}),
+  /** The pad the mocked tester has (set by the test: a controller connecting or leaving). */
+  pad: null as { value: unknown } | null,
 }))
 vi.mock('@/emu', () => ({
   emu: {
@@ -33,17 +35,22 @@ vi.mock('@/composables/useAddGames', () => ({
 }))
 vi.mock('@/composables/useUiMode', () => ({ uiMode: bridge.mode }))
 vi.mock('./usePadTester', () => ({
-  usePadTester: () => ({
-    pad: ref(null),
-    ab: ref('nintendo'),
-    held: ref([]),
-    last: ref(undefined),
-    load: async () => {},
-    setAb: async () => {},
-    onPadState: () => {},
-    listen: () => {},
-  }),
+  usePadTester: () => {
+    const pad = ref(null)
+    bridge.pad = pad
+    return {
+      pad,
+      ab: ref('nintendo'),
+      held: ref([]),
+      last: ref(undefined),
+      load: async () => {},
+      setAb: async () => {},
+      onPadState: () => {},
+      listen: () => {},
+    }
+  },
 }))
+const PAD = { id: 1, name: 'Pad', family: 'xbox', vendor: 0, product: 0, battery: null }
 
 useNavHarness()
 
@@ -116,10 +123,6 @@ describe('FirstRun', () => {
     press('Skip')?.click()
     await settle()
     expect(title()).toBe('Do you have a controller?')
-    dispatchNav('back')
-    await settle()
-    // B is a button to try on the controller step: it does not go back.
-    expect(title()).toBe('Do you have a controller?')
     press('Continue')?.click()
     await settle()
     expect(title()).toBe('All set')
@@ -127,6 +130,45 @@ describe('FirstRun', () => {
     await settle()
     expect(bridge.done).toHaveBeenCalledOnce()
     expect(w.emitted('done')).toHaveLength(1)
+  })
+
+  it('a controller connecting on step 2 takes the focus to the chosen A/B card; leaving, to «Continue»', async () => {
+    await start()
+    press('Skip the introduction')?.click()
+    await settle()
+    press('Skip')?.click()
+    await settle()
+    expect(focused()).toBe('Continue')
+    bridge.pad!.value = PAD
+    await settle()
+    expect(title()).toBe('Where do you want A and B?')
+    expect(document.activeElement?.getAttribute('role')).toBe('radio')
+    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true')
+    expect(focused()).toContain('A on the right')
+    bridge.pad!.value = null
+    await settle()
+    expect(title()).toBe('Do you have a controller?')
+    expect(focused()).toBe('Continue')
+  })
+
+  it('on step 2, B and Esc go back with no controller; with one, B is a button to try', async () => {
+    await start()
+    press('Skip the introduction')?.click()
+    await settle()
+    press('Skip')?.click()
+    await settle()
+    bridge.pad!.value = PAD
+    await settle()
+    dispatchNav('back')
+    await settle()
+    expect(title()).toBe('Where do you want A and B?')
+    bridge.pad!.value = null
+    await settle()
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+    )
+    await settle()
+    expect(title()).toBe('Where do you keep your games?')
   })
 
   it('going on while the search runs keeps the saves step (its picks waiting) and never says «no games»', async () => {
