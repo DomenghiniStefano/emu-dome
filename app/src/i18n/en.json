@@ -3150,12 +3150,12 @@
       "text1min": "EmuDome saves automatically every minute and when you close the game.",
       "text5min": "EmuDome saves automatically every 5 minutes and when you close the game.",
       "textNever": "EmuDome saves automatically when you close the game.",
-      "quickKeys": "You make quick saves from the quick menu, with {combo} together, or with {key}.",
-      "quickPad": "You make quick saves from the quick menu or with {combo} together.",
-      "quickMenu": "You make quick saves from the quick menu.",
-      "quickMenuKey": "You make quick saves from the quick menu or with {key}.",
-      "openLibrary": "Open the library",
-      "formats": "Also from DeSmuME and other emulators: .sav, .dsv, .duc"
+      "quickKeys": "For a quick save, use the quick menu, press {combo} together, or press {key}.",
+      "quickPad": "For a quick save, use the quick menu or press {combo} together.",
+      "quickMenu": "For a quick save, use the quick menu.",
+      "quickMenuKey": "For a quick save, use the quick menu or press {key}.",
+      "openLibrary": "Open the Library",
+      "formats": "EmuDome reads .sav, .dsv and .duc files from DeSmuME and other emulators."
     },
     "importer": {
       "title": "Import a save",
@@ -3166,7 +3166,7 @@
       "change": "Change file…",
       "format": {
         "raw": "{file} · save from another emulator",
-        "desmume": "{file} · recognised as a DeSmuME save",
+        "desmume": "{file} · DeSmuME save",
         "actionReplay": "{file} · recognised as an Action Replay backup"
       },
       "game": "Game",
@@ -3177,11 +3177,11 @@
       "whyGame": "Choose the game first.",
       "chooseGame": "Choose the game…",
       "otherGame": "Choose another game…",
-      "replaceWarn": "The current save ({when}) is replaced and stays among the backups.",
+      "replaceWarn": "The current save ({when}) goes to the backups.",
       "cancel": "Cancel",
       "replace": "Import and replace",
       "go": "Import",
-      "formats": "Formats: DeSmuME (.dsv), Action Replay (.duc), .sav files from other emulators. To export a save, choose the game and use “Export…”.",
+      "formats": "EmuDome reads .dsv files from DeSmuME, .duc files from Action Replay and .sav files from other emulators. To export a save, open the game’s details and choose “Export…”.",
       "pickTitle": "Choose the game"
     },
     "conflict": {
@@ -3191,9 +3191,13 @@
     },
     "slotMore": "More actions for the slot",
     "importOne": "Import a save…",
+    "all": {
+      "games": "No games with saves | {n} game with saves | {n} games with saves",
+      "importSub": "From a file or another emulator"
+    },
     "noResults": {
-      "title": "No game for “{query}”",
-      "text": "Check the name or clear the search."
+      "title": "No results for “{query}”",
+      "text": "Try another word."
     },
     "row": {
       "both": "Game + 1 quick · {size} | Game + {n} quick · {size}",
@@ -3215,9 +3219,9 @@
       "delete": "Delete the slot…",
       "deleteTitle": "Delete slot {slot}?",
       "deleteText": {
-        "desk": "The save from {when} is deleted from this computer. This can’t be undone.",
-        "phone": "The save from {when} is deleted from this phone. This can’t be undone.",
-        "tv": "The save from {when} is deleted from this TV. This can’t be undone."
+        "desk": "The save from {when} is removed from this computer. You won’t be able to get it back.",
+        "phone": "The save from {when} is removed from this phone. You won’t be able to get it back.",
+        "tv": "The save from {when} is removed from this computer. You won’t be able to get it back."
       },
       "deleteConfirm": "Delete the slot",
       "deleted": "Slot {slot} deleted",

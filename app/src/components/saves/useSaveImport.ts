@@ -33,8 +33,11 @@ export function useSaveImport(
 
   async function setTarget(g: LibraryGame) {
     target.value = g
+    // The game chosen before may still be read: its saves are not this one's.
+    targetSaves.value = null
     try {
-      targetSaves.value = await loadGameSaves(g, slotCount.value)
+      const saves = await loadGameSaves(g, slotCount.value)
+      if (target.value?.id === g.id) targetSaves.value = saves
     } catch (e) {
       fail(e)
     }

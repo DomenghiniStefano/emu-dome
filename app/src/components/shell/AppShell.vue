@@ -490,7 +490,7 @@ const hints = computed(() =>
               <SavesView
                 v-else-if="section === 'saves'"
                 :arrival="arrivalFor(route, 'saves')"
-                @open-game="(g, slot) => emit('openGame', g, slot)"
+                @back="goBack"
                 @open-details="g => go(openDetails(route, g.id))"
                 @open-library="go(openSection(route, 'library'))"
               />

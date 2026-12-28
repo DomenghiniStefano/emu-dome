@@ -1,12 +1,17 @@
+<script lang="ts">
+/** How the card is laid out: the desktop and TV, the phone upright, the phone on its side. */
+export type ImportForm = 'side' | 'page' | 'split'
+</script>
+
 <script setup lang="ts">
-// V05, importing a save (r08-v05): the panel's head «Importa un salvataggio» with what happens
-// first (a backup), then one card: the file (its recognised format) with «Scegli un file…» /
-// «Cambia file…», the game it goes to (found from the file name, or chosen) with «Scegli il
-// gioco…» / «Scegli un altro gioco…», the Banner when it replaces an in-game save, and High
+// V05's card (a08-014 … a08-019), under ImportSavePage's head: the file (its recognised format)
+// with «Scegli un file…» / «Cambia file…», the game it goes to (found from the file name, or
+// chosen) with «Scegli il gioco…» / «Scegli un altro gioco…», the Banner when it replaces an
+// in-game save, and High
 // «Importa» / «Importa e sostituisci» with Low «Annulla». What cannot be pressed yet says why
 // under the buttons («Prima scegli il file.»: `aria-disabled` + `aria-describedby`, PATTERNS
 // «Non disponibile»). Under the card, the formats it reads.
-// The state lives in useSaveImport; this panel shows it and asks for the steps.
+// The state lives in useSaveImport; this card shows it and asks for the steps.
 import { computed, useId } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Download, FileText, Gamepad2 } from '@lucide/vue'
@@ -16,7 +21,6 @@ import { Banner, BannerTone } from '@/design-system/components/banner'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Card, CardText, CardTextKind } from '@/design-system/components/card'
 import { FieldNote } from '@/design-system/components/field'
-import SavesPanel, { type PanelForm } from './SavesPanel.vue'
 
 const props = defineProps<{
   candidate: ImportCandidate | null
@@ -27,9 +31,9 @@ const props = defineProps<{
   importing: boolean
   /** The file picker is open: its button turns. */
   picking?: boolean
-  form: PanelForm
+  form: ImportForm
 }>()
-const emit = defineEmits<{ back: []; pickFile: []; chooseGame: []; cancel: []; import: [] }>()
+const emit = defineEmits<{ pickFile: []; chooseGame: []; cancel: []; import: [] }>()
 
 const { t } = useI18n()
 const whyId = useId()
@@ -78,12 +82,7 @@ const row = computed(() =>
 </script>
 
 <template>
-  <SavesPanel
-    :title="t('saves.importer.title')"
-    :lead="t('saves.importer.intro')"
-    :form="form"
-    @back="emit('back')"
-  >
+  <div class="flex min-w-0 flex-col gap-(--d-block-gap)">
     <Card as="section" :class="stacked ? 'gap-3' : 'gap-4'">
       <div :class="row">
         <div class="min-w-0">
@@ -94,7 +93,7 @@ const row = computed(() =>
           :size="ButtonSize.Small"
           :icon="FileText"
           :busy="picking"
-          :data-nav-initial="form === 'side' ? '' : undefined"
+          data-nav-initial
           @click="emit('pickFile')"
         >
           {{ candidate ? t('saves.importer.change') : t('saves.importer.pick') }}
@@ -146,5 +145,5 @@ const row = computed(() =>
       </div>
     </Card>
     <FieldNote>{{ t('saves.importer.formats') }}</FieldNote>
-  </SavesPanel>
+  </div>
 </template>

@@ -3150,12 +3150,12 @@
       "text1min": "EmuDome salva in automatico ogni minuto e quando chiudi il gioco.",
       "text5min": "EmuDome salva in automatico ogni 5 minuti e quando chiudi il gioco.",
       "textNever": "EmuDome salva in automatico quando chiudi il gioco.",
-      "quickKeys": "I salvataggi rapidi li fai dal menu rapido, con {combo} insieme, o con {key}.",
-      "quickPad": "I salvataggi rapidi li fai dal menu rapido o con {combo} insieme.",
-      "quickMenu": "I salvataggi rapidi li fai dal menu rapido.",
-      "quickMenuKey": "I salvataggi rapidi li fai dal menu rapido o con {key}.",
-      "openLibrary": "Apri la libreria",
-      "formats": "Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc"
+      "quickKeys": "Per un salvataggio rapido, usa il menu rapido, premi {combo} insieme oppure {key}.",
+      "quickPad": "Per un salvataggio rapido, usa il menu rapido o premi {combo} insieme.",
+      "quickMenu": "Per un salvataggio rapido, usa il menu rapido.",
+      "quickMenuKey": "Per un salvataggio rapido, usa il menu rapido o premi {key}.",
+      "openLibrary": "Apri la Libreria",
+      "formats": "EmuDome legge i file .sav, .dsv e .duc di DeSmuME e di altri emulatori."
     },
     "importer": {
       "title": "Importa un salvataggio",
@@ -3166,7 +3166,7 @@
       "change": "Cambia file…",
       "format": {
         "raw": "{file} · salvataggio di un altro emulatore",
-        "desmume": "{file} · riconosciuto come salvataggio di DeSmuME",
+        "desmume": "{file} · salvataggio di DeSmuME",
         "actionReplay": "{file} · riconosciuto come backup Action Replay"
       },
       "game": "Gioco",
@@ -3177,11 +3177,11 @@
       "whyGame": "Prima scegli il gioco.",
       "chooseGame": "Scegli il gioco…",
       "otherGame": "Scegli un altro gioco…",
-      "replaceWarn": "Il salvataggio attuale ({when}) viene sostituito e resta tra i backup.",
+      "replaceWarn": "Il salvataggio attuale ({when}) va tra i backup.",
       "cancel": "Annulla",
       "replace": "Importa e sostituisci",
       "go": "Importa",
-      "formats": "Formati: DeSmuME (.dsv), Action Replay (.duc), file .sav di altri emulatori. Per esportare un salvataggio, scegli il gioco e usa «Esporta…».",
+      "formats": "EmuDome legge i file .dsv di DeSmuME, .duc di Action Replay e .sav di altri emulatori. Per esportare un salvataggio, apri la scheda del gioco e scegli «Esporta…».",
       "pickTitle": "Scegli il gioco"
     },
     "conflict": {
@@ -3191,9 +3191,13 @@
     },
     "slotMore": "Altre azioni per lo slot",
     "importOne": "Importa un salvataggio…",
+    "all": {
+      "games": "Nessun gioco con salvataggi | {n} gioco con salvataggi | {n} giochi con salvataggi",
+      "importSub": "Da un file o da un altro emulatore"
+    },
     "noResults": {
-      "title": "Nessun gioco per «{query}»",
-      "text": "Controlla il nome o cancella la ricerca."
+      "title": "Nessun risultato per «{query}»",
+      "text": "Prova con un’altra parola."
     },
     "row": {
       "both": "Gioco + 1 rapido · {size} | Gioco + {n} rapidi · {size}",
@@ -3215,9 +3219,9 @@
       "delete": "Elimina lo slot…",
       "deleteTitle": "Eliminare lo slot {slot}?",
       "deleteText": {
-        "desk": "Il salvataggio del {when} si cancella da questo computer. Non si può annullare.",
-        "phone": "Il salvataggio del {when} si cancella da questo telefono. Non si può annullare.",
-        "tv": "Il salvataggio del {when} si cancella da questa TV. Non si può annullare."
+        "desk": "Il salvataggio del {when} sparisce da questo computer. Non potrai recuperarlo.",
+        "phone": "Il salvataggio del {when} sparisce da questo telefono. Non potrai recuperarlo.",
+        "tv": "Il salvataggio del {when} sparisce da questo computer. Non potrai recuperarlo."
       },
       "deleteConfirm": "Elimina lo slot",
       "deleted": "Slot {slot} eliminato",

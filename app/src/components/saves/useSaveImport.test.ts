@@ -119,6 +119,18 @@ describe('useSaveImport', () => {
     expect(importer.importing.value).toBe(false)
   })
 
+  it('the saves of a game chosen before, answered late, are not the new one’s', async () => {
+    const { importer } = setup()
+    let late!: (v: GameSaves) => void
+    bridge.game.mockReturnValueOnce(new Promise<GameSaves>(r => (late = r)))
+    const first = importer.chooseTarget(zelda)
+    await importer.chooseTarget(mario)
+    late({ quick: [], inGame: { size: 1, modified: 1 } } as unknown as GameSaves)
+    await first
+    expect(importer.target.value).toEqual(mario)
+    expect(importer.targetSaves.value).toEqual(saves)
+  })
+
   it('does not import without a file and a game', async () => {
     const { importer } = setup()
     await importer.run()
