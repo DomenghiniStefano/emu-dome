@@ -575,7 +575,7 @@
       "line": "{text} · {when}",
       "empty": {
         "title": "Ancora nessuna attività",
-        "text": "Qui trovi cosa ha fatto la sincronizzazione: i salvataggi copiati, quelli non inviati, le versioni da scegliere."
+        "text": "Qui trovi cosa ha fatto la sincronizzazione. Ci sono i salvataggi copiati, quelli non inviati e le versioni da scegliere."
       }
     },
     "conflict": {
@@ -882,7 +882,7 @@
     "savePathTooLong": "Questo gioco non può partire. La sua cartella dei salvataggi ({folder}) è troppo profonda. L’emulatore ha bisogno lì di percorsi da {length} caratteri e Windows ne accetta {limit}. Attiva i percorsi lunghi in Windows (il criterio «Abilita percorsi lunghi Win32»), riavvia EmuDome, poi apri di nuovo il gioco.",
     "saveFolderUnavailable": "Questo gioco non può partire. EmuDome non riesce a creare la sua cartella dei salvataggi. {cause}",
     "savesMigrationFailed": "EmuDome non ha spostato i tuoi vecchi salvataggi al loro nuovo posto. Non hai perso nulla. Restano dov’erano ed EmuDome riprova al prossimo avvio.",
-    "savesMigrationIncomplete": "I tuoi salvataggi sono al loro nuovo posto, ma {left} vecchi file non si possono assegnare con certezza a un gioco e sono rimasti dov’erano. Trovi l’elenco in {report}.",
+    "savesMigrationIncomplete": "I tuoi salvataggi sono al loro nuovo posto, ma EmuDome non sa con certezza a quale gioco assegnare {left} vecchi file, che sono rimasti dov’erano. Trovi l’elenco in {report}.",
     "dataMoveFailed": "EmuDome non ha copiato i tuoi dati nella sua nuova cartella. Non hai perso nulla. Per ora EmuDome continua a usare la vecchia cartella ({old}) e riprova al prossimo avvio. Trovi cosa non è andato in {report}.",
     "dataMoveConflict": "La nuova cartella dei dati di EmuDome ({new}) conteneva già dei dati, quindi EmuDome non ci ha copiato sopra i tuoi dati precedenti. Sono ancora in {old}, intatti. Copia a mano quello che ti serve. Vedi {report}.",
     "screenshotFailed": "EmuDome non ha salvato lo screenshot. {cause}",
@@ -1178,7 +1178,7 @@
       },
       "filter": {
         "name": "Smussatura dei pixel",
-        "desc": "Quanto ammorbidire i pixel quando l’immagine viene ingrandita.",
+        "desc": "Quanto ammorbidire i pixel quando EmuDome ingrandisce l’immagine.",
         "option": {
           "none": "Nessuna",
           "light": "Leggera",

@@ -575,7 +575,7 @@
       "line": "{text} · {when}",
       "empty": {
         "title": "No activity yet",
-        "text": "Here you find what the sync did: the saves copied, the ones not sent, the versions to choose."
+        "text": "Here you find what the sync did. It lists the saves copied, the ones not sent and the versions to choose."
       }
     },
     "conflict": {
@@ -882,7 +882,7 @@
     "savePathTooLong": "This game can’t start. Its save folder ({folder}) is too deep. The emulator needs paths of {length} characters there, and Windows allows {limit}. Turn on long paths in Windows (the “Enable Win32 long paths” policy), restart EmuDome, then open the game again.",
     "saveFolderUnavailable": "This game can’t start. EmuDome can’t create its save folder. {cause}",
     "savesMigrationFailed": "EmuDome didn’t move your old saves to their new place. You lost nothing. They stay where they were and EmuDome tries again at the next start.",
-    "savesMigrationIncomplete": "Your saves moved to their new place, but {left} old files couldn’t be matched to one game for sure and stayed where they were. See the list in {report}.",
+    "savesMigrationIncomplete": "Your saves moved to their new place, but EmuDome isn’t sure which game {left} old files belong to, so they stayed where they were. See the list in {report}.",
     "dataMoveFailed": "EmuDome didn’t copy your data to its new folder. You lost nothing. For now EmuDome keeps using the old folder ({old}) and tries again at the next start. What went wrong is listed in {report}.",
     "dataMoveConflict": "EmuDome’s new data folder ({new}) already held data, so EmuDome didn’t copy your earlier data over it. It’s still in {old}, untouched. Copy what you need by hand. See {report}.",
     "screenshotFailed": "EmuDome didn’t save the screenshot. {cause}",
@@ -1178,7 +1178,7 @@
       },
       "filter": {
         "name": "Pixel smoothing",
-        "desc": "How much to soften the pixels when the image is enlarged.",
+        "desc": "How much to soften the pixels when EmuDome enlarges the image.",
         "option": {
           "none": "None",
           "light": "Light",
