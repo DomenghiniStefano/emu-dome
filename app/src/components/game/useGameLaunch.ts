@@ -65,6 +65,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     flow.launching = { title, colour, game: opened.kind === 'library' ? opened.game : null }
     try {
       if (before && !(await before())) return null
+      session.prepare()
       const info = await openCore(launch)
       if (info) await showReady()
       return info

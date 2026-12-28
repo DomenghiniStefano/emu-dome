@@ -33,7 +33,8 @@ vi.mock('./useGameSettings', () => ({
     concerns: ref(null),
   }),
 }))
-vi.mock('./useGameEvents', () => ({ useGameEvents: () => ({ reset: () => {} }) }))
+const eventsReset = vi.hoisted(() => vi.fn())
+vi.mock('./useGameEvents', () => ({ useGameEvents: () => ({ reset: eventsReset }) }))
 vi.mock('./useGameEnding', () => ({ useGameEnding: () => ({}) }))
 
 const game = (id: string, quickSlot: number) => ({ id, title: id, quickSlot }) as GameInfo
@@ -214,7 +215,22 @@ describe('the quick menu over «Riprendere da dove eri?»', () => {
 })
 
 describe('the start once the opening scene has dived', () => {
-  beforeEach(() => bridge.setPaused.mockReset().mockResolvedValue(undefined))
+  beforeEach(() => {
+    bridge.setPaused.mockReset().mockResolvedValue(undefined)
+    bridge.setMenuOpen.mockReset().mockResolvedValue(undefined)
+    eventsReset.mockClear()
+  })
+
+  it("keeps the start's resume line Rust sent during the scene (#257): the reset came before", async () => {
+    const { session } = setup()
+    session.prepare()
+    expect(eventsReset).toHaveBeenCalledOnce()
+    // `stateLoaded` with `resumed`, handled while the scene played.
+    session.undoLoadSlot.value = 3
+    await session.begin({ ...game('gba:01', 1), resumable: false }, null, 3)
+    expect(session.undoLoadSlot.value).toBe(3)
+    expect(eventsReset).toHaveBeenCalledOnce()
+  })
 
   it('lets the held game play, or keeps it held for the resume question', async () => {
     const { session } = setup()

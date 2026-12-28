@@ -103,8 +103,16 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     )
   }
 
-  /** The core runs `info`: a fresh session, then its newest save (`by` = `newest`) or the resume
-   * question (no choice made, `by` = `none`). */
+  /** A new game is about to open: what the last one left (its load's undo, a load pending) goes
+   * now, before the core runs, so the new session's own first events (the start's resume,
+   * `stateLoaded` with `resumed`, sent while the opening scene still plays) are kept for it. */
+  function prepare() {
+    undoLoadSlot.value = null
+    events.reset()
+  }
+
+  /** The core runs `info` (`prepare` came before its open): a fresh session, then its newest save
+   * (`by` = `newest`) or the resume question (no choice made, `by` = `none`). */
   async function begin(info: GameInfo, from: LibraryGame | null, by: StartedBy = 'none') {
     // The new Rust session holds no placement: forget what was sent and what it came from, so a
     // late `setPlacement` of the old game's layer or editor sends nothing of the old game's.
@@ -120,10 +128,8 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     menuOpen.value = false
     overlayOpen.value = false
     paused.value = false
-    undoLoadSlot.value = null
     // The game's own quick slot (#110), already current in Rust.
     comboSlot.value = info.quickSlot
-    events.reset()
     muted.value = false
     gameStarted(info.stallMs)
     // `video.fps` sets the counter at the start; F9 / L3 + X then change it for this session only.
@@ -279,6 +285,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     loadSettings,
     settingsConcern,
     loadDeviceState,
+    prepare,
     begin,
     end: ending.end,
     close: ending.close,

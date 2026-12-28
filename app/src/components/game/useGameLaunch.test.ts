@@ -67,6 +67,7 @@ const noFile = { file: null, path: null }
 
 function setup() {
   const session = {
+    prepare: vi.fn(),
     begin: vi.fn(async () => {}),
     resumeFromSave: vi.fn((slot: number) => bridge.loadState(slot)),
     close: vi.fn(async () => {}),
@@ -454,6 +455,21 @@ describe('useGameLaunch', () => {
     expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
     // The scene gone (dived) when the session begins.
     expect(atBegin).toBeNull()
+  })
+
+  it("the last game's leftovers go before the core opens, not after its first events", async () => {
+    const { launch, session } = setup()
+    const order: string[] = []
+    session.prepare.mockImplementation(() => order.push('prepare'))
+    bridge.libraryOpen.mockImplementation(async () => {
+      order.push('open')
+      return info('MINISH')
+    })
+    session.begin.mockImplementation(async () => {
+      order.push('begin')
+    })
+    await launch.openLibraryGame(minish)
+    expect(order).toEqual(['prepare', 'open', 'begin'])
   })
 
   it('a second launch while one is opening is dropped', async () => {
