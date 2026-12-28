@@ -122,6 +122,9 @@ describe('ScopeBar (Ridisegno 2 · 03)', () => {
     const list = menu(root)!
     expect(list.getAttribute('role')).toBe('listbox')
     expect(list.getAttribute('aria-label')).toBe('Console')
+    // A long list scrolls inside the menu (TV: the bar sticks, the screen would cut it).
+    expect(list.className).toContain('overflow-y-auto')
+    expect(list.className).toContain('max-h-(--d-dialog-basic-max-h)')
     expect(document.activeElement!.textContent).toContain('Game Boy Advance')
     ;[...list.querySelectorAll<HTMLElement>('[role="option"]')][1]!.click()
     await nextTick()

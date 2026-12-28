@@ -1,9 +1,10 @@
 // Which of the Settings' own keys work where the focus is, for the shell's TV keys' bar
 // (shell/tvHints.ts). In the categories (r11 «Impostazioni» -t): A chooses, Y searches. On the page:
 // ◀ ▶ on setting rows (a schema page, «In primo piano», the search's results), X where a row can be
-// reset (not on «In primo piano», whose rows are compact, nor on the game folders), the level keys where the scope bar has
-// two levels or more. «Spazio», the licences and «Novità» have none of them. SettingsView writes
-// it as its page and the focus change.
+// reset (not on «In primo piano», whose rows are compact, nor on the game folders), the level keys
+// where the scope bar has two levels or more (C02's own bar too, controls/remapSteps.ts).
+// «Spazio», the licences and «Novità» have none of them. SettingsView writes it as its page and
+// the focus change.
 import { ref } from 'vue'
 
 export interface SettingsKeys {

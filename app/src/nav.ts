@@ -296,8 +296,9 @@ function focusUnmoved(): boolean {
 export function focusInitial(root: HTMLElement, { unlessMoved = false } = {}) {
   if (unlessMoved && !focusUnmoved()) return
   // The first marked element laid out: a component may draw one control in two places, CSS
-  // showing one per density (DetailsHero's actions).
-  const all = [...root.querySelectorAll<HTMLElement>(INITIAL)]
+  // showing one per density (DetailsHero's actions). Never one inside `inert`: the page a shell
+  // transition is taking away, still in the DOM beside the one arriving.
+  const all = [...root.querySelectorAll<HTMLElement>(INITIAL)].filter(el => !el.closest('[inert]'))
   const marked = all.find(el => el.getClientRects().length > 0) ?? all[0]
   focus(marked && !marked.matches(':disabled') ? marked : focusables(root)[0])
 }

@@ -1,4 +1,5 @@
-// C01 «Scorciatoie da ricordare»: one line per shortcut, what to press and its short name. The
+// The shortcuts' lines of the keyboard's hub (C01 «Scorciatoie da tastiera») and the key table
+// (G12): one line per shortcut, what to press and its short name. The
 // controller's come from the bindings in force (`DEFAULT_COMBOS` with `pad.combos`), the
 // keyboard's from its one table (keyboard.ts): never a list here. `keys` is what to press as Kbds
 // (C01, the key table G12): alternatives, each a row of keys pressed together.

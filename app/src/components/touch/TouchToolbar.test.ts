@@ -82,8 +82,21 @@ describe('TouchToolbar', () => {
     // «Aggiungi» keeps its place, with why it cannot act.
     expect(items()[2]!.textContent).toContain('Non hai tolto nessun pulsante.')
     expect(document.querySelector('[data-slot="ed-dialog__note"]')?.textContent?.trim()).toBe(
-      'Gli schermi si possono solo spostare e ridimensionare.',
+      'Puoi solo spostare e ridimensionare lo schermo.',
     )
+  })
+
+  it('× «Esci senza salvare» leads the toolbar; it waits while a save is on its way', async () => {
+    const w = await open({ busy: true })
+    const first = w.find('[role="toolbar"]').element.querySelector('button')!
+    expect(first.getAttribute('aria-label')).toBe('Esci senza salvare')
+    first.click()
+    await settle()
+    expect(w.emitted('discard')).toBeUndefined()
+    await w.setProps({ busy: false })
+    first.click()
+    await settle()
+    expect(w.emitted('discard')).toHaveLength(1)
   })
 
   it('a tool that cannot act does nothing; one that can says so to the editor', async () => {

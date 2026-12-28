@@ -733,7 +733,7 @@
         "top": "Schermo superiore",
         "bottom": "Schermo inferiore"
       },
-      "screenOnly": "Gli schermi si possono solo spostare e ridimensionare.",
+      "screenOnly": "Puoi solo spostare e ridimensionare lo schermo.",
       "turnHint": {
         "portrait": "Gira il telefono per sistemare anche la disposizione in verticale.",
         "landscape": "Gira il telefono per sistemare anche la disposizione in orizzontale."
@@ -2614,7 +2614,7 @@
       },
       "touch": {
         "title": "Scegli la console",
-        "text": "La disposizione vale per tutti i giochi della console che scegli, nel verso in cui tieni ora il telefono."
+        "text": "I controlli touch valgono per tutti i giochi della console che scegli, nel verso in cui tieni ora il telefono."
       }
     },
     "notYet": "Prossimamente.",
@@ -2863,26 +2863,21 @@
       "pad": "Quale pulsante fa cosa",
       "keys": "Quale tasto fa cosa"
     },
-    "noPadHelp": "Nessun controller collegato. Collegane uno con il cavo o via Bluetooth: EmuDome lo riconosce da solo.",
-    "tabsLabel": "Controller",
-    "tab": {
-      "remap": "Rimappa",
-      "shortcuts": "Scorciatoie",
-      "sticks": "Stick e grilletti"
-    },
+    "noPadHelp": "Nessun controller collegato. Collega un controller via cavo o Bluetooth.",
     "e05": {
       "title": "Nessun controller collegato",
-      "text": "Collegalo con il cavo o via Bluetooth: EmuDome lo riconosce da solo."
+      "text": "Collega un controller via cavo o Bluetooth.",
+      "touch": "Usa i controlli touch",
+      "touchSub": "Posizione dei pulsanti, aspetto, vibrazione"
     },
     "levelGame": "Solo questo gioco",
     "captureHintPad": "Premi il pulsante da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
     "captureHintKey": "Premi il tasto da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
     "otherActions": "Altre azioni",
-    "menus": "Menu",
     "soon": "Prossimamente.",
     "remapTitle": "Rimappatura dei pulsanti",
+    "noneChanged": "Nessun pulsante rimappato qui.",
     "gameKeys": "Tasti del gioco",
-    "padShortcuts": "Scorciatoie del controller",
     "usedAlso": "{key} lo usa anche {button}.",
     "usedAlready": "{key} lo usa già {button}.",
     "isModifier": "{key} è il pulsante delle scorciatoie: scegline un altro.",
@@ -3026,13 +3021,21 @@
       "screenshot": "Screenshot",
       "fps": "Mostra gli FPS",
       "swap": "Scambia gli schermi (Nintendo DS e 3DS)",
+      "layout": "Disposizione degli schermi successiva (Nintendo DS e 3DS)",
       "lid": "Chiudi il coperchio (Nintendo DS e 3DS)",
-      "mic": "Microfono (tieni premuto)",
+      "mic": "Microfono (tieni premuto, solo Nintendo DS)",
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",
       "inputdisplay": "Tasti a schermo"
     },
-    "modNote": "Nessun gioco GBA, DS o 3DS usa L3, quindi non interferisce. Il pulsante Home apre sempre il menu rapido.",
+    "modNote": "EmuDome usa L3 per le scorciatoie, perché nessun gioco GBA, DS o 3DS lo usa.",
+    "menuAlso": "Puoi usare anche il pulsante Home.",
+    "group": {
+      "menu": "Menu e salvataggi",
+      "speed": "Velocità",
+      "screen": "Schermata",
+      "dualScreen": "Solo DS e 3DS"
+    },
     "keys": {
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",
@@ -3042,18 +3045,16 @@
     "stickHint": "Muovi lo stick: il cerchio tratteggiato è la zona morta, il punto la posizione attuale.",
     "overview": {
       "battery": "batteria {percent} %",
-      "shortcuts": "Scorciatoie da ricordare",
-      "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante.",
+      "shortcuts": "Scorciatoie",
+      "shortcutsSub": "Tieni premuto {modifier} e premi un pulsante",
       "keyboardKeys": "Tasti della tastiera",
-      "editShortcuts": "Modifica le scorciatoie",
+      "keyboardShortcuts": "Scorciatoie da tastiera",
       "remap": "Rimappa i pulsanti",
       "remapKeys": "Rimappa i tasti",
-      "remapSub": "Tutti i giochi, una console o un gioco",
+      "remapSub": "Per tutti i giochi, una console o un gioco",
       "sticks": "Stick e grilletti",
       "sticksSub": "Zona morta {dead} % · grilletti {trig} %",
-      "touch": "Controlli touch",
-      "touchSub": "Disposizione, aspetto, vibrazione",
-      "touchOnPhone": "I controlli touch si personalizzano dal telefono.",
+      "menus": "Nei menu di EmuDome",
       "inUse": "In uso"
     }
   },
@@ -3371,7 +3372,7 @@
   "screenEditor": {
     "title": "Disposizione degli schermi",
     "label": "Disposizione degli schermi: {console}",
-    "lead": "Trascina uno schermo per spostarlo, l’angolo per ridimensionarlo.",
+    "lead": "Trascina uno schermo per spostarlo e un angolo per ridimensionarlo.",
     "startFrom": "Parti da",
     "start": {
       "vertical": "Verticale",

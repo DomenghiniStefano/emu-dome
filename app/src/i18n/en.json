@@ -733,7 +733,7 @@
         "top": "Top screen",
         "bottom": "Bottom screen"
       },
-      "screenOnly": "Screens can only be moved and resized.",
+      "screenOnly": "You can only move and resize the screen.",
       "turnHint": {
         "portrait": "Turn the phone to set up the portrait layout too.",
         "landscape": "Turn the phone to set up the landscape layout too."
@@ -2614,7 +2614,7 @@
       },
       "touch": {
         "title": "Choose the console",
-        "text": "The layout holds for every game of the console you choose, the way you hold the phone now."
+        "text": "The touch controls hold for every game of the console you choose, the way you hold the phone now."
       }
     },
     "notYet": "Coming soon.",
@@ -2863,29 +2863,24 @@
       "pad": "Which button does what",
       "keys": "Which key does what"
     },
-    "noPadHelp": "No controller connected. Connect one with a cable or over Bluetooth: EmuDome recognises it by itself.",
-    "tabsLabel": "Controller",
-    "tab": {
-      "remap": "Remap",
-      "shortcuts": "Shortcuts",
-      "sticks": "Sticks and triggers"
-    },
+    "noPadHelp": "No controller connected. Connect a controller with a cable or over Bluetooth.",
     "e05": {
       "title": "No controller connected",
-      "text": "Connect it with a cable or over Bluetooth: EmuDome recognises it by itself."
+      "text": "Connect a controller with a cable or over Bluetooth.",
+      "touch": "Use the touch controls",
+      "touchSub": "Button positions, look, vibration"
     },
     "levelGame": "This game only",
     "captureHintPad": "Press the button to use for “{button}”. Hold {back} for a second to cancel.",
     "captureHintKey": "Press the key to use for “{button}”. Hold {back} for a second to cancel.",
     "otherActions": "Other actions",
-    "menus": "Menus",
     "restoreDefaults": "Restore the default buttons",
     "copyFrom": "Copy from another controller…",
     "turbo": "Rapid fire (turbo)…",
     "soon": "Coming soon.",
     "remapTitle": "Button remapping",
+    "noneChanged": "No button remapped here.",
     "gameKeys": "Game buttons",
-    "padShortcuts": "Controller shortcuts",
     "usedAlso": "{button} uses {key} too.",
     "usedAlready": "{button} already uses {key}.",
     "isModifier": "{key} is the shortcut button: choose another one.",
@@ -3026,13 +3021,21 @@
       "screenshot": "Screenshot",
       "fps": "Show FPS",
       "swap": "Swap screens (Nintendo DS and 3DS)",
+      "layout": "Next screen layout (Nintendo DS and 3DS)",
       "lid": "Close the lid (Nintendo DS and 3DS)",
-      "mic": "Microphone (hold)",
+      "mic": "Microphone (hold, Nintendo DS only)",
       "fullscreen": "Full screen",
       "keytable": "All keys",
       "inputdisplay": "Input display"
     },
-    "modNote": "No GBA, DS or 3DS game uses L3, so it never gets in the way. The Home button always opens the quick menu.",
+    "modNote": "EmuDome uses L3 for shortcuts, because no GBA, DS or 3DS game uses it.",
+    "menuAlso": "You can use the Home button too.",
+    "group": {
+      "menu": "Menu and saves",
+      "speed": "Speed",
+      "screen": "Screen",
+      "dualScreen": "DS and 3DS only"
+    },
     "keys": {
       "fullscreen": "Full screen",
       "keytable": "All keys",
@@ -3042,18 +3045,16 @@
     "stickHint": "Move the stick: the dashed circle is the dead zone, the dot its current position.",
     "overview": {
       "battery": "battery {percent}%",
-      "shortcuts": "Shortcuts to remember",
-      "shortcutsHint": "Hold {modifier} and press a button.",
+      "shortcuts": "Shortcuts",
+      "shortcutsSub": "Hold {modifier} and press a button",
       "keyboardKeys": "Keyboard keys",
-      "editShortcuts": "Edit shortcuts",
+      "keyboardShortcuts": "Keyboard shortcuts",
       "remap": "Remap buttons",
       "remapKeys": "Remap keys",
-      "remapSub": "All games, one console or one game",
+      "remapSub": "For all games, one console or one game",
       "sticks": "Sticks and triggers",
       "sticksSub": "Dead zone {dead}% · triggers {trig}%",
-      "touch": "Touch controls",
-      "touchSub": "Layout, look, vibration",
-      "touchOnPhone": "Touch controls are customised on the phone.",
+      "menus": "In EmuDome's menus",
       "inUse": "In use"
     }
   },
@@ -3371,7 +3372,7 @@
   "screenEditor": {
     "title": "Screen layout",
     "label": "Screen layout: {console}",
-    "lead": "Drag a screen to move it, its corner to resize it.",
+    "lead": "Drag a screen to move it and a corner to resize it.",
     "startFrom": "Start from",
     "start": {
       "vertical": "Vertical",

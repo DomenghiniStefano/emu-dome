@@ -16,6 +16,8 @@
 //   works on the two-screen consoles only («Solo DS e 3DS»); `ndsOnly`: on the Nintendo DS alone
 //   («Solo DS», the microphone).
 // - `fixed`: a keyboard-only key, read and never changed («F11 solo da tastiera»); not in TV.
+// - Ridisegno 2 · 13: `desc`, a line under the name (`ed-setting__desc`, package a09-012: «Puoi
+//   usare anche il pulsante Home.» under the quick menu's shortcut), describing the field.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Undo2 } from '@lucide/vue'
 import { Badge } from '@/design-system/components/badge'
@@ -31,6 +33,7 @@ import {
   SETTING_ORIGIN,
   SETTING_RESET,
 } from '@/design-system/components/setting'
+import { settingDescVariants } from '@/design-system/components/setting-row/variants'
 import { useDsTexts } from '@/design-system/lib/texts'
 import {
   BINDING_ANNOUNCE,
@@ -66,6 +69,8 @@ const props = defineProps<{
   ndsOnly?: boolean
   /** A keyboard-only key: its name, read in place of the field. */
   fixed?: string
+  /** A line under the name: what else does it («Puoi usare anche il pulsante Home.»). */
+  desc?: string
 }>()
 const emit = defineEmits<{
   capture: []
@@ -83,6 +88,7 @@ const ids = {
   field: `${id}-field`,
   mark: `${id}-mark`,
   badge: `${id}-badge`,
+  desc: `${id}-desc`,
   warning: `${id}-warning`,
   origin: `${id}-origin`,
   resolve: `${id}-resolve`,
@@ -108,6 +114,7 @@ const describedby = computed(
     [
       props.modified && ids.mark,
       badge.value && ids.badge,
+      props.desc && ids.desc,
       props.warning && ids.warning,
       origin.value && ids.origin,
     ]
@@ -162,6 +169,14 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
           }}</span>
           <Badge v-if="badge" :id="ids.badge" :class="SETTING_BADGE">{{ badge }}</Badge>
         </div>
+        <p
+          v-if="desc"
+          :id="ids.desc"
+          data-slot="ed-setting__desc"
+          :class="settingDescVariants({ soon })"
+        >
+          {{ desc }}
+        </p>
         <FieldNote v-if="warning" :id="ids.warning" :tone="NoteTone.Warning">{{
           warning
         }}</FieldNote>
