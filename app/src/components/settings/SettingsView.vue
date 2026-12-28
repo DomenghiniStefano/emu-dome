@@ -96,6 +96,7 @@ import {
   type Subpage,
 } from './settingsSubpages'
 import { useCloudNavLine } from './useCloudNavLine'
+import { cloud, signInState } from '@/components/cloud/cloudState'
 import FoldersPage from './FoldersPage.vue'
 import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
@@ -373,13 +374,18 @@ async function closeSubpage() {
   if (subRow instanceof HTMLElement && subRow.isConnected) subRow.focus({ preventScroll: true })
   else if (pageColumn.value) focusInitial(pageColumn.value)
 }
-// Another page picked (the SideNav, the search): the subpage was this page's.
-watch(page, () => {
+/** A page picked (the SideNav, the search, the overview), the one shown included: the subpage
+ * was that page's and goes (`pick`). */
+function dropSubpage() {
   subpage.value = null
   subUnder = null
   subArrived = false
   saveGame.value = null
-})
+}
+/** A Cloud page needs the sign-in: signed out (or not known yet) the Cloud page itself, with
+ * «Accedi con Google», stays. */
+const opens = (s: Subpage) =>
+  !isCloudPage(s) || signInState(cloud.status, cloud.statusChecked) === 'in'
 // `saves.import`, `cloud.sgames`: their jump lands under a page of this section, carried out here
 // so B comes back to the row; the others are the shell's.
 const shellJump = useShellJump()
@@ -388,7 +394,11 @@ if (shellJump)
     const local = LOCAL_JUMPS[j]
     if (!local) return shellJump(j)
     const row = document.activeElement
-    if (page.value !== local.page) pickPage(local.page)
+    // A row found by the search (on its own page too) or a page under the phone's list: the page
+    // first, the search closed.
+    if (page.value !== local.page || searching.value || pane.value === SettingsPane.List)
+      pickPage(local.page)
+    if (!opens(local.sub)) return
     void nextTick(() => {
       openSubpage(local.sub)
       subRow = row
@@ -421,6 +431,7 @@ function pickPage(p: string) {
 }
 function pick(p: string) {
   page.value = p
+  dropSubpage()
   query.value = ''
   onlyChanged.value = false
   listOpen.value = false
@@ -429,6 +440,12 @@ function pick(p: string) {
   if (p === PAD && !props.inControls) emit('openControls')
   else if (p !== PAD && props.inControls) emit('leaveControls', p)
   void nextTick(() => (oneColumn.value ? mainBox.value : pageColumn.value)?.scrollTo({ top: 0 }))
+}
+/** A page picked from a row inside the page shown («Avanzate»'s list, «Altrove»): the row goes
+ * with the page, so the focus goes into the new page, never to `<body>`. */
+function pickInPage(p: string) {
+  pickPage(p)
+  void nextTick(() => pageColumn.value && focusInitial(pageColumn.value))
 }
 /** Where the phone's list was scrolled when a page opened over it: it comes back there. */
 let listScroll = 0
@@ -565,6 +582,11 @@ useNavSection(root, {
       else backFromPage()
       return
     }
+    // The desk on a page of «Avanzate»: back to «Avanzate», as its way back (a11-104).
+    if (!uiMode.tv && parent.value && !searching.value) {
+      backFromPage()
+      return
+    }
     // TV, from the page: back to its category.
     const active = document.activeElement
     if (uiMode.tv && active && pageColumn.value?.contains(active)) return focusCategory()
@@ -670,7 +692,7 @@ async function lightRow(): Promise<boolean> {
   if (e.page === CLOUD_PAGE) {
     await nextTick()
     const sub = subpageForRow(e.key)
-    if (sub) subpage.value = sub
+    if (sub && opens(sub)) subpage.value = sub
     return false
   }
   // A row of «Cartelle dei giochi» (#471): that page, over Libreria.
@@ -934,7 +956,7 @@ watchEffect(() => {
                     :title="t(msg.page(p.id))"
                     :sub="p.soon ? undefined : t(msg.summary(p.id))"
                     :trail="ListItemTrail.Page"
-                    @click="pickPage(p.id)"
+                    @click="pickInPage(p.id)"
                   >
                     <template v-if="p.soon" #trail>
                       <Badge>{{ texts.bindSoon }}</Badge>
@@ -954,7 +976,7 @@ watchEffect(() => {
                     />
                     <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
                     <Banner v-if="intro">{{ t(intro) }}</Banner>
-                    <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickPage" />
+                    <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickInPage" />
                     <!-- a11-037: «Tutti i salvataggi» and «Importa un salvataggio…» first. -->
                     <SavesSettingsPage
                       v-if="page === SAVES_PAGE"
@@ -1017,7 +1039,7 @@ watchEffect(() => {
                   <ElsewhereBlock
                     v-if="elsewhere && !elsewhere.top && !searching"
                     :to="elsewhere"
-                    @pick="pickPage"
+                    @pick="pickInPage"
                   />
                   <EmptyState
                     v-if="searching && sections.length === 0"

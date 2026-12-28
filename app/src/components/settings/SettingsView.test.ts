@@ -561,6 +561,20 @@ describe('SettingsView', () => {
       await nextTick()
       await nextTick()
       expect(document.activeElement).toBe(document.querySelector('[data-settings-page="online"]'))
+      // Picked from the list, the focus goes into the page (its row is gone), not to <body>.
+      await new Promise(r => setTimeout(r, 2))
+      document.querySelector<HTMLElement>('[data-settings-page="online"]')!.click()
+      await flushPromises()
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).not.toBe(document.body)
+      expect(document.querySelector('[data-setting-key="online.wfc"]')).not.toBeNull()
+      // B (and Esc, the same step) on that page: back to «Avanzate», on its row.
+      dispatchNav('back')
+      await flushPromises()
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).toBe(document.querySelector('[data-settings-page="online"]'))
       w.unmount()
     } finally {
       SCHEMA.groups = groups

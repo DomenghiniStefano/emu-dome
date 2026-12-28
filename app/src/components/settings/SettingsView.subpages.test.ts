@@ -12,6 +12,7 @@ import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import { provideShellJump } from '@/components/shell/useShellJump'
+import { cloud } from '@/components/cloud/cloudState'
 import SettingsView from './SettingsView.vue'
 
 useNavHarness()
@@ -44,11 +45,13 @@ const SCHEMA = {
     { id: 'game', pages: ['saves'], untitled: false, folded: false },
   ],
   sections: [
+    { page: 'cloud', id: 'account', keys: ['cloud.sgames'], untitled: false },
     { page: 'cloud', id: 'what', keys: ['cloud.ssaves'], untitled: false },
     { page: 'saves', id: 'manage', keys: ['saves.import'], untitled: true },
     { page: 'saves', id: 'settings', keys: ['saves.autoexit'], untitled: false },
   ],
   entries: [
+    { ...entry('cloud.sgames', 'cloud'), kind: { type: 'action', style: 'button' } },
     entry('cloud.ssaves', 'cloud'),
     { ...entry('saves.import', 'saves'), kind: { type: 'action', style: 'button' } },
     entry('saves.autoexit', 'saves'),
@@ -157,13 +160,79 @@ const shown = (name: string) => {
   return !!el && !el.closest('[style*="display: none"]')
 }
 
+/** Signed in to Google, or not (the credential store asked). */
+function signedIn(on: boolean) {
+  cloud.status = {
+    signedIn: on,
+    syncing: false,
+    error: null,
+    conflicts: [],
+    pending: [],
+    lastSync: null,
+  } as unknown as typeof cloud.status
+  cloud.statusChecked = true
+}
+
 beforeEach(() => {
   i18n.global.locale.value = 'en'
+  signedIn(true)
   jumps.length = 0
   document.body.innerHTML = ''
 })
 
 describe('SettingsView, the pages under Salvataggi and Cloud', () => {
+  it('the current category picked again leaves its subpage', async () => {
+    const w = show({ startPage: 'saves', sub: 'allSaves' })
+    await flushPromises()
+    expect(shown('AllSavesPage')).toBe(true)
+    await new Promise(r => setTimeout(r, 2))
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.saves.name')))!
+      .click()
+    await flushPromises()
+    await nextTick()
+    expect(shown('AllSavesPage')).toBe(false)
+    expect(shown('SavesSettingsPage')).toBe(true)
+    w.unmount()
+  })
+
+  it('a found row that opens a page under the page already shown opens it, the search closed', async () => {
+    const w = show({ startPage: 'saves' })
+    await flushPromises()
+    const field = document.querySelector<HTMLInputElement>(
+      `input[aria-label="${i18n.global.t('settingsUi.searchPlaceholder')}"]`,
+    )!
+    field.value = 'other emulators'
+    field.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await nextTick()
+    const row = document.querySelector<HTMLElement>('[data-setting-key="saves.import"]')!
+    await new Promise(r => setTimeout(r, 2))
+    ;(row.matches('button') ? row : row.querySelector<HTMLElement>('button')!).click()
+    await flushPromises()
+    await nextTick()
+    expect(field.value).toBe('')
+    expect(shown('ImportSavePage')).toBe(true)
+    expect(jumps).toEqual([])
+    w.unmount()
+  })
+
+  it('«Giochi su Google Drive» found while signed out stays on the Cloud page (its sign-in)', async () => {
+    signedIn(false)
+    const out = show({ row: 'cloud.sgames' })
+    await flushPromises()
+    await nextTick()
+    expect(shown('CloudSettingsPage')).toBe(true)
+    expect(shown('CloudGamesPage')).toBe(false)
+    out.unmount()
+    signedIn(true)
+    const signed = show({ row: 'cloud.sgames' })
+    await flushPromises()
+    await nextTick()
+    expect(shown('CloudGamesPage')).toBe(true)
+    signed.unmount()
+  })
+
   it('Cloud draws #497’s page; a row’s page closes back to it, the focus on the row', async () => {
     const w = show({ startPage: 'cloud' })
     await flushPromises()
