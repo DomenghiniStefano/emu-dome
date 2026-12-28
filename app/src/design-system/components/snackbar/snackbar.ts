@@ -29,6 +29,9 @@ export interface SnackbarItem {
    * until it is replaced or dismissed. */
   busy?: boolean
   action?: SnackbarAction
+  /** Its «Annulla» is somewhere else (the quick menu, in TV the X key): it keeps the time of one
+   * with an action, 8 s, though it draws none. */
+  undoable?: boolean
   /** A system event («Controller collegato»): it replaces a plain outcome (no action, not in
    * progress, not an error) and waits behind any other. */
   system?: boolean
@@ -54,9 +57,10 @@ export function snackbarDuration(
 ): number | null {
   if (item.busy) return null
   // TV draws no button (X is «Annulla», DS.md §3): one with an action keeps its 8 s all the same.
-  if (where.tv) return item.action ? OUTCOME_UNDO_MS : OUTCOME_MS
+  if (where.tv) return item.action || item.undoable ? OUTCOME_UNDO_MS : OUTCOME_MS
   if (item.tone === SnackbarTone.Error && item.action) return null
-  if (item.action || item.tone === SnackbarTone.Error) return where.hold ? null : OUTCOME_UNDO_MS
+  if (item.action || item.undoable || item.tone === SnackbarTone.Error)
+    return where.hold ? null : OUTCOME_UNDO_MS
   return where.game ? 3000 : OUTCOME_MS
 }
 

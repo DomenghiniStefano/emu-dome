@@ -54,6 +54,9 @@ export interface ToastOptions {
   /** A second, quieter part of the text (G17 with a controller: «Annulla dal menu rapido»). */
   note?: string
   action?: ToastAction
+  /** Its «Annulla» is somewhere else (the quick menu, the X key in TV): it stays as long as one
+   * with an action. */
+  undoable?: boolean
   /** A system event («Controller collegato»): it replaces a plain outcome on screen (Kit
    * «Snackbar», «Durata e coda»). */
   system?: boolean
@@ -91,6 +94,7 @@ export function snackbarOf(t: Toast, openGame: () => string | null = () => null)
         if (stillCurrent(t, openGame())) action.run()
       },
     },
+    undoable: t.undoable,
     system: t.system,
     gone: t.gone,
   }

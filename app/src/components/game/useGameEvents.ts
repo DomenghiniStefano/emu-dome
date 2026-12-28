@@ -126,9 +126,9 @@ export function useGameEvents(
     const text = isAutoSlot(slot) ? t('toast.autoLoaded') : t('toast.stateLoaded', { slot })
     if (!settings.value.undoAllowed) return toasts.notify(text)
     // TV (Ridisegno 2 · 10, frame a05-200): no button, the controller being the game's.
-    if (uiMode.tv) return toasts.notify(t('qm.loadedTv', { text }))
+    if (uiMode.tv) return toasts.notify(t('qm.loadedTv', { text }), { undoable: true })
     if (inputMode.value === 'controller')
-      return toasts.notify(text, { note: t('toast.undoFromMenu') })
+      return toasts.notify(text, { note: t('toast.undoFromMenu'), undoable: true })
     toasts.notify(text, {
       action: { label: t('toast.undo'), name: t('qm.undoLoad'), run: () => void undoLoad() },
       game: state.game.value?.id,
