@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { LibraryGame, SettingEntry, SettingKey, SettingsSchema } from '@/emu'
 import catalog from '@/generated/settings-catalog.json'
 import {
+  aboutOtherConsoles,
   changedCount,
   effectiveLevel,
   lastPlayedConsole,
@@ -318,5 +319,25 @@ describe('rangedSpeeds', () => {
     expect(rangedSpeeds(sec, lockedAt('game'))).toBe(false)
     // A block with one of the two (a search): their own rows.
     expect(rangedSpeeds({ ...sec, entries: [sec.entries[0]!] }, lockedAt('global'))).toBe(false)
+  })
+})
+
+describe('aboutOtherConsoles', () => {
+  const ds = (key: SettingKey) => entry(key, { consoles: ['nds', '3ds'] })
+  const screens = {
+    id: 'screens',
+    page: 'screens',
+    entries: [ds('screens.gap'), ds('screens.rot')],
+  }
+  const mixed = { ...screens, entries: [ds('screens.gap'), entry('video.scale')] }
+
+  it('leaves out the DS / 3DS blocks at a one-screen console’s level only', () => {
+    expect(aboutOtherConsoles(screens, 'gba')).toBe(true)
+    expect(aboutOtherConsoles(screens, 'gb')).toBe(true)
+    expect(aboutOtherConsoles(screens, 'nds')).toBe(false)
+    // «Tutti i giochi»: no console, every block.
+    expect(aboutOtherConsoles(screens, null)).toBe(false)
+    // A block with one row for every console stays (that row locked with its reason).
+    expect(aboutOtherConsoles(mixed, 'gba')).toBe(false)
   })
 })

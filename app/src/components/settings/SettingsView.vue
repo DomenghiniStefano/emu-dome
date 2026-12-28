@@ -115,6 +115,7 @@ import {
   pageSections,
   RANGE_FAST,
   RANGE_SLOW,
+  aboutOtherConsoles,
   rangedSpeeds,
   searchSections,
   shownOn,
@@ -199,8 +200,10 @@ const sections = computed(() => {
     )} ${e.key} ${e.synonyms.join(' ')}`
   if (searching.value) return searchSections(s, query.value, values, byKey.value, words)
   const onlyAt = onlyChanged.value ? effective.value : null
+  const console = 'console' in scope.value ? scope.value.console : null
   return pageSections(s, page.value, values, byKey.value, onlyAt).filter(
-    sec => !onFoldersPage(sec) && !drawnByPage(sec.page, sec.id),
+    sec =>
+      !onFoldersPage(sec) && !drawnByPage(sec.page, sec.id) && !aboutOtherConsoles(sec, console),
   )
 })
 /** «Cartelle dei giochi»'s block of rows («Ricerca», #471). */

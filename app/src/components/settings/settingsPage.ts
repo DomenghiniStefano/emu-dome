@@ -209,6 +209,14 @@ export function rangedSpeeds(sec: ShownSection, locked: (e: SettingEntry) => boo
   return !!slow && !!fast && !locked(slow) && !locked(fast)
 }
 
+/**
+ * A block whose every row is about other consoles' games (the catalogue's `consoles`): left out at
+ * a console's or a game's level of a console it is not about (package «Livello console»: the
+ * screen layout and «Schermi di DS e 3DS» only at Tutti i giochi, DS and 3DS; a11-025, a11-222).
+ */
+export const aboutOtherConsoles = (sec: ShownSection, console: ConsoleId | null): boolean =>
+  console !== null && sec.entries.every(e => !e.consoles.includes(console))
+
 /** The search's sections have this id: their heading is the page's name. */
 export const RESULTS = 'results'
 
