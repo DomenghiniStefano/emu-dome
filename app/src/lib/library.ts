@@ -9,10 +9,8 @@
 import { computed, markRaw, reactive } from 'vue'
 import {
   emu,
-  type ConsoleId,
   type ErrorCode,
   type GameFamily,
-  type GameId,
   type Library,
   type LibraryChanged,
   type LibraryFolder,
@@ -23,14 +21,12 @@ import { familyIndex } from '@/lib/families'
 import { latest } from '@/lib/latest'
 
 /**
- * What L11 «N giochi aggiunti» shows after a scan that added games, or that skipped files of a
- * folder the user just picked (#127: an encrypted 3DS game, a file not recognised, #420: a cloud
- * provider's file not on this device yet).
+ * What the Library's E10 Banner «N file saltati» shows after a scan that skipped files of a folder
+ * (or files) the user just picked (#127: an encrypted 3DS game, a file not recognised, #420: a cloud
+ * provider's file not on this device yet). The games a scan added are said by a Snackbar, from
+ * `lastScan`.
  */
 export interface ScanSummary {
-  added: number
-  /** New games per console, counted from the ids that were not there before the scan. */
-  perConsole: Partial<Record<ConsoleId, number>>
   /** Files with a game's extension the scan did not take, by reason. */
   skipped: { encrypted: number; unrecognised: number; unavailable: number }
 }
@@ -150,8 +146,6 @@ export function unavailableError(
   }
 }
 
-let before: Set<GameId> | null = null
-
 // Rule 7: only the newest answer counts; a change event is newer than any `get` still on its way.
 const reloads = latest()
 
@@ -210,33 +204,9 @@ async function scanDone(added: number, skippedNow: ScanSummary['skipped']) {
   library.lastScan = { run, added: Math.max(0, added) }
   const skipped = picked ? skippedNow : NONE_SKIPPED
   picked = false
-  if (added <= 0 && skippedCount(skipped) === 0) {
-    before = null
-    return
-  }
-  const perConsole: ScanSummary['perConsole'] = {}
-  if (added > 0)
-    for (const g of library.games) {
-      if (before && before.has(g.id)) continue
-      perConsole[g.console] = (perConsole[g.console] ?? 0) + 1
-    }
-  before = null
-  library.summary = mergeSummary(library.summary, { added, perConsole, skipped })
-}
-
-/**
- * L11 counts every scan since it was last closed (#127): the first run scans each folder added
- * (and each file picked) on its own, so the banner it leaves says all the games they added, not
- * the last scan's. Skipped files are counted again by every scan (each scan walks every folder),
- * so the newest count of them is the one said.
- */
-export function mergeSummary(shown: ScanSummary | null, next: ScanSummary): ScanSummary {
-  if (!shown) return next
-  const perConsole: ScanSummary['perConsole'] = { ...shown.perConsole }
-  for (const [c, n] of Object.entries(next.perConsole) as [ConsoleId, number][])
-    perConsole[c] = (perConsole[c] ?? 0) + n
-  const skipped = skippedCount(next.skipped) > 0 ? next.skipped : shown.skipped
-  return { added: shown.added + next.added, perConsole, skipped }
+  // Skipped files are counted again by every scan (each scan walks every folder): the newest
+  // count is the one said; a scan that skipped nothing leaves the Banner shown as it is.
+  if (skippedCount(skipped) > 0) library.summary = { skipped }
 }
 
 /**
@@ -249,7 +219,6 @@ export async function startLibrary(): Promise<() => void> {
     emu.library.onScan(e => {
       switch (e.phase) {
         case 'started':
-          before = new Set(library.games.map(g => g.id))
           library.scans++
           library.scanning = true
           library.progress = null

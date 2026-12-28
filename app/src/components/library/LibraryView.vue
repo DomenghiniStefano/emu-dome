@@ -19,7 +19,7 @@
 // TV mode (#30): with games, tv/TvLibrary.vue; without, or with the hidden games shown (Settings'
 // «Giochi nascosti», #112: the shelves leave them out), this view in TV's sizes.
 //
-// L11 says every scan since it was closed (lib/library.ts `mergeSummary`) and is seen once: it
+// E10's skipped files (lib/library.ts `summary`, the newest scan's count) are seen once: the Banner
 // closes when this view goes (another section, a game's details, a game; #127).
 import { computed, markRaw, nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'

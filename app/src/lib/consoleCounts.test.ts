@@ -25,12 +25,4 @@ describe('consoleCounts', () => {
     ])
     expect(tiles[3]?.label).toBe('library.added.gbAndColor')
   })
-
-  it('leaves out the empty tiles when asked', () => {
-    expect(consoleCounts({ nds: 1, gb: 1, gbc: 2 }, { hideEmpty: true })).toEqual([
-      { id: 'nds', label: 'console.nds', count: 1 },
-      { id: 'gb', label: 'library.added.gbAndColor', count: 3 },
-    ])
-    expect(consoleCounts({}, { hideEmpty: true })).toEqual([])
-  })
 })

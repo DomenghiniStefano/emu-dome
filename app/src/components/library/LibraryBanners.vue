@@ -3,8 +3,8 @@
 // Banners over the games (BannerStack: at most two, the most serious on top):
 // - a games search running while the library has games (neutral, its indeterminate Progress and the
 //   games found so far); in an empty library the scene LibraryScan takes its place;
-// - the files the last searches skipped (E10, a02-020 / 021; every search since it was closed,
-//   lib/library.ts `mergeSummary`): «N file saltati», then each reason (an encrypted 3DS game, a
+// - the files the last search skipped (E10, a02-020 / 021; the newest count, lib/library.ts
+//   `summary`): «N file saltati», then each reason (an encrypted 3DS game, a
 //   file not recognised, a cloud file not on this device yet, #420) with what to do; closable
 //   (`close`). The games a search added are a Snackbar (useScanSnackbar), not a Banner;
 // - each folder that cannot be reached (E01: gone or disconnected, its read permission taken back,
