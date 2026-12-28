@@ -59,9 +59,11 @@ export const shellBarVariants = cva(
     variants: {
       end: { true: 'grid grid-cols-shell-bar touch:flex', false: 'flex' },
       // `ed-shell__bar--game` (the phone, under DetailsHero's Scene): the game's colour at a fixed
-      // lightness; in Chiaro the plain `surface`.
+      // lightness; in Chiaro the plain `surface`. Ridisegno 2 · 05: that bar holds the «Libreria»
+      // pill, so 12 from the left on the phone (bundle.css 1937, `:has(> .ed-btn--back)`); through
+      // `cn()`, it re-sets the bar's margin.
       game: {
-        true: 'touch:bg-game-card touch:in-data-[theme=light]:bg-surface',
+        true: 'touch:bg-game-card touch:in-data-[theme=light]:bg-surface touch:pl-3',
         false: '',
       },
       // Ridisegno 2 · 02: an inner page on the phone (`ed-shell__bar ed-appbar`, bundle.css 1902-1903):

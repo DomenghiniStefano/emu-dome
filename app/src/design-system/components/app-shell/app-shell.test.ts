@@ -100,6 +100,17 @@ describe('AppShell', () => {
     expect(root.querySelector('[data-slot="ed-shell__end"] button')).not.toBeNull()
   })
 
+  it('phone, a game’s bar with the pill: 12 from the left, not the page margin', async () => {
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        h(AppShell, { game: true }, { bar: () => h('span'), default: () => h('p', 'x') }),
+      ]),
+    ])
+    const bar = root.querySelector('[data-slot="ed-shell__bar"]')?.className ?? ''
+    expect(bar).toContain('touch:pl-3')
+    expect(bar).not.toContain('touch:pl-layout-margin-touch')
+  })
+
   it('phone on its side with no column: the frame keeps the notch’s side clear', async () => {
     const bare = (railEnd: boolean) =>
       scope(() => [
