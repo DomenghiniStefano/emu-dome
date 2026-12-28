@@ -406,18 +406,23 @@
 }
 @utility badge-dot {
   --d-badge-h: var(--d-badge-dot);
+  --ed-badge-shift: translate(-30%, -70%);
   width: var(--d-badge-dot);
   padding: 0;
   font-size: 0;
 }
 /* On a Button's icon: its centre on the icon box's top right corner, 40 % / 60 % of its own size
-   back (bundle.css 2240; the dot -30 % / -70 %, the same at 8). */
+   back (bundle.css 2240); the dot 30 % / 70 % of its own (2243, `--ed-badge-shift` from
+   `badge-dot`). */
 @utility badge-on-icon {
   position: absolute;
   z-index: 1;
   top: calc(50% - var(--d-icon) / 2);
   left: calc(50% + var(--d-icon) / 2);
-  transform: translate(calc(var(--d-badge-h) * -0.4), calc(var(--d-badge-h) * -0.6));
+  transform: var(
+    --ed-badge-shift,
+    translate(calc(var(--d-badge-h) * -0.4), calc(var(--d-badge-h) * -0.6))
+  );
 }
 /* On a Navigation item's icon, inside its pill (4 above the icon): the same corner; on the phone's
    bar ringed in `surface` (bundle.css 2302). */
@@ -479,8 +484,9 @@
   &::before {
     content: '';
     flex: none;
-    width: 6px;
-    height: 6px;
+    /* bundle.css 2812: `var(--d-dot, 6px)`, 6 · 8 · 12. */
+    width: var(--d-dot);
+    height: var(--d-dot);
     border-radius: var(--radius-full);
     background: currentColor;
   }
