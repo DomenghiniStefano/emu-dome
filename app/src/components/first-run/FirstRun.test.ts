@@ -4,6 +4,7 @@ import { nextTick, reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { library } from '@/lib/library'
 import { dispatchNav } from '@/nav'
+import { WAKE_MS } from '@/design-system/brand/domiWake'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import FirstRun from './FirstRun.vue'
 
@@ -66,13 +67,21 @@ const press = (words: string) =>
 async function start() {
   const w = track(mount(FirstRun, { global: { plugins: [i18n] }, attachTo: document.body }))
   await settle()
-  vi.advanceTimersByTime(1800)
+  vi.advanceTimersByTime(WAKE_MS + 100) // the splash
   await settle()
   return w
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+    ],
+  })
   vi.clearAllMocks()
   i18n.global.locale.value = 'en'
   bridge.mode.tv = false
@@ -87,7 +96,7 @@ describe('FirstRun', () => {
     await settle()
     expect(document.querySelector('[data-slot="ed-splash"]')).not.toBeNull()
     expect(title()).toBeUndefined()
-    vi.advanceTimersByTime(1800)
+    vi.advanceTimersByTime(WAKE_MS + 100) // the splash
     await settle()
     expect(title()).toBe('Meet EmuDome')
     expect(focused()).toBe('Continue')

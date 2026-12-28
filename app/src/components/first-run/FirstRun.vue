@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The first run (SCHERMATE.md «01 · Primo avvio», riferimento/ds/Onboarding.md; frames a01-100 …
 // a01-153), shown once per device (App.vue asks `emu.firstRun.show`):
-// - the splash (`ed-splash`, 1.8 s); in TV it is all there is, then the library (the first run is
+// - the splash (`ed-splash`: Domì waking up); in TV it is all there is, then the library (the first run is
 //   recorded as done);
 // - the presentation: the welcome (the language in the corner), «I tuoi giochi», «Salvataggi»,
 //   «In gioco», with «Salta la presentazione» but on the last one;

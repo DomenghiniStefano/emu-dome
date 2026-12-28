@@ -67,7 +67,7 @@ const back = () => (scene.value = scenes[Math.max(0, scenes.indexOf(scene.value)
 
 <template>
   <section :class="block">
-    <h3 :class="head">Splash (1,8 s, poi resta sull’ultima posa)</h3>
+    <h3 :class="head">Splash (Domì si sveglia: 5 s, poi resta sveglio)</h3>
     <div :class="frames[OnbForm.Phone]">
       <Splash :key="splashRun" :form="SplashForm.Phone" />
     </div>

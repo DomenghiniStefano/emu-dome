@@ -74,7 +74,11 @@ design-system/
   components/        the components, one folder each, on Reka UI (button, link, kbd, badge, tooltip,
                      dialog, menu, select… every Kit card); `tag.ts` what Badge and Kbd share;
                      `navHarness.ts` the tests' stubbed layout, keyboard and nav scope
-  brand/             the app's mark (SVG; the startup splash in index.html shows it)
+  brand/             the mark, «Domì spento»: `emudome-mark.svg` (with its glow, above 40 px; the startup
+                     splash in index.html) and `-40` … `-16.svg`, redrawn for those sizes; the desktop
+                     and Android icons and the favicon come from them (scripts/app-icons.mjs). domiWake.ts
+                     (pure: springs, timeline) and domiWakeMount.ts wake it into Domì in the first run's
+                     splash
 ```
 
 ## A component: the pattern

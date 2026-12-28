@@ -4,10 +4,10 @@ import type { OnbScene, OnbWords, SetupScene } from './variants'
 const escape = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 
 /** A generated scene with its placeholders filled: the words (escaped), the covers (a picture
- * missing: its `<img>` goes, the cartridge keeps its colour), the splash's id. */
+ * missing: its `<img>` goes, the cartridge keeps its colour). */
 export function fillScene(
   markup: string,
-  fill: { words?: Partial<OnbWords>; covers?: readonly string[]; id?: string } = {},
+  fill: { words?: Partial<OnbWords>; covers?: readonly string[] } = {},
 ): string {
   return markup
     .replace(/<img[^>]*src="\{\{cover:(\d+)\}\}"[^>]*>/g, (img, n: string) => {
@@ -15,7 +15,6 @@ export function fillScene(
       // Replaced by a function, so a `$&` or `$'` in the address is kept as written.
       return src ? img.replace(`{{cover:${n}}}`, () => escape(src)) : ''
     })
-    .replace(/\{\{id\}\}/g, () => escape(fill.id ?? ''))
     .replace(/\{\{(\w+)\}\}/g, (_, k: string) => escape(fill.words?.[k as keyof OnbWords] ?? ''))
 }
 

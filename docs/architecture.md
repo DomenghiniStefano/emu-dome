@@ -936,7 +936,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          looks (glass, the game's colour with oklch(from …), the haze), the focus ring and
                          the motion, lib/ cn / themeKeys / accent (general.accent → data-accent) / colour /
                          zoomed / surface / texts, kit/ the Kit page #kit (sections found by file name),
-                         components/ the components, one folder per Kit card, brand/ EmuDome's mark; imports
+                         components/ the components, one folder per Kit card, brand/ EmuDome's mark and
+                         Domì's awakening from it (#503: domiWake.ts the designer's springs and timeline,
+                         pure, tested; domiWakeMount.ts draws it in the first run's `ed-splash`); imports
                          nothing of the app but nav.ts and generated/; the only design system),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
                          lib/settingsModel.ts, lib/settingReaders.ts the settings only the interface reads),

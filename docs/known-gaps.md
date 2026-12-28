@@ -322,6 +322,7 @@ before working on any area listed here, and update it in the same commit as a ch
   its libraries 16 KB-aligned, `libemudome_app.so` links with 16 KB pages (`.cargo/config.toml`), mGBA and the
   NDK's `libc++_shared.so` are aligned, and melonDS DS for Android is now EmuDome's own build of the
   pinned v1.4.0 source (`cores-melondsds-f394adb`, 16 KB-aligned).
+- The new mark's Android launcher icon, themed icon and Android 12 splash (#503) were not tried on a phone yet.
 - Releases (`docs/release.md`, Trello #44 / #50): no `main` branch and no tag yet, no release built. Windows: a
   per-user NSIS installer, data kept on uninstall unless the uninstaller's box is ticked, unsigned (SmartScreen).
   Linux: AppImage and deb targets, never built (no Linux here; mGBA for Linux unpinned, #92). Android: `-Bundle`
