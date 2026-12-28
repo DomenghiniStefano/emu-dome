@@ -226,4 +226,13 @@ describe('the start once the opening scene has dived', () => {
     expect(flow.resumeAsk).toBe(true)
     flow.resumeAsk = false
   })
+
+  it('never asks after a choice of where to start («Gioca», a slot): the game plays', async () => {
+    const { session } = setup()
+    for (const by of ['play', 3] as const) {
+      await session.begin({ ...game('gba:01', 1), resumable: true }, null, by)
+      expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
+      expect(flow.resumeAsk).toBe(false)
+    }
+  })
 })

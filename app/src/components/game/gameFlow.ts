@@ -51,7 +51,8 @@ export const flow = reactive({
   menuAction: null as null | 'load' | 'undoLoad' | 'restart',
   /** G06: «Esc o Home per il menu rapido», fades after 4 s. */
   hint: false,
-  /** «Riprendi» asked at start (`saves.resume` = ask, an auto quick save exists). */
+  /** «Riprendere da dove eri?» asked at start (`saves.resume` = ask, a save exists, the game
+   * started without a choice: resume.ts). */
   resumeAsk: false,
   /** G14: closing (the state the close writes: an automatic save, the quick slot or none; the
    * in-game save, unless `nothing`: the files are left as they were). */

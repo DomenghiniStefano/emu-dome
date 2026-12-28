@@ -8,6 +8,7 @@ import { report } from '@/lib/errors'
 import { clearToLaunch } from '@/components/cloud/cloudState'
 import { flow, ResumeAnswer, untilDived } from './gameFlow'
 import { launchFailure, startProblem, type Launch, type Opened } from './launch'
+import type { StartedBy } from './resume'
 import type { GameSession } from './useGameSession'
 import type { Toasts } from '@/composables/useToasts'
 
@@ -33,11 +34,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
 
   /** Opens the game; resolves whether it runs. `before`: a question first (G05), inside the one
    * launch at a time and under G01; false opens nothing. */
-  async function start(
-    launch: Launch,
-    resumeNewest = false,
-    before?: () => Promise<boolean>,
-  ): Promise<boolean> {
+  async function start(launch: Launch, before?: () => Promise<boolean>): Promise<boolean> {
     if (starting) return false
     starting = true
     try {
@@ -48,7 +45,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
       // The game runs from here: what fails now (the auto quick save, the pause for the resume
       // question) is told over it, never as G02 «could not start».
       try {
-        await session.begin(info, opened.kind === 'library' ? opened.game : null, resumeNewest)
+        await session.begin(info, opened.kind === 'library' ? opened.game : null, launch.by)
       } catch (e) {
         toasts.failWith(e)
       }
@@ -112,7 +109,12 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   async function openFile(given?: string) {
     const path = given ?? (await pickFile())
     if (typeof path !== 'string') return
-    await start({ opened: { kind: 'path', path }, title: await titleOf(path), colour: null })
+    await start({
+      opened: { kind: 'path', path },
+      title: await titleOf(path),
+      colour: null,
+      by: 'none',
+    })
   }
 
   /** Rust picks (the desktop's dialog, Android's document picker) and checks the extension. */
@@ -140,13 +142,18 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
    * A game from the library (L01). With a slot (V03 «Apri il gioco e carica») the game starts from
    * that quick save: the session loads it as its start's load, so the resume question is not asked
    * and its line in the quick menu shows once (#257). With `newest` (the library's «Riprendi») it
-   * resumes from its newest save, read after the Drive pull; with none, the game's own rules.
+   * resumes from its newest save, read after the Drive pull; with none («Gioca», a search result)
+   * from where the game starts, never asking where to resume: the user chose.
    */
   async function openLibraryGame(g: LibraryGame, at?: StartAt) {
-    const slot = typeof at === 'number' ? at : undefined
+    await openFromLibrary(g, at ?? 'play')
+  }
+
+  /** A library game, started as `by` says (the resume question only without a choice). */
+  async function openFromLibrary(g: LibraryGame, by: StartedBy) {
+    const slot = typeof by === 'number' ? by : undefined
     await start(
-      { opened: { kind: 'library', game: g, slot }, title: g.title, colour: g.colour },
-      at === 'newest',
+      { opened: { kind: 'library', game: g, slot }, title: g.title, colour: g.colour, by },
       // G05 (#31): open on another device → asked first; «Annulla» opens nothing.
       () => clearToLaunch(g),
     )
@@ -160,7 +167,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
    */
   async function switchToLibraryGame(g: LibraryGame) {
     if (!(await session.requestClose())) return
-    await openLibraryGame(g)
+    await openFromLibrary(g, 'none')
   }
 
   /** The game given on the command line, if any; else, with `general.start` = «last game», the
@@ -169,7 +176,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     const path = await emu.startupGame()
     if (path) return openFile(path)
     const last = await emu.startupLastGame()
-    if (last) await openLibraryGame(last)
+    if (last) await openFromLibrary(last, 'none')
   }
 
   // The newest game that reached the running app and is waiting for the open game to close.
@@ -298,7 +305,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     if (!again) return
     const opened: Opened =
       again.opened.kind === 'library' ? { kind: 'library', game: again.opened.game } : again.opened
-    await start({ ...again, opened, title }, true)
+    await start({ ...again, opened, title, by: 'newest' })
   }
   async function crashCopy() {
     try {

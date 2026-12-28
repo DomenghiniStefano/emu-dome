@@ -10,6 +10,7 @@ import { loadKeymap } from '@/lib/keymap'
 import { afterRefusal, effectivePlacement, phoneSend, type PhoneView } from './placement'
 import { insetShares, NO_INSET, sameInset, type InsetPx } from './inset'
 import { createGameState } from './gameState'
+import { asksResume, type StartedBy } from './resume'
 import { useGameEnding } from './useGameEnding'
 import { useGameEvents } from './useGameEvents'
 import { useGameSettings } from './useGameSettings'
@@ -102,8 +103,9 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     )
   }
 
-  /** The core runs `info`: a fresh session, then its newest save or the resume question. */
-  async function begin(info: GameInfo, from: LibraryGame | null, resumeNewest = false) {
+  /** The core runs `info`: a fresh session, then its newest save (`by` = `newest`) or the resume
+   * question (no choice made, `by` = `none`). */
+  async function begin(info: GameInfo, from: LibraryGame | null, by: StartedBy = 'none') {
     // The new Rust session holds no placement: forget what was sent and what it came from, so a
     // late `setPlacement` of the old game's layer or editor sends nothing of the old game's.
     layerPlacement = []
@@ -129,10 +131,11 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     void loadSettings().then(s => {
       if (s) state.showFps.value = s.fpsCounter
     })
-    // `saves.resume` = ask: the game stays held until the answer.
-    const ask = !resumeNewest && info.resumable
+    // «Riprendere da dove eri?» only without a choice (resume.ts): the game stays held until the
+    // answer.
+    const ask = asksResume(info.resumable, by)
     try {
-      if (resumeNewest && info.newestSave !== null) await events.resumeFromSave(info.newestSave)
+      if (by === 'newest' && info.newestSave !== null) await events.resumeFromSave(info.newestSave)
     } finally {
       // Held still behind the opening scene (useGameLaunch): played from here, or kept for the
       // question. The first unpause also ends Rust's hold on automatic saves (`Resume::Ask`).
