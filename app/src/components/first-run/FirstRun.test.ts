@@ -67,13 +67,21 @@ const press = (words: string) =>
 async function start() {
   const w = track(mount(FirstRun, { global: { plugins: [i18n] }, attachTo: document.body }))
   await settle()
-  vi.advanceTimersByTime(WAKE_MS) // the splash
+  vi.advanceTimersByTime(WAKE_MS + 100) // the splash
   await settle()
   return w
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+    ],
+  })
   vi.clearAllMocks()
   i18n.global.locale.value = 'en'
   bridge.mode.tv = false
@@ -88,7 +96,7 @@ describe('FirstRun', () => {
     await settle()
     expect(document.querySelector('[data-slot="ed-splash"]')).not.toBeNull()
     expect(title()).toBeUndefined()
-    vi.advanceTimersByTime(WAKE_MS) // the splash
+    vi.advanceTimersByTime(WAKE_MS + 100) // the splash
     await settle()
     expect(title()).toBe('Meet EmuDome')
     expect(focused()).toBe('Continue')

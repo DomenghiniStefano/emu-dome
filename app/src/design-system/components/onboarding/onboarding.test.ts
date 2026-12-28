@@ -5,7 +5,8 @@ import OnboardingLayout from './OnboardingLayout.vue'
 import Splash from './Splash.vue'
 import { SETUP_SCENES, SHOW_SCENES } from './onbScenes'
 import { fillScene, marks, onbClass, onbSceneHeight } from './onboarding'
-import { OnbForm, SPLASH_MS, SPLASH_STILL_MS, SetupScene, ShowScene, SplashForm } from './variants'
+import { WAKE_MS } from '@/design-system/brand/domiWake'
+import { OnbForm, SPLASH_MIN_MS, SetupScene, ShowScene, SplashForm } from './variants'
 
 const kids = (el: Element) => [...el.children].map(e => e.getAttribute('data-slot') ?? e.className)
 
@@ -162,12 +163,28 @@ describe('Splash', () => {
     const asleep = figure().getAttribute('transform')
     vi.advanceTimersByTime(3100) // in the air
     expect(figure().getAttribute('transform')).not.toBe(asleep)
-    vi.advanceTimersByTime(SPLASH_MS - 3100 - 1)
+    vi.advanceTimersByTime(WAKE_MS - 3100 - 100)
     expect(w.emitted('done')).toBeUndefined()
-    vi.advanceTimersByTime(1)
+    vi.advanceTimersByTime(200)
     expect(w.emitted('done')).toHaveLength(1)
     w.unmount()
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('ends with his awakening, not with the clock: a held-up start is not cut', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let next: FrameRequestCallback = () => {}
+    vi.stubGlobal('requestAnimationFrame', (tick: FrameRequestCallback) => ((next = tick), 1))
+    const w = mount(Splash)
+    // The clock goes far past the awakening, with one late frame only.
+    vi.advanceTimersByTime(3 * WAKE_MS)
+    next(performance.now() + 3 * WAKE_MS)
+    expect(w.emitted('done')).toBeUndefined()
+    let now = performance.now() + 3 * WAKE_MS
+    for (let i = 0; i < WAKE_MS / 50; i++) next((now += 50))
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+    vi.unstubAllGlobals()
   })
 
   it('with reduced motion he is already awake, nothing moves and it ends sooner', () => {
@@ -176,7 +193,9 @@ describe('Splash', () => {
     const w = mount(Splash)
     expect(w.element.querySelector('[data-p="eyes"]')!.getAttribute('opacity')).toBe('1.000')
     expect(vi.getTimerCount()).toBe(1) // the end only: no frame asked for
-    vi.advanceTimersByTime(SPLASH_STILL_MS)
+    vi.advanceTimersByTime(SPLASH_MIN_MS - 1)
+    expect(w.emitted('done')).toBeUndefined()
+    vi.advanceTimersByTime(1)
     expect(w.emitted('done')).toHaveLength(1)
     w.unmount()
     delete document.documentElement.dataset.motion

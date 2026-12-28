@@ -33,11 +33,27 @@ function markup(id: string): string {
 /**
  * Wakes Domì in `splash` (an `ed-splash`): draws him in place of its body and drives the splash's
  * own animations from his clock. With `still()` (the app's «Riduci le animazioni», asked again at
- * every frame: the setting may arrive after the start) he is shown already awake. Returns the stop.
+ * every frame: the setting may arrive after the start) he is shown already awake. `onAwake` is
+ * called once, when he is: by his own clock, which a held-up frame does not advance, so whoever
+ * waits for it never cuts the movement. Returns the stop.
  */
-export function wakeSplash(splash: HTMLElement, id: string, still: () => boolean): () => void {
+export function wakeSplash(
+  splash: HTMLElement,
+  id: string,
+  still: () => boolean,
+  onAwake: () => void,
+): () => void {
+  let told = false
+  const awake = () => {
+    if (told) return
+    told = true
+    onAwake()
+  }
   const body = splash.querySelector<HTMLElement>('.ed-splash__body')
-  if (!body) return () => {}
+  if (!body) {
+    awake()
+    return () => {}
+  }
   // The package's splash squashes its body: left on, a fresh slice of its CSS would move Domì twice.
   body.style.animation = 'none'
   body.innerHTML = markup(id)
@@ -57,6 +73,7 @@ export function wakeSplash(splash: HTMLElement, id: string, still: () => boolean
   if (still()) {
     draw(WAKE_MS)
     drive(WAKE_MS)
+    awake()
     return () => {}
   }
 
@@ -67,12 +84,16 @@ export function wakeSplash(splash: HTMLElement, id: string, still: () => boolean
   drive(time)
   let frame = requestAnimationFrame(function tick(now) {
     // Turned on meanwhile: the CSS has dropped the effects, only he is left to settle.
-    if (still()) return draw(WAKE_MS)
+    if (still()) {
+      draw(WAKE_MS)
+      return awake()
+    }
     // A held-up frame does not skip the movement.
     time += Math.max(0, Math.min(50, now - last))
     last = now
     draw(time)
     drive(time)
+    if (time >= WAKE_MS) awake()
     frame = requestAnimationFrame(tick)
   })
   return () => cancelAnimationFrame(frame)

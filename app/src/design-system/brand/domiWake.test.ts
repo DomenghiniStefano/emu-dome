@@ -97,7 +97,12 @@ describe('wakeSplash', () => {
 
   it('draws every part the timeline moves, and no other', () => {
     const { el } = splash()
-    wakeSplash(el, 'x', () => true)
+    wakeSplash(
+      el,
+      'x',
+      () => true,
+      () => {},
+    )
     const parts = [...el.querySelectorAll('[data-p]')].map(p => p.getAttribute('data-p')!)
     expect(parts.sort()).toEqual(Object.keys(wakeFrame(0)).sort())
   })
@@ -105,7 +110,12 @@ describe('wakeSplash', () => {
   it('starts the designer’s effects when he jumps, and stops asking for frames', () => {
     moving()
     const { el, effect } = splash()
-    const stop = wakeSplash(el, 'x', () => false)
+    const stop = wakeSplash(
+      el,
+      'x',
+      () => false,
+      () => {},
+    )
     expect(effect.pause).toHaveBeenCalledOnce()
     vi.advanceTimersByTime(SPLASH_FX_AT_MS - 100)
     expect(effect.currentTime).toBe(0)
@@ -120,7 +130,8 @@ describe('wakeSplash', () => {
     moving()
     const { el, effect } = splash()
     let still = false
-    wakeSplash(el, 'x', () => still)
+    const onAwake = vi.fn()
+    wakeSplash(el, 'x', () => still, onAwake)
     vi.advanceTimersByTime(500)
     const driven = effect.currentTime
     still = true
@@ -128,6 +139,7 @@ describe('wakeSplash', () => {
     expect(el.querySelector('[data-p="eyes"]')!.getAttribute('opacity')).toBe('1.000')
     expect(effect.currentTime).toBe(driven)
     expect(vi.getTimerCount()).toBe(0)
+    expect(onAwake).toHaveBeenCalledOnce()
   })
 
   it('stills the body before it takes the splash’s animations', () => {
@@ -137,11 +149,29 @@ describe('wakeSplash', () => {
       body = el.querySelector<HTMLElement>('.ed-splash__body')!.style.animation
       return []
     }
-    wakeSplash(el, 'x', () => true)
+    wakeSplash(
+      el,
+      'x',
+      () => true,
+      () => {},
+    )
     expect(body).toBe('none')
   })
 
-  it('does nothing without a body', () => {
-    expect(() => wakeSplash(document.createElement('div'), 'x', () => false)()).not.toThrow()
+  it('tells he is awake once, at the end of his own time', () => {
+    moving()
+    const onAwake = vi.fn()
+    const stop = wakeSplash(splash().el, 'x', () => false, onAwake)
+    vi.advanceTimersByTime(WAKE_MS - 100)
+    expect(onAwake).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(onAwake).toHaveBeenCalledOnce()
+    stop()
+  })
+
+  it('without a body there is nothing to wait for', () => {
+    const onAwake = vi.fn()
+    wakeSplash(document.createElement('div'), 'x', () => false, onAwake)()
+    expect(onAwake).toHaveBeenCalledOnce()
   })
 })
