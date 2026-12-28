@@ -8,7 +8,7 @@ describe('the tabs with L1 / R1', () => {
       acc => ({ tab: cycle(DETAILS_TABS, acc.tab, 1), seen: [...acc.seen, acc.tab] }),
       { tab: 'saves', seen: [] },
     )
-    expect(turn.seen).toEqual(['saves', 'settings', 'cheats', 'files'])
+    expect(turn.seen).toEqual(['saves', 'cheats', 'settings', 'files'])
     expect(turn.tab).toBe('saves')
   })
 })

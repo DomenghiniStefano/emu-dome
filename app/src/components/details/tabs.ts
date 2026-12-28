@@ -1,7 +1,7 @@
-// The game details' tabs (#120; Screens r03), in their order on screen: «Salvataggi»,
-// «Impostazioni» (the game's own settings and its controls, an empty state when it has none),
-// «Cheat» (#287, no frame) and «File». Pure.
-export const DETAILS_TABS = ['saves', 'settings', 'cheats', 'files'] as const
+// The game details' tabs (#120; package SCHERMATE.md «03 · Scheda del gioco»), in their order on
+// screen: «Salvataggi», «Trucchi» (#287, always there), «Impostazioni» (the game's own settings,
+// its controls at the end) and «File». Pure.
+export const DETAILS_TABS = ['saves', 'cheats', 'settings', 'files'] as const
 export type DetailsTab = (typeof DETAILS_TABS)[number]
 
 /** Whether a value Tabs reports is one of the details' tabs. */

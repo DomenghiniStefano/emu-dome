@@ -225,7 +225,7 @@
     }
   },
   "details": {
-    "tabsLabel": "Game details sections",
+    "tabsLabel": "Game tabs",
     "meta": "{time} played · last played: {when}",
     "versions": {
       "title": "Versions",
@@ -279,11 +279,11 @@
       "showBackups": "Show backups"
     },
     "settings": {
-      "title": "Game settings",
-      "note": "Only what is different for this game from the {console} games.",
+      "title": "Settings of this game",
+      "note": "The settings you changed only for this game, from the quick menu too.",
       "openAll": "Open all the settings of this game",
-      "emptyTitle": "No settings of its own",
-      "emptyText": "To change one only for this game, open its settings.",
+      "emptyTitle": "No different settings",
+      "emptyText": "This game uses the same settings as the other {console} games.",
       "origin": {
         "console": "For all {console} games: {value}",
         "global": "For all games: {value}",
@@ -299,7 +299,9 @@
     },
     "controls": {
       "title": "Controls",
-      "turbo": "Rapid fire (turbo)"
+      "remapSame": "Like the other {console} games",
+      "touch": "Touch controls",
+      "touchSame": "The same for all {console} games"
     },
     "cloud": {
       "synced": "Saves on Google Drive",

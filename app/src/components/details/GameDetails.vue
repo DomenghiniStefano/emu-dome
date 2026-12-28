@@ -1,31 +1,39 @@
 <script setup lang="ts">
-// Game details (#34, #120; Screens r03 L04 / L05), inside the Library section. On top the Kit's
-// DetailsHero (its way back «Libreria» is the shell bar's pill): the cover, console, name, play
-// time, «Riprendi» (or «Gioca») High,
+// Game details (#34, #120; package SCHERMATE.md «03 · Scheda del gioco»), inside the Library
+// section. On top the Kit's DetailsHero (its way back «Libreria» is the shell bar's pill): the
+// cover, console, name, play time, «Riprendi» (or «Gioca») High,
 // the favourite and the Menu «…» (DetailsMenu); with the touch density the Game form, its band in
 // the game's light (the shell's bar takes it too). Under it, on the page's margins: «Versioni»
-// when the game is one of several (DetailsVersions), then the tabs (tabs.ts): «Salvataggi»
-// (DetailsSaves), «Impostazioni» (DetailsSettings: the game's own settings and its controls),
-// «Cheat» (CheatsPanel, no frame: composed like its siblings) and «File» (DetailsFiles). L12
-// «Scegli la copertina» (CoverPicker) opens from the Menu and from «File».
+// when the game is one of several (DetailsVersions), then the pill tabs (tabs.ts), opening on
+// «Salvataggi» (DetailsSaves), then «Trucchi» (CheatsPanel), «Impostazioni» (DetailsSettings:
+// the game's own settings, its controls at the end) and «File» (DetailsFiles). L12 «Scegli la
+// copertina» (CoverPicker) opens from the Menu and from «File».
 //
 // The tab row stays at the top while the page scrolls (sticky). A change of tab never moves the
 // page (#191): the page is at least as tall as its window, so it is never shortened under its
 // scroll while the new tab is empty or loading, and the scroll is put back where the tab row was
-// (`keptScroll`).
+// (`keptScroll`). In TV, once the hero has scrolled away, a compact head with the game's name and
+// console stands above the tabs (a03-027: the page is already scrolled); it is the hero's title
+// again, so it is hidden from the screen reader.
 //
 // Controller / keyboard: the shell's nav scope covers it; this view's own steps (nav.ts
 // `useNavSection`): L1 / R1 change tab, back (B, Esc) returns to the library on this game's
 // cover (the shell's route does it). The first focus is «Riprendi» (the hero marks it).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { emu, type GameId, type LibraryGame } from '@/emu'
+import { emu, type GameId, type LibraryGame, type SettingKey } from '@/emu'
+import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
 import { useSeparateGame } from '@/composables/useSeparateGame'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { DetailsHero, HeroForm } from '@/design-system/components/details-hero'
-import { sectionPageVariants } from '@/design-system/components/section-page/variants'
+import {
+  PAGE_HEAD,
+  PAGE_LEAD,
+  PAGE_TITLE,
+  sectionPageVariants,
+} from '@/design-system/components/section-page/variants'
 import { Tabs, TabsList, TabsOverflow, TabsTrigger } from '@/design-system/components/tabs'
 import { cn } from '@/design-system/lib/cn'
 import { errorText, playTimeLabel, whenLabel } from '@/i18n/labels'
@@ -55,8 +63,8 @@ const emit = defineEmits<{
   backups: [LibraryGame]
   /** «Importa…»: the Saves section's import, for this game. */
   import: [LibraryGame]
-  /** The Settings section at «Solo questo gioco». */
-  settings: [LibraryGame]
+  /** The Settings section at «Solo questo gioco»; `key`: on that setting's page, its row lit. */
+  settings: [LibraryGame, key?: SettingKey]
   /** Button remapping (C02) at «Solo questo gioco». */
   remap: [LibraryGame]
   /** The Cloud section (signing in, the games on Drive). */
@@ -163,13 +171,14 @@ function closeCoverPicker() {
 // ---- Tabs ----
 const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
+const bar = ref<HTMLElement | null>(null)
 const current = ref<DetailsTab>('saves')
 const tabList = () => root.value?.querySelector<HTMLElement>('[role="tablist"]') ?? null
 
 /** Where the tab row sits in the page when not stuck: right above the panel (the row is sticky,
- * so its own offset is where it is stuck). */
+ * so its own offset is where it is stuck; in TV with the compact head over it). */
 function rowTop(): number | null {
-  const row = tabList()
+  const row = bar.value
   const box = panel.value
   if (!row || !box?.parentElement) return null
   const gap = parseFloat(getComputedStyle(box.parentElement).rowGap) || 0
@@ -222,6 +231,17 @@ async function resetAll() {
 // (TV 24) between the hero band and the tabs (bundle.css `.ed-hero + .ed-page > .ed-seg--tabs`).
 const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-4 tv:pt-6')
 const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
+// The sticky part: the TV's compact head over the tab row, 16 (TV 24) apart as the page's blocks.
+const BAR = 'sticky top-0 z-sticky flex flex-col gap-4 bg-bg tv:gap-6'
+const HEAD_TITLE = cn(PAGE_TITLE, 'truncate')
+
+// TV: the hero has scrolled out of the page's view (a03-027), so the compact head shows.
+const hero = ref<{ $el: HTMLElement } | null>(null)
+const scrolled = ref(false)
+function onScroll() {
+  const el = hero.value?.$el
+  scrolled.value = !!el && !!root.value && root.value.scrollTop >= el.offsetHeight
+}
 
 // ---- Mount: the focus on «Riprendi» (or the way back); B, Esc and L1 / R1 are this view's ----
 useNavSection(root, { tab: step, back: () => emit('back') })
@@ -238,8 +258,10 @@ onMounted(async () => {
     v-if="game"
     ref="root"
     class="relative flex min-h-0 flex-1 flex-col overflow-y-auto touch:touch-pan-y touch:overscroll-contain"
+    @scroll.passive="onScroll"
   >
     <DetailsHero
+      ref="hero"
       v-model:menu="menu"
       v-bind="coverOf(game)"
       class="flex-none"
@@ -267,18 +289,27 @@ onMounted(async () => {
     />
     <div :class="PAGE">
       <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
-      <Tabs
-        class="sticky top-0 z-sticky bg-bg"
-        :model-value="current"
-        @update:model-value="selectTab"
-      >
-        <!-- Four tabs (DS.md «Tabs»): the phone's track the whole width, the room shared. -->
-        <TabsList :aria-label="t('details.tabsLabel')" :overflow="TabsOverflow.Fit">
-          <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
-            {{ t(`details.tabs.${tab}`) }}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <div ref="bar" :class="BAR">
+        <div
+          v-if="uiMode.tv && scrolled"
+          data-slot="ed-page__head"
+          :class="PAGE_HEAD"
+          aria-hidden="true"
+        >
+          <div class="min-w-0">
+            <p data-slot="ed-page__title" :class="HEAD_TITLE">{{ game.title }}</p>
+            <p data-slot="ed-page__lead" :class="PAGE_LEAD">{{ t(`console.${game.console}`) }}</p>
+          </div>
+        </div>
+        <Tabs :model-value="current" @update:model-value="selectTab">
+          <!-- Four tabs (DS.md «Tabs»): the phone's track the whole width, the room shared. -->
+          <TabsList :aria-label="t('details.tabsLabel')" :overflow="TabsOverflow.Fit">
+            <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
+              {{ t(`details.tabs.${tab}`) }}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
 
       <div ref="panel" role="tabpanel" :aria-label="t(`details.tabs.${current}`)">
         <DetailsSaves
@@ -297,7 +328,7 @@ onMounted(async () => {
           :pointer="overrides.pointer.value"
           @reset="overrides.reset"
           @reset-all="resetAll"
-          @open="emit('settings', game!)"
+          @open="key => emit('settings', game!, key)"
           @remap="emit('remap', game!)"
         />
         <CheatsPanel v-else-if="current === 'cheats'" :game-id="game.id" titled />

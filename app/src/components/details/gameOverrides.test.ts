@@ -117,6 +117,7 @@ describe('overrideRows', () => {
       {
         key: 'video.filter',
         name: 'settings.video.filter.name',
+        page: 'settings.pages.video.name',
         value: 'sharp',
         level: 'Game Boy Advance',
         origin:
