@@ -47,6 +47,9 @@ const props = defineProps<{
   hidden?: boolean
   /** The picture's top kept (a DS game's upper screen). */
   shotTop?: boolean
+  /** Ridisegno 2 · 10: the words of the SlotTags in `tags` («Rapido», «Ogni 5 min»), said after
+   * the name: the tags themselves are drawn only. */
+  tags?: string
   class?: HTMLAttributes['class']
 }>()
 const emit = defineEmits<{ open: []; play: [] }>()
@@ -55,7 +58,7 @@ const form = inject(SLOT_LIST_FORM, ref(SlotListForm.Menu))
 const game = computed(() => form.value === SlotListForm.Game)
 const choice = computed(() => !game.value && props.value !== undefined)
 const spoken = computed(() =>
-  [props.name, props.empty ? texts.value.slotEmpty : props.when, props.warning]
+  [props.name, props.tags, props.empty ? texts.value.slotEmpty : props.when, props.warning]
     .filter(Boolean)
     .join(', '),
 )

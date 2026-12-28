@@ -24,7 +24,7 @@ before working on any area listed here, and update it in the same commit as a ch
   update»; the list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are
   `cloud.acct`, `cloud.space`, `saves.space`, `about.ver`, `about.news`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their
   feature lives (`settings/rowJumps.ts`, through the shell's `Jump` / `jumpTo` in `shell/route.ts`, provided by
-  AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud section (its first tab is the games),
+  AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud page (the games are its «Giochi su Google Drive» row),
   `library.hidden` the library with L03's «Nascosti» on (in TV the desk's grid: the shelves leave hidden games out),
   `saves.import` the Saves import with no game chosen, `pad.dev1` / `pad.dev2` C02 at «Tutti i giochi» on the
   first controller / the keyboard (the same test); the preset cards (`presets.preset`) apply their bundle at «Tutti i giochi» after a
@@ -209,8 +209,8 @@ before working on any area listed here, and update it in the same commit as a ch
   own).
 - The phone (#29, the shell's half): the tab bar upright, the rail as a column on the camera's edge on its side
   (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with
-  the page instead of sticking, upright and on its side), Saves in one column upright and on its side (the
-  games, then a game's panel or the import over them with «‹ Salvataggi», `saves/SavesView.vue`), a rail item or
+  the page instead of sticking, upright and on its side), the saves' pages in one column upright and on its side
+  («Tutti i salvataggi», whose rows open the game's details, and «Importa un salvataggio»), a rail item or
   tab always opening its section at its root (the Library's grid even with details left open behind another
   section; the section shown, picked again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu
   (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
@@ -246,9 +246,9 @@ before working on any area listed here, and update it in the same commit as a ch
   bar of games / quick saves / EmuDome's other files / other apps), the games here from the heaviest, «Altri dati»
   (quick saves «Scegli», screenshots «Apri», temporary files «Svuota»). «Togli dal telefono» («… da questo
   dispositivo» off the phone) only for a game file in `<app local data>/games/` (a Drive download) that Drive has
-  (the Cloud section's shared list of the games on Drive, read once if none is fresh; the button shows once it
+  (the shared list of the games on Drive, read once if none is fresh; the button shows once it
   answered); the game stays in the library
-  unavailable (faded) and Cloud's «Su cloud» lists it first, with «Scarica». A game of the user's folders shows
+  unavailable (faded) and «Giochi su Google Drive» lists it with «Scarica». A game of the user's folders shows
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
@@ -322,6 +322,7 @@ before working on any area listed here, and update it in the same commit as a ch
   its libraries 16 KB-aligned, `libemudome_app.so` links with 16 KB pages (`.cargo/config.toml`), mGBA and the
   NDK's `libc++_shared.so` are aligned, and melonDS DS for Android is now EmuDome's own build of the
   pinned v1.4.0 source (`cores-melondsds-f394adb`, 16 KB-aligned).
+- The new mark's Android launcher icon, themed icon and Android 12 splash (#503) were not tried on a phone yet.
 - Releases (`docs/release.md`, Trello #44 / #50): no `main` branch and no tag yet, no release built. Windows: a
   per-user NSIS installer, data kept on uninstall unless the uninstaller's box is ticked, unsigned (SmartScreen).
   Linux: AppImage and deb targets, never built (no Linux here; mGBA for Linux unpinned, #92). Android: `-Bundle`
@@ -482,22 +483,20 @@ before working on any area listed here, and update it in the same commit as a ch
   (`cloud_saves_summary`: last sync, games waiting, games in conflict, from the local files) and
   `placeCounts` (games only on Drive, only here, on both); no screen shows either yet, they wait for the Cloud
   redesign.
-- Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
-  («Su cloud», «Scarica»), not in the library (by design: the library shows what can be played now);
+- Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in «Giochi su Google
+  Drive» only («Scarica»), not in the library (by design: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
-  the Cloud section, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
+  the Cloud page, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
   5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
   for the next read). The saves' status line counts the games with saves in this device's index, not Drive's.
-  The rows' «Carica» / «Scarica» show their words, «Rimuovi da Drive» its icon alone (as the approved picture
-  shows; #104 would have every repeated row action as an icon alone). G04 shows outside the game only (its answer writes the saves the core holds); a conflict
+  G04 shows outside the game only (its answer writes the saves the core holds); a conflict
   met while a game starts waits in the queue and in the status card. G04's versions have no picture (`thumb` is
-  null). When to sync is also in the Cloud section (Settings › Cloud «Quando» as rows); what to sync only in
-  Settings › Cloud (the section links there). A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
+  null). What and when to sync are in Settings › Cloud «Cosa sincronizzare». A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
   (#188), is one Drive request with EmuDome's folder and the device known, never waits for a run holding the sync
   index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
   older layout is not adopted yet) is told once the game runs (`cloud://in-use`; a device still pushing is not told
   then: its saves come with the next open). The play time (#185) is every device's total once Drive's library lists were read (after
-  the sync at start, or the Cloud section's games list); until then, and offline before the first read, this
+  the sync at start, or the Cloud page's games list); until then, and offline before the first read, this
   device's own; a device's list that cannot be read keeps its last known time. #195: the system notifications (step 2) are not run on a phone or a Windows install yet; Play Console must
   have the dataSync foreground service declared (App content › Foreground service permissions) before an upload
   with it; Linux shows none (a D-Bus notification would be the way); a Windows toast is answered only while the app
@@ -511,11 +510,14 @@ before working on any area listed here, and update it in the same commit as a ch
   bytes only (no file count: the progress carries none), the library's rows show no push state, and a closing marker
   is written once the sync index is free (a sync at start holding it delays it). The wait in the starting scene
   checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run no longer signs in: its saves step's Google Drive row (a source of
-  saves from another emulator) is «Prossimamente»; the sign-in is the Cloud section's. The folder question after a
+  saves from another emulator) is «Prossimamente»; the sign-in is the Cloud page's. The folder question after a
   sign-in (`CloudFolderDialog`, App.vue; the same dialog for «Cambia cartella»), the Cloud
-  section's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Gestisci») and its single-column layout (head,
-  saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the
-  picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
+  page's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Cosa sincronizzare») is not in the design's
+  frames; not run on a phone or with a real Google account by the checks. The frames' device update date is not
+  sent by the backend, and another device's name is the one it writes (the «Dispositivi» page). Nothing retries on
+  reconnect (E07 asks for «Sincronizza ora»): the next sync is at a game's open or close, the periodic push, or
+  «Sincronizza ora». A conflict's other copy is kept in `conflicts/`, which the «Backup» list does not read, so no
+  screen shows it.
 - Android folders and files (Trello #47): not run on a device by the checks (a manual test on the S23). A 3DS game
   (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
   (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not

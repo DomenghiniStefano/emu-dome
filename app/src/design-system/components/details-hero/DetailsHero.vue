@@ -17,10 +17,12 @@
 // - `form`: HeroForm.Game, the phone's band in the game's light, the actions after it (the screen
 //   puts the top bar in the same light); HeroForm.Center, the scenes that open and close a game, the
 //   default slot under the time (the state, a Progress). `compact`: the cover 200 in TV (the
-//   Library's head, the «Continua a giocare» row under it).
+//   Library's head, the «Continua a giocare» row under it), with no ground, haze or margins of
+//   its own: the page's.
 // - `actions` slot: other actions in place of the details' own (the Library's head in TV:
 //   «Riprendi» and «Dettagli del gioco», r02 L01 `-t`), in the same row.
 import { computed, useId } from 'vue'
+import { cn } from '@/design-system/lib/cn'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { GAME_CARD, gameColour } from '@/design-system/components/game-cover/gameCover'
@@ -28,6 +30,8 @@ import { Surface } from '@/design-system/lib/surface'
 import { useDsTexts } from '@/design-system/lib/texts'
 import HeroActions from './HeroActions.vue'
 import {
+  HERO_BARE,
+  HERO_BARE_HAZE,
   HERO_CONSOLE,
   HERO_COVER,
   HERO_HAZE,
@@ -85,10 +89,10 @@ const band = computed(() => props.form === HeroForm.Game)
     :data-hero="form"
     :data-surface="Surface.Hero"
     :aria-labelledby="ids.title"
-    :class="heroVariants({ form })"
+    :class="cn(heroVariants({ form }), compact && HERO_BARE)"
     :style="colours"
   >
-    <span :class="HERO_HAZE" aria-hidden="true" />
+    <span :class="cn(HERO_HAZE, compact && HERO_BARE_HAZE)" aria-hidden="true" />
     <div data-slot="ed-hero__main" :class="HERO_MAIN">
       <GameCover
         :title

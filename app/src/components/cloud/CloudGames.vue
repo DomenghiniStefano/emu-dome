@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Cloud's «Giochi» tab (#190; frames r10-y02): every game, here or on Google Drive, in one list
+// The list of «Giochi su Google Drive» (#190; frames r10-y02): every game, here or on Google Drive, in one list
 // by place then title (cloudGames.ts), each row with where its file is and its action
 // (CloudGameRow). Over the list, as the old list had them (not in the frames): the search field
 // and the console Chips as the library draws them (Kit «Chip»: several on, none on is every
@@ -25,7 +25,7 @@ import { consoleChips } from '@/components/library/libraryView'
 import { errorText } from '@/i18n/labels'
 import { library } from '@/lib/library'
 import CloudGameRow from './CloudGameRow.vue'
-import { cloudRows, filterGames, withLibrary } from './cloudGames'
+import { cloudRows, filterGames, rowAction, rowMenu, withLibrary } from './cloudGames'
 import { cloud } from './cloudState'
 import { useCloudGames } from './useCloudGames'
 import { GAMES, GAMES_FILTER, GAMES_REFRESH, GAMES_SEARCH } from './variants'
@@ -47,6 +47,11 @@ function turn(c: ConsoleId, v: boolean) {
 }
 
 const rows = computed(() => cloudRows(filterGames(games.value, on.value, query.value)))
+/** The first focus: the first row with a control, else «Aggiorna»; never the search field, which
+ * would raise the phone's keyboard on opening. */
+const firstRow = computed(
+  () => rows.value.find(g => rowAction(g) !== null || rowMenu(g).length > 0)?.id,
+)
 </script>
 
 <template>
@@ -76,6 +81,7 @@ const rows = computed(() => cloudRows(filterGames(games.value, on.value, query.v
           v-for="g in rows"
           :key="g.id"
           :game="g"
+          :first="g.id === firstRow"
           :busy="busy(g.id)"
           :choosing="choosing === g.id"
           @act="a => act(g.id, g.title, a)"
@@ -101,6 +107,7 @@ const rows = computed(() => cloudRows(filterGames(games.value, on.value, query.v
         :size="ButtonSize.Small"
         :icon="RefreshCw"
         :busy="cloud.gamesLoading"
+        :data-nav-initial="firstRow ? undefined : ''"
         @click="refresh"
         >{{ t('cloud.games.refresh') }}</Button
       >

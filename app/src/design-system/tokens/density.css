@@ -465,38 +465,19 @@
   --d-tool-low-h: calc(var(--d-tool-h) * 2 / 3);
   /* A quick settings grid's narrowest column (1098-1100). */
   --d-qset-w: 176px;
-  /* The quick menu's panel (1018-1020). */
-  --d-qm-w: 640px;
-  /* Names not in the Kit:
-     - `--d-qm-side-w`: its side panel (`ed-qm--side`), 780 on the desktop and in TV (1258), 300 on
-       the phone (1346).
-     - `--d-qm-pad-t`, `--d-qm-pad-x`, `--d-qm-pad-b`: its padding, the dialog's (995); the phone's
-       sheet 28 16 and 16 over the system's bar (1557, 1629). The foot and the action bar reach its
-       edges by the same values.
-     - `--d-qm-max-h`: never taller than the window less 48, on the phone less 32 (995, 1021), in TV
-       less the margins, the safe area and the ButtonBar under it (1254). */
-  --d-qm-side-w: 780px;
-  --d-qm-pad-t: var(--d-dialog-pad);
+  /* Name not in the Kit: the padding a slot strip bleeds into on the phone (the toolbar's saves
+     panel), the dialog's (995); the phone's 16 (1557). */
   --d-qm-pad-x: var(--d-dialog-pad);
-  --d-qm-pad-b: var(--d-dialog-pad);
-  --d-qm-max-h: calc(100dvh - var(--spacing-12));
-  /* Names not in the Kit, its formulas: the Low that undoes a save in the status line pulls back by
-     half its padding (1017); a level's «Riprendi» lines up with the level's title (1243). */
+  /* Names not in the Kit, its formula: the Low that undoes a save in the status line pulls back by
+     half its padding (1017). */
   --d-qm-status-pull: calc(var(--d-pad-x-sm) * -0.5);
   /* The action bar's bottom padding: 12, on the phone over the system's bar (1269, 1631). */
   --d-actionbar-pb: var(--spacing-3);
-  --d-qm-resume-top: calc(
-    var(--d-caption-lh) + var(--spacing-1) + (var(--d-heading-lh) - var(--d-ctl-sm)) / 2
-  );
   /* Names not in the Kit: the gaps and paddings drawn for TV at 1920 x 1080, scaled by
-     `--tv-scale` there. The panel's sections 20 · 12 · 24 apart (995, 1557, 1254); its head 12, TV 16;
-     a section's title over its content 8, TV 12 (1035, 1253); the slots, the tools and the quick
+     `--tv-scale` there. The slots, the tools and the quick
      settings 8, TV 16 (1065, 1035); a quick setting's padding 8 12, TV 12 16, its lines 4 apart, in
      TV 12 · 24 (1086, 1101); TV's saves: the slots and their actions 24 apart, the actions 16
      (1907, 1908, read by `tv:` classes only). */
-  --d-qm-gap: var(--spacing-5);
-  --d-qm-head-gap: var(--spacing-3);
-  --d-qm-sec-gap: var(--spacing-2);
   --d-slots-gap: var(--spacing-2);
   --d-tools-gap: var(--spacing-2);
   --d-qset-gap: var(--spacing-2);
@@ -506,17 +487,11 @@
   --d-qset-item-gap-y: var(--spacing-1);
 }
 [data-density='touch'] {
-  --d-qm-gap: var(--spacing-3);
   --d-slot-w: 140px;
   --d-tool-w: 72px;
   --d-tool-h: 72px;
   --d-qset-w: 100%;
-  --d-qm-w: 100%;
-  --d-qm-side-w: 300px;
-  --d-qm-pad-t: var(--spacing-7);
   --d-qm-pad-x: var(--spacing-4);
-  --d-qm-pad-b: calc(var(--spacing-4) + var(--safe-b));
-  --d-qm-max-h: calc(100dvh - var(--spacing-8));
   --d-actionbar-pb: calc(var(--spacing-3) + var(--safe-b));
 }
 [data-layout='tv'] {
@@ -524,15 +499,7 @@
   --d-tool-w: calc(200px * var(--tv-scale));
   --d-tool-h: calc(120px * var(--tv-scale));
   --d-qset-w: 100%;
-  --d-qm-w: calc(1120px * var(--tv-scale));
-  --d-qm-side-w: calc(780px * var(--tv-scale));
-  --d-qm-max-h: calc(100dvh - 48px * var(--tv-scale) - var(--layout-margin-y-tv) - var(--d-ctl-lg));
-  --d-qm-pad-t: calc(32px * var(--tv-scale));
   --d-qm-pad-x: calc(32px * var(--tv-scale));
-  --d-qm-pad-b: calc(32px * var(--tv-scale));
-  --d-qm-gap: calc(24px * var(--tv-scale));
-  --d-qm-head-gap: calc(16px * var(--tv-scale));
-  --d-qm-sec-gap: calc(12px * var(--tv-scale));
   --d-slots-gap: calc(16px * var(--tv-scale));
   --d-tools-gap: calc(16px * var(--tv-scale));
   --d-qset-gap: calc(16px * var(--tv-scale));
@@ -802,15 +769,12 @@
 [data-layout] {
   --d-dialog-room: calc(var(--d-ring-room) + var(--d-gap));
 }
-/* Ridisegno 25f: TV's side panel, the quick menu's foot's ground carried down under it to the
-   panel's end (not Kit names). `--d-qm-side-room`: the ButtonBar's room under the panel, the one
-   value of `qm-side-tv` (spacing.css); the ground is that room less the foot's pull into the
-   padding (`--d-qm-pad-b`), so it ends at the scroll's end. */
+/* Ridisegno 25f: in TV the ButtonBar's room under a side panel (not a Kit name), the one value of
+   `qm-side-tv` (spacing.css), read by the screens editor's panel. */
 [data-layout='tv'] {
   --d-qm-side-room: calc(
     var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
   );
-  --d-qm-foot-ground: calc(var(--d-qm-side-room) - var(--d-qm-pad-b));
 }
 
 /* Ridisegno 2 · 01: the package's density values (DS.md §1 «Variabili CSS»).
@@ -821,23 +785,70 @@
      desktop, 16 · 12 on the phone (upright and on its side), 48 · 16 in TV (bundle.css 2474-2477,
      where the package sets them on `.ed-qm--sheet` / `.ed-qm--drawer`: only the quick menu reads
      them; TV's gap 16 from 2868, which re-sets 2477's 20 later on the same selector). The package's
-     names, without `--d-`. TV values drawn for 1920 x 1080, scaled. */
+     names, without `--d-`. TV values drawn for 1920 x 1080, scaled.
+   - `--qm-drawer-w` (Ridisegno 2 · 10): the side panel's width, the same at every level, 420 on the
+     computer, 360 on the phone on its side, 760 in TV (bundle-aggiunte 600-603). Name not in the
+     package (it writes the widths in its rules).
+   - The menu's own measures in TV drawn for 1920 x 1080 and scaled like the rest (names not in the
+     package, it writes the values in its rules, bundle-aggiunte 603-668, bundle.css 2610): the top's
+     padding above (`--qm-top-pt`, the menu's padding, TV 32); the base's padding above and below
+     and its gap (`--qm-base-pt` 12 · TV 20, `--qm-base-pb` the padding over the system's bar · TV
+     40, `--qm-base-gap` 8 · TV 16); the cue (`--qm-cue-h` 28 · TV 48, `--qm-cue-pl` / `-pr` 8 / 12 ·
+     TV 16 / 20, `--qm-cue-icon` the small icon · TV 28) and its room over the base and an outcome's
+     (`--qm-over-base` 8 · TV 16); a page's rows (`--qm-rows-gap` 20 · TV 32); the menu's button
+     over the game in TV (`--qm-menu-btn-top` / `-h` 48); the body's fade (`--qm-fade-solid` 88 · TV
+     128, `--qm-fade-clear` 40 · TV 64). */
+:root,
+[data-density],
+[data-layout] {
+  --qm-top-pt: var(--qm-pad);
+  --qm-base-pt: var(--spacing-3);
+  --qm-base-pb: calc(var(--qm-pad) + var(--safe-b));
+  --qm-base-gap: var(--spacing-2);
+  --qm-cue-h: var(--spacing-7);
+  --qm-cue-pl: var(--spacing-2);
+  --qm-cue-pr: var(--spacing-3);
+  --qm-cue-icon: var(--size-icon-sm);
+  --qm-over-base: var(--spacing-2);
+  --qm-rows-gap: var(--spacing-5);
+  --qm-fade-solid: 88px;
+  --qm-fade-clear: 40px;
+}
+[data-layout='tv'] {
+  --qm-top-pt: calc(32px * var(--tv-scale));
+  --qm-base-pt: calc(20px * var(--tv-scale));
+  --qm-base-pb: calc(40px * var(--tv-scale));
+  --qm-base-gap: calc(16px * var(--tv-scale));
+  --qm-cue-h: calc(48px * var(--tv-scale));
+  --qm-cue-pl: calc(16px * var(--tv-scale));
+  --qm-cue-pr: calc(20px * var(--tv-scale));
+  --qm-cue-icon: calc(28px * var(--tv-scale));
+  --qm-over-base: calc(16px * var(--tv-scale));
+  --qm-rows-gap: calc(32px * var(--tv-scale));
+  --qm-menu-btn-top: calc(48px * var(--tv-scale));
+  --qm-menu-btn-h: calc(48px * var(--tv-scale));
+  --qm-fade-solid: calc(128px * var(--tv-scale));
+  --qm-fade-clear: calc(64px * var(--tv-scale));
+}
 :root,
 [data-density],
 [data-layout] {
   --d-target: 24px;
   --qm-pad: var(--spacing-5);
   --qm-gap: var(--spacing-4);
+  --qm-drawer-w: 420px;
 }
 [data-density='touch'] {
   --d-target: var(--size-target-touch);
   --qm-pad: var(--spacing-4);
   --qm-gap: var(--spacing-3);
+  --qm-drawer-w: 360px;
 }
 [data-layout='tv'] {
   --d-target: calc(48px * var(--tv-scale));
   --qm-pad: calc(48px * var(--tv-scale));
   --qm-gap: calc(16px * var(--tv-scale));
+  --qm-drawer-w: calc(760px * var(--tv-scale));
 }
 
 /* Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes (package DS.md §4).
@@ -1186,4 +1197,13 @@
   --d-tag-h: var(--d-cell-tag-h);
   --d-tag-pl: var(--spacing-1);
   --d-tag-pr: 6px;
+}
+
+/* Ridisegno 2 · wave2fix: the phone on its side has no section bar under its pages (the column is at
+   the side), so it keeps the desktop's 48 under what the focus brings into view: with the bar's room
+   the Library's first focus scrolled its titles away (a02-005). */
+@media (orientation: landscape) {
+  [data-density='touch'] {
+    --d-page-scroll-b: var(--spacing-12);
+  }
 }

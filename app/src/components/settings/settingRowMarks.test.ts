@@ -8,6 +8,7 @@ import { defineComponent, h, ref } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import type { ConsoleId, SettingEntry, SettingsSchema, SettingValue } from '@/emu'
 import { i18n } from '@/i18n'
+import type { MessageKey } from '@/i18n/typed'
 import { dispatchNav, useNavScope } from '@/nav'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import { Slider } from '@/design-system/components/slider'
@@ -48,7 +49,7 @@ const schema = {
 } as unknown as SettingsSchema
 
 const set = vi.fn()
-async function show(compact = false, start: SettingValue = '4') {
+async function show(compact = false, start: SettingValue = '4', held: MessageKey | null = null) {
   const value = ref<SettingValue>(start)
   set.mockReset()
   set.mockImplementation((v: SettingValue) => (value.value = v))
@@ -69,6 +70,7 @@ async function show(compact = false, start: SettingValue = '4') {
               scoped: false,
               console: null as ConsoleId | null,
               compact,
+              held,
               onSet: set,
             }),
           ])
@@ -164,5 +166,13 @@ describe('the speeds as a slider with marks', () => {
     await show(true)
     expect(thumb()).toBeNull()
     expect(document.querySelectorAll('[data-slot="ed-seg"] [role="radio"]')).toHaveLength(4)
+  })
+})
+
+describe('a row held from outside the settings (the quick menu)', () => {
+  it('is locked with the reason it is given, whatever its level', async () => {
+    const w = await show(false, '4', 'qm.layoutPhone.why')
+    expect(w.text()).toContain(i18n.global.t('qm.layoutPhone.why'))
+    expect(thumb()?.hasAttribute('data-disabled')).toBe(true)
   })
 })

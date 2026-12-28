@@ -404,11 +404,11 @@
   },
   "cloud": {
     "signedOut": {
-      "title": "Gioca sul computer, continua sul telefono",
-      "lead": "EmuDome usa una cartella del tuo Google Drive, senza server suoi: i file restano nel tuo account.",
-      "saves": "Salvataggi del gioco e salvataggi rapidi, aggiornati all’avvio e alla chiusura di ogni gioco",
-      "settings": "Le tue impostazioni, tranne quelle legate a un dispositivo",
-      "games": "Se vuoi, anche i file dei giochi, uno per uno, per scaricarli sugli altri dispositivi",
+      "title": "Collega Google Drive",
+      "lead": "Gioca sul computer e continua sul telefono. EmuDome salva tutto in una cartella del tuo Google Drive.",
+      "saves": "I salvataggi del gioco e quelli rapidi, ogni volta che apri o chiudi un gioco",
+      "settings": "Le tue impostazioni, tranne quelle che restano su {here}",
+      "games": "I giochi che scegli, uno alla volta",
       "signIn": "Accedi con Google",
       "privacy": "EmuDome vede solo i file che crea.",
       "signingIn": "Completa l’accesso nella finestra di Google che si è aperta."
@@ -446,19 +446,27 @@
       "renamedHidden": "Cartella rinominata"
     },
     "page": {
-      "account": "Account Google collegato"
+      "account": "Account Google collegato",
+      "games": "Giochi su Google Drive",
+      "what": "Cosa sincronizzare",
+      "devices": "Dispositivi",
+      "activity": "Attività",
+      "how": "Come funziona",
+      "synced": "{n} sincronizzato | {n} sincronizzati",
+      "two": "{n} con due versioni",
+      "whatSub": {
+        "both": "Salvataggi e impostazioni",
+        "saves": "Salvataggi",
+        "settings": "Impostazioni",
+        "none": "Niente"
+      },
+      "devicesSub": "{n} dispositivo | {n} dispositivi",
+      "activitySub": "Le ultime sincronizzazioni"
     },
     "header": {
       "account": "Account Google: {name}",
       "accountUnknown": "il tuo account",
       "signOut": "Esci"
-    },
-    "tabs": {
-      "games": "Giochi",
-      "what": "Cosa sincronizzare",
-      "devices": "Dispositivi",
-      "activity": "Attività",
-      "how": "Come funziona"
     },
     "here": {
       "desk": "questo computer",
@@ -467,21 +475,19 @@
     },
     "banner": {
       "state": {
-        "synced": "Sincronizzato: ",
         "check": "Da controllare: ",
         "choose": "{n} da scegliere: "
       },
-      "synced": "Tutto è sincronizzato",
-      "last": "Ultima sincronizzazione: {when}",
-      "lastGames": "Ultima sincronizzazione: {when} · {n} gioco | Ultima sincronizzazione: {when} · {n} giochi",
-      "rest": "Il resto è sincronizzato · ultima sincronizzazione: {when}",
+      "synced": "Sincronizzato {when}",
+      "last": "Ultima sincronizzazione {when}",
+      "rest": "Il resto è sincronizzato · {when}",
       "choose": "Scegli la versione",
       "chooseOf": "Scegli la versione di «{title}»",
       "signInAgain": "Accedi di nuovo con Google",
       "error": {
         "offline": {
           "title": "Google Drive non è raggiungibile",
-          "text": "Non è cambiato nulla. I salvataggi partono alla prossima sincronizzazione: quando apri o chiudi un gioco, o con «Sincronizza ora»."
+          "text": "Quando torna la connessione, premi «Sincronizza ora»."
         },
         "expired": {
           "title": "L’accesso a Google è scaduto",
@@ -502,7 +508,6 @@
     },
     "space": {
       "label": "Spazio su Google Drive",
-      "labelShort": "Spazio su Drive",
       "unlimited": "Spazio su Google Drive · senza limite",
       "unknown": "Spazio su Google Drive · non ancora misurato",
       "compactUnlimited": "Spazio senza limite · EmuDome usa {emudome}",
@@ -516,6 +521,7 @@
       "upload": "Carica",
       "uploadTo": "Carica su Google Drive",
       "download": "Scarica",
+      "downloadHere": "Scarica su {here}",
       "more": "Altre azioni",
       "remove": "Rimuovi da Google Drive",
       "uploaded": "{title} è su Google Drive",
@@ -524,9 +530,9 @@
       "loading": "Lettura dei giochi su Google Drive…",
       "failed": "I giochi su Google Drive non si leggono",
       "place": {
-        "both": "Su entrambi",
-        "here": "Solo qui",
-        "drive": "Solo su Drive",
+        "both": "Sincronizzato",
+        "here": "Solo su {here}",
+        "drive": "Solo su Google Drive",
         "conflict": "Due versioni"
       },
       "refresh": "Aggiorna",
@@ -548,10 +554,10 @@
     },
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
-      "when": "Quando apri un gioco, EmuDome scarica i suoi salvataggi più recenti; quando lo chiudi, copia i tuoi su Google Drive. «Sincronizza ora» fa entrambe le cose per tutti i giochi e sincronizza le impostazioni.",
-      "conflict": "Se un salvataggio cambia su due dispositivi prima che si sincronizzino, EmuDome ti chiede con quale continuare. L’altra versione resta come copia dov’era: su Google Drive o su questo dispositivo.",
-      "device": "Le impostazioni legate a un dispositivo restano su quel dispositivo.",
-      "games": "I file dei giochi vanno su Google Drive solo quando li carichi tu, uno per uno."
+      "when": "Quando apri un gioco, EmuDome prende da Google Drive i salvataggi più recenti. Quando lo chiudi, carica su Google Drive i salvataggi nuovi. «Sincronizza ora» fa lo stesso per tutti i giochi e per le impostazioni.",
+      "conflict": "Se un salvataggio cambia su due dispositivi prima della sincronizzazione, EmuDome ti chiede quale versione tenere. L’altra copia resta salvata a parte.",
+      "device": "Il Cloud non copia le impostazioni segnate «Solo su {here}».",
+      "games": "EmuDome carica su Google Drive solo i giochi che scegli."
     },
     "what": {
       "what": "Cosa sincronizzare",
@@ -574,7 +580,7 @@
     },
     "conflict": {
       "title": "Due versioni del salvataggio di «{title}»",
-      "text": "Scegli quale tenere: l’altra non va persa. Se tieni quella di questo dispositivo, l’altra resta come copia su Google Drive; se tieni l’altra, questa resta come copia su questo dispositivo, tra i salvataggi del gioco.",
+      "text": "Scegli quale tenere. L’altra copia resta salvata a parte.",
       "otherName": "Altro dispositivo",
       "unknown": "—",
       "keepBoth": "Tieni entrambe",
@@ -2767,11 +2773,17 @@
   },
   "qm": {
     "picks": {
-      "label": "Scelte rapide",
+      "label": "Preset",
       "sharp": "Pixel netti",
       "soft": "Morbido",
-      "lcd": "Schermo LCD",
-      "crt": "TV a tubo catodico"
+      "lcd": "LCD morbido",
+      "crt": "CRT morbido",
+      "text": {
+        "sharp": "Senza effetti, pixel nitidi",
+        "soft": "Senza effetti, pixel sfumati",
+        "lcd": "Con l’effetto Schermo LCD",
+        "crt": "Con l’effetto TV a tubo catodico"
+      }
     },
     "auto": "Automatico",
     "slot": "Slot {slot}",
@@ -2854,7 +2866,7 @@
       "where": "Si cambia in «Modifica la disposizione»."
     },
     "restartTitle": "Riavviare il gioco?",
-    "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
+    "restartText": "Il gioco riparte dall’inizio. Perdi i progressi dall’ultimo salvataggio.",
     "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
     "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
@@ -2896,7 +2908,45 @@
       "now": "Ora",
       "back": "−{s} s"
     },
-    "slowApply": "Applica «{preset}»"
+    "slowApply": "Applica «{preset}»",
+    "slotsLabel": "Slot",
+    "loadNote": "{name} · {when}",
+    "saveOn": "Sullo slot {slot}",
+    "slotFree": "Slot libero",
+    "slotAuto": "Slot automatico",
+    "undoShort": "Annulla",
+    "undoLoadNote": "Il caricamento",
+    "undoLoadName": "Annulla il caricamento dello slot {slot}",
+    "undoLoadNameAuto": "Annulla il caricamento dello slot automatico",
+    "tool": {
+      "restart": "Riavvia",
+      "capture": "Cattura",
+      "captureName": "Cattura schermata",
+      "fullscreen": "Schermo intero",
+      "muted": "Audio spento",
+      "swap": "Scambia",
+      "lid": "Coperchio"
+    },
+    "pages": "Pagine",
+    "closeShort": "Chiudi",
+    "cheatsTitle": "Trucchi",
+    "cheatsOn": "{n} attivo | {n} attivi",
+    "touchControls": "Controlli touch",
+    "touchControlsName": "Controlli touch: modifica la disposizione",
+    "cheatsWarn": "Un trucco può rovinare il salvataggio. Prima di attivarlo, fai un salvataggio rapido.",
+    "cheatLines": "1 riga | {n} righe",
+    "cheatsWhere": "Aggiungi o modifica i codici dalla scheda del gioco.",
+    "cheatsNone": "Nessun codice per questo gioco",
+    "cheatsNoneText": "Aggiungi i codici dalla scheda del gioco.",
+    "screensNote": "Le modifiche valgono solo per questo gioco. Per tutti i giochi, vai in Impostazioni.",
+    "thisGame": "Questo gioco",
+    "appliedGame": "{name} applicato a questo gioco",
+    "changedGame": "Salvato per questo gioco: {name}",
+    "undoChange": "Annulla la modifica",
+    "speedMax": "Massima",
+    "loadedTv": "{text}. Puoi annullare dal menu rapido",
+    "undoTvNote": "Annulla con {key}",
+    "levelName": "Menu rapido: {title}"
   },
   "controls": {
     "keyboard": "Tastiera",
@@ -3108,29 +3158,15 @@
   "saves": {
     "import": "Importa…",
     "search": "Cerca nei salvataggi",
-    "metaQuick": "1 salvataggio rapido · {size} | {n} salvataggi rapidi · {size}",
-    "metaInGame": "Solo salvataggio del gioco · {size}",
-    "gameMeta": "{console} · {meta}",
-    "details": "Dettagli del gioco",
-    "inGameTitle": "SALVATAGGIO DEL GIOCO",
-    "inGameLine": "Salvato {when} · {size}",
-    "noInGame": "Questo gioco non ha ancora scritto un salvataggio.",
     "export": "Esporta…",
-    "quickTitle": "SALVATAGGI RAPIDI",
-    "noQuick": "Nessun salvataggio rapido. Salva dal menu rapido mentre giochi.",
-    "backupsTitle": "Backup del salvataggio del gioco",
-    "noBackups": "Ancora nessun backup.",
     "restore": "Ripristina",
     "reason": {
       "launch": "Avvio del gioco",
       "import": "Prima dell’importazione",
       "restore": "Prima di un ripristino"
     },
-    "backupNote": "EmuDome fa un backup a ogni avvio del gioco e prima di ogni importazione, se il salvataggio è cambiato dall’ultimo backup. Anche il ripristino ne fa uno.",
-    "brokenNote": "Il salvataggio del gioco non si leggeva ed è stato messo da parte ({file}). Ripristina un backup qui sotto.",
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",
-    "deleted": "Salvataggio rapido eliminato",
     "imported": "Salvataggio importato",
     "when": {
       "today": "oggi alle {time}",
@@ -3149,12 +3185,6 @@
     },
     "quick": {
       "load": "Gioca da qui",
-      "overwriteHint": "Per sovrascriverlo, apri il gioco e salva dal menu rapido.",
-      "delete": "Elimina",
-      "close": "Chiudi",
-      "deleteTitle": "Eliminare il salvataggio rapido nello slot {slot}?",
-      "deleteText": "Non si può recuperare; il salvataggio del gioco resta.",
-      "deleteConfirm": "Elimina lo slot {slot}",
       "cancel": "Annulla",
       "mightNotLoad": "Potrebbe non caricarsi",
       "mightNotLoadWhy": "Fatto con una versione precedente dell’emulatore: potrebbe non caricarsi."
@@ -3164,12 +3194,12 @@
       "text1min": "EmuDome salva in automatico ogni minuto e quando chiudi il gioco.",
       "text5min": "EmuDome salva in automatico ogni 5 minuti e quando chiudi il gioco.",
       "textNever": "EmuDome salva in automatico quando chiudi il gioco.",
-      "quickKeys": "I salvataggi rapidi li fai dal menu rapido, con {combo} insieme, o con {key}.",
-      "quickPad": "I salvataggi rapidi li fai dal menu rapido o con {combo} insieme.",
-      "quickMenu": "I salvataggi rapidi li fai dal menu rapido.",
-      "quickMenuKey": "I salvataggi rapidi li fai dal menu rapido o con {key}.",
-      "openLibrary": "Apri la libreria",
-      "formats": "Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc"
+      "quickKeys": "Per un salvataggio rapido, usa il menu rapido, premi {combo} insieme oppure {key}.",
+      "quickPad": "Per un salvataggio rapido, usa il menu rapido o premi {combo} insieme.",
+      "quickMenu": "Per un salvataggio rapido, usa il menu rapido.",
+      "quickMenuKey": "Per un salvataggio rapido, usa il menu rapido o premi {key}.",
+      "openLibrary": "Apri la Libreria",
+      "formats": "EmuDome legge i file .sav, .dsv e .duc di DeSmuME e di altri emulatori."
     },
     "importer": {
       "title": "Importa un salvataggio",
@@ -3180,7 +3210,7 @@
       "change": "Cambia file…",
       "format": {
         "raw": "{file} · salvataggio di un altro emulatore",
-        "desmume": "{file} · riconosciuto come salvataggio di DeSmuME",
+        "desmume": "{file} · salvataggio di DeSmuME",
         "actionReplay": "{file} · riconosciuto come backup Action Replay"
       },
       "game": "Gioco",
@@ -3189,13 +3219,15 @@
       "gameNone": "Nessun gioco scelto.",
       "whyFile": "Prima scegli il file.",
       "whyGame": "Prima scegli il gioco.",
+      "whySaves": "EmuDome sta leggendo i salvataggi del gioco.",
+      "whySavesFailed": "I salvataggi del gioco non si leggono. Scegli di nuovo il gioco.",
       "chooseGame": "Scegli il gioco…",
       "otherGame": "Scegli un altro gioco…",
-      "replaceWarn": "Il salvataggio attuale ({when}) viene sostituito e resta tra i backup.",
+      "replaceWarn": "Il salvataggio attuale ({when}) va tra i backup.",
       "cancel": "Annulla",
       "replace": "Importa e sostituisci",
       "go": "Importa",
-      "formats": "Formati: DeSmuME (.dsv), Action Replay (.duc), file .sav di altri emulatori. Per esportare un salvataggio, scegli il gioco e usa «Esporta…».",
+      "formats": "EmuDome legge i file .dsv di DeSmuME, .duc di Action Replay e .sav di altri emulatori. Per esportare un salvataggio, apri la scheda del gioco e scegli «Esporta…».",
       "pickTitle": "Scegli il gioco"
     },
     "conflict": {
@@ -3203,11 +3235,14 @@
       "playTime": "Tempo di gioco",
       "size": "Dimensione"
     },
-    "slotMore": "Altre azioni per lo slot",
     "importOne": "Importa un salvataggio…",
+    "all": {
+      "games": "Nessun gioco con salvataggi | {n} gioco con salvataggi | {n} giochi con salvataggi",
+      "importSub": "Da un file o da un altro emulatore"
+    },
     "noResults": {
-      "title": "Nessun gioco per «{query}»",
-      "text": "Controlla il nome o cancella la ricerca."
+      "title": "Nessun risultato per «{query}»",
+      "text": "Prova con un’altra parola."
     },
     "row": {
       "both": "Gioco + 1 rapido · {size} | Gioco + {n} rapidi · {size}",
@@ -3215,23 +3250,18 @@
       "quick": "1 rapido · {size} | {n} rapidi · {size}"
     },
     "quickBlock": "Salvataggi rapidi",
-    "quickAside": "Un salvataggio rapido è una foto esatta della partita.",
     "inGameCard": "Salvataggio del gioco",
-    "inGameText": "Lo scrive il gioco quando salvi dal suo menu.",
-    "inGameModified": "Ultima modifica",
-    "inGameValue": "{when} · {size}",
     "restoreName": "Ripristina: {when}",
     "slot": {
-      "play": "Gioca da qui: {name}",
       "more": "Altre azioni: {name}",
       "menu": "Azioni sullo slot: {name}",
       "menuMeta": "{game} · {when}",
       "delete": "Elimina lo slot…",
       "deleteTitle": "Eliminare lo slot {slot}?",
       "deleteText": {
-        "desk": "Il salvataggio del {when} si cancella da questo computer. Non si può annullare.",
-        "phone": "Il salvataggio del {when} si cancella da questo telefono. Non si può annullare.",
-        "tv": "Il salvataggio del {when} si cancella da questa TV. Non si può annullare."
+        "desk": "Il salvataggio del {when} sparisce da questo computer. Non potrai recuperarlo.",
+        "phone": "Il salvataggio del {when} sparisce da questo telefono. Non potrai recuperarlo.",
+        "tv": "Il salvataggio del {when} sparisce da questo computer. Non potrai recuperarlo."
       },
       "deleteConfirm": "Elimina lo slot",
       "deleted": "Slot {slot} eliminato",
@@ -3749,7 +3779,12 @@
     },
     "qm": {
       "resume": "Riprendi",
-      "resumeName": "Riprendi il gioco"
+      "resumeName": "Riprendi il gioco",
+      "expand": "Allarga il menu",
+      "collapse": "Riduci il menu",
+      "pullUp": "Tira su per vedere tutto",
+      "moreBelow": "Altre voci sotto",
+      "open": "Apri il menu rapido"
     },
     "game": {
       "play": "Gioca",

@@ -13,7 +13,7 @@
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
 import { computed, ref, watch } from 'vue'
-import { useI18n } from '@/i18n/typed'
+import { useI18n, type MessageKey } from '@/i18n/typed'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { DateTimeField } from '@/design-system/components/date-time-field'
@@ -78,6 +78,8 @@ const props = defineProps<{
   highlighted?: boolean
   /** «Impostazioni più usate» (`ed-setting--go`): the page the whole row opens, named. */
   go?: string
+  /** Locked from outside the settings, with this reason (useSettingRow `held`). */
+  held?: MessageKey | null
 }>()
 const emit = defineEmits<{
   set: [SettingValue]

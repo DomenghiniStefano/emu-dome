@@ -67,8 +67,9 @@ export interface OnbWords {
   fast: string
 }
 
-/** The splash lasts 1.8 s, then the first run (or the library) takes its place. */
-export const SPLASH_MS = 1800
+/** The splash stays at least this long, and until Domì is awake; then the first run (or the
+ * library) takes its place. */
+export const SPLASH_MIN_MS = 1800
 export const BRAND = 'EmuDome'
 
 export const ED_ONB = 'ed-onb'

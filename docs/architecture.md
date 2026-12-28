@@ -731,7 +731,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          controls block (remap, touch controls on the phone); «File» DetailsFiles: name, cover,
                          hide, the grouping action, the file's facts, GameDriveFile; the tab row sticky, in TV
                          a compact head above it once the hero has scrolled away, a change of tab keeps the
-                         page, `keptScroll`), saves, settings (with
+                         page, `keptScroll`), saves (the pages of Settings › Salvataggi: SavesSettingsPage,
+                         AllSavesPage (every game with saves, a row opening its details) and ImportSavePage;
+                         SettingsSubpage their shared shell; SaveSlot the details' slot row; SavesView hosts
+                         them as a place of the shell until the Settings tree mounts them), settings (with
                          FoldersPage «Cartelle dei giochi», #471: a page of Settings › Libreria opened in its
                          place like «Novità», from its summary row SettingFolders, E01's and «Aggiungi giochi»'s
                          «Gestisci cartelle» through the shell's jump `manageFolders`; FolderList the rows,
@@ -741,30 +744,24 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          nuovo i giochi» in composables/useRescan.ts: the scan's own count,
                          `library.lastScan`, said by a toast on the page only, the Library's Snackbar
                          (useScanSnackbar) says it in the library), controls,
-                         quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
-                         tall as the window at its right edge, the game beside it, not dimmed: the game's name, «Torna
-                         indietro» (ScrubBar), Gioco / Immagine / Audio / Controlli / Salvataggi, the foot «Chiudi il
-                         gioco» · «Riprendi», where the focus starts; the phone's tabs at the top, its foot (PhoneHome)
-                         the strip Accelera · Silenzia · Cattura · Chiudi and Salva · Carica · Riprendi, upright the
-                         sheet in the touch controls' band (the inset they set is kept, the game does not move) when
-                         it fits, else one height for every tab (`sheetPanel`, panel.ts: it starts at G09's place, #398,
-                         so the tab row never moves; a longer tab scrolls inside); «Cheat» is a tool tile on a computer and a row of the phone's «Gioco» tab, both opening the `Cheats` page, the
-                         details' CheatsPanel on the open game (disabled with the reason where the emulator takes none);
-                         on a computer each entry that has a shortcut shows its key at its right,
-                         `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
-                         controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
-                         table shown; the rows G10 sets at once, not «in prova», each at a scope of its own
-                         through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`: the touch controls'
-                         `touch.tskin`, `touch.tvib`, `touch.thide`)
-                         and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, first on
-                         the Audio tab on a computer and on «Gioco» on the phone, the search opening it there; `saves.autoq` with the
-                         slots, the open game following at once through `Command::SetAutosave`; `consoles.gbpal` as a G09 card for
-                         GB / GBC games, a restart core option; it and `pad.gyro` (whose sensors a core asks for once, at load)
-                         carry the note «Vale dalla prossima apertura del gioco» after their source line, `APPLIES_ON_REOPEN`, #475);
-                         the rows «in prova» (`SESSION_ROWS`, `useTrialSession.entriesOf`) are those about the open game's console whose
-                         `show_if` holds: G09 the picture's choices and sliders as ‹ › cards (`screenCards.ts` `settingCard`, a slider
-                         stepped by its step, an option needing a file chosen in Settings left out), the DS / 3DS screens' ratio, gap and
-                         rotation; G16 `speed.rew`; G10 `pad.rumble`, `pad.gyro`, `pad.pointer`, `touch.topac`),
+                         quick-menu (Ridisegno 2 · 10, package «06 · Menu rapido»: the phone upright a sheet at 66 % with its
+                         handle (a drag up grows it, down closes the menu) and «Tira su per vedere tutto»; elsewhere a side panel
+                         at the right edge, the game fitted beside it; top: the game's name and «Chiudi il gioco» (the close flow),
+                         body that scrolls: the pages (on the phone one row of four cards: Tutti gli slot, Schermi e immagine,
+                         Trucchi, Controlli touch; elsewhere rows), the tools in one row (`tools.ts` `menuTools`), the
+                         SpeedSlider's eight stops (`speedStops.ts`), with the cue over the base until each level's end is seen;
+                         base: the strip of slots on a computer and in TV (`slots.ts` `stripSlots`: Automatico, the quick slot,
+                         the free slot, `freeSlot`), Carica · Salva with the slot in their note («Annulla» of a load in Carica's
+                         place, X with a controller), «Riprendi il gioco», where the focus starts; the outcomes of what the menu
+                         does (a save, a change) shown inside it over the base (`MenuSnackbars.vue`, its own toasts, one per
+                         source by `key`; in TV X is their «Annulla»); every page goes back to the level and the control
+                         that opened it (`useQuickMenuNavigation.ts`, its trail, `openerMark`); «Tutti gli slot» newest first
+                         with one «Slot libero» (`slotsByNewest`, the FLIP of `slot-tile/useSlotFlip.ts`);
+                         «Schermi e immagine» writes at the open game's Game level at once (`ScreensGamePage.vue`, `useScopedRows`),
+                         each change with a Snackbar whose «Annulla» puts back what it replaced (`screensGame.ts` `undoSteps`); «Trucchi»
+                         the game's cheats as switches, saved in order as the details' panel does (`details/useCheatSaves.ts`);
+                         «Riavvia» and «Chiudere senza salvare?» confirmed by the basic Dialog over the menu; the keys after
+                         Carica and Salva from `hints.ts` `menuHints`; the menu reads its few settings through `useMenuSettings.ts`),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
                          game; the title bar moves it, any corner resizes it (its list shrunk to fit, never a scrollbar: useFitZoom), the arrow collapses it to the bar, all
@@ -856,24 +853,22 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          ScreenshotGrid and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
                          pure, tested; CoverCropDialog for the screenshot toast's «Usa come copertina»,
                          useCoverRequest), toasts, closing (the loader while a game closes),
-                         cloud (#31, #190: CloudView, the Cloud section signed out (CloudSignedOut:
-                         from the top, the sign-in then CloudHowPoints) / in: CloudHeader «Sincronizza
-                         ora»; CloudStatusCard the saves' status from local data only (what moves, «2 di
-                         3 giochi», «Annulla»; or «Salvataggi al sicuro», the last update and
-                         `CloudStatus.syncedGames`), its line Google Drive · folder with «Gestisci»
-                         (CloudManage, a sheet on the phone: account, Esci, CloudFolderRow, CloudSpace); CloudHowFold «Come
-                         funziona», closed until tapped (CloudHowPoints); CloudSyncSummary «Sincronizza
-                         da solo»: Settings › Cloud «Quando» in one line (syncSummary.ts, pure, tested)
-                         and «Modifica» to that page; CloudGames the two views «Questo dispositivo» /
-                         «Su cloud» (cloudGames.ts: the ones needing an action first, console chips and
+                         cloud (#31, #190, #497: CloudSettingsPage, the page of Settings › Cloud, no tabs:
+                         signed out the «Collega Google Drive» card (CloudSignedOut) / in the status card
+                         (CloudStatusBanner: from local data only, the space, «Sincronizza ora», the account
+                         and «Esci» at its foot, CloudAccount) and the rows that open CloudGamesPage,
+                         CloudSyncPage (CloudWhat: what and «Quando», EmuDome's folder), CloudDevicesPage and
+                         CloudActivityPage; «Come funziona» (CloudHow) under both. CloudView hosts them as a
+                         place of the shell until the Settings tree mounts them. CloudGames: the games here
+                         and on Drive (cloudGames.ts: the ones needing an action first, console chips and
                          search, joined with the library, pure, tested, and `placeCounts`: the games only
                          on Drive, only here and on both, for the three filters of the redesign, no screen
                          shows them yet; `sharedGamesRead.test.ts` holds that the three screens that list
                          games share one read and that only cloudState.ts calls `cloud_games`; CloudGameRow;
                          useGameFileActions: Carica / Scarica / Rimuovi, shared with the details, the
-                         games acting and a toast at every end), closing the page; cloudState.ts the app's copy of `CloudStatus`
+                         games acting and a toast at every end); cloudState.ts the app's copy of `CloudStatus`
                          (with `statusChecked` and `signInState`: «signed out» is believed only after `cloud_status`
-                         or «Esci» answered, until then the section shows CloudLoading, never the invite), the transfer running, the
+                         or «Esci» answered, until then the page shows a loading bar, never the invite), the transfer running, the
                          games list (ONE read of Drive shared by every screen: `ensureGames` reads it when
                          none or older than 5 min, `loadGames` «Aggiorna», a running read joined, an
                          action's answer applied as its row, `forgetGames` on another account or folder;
@@ -892,10 +887,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          search (X01 / X02, #32: SearchPalette, on the phone the whole screen clear
                          of the bars and the camera with «back» before the field (#214,
                          `DialogSize.Palette`), mounted once in App.vue, opens over its
-                         host (useSearch.ts: the shell or the quick menu, Ctrl + K or Y); searchContext.ts
+                         host (useSearch.ts: the shell, Ctrl + K or Y); searchContext.ts
                          what can be chosen there, search.ts the matching, both pure, tested;
-                         useSearchSources the actions, settings and games; the quick menu's side is
-                         quick-menu/useMenuSearch.ts; a setting chosen in the shell remembers the query,
+                         useSearchSources the actions, settings and games; a setting chosen in the shell remembers the query,
                          so Back on its page, asked first by SettingsView on the phone and by the shell's
                          back elsewhere, opens the results again (`reopenResults`), and any other move
                          forgets it (`forgetResults`)),
@@ -936,7 +930,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          looks (glass, the game's colour with oklch(from …), the haze), the focus ring and
                          the motion, lib/ cn / themeKeys / accent (general.accent → data-accent) / colour /
                          zoomed / surface / texts, kit/ the Kit page #kit (sections found by file name),
-                         components/ the components, one folder per Kit card, brand/ EmuDome's mark; imports
+                         components/ the components, one folder per Kit card, brand/ EmuDome's mark and
+                         Domì's awakening from it (#503: domiWake.ts the designer's springs and timeline,
+                         pure, tested; domiWakeMount.ts draws it in the first run's `ed-splash`); imports
                          nothing of the app but nav.ts and generated/; the only design system),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
                          lib/settingsModel.ts, lib/settingReaders.ts the settings only the interface reads),
@@ -1036,10 +1032,9 @@ before changing it, and keep it current in the same commit.
   - **Webview**: the RGBA frames reach a `<canvas>` through the `emu://frame?since=N` protocol.
   - **Which path** (`tuning::startup_video`): `EMUDOME_VIDEO` wins; otherwise the native renderer is made where the
     system can draw under the webview (`emudome_platform::native_video_default`: not Linux/GTK) and `video.path`
-    (Global, per device) picks where the game starts. The quick menu's card switches live (`set_video_mode`) and
-    saves `video.path`; a change from Settings switches live the same way (`useVideoMode.ts`, on
+    (Global, per device) picks where the game starts. A change from Settings switches live (`useVideoMode.ts`, on
     `settings://changed`, newest change only). Without a renderer (Linux, or its start failed: `nativeVideoFallback`,
-    told only when the game was meant to start native) the row and the card are locked, the row showing Compatibile,
+    told only when the game was meant to start native) the row is locked, showing Compatibile,
     and the setting is left as the user chose it. Both names map in one place (`lib/videoMode.ts`, `VideoPath::from_option`).
   - **Smoothing** (`video.filter`, `emudome_core::effects::Smoothing`): «none» nearest, «light» sharp bilinear (each
     pixel enlarged by the largest whole scale that fits along the frame's axes, blended only across what is left),
@@ -1335,8 +1330,7 @@ before changing it, and keep it current in the same commit.
   on a blocking thread of the async runtime (`blocking()` in `lib.rs`), never on the event loop.
   Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`; `ClosingStrip.vue` the bottom strip
   while saving / saved, `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places them).
-- «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (the desktop's and TV's footer, the phone's strip
-  «Chiudi») and the search's other game ask first when the game moved since the user's last quick save or quick
+- «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (its top; «Chiudi» in the phone's sheet) and the search's other game ask first when the game moved since the user's last quick save or quick
   load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every
   frame run (rewinding too), a reset and an undone save or load, cleared by the user's quick save or load; the auto
   quick save the app writes does not clear it, a quick save whose write failed sets it again (`session/io.rs`).

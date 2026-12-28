@@ -153,4 +153,9 @@ export const dsTexts = (): DsTexts => ({
   modCountName: (n: number) => t('ds.modCount.name', { n }, n),
   // Ridisegno 2 · 14
   palettePlaceholderTouch: t('ds.palette.placeholderTouch'),
+  qmExpand: t('ds.qm.expand'),
+  qmCollapse: t('ds.qm.collapse'),
+  qmPullUp: t('ds.qm.pullUp'),
+  qmMoreBelow: t('ds.qm.moreBelow'),
+  qmOpen: t('ds.qm.open'),
 })

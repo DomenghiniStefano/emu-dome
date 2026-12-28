@@ -3,7 +3,8 @@
 // frames per second, paused) and, on the desktop, the quick menu's hint. The game is a coloured
 // rectangle standing in for its picture. Each sample only at its own density.
 import { Badge, BadgeTone } from '@/design-system/components/badge'
-import { GameHud } from '@/design-system/components/game-hud'
+import { GameHud, MenuButton } from '@/design-system/components/game-hud'
+import { Kbd } from '@/design-system/components/kbd'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -28,6 +29,7 @@ const phoneGame = { left: '0px', top: '200px', width: '360px', height: '240px' }
       <div :class="ex">
         <div :class="game" :style="size(720, 405)">
           <GameHud speed="4×" fps="59,7 FPS" :hint="['Esc', 'Home']" />
+          <MenuButton shortcut="Esc" @open="() => {}" />
         </div>
         <span :class="cap"
           >Indicatori in alto a sinistra del gioco, Badge sopra la copertina; il suggerimento del
@@ -72,6 +74,9 @@ const phoneGame = { left: '0px', top: '200px', width: '360px', height: '240px' }
     <div :class="ex">
       <div :class="game" :style="size(1280, 720)">
         <GameHud speed="4×" fps="59,7 FPS" />
+        <MenuButton tv>
+          <template #key><Kbd>Home</Kbd></template>
+        </MenuButton>
       </div>
       <span :class="cap">Badge alla misura TV, a 48 dal bordo dell’immagine</span>
     </div>

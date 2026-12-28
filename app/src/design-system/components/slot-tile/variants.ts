@@ -209,7 +209,7 @@ export const SLOT_TAG_ICON = 'size-(--d-tag-icon)'
 // «Tutti gli slot»; a cell picture over name and when, chosen as the row.
 export const SLOT_STRIP = 'grid grid-cols-(--slotstrip-cols) gap-(--d-slotstrip-gap)'
 export const slotCellVariants = cva(
-  'group/slotcell relative flex min-w-0 cursor-pointer flex-col rounded-(--d-r-field) border-0 bg-tonal text-left font-sans text-inkno-underline data-[state=checked]:bg-selected data-[state=checked]:inset-ring-(length:--border-width-strong) data-[state=checked]:inset-ring-ink',
+  'group/slotcell relative flex min-w-0 cursor-pointer flex-col rounded-(--d-r-field) border-0 bg-tonal text-left font-sans text-ink no-underline data-[state=checked]:bg-selected data-[state=checked]:inset-ring-(length:--border-width-strong) data-[state=checked]:inset-ring-ink',
   {
     variants: {
       more: {

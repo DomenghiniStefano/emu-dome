@@ -3,10 +3,8 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
-import { QM_AFTER_TOOLS } from '@/design-system/components/quick-menu'
 import ScreenCardView from './ScreenCard.vue'
 import ScreenPicks from './ScreenPicks.vue'
-import TrialPanel from './TrialPanel.vue'
 import type { ScreenCard } from './screenCards'
 import { ScreenPickId, type ScreenPick } from './screenPicks'
 
@@ -22,8 +20,10 @@ afterEach(() => {
 const pick = (id: ScreenPickId, on = false, available = true): ScreenPick => ({
   id,
   label: `qm.picks.${id}`,
+  text: `qm.picks.text.${id}`,
   on,
   available,
+  why: available ? null : 'settingsUi.lockedNeedsNative',
 })
 
 describe('G09 quick picks', () => {
@@ -49,6 +49,12 @@ describe('G09 quick picks', () => {
     await cards[1]!.trigger('click')
     await cards[2]!.trigger('click')
     expect(w.emitted('pick')).toEqual([[ScreenPickId.Soft]])
+    // «Preset» over the cards, each with its description; the unavailable one says why.
+    expect(w.text()).toContain(i18n.global.t('qm.picks.label'))
+    expect(cards[0]!.text()).toContain(i18n.global.t('qm.picks.text.sharp'))
+    expect(cards[2]!.get('[data-slot="ed-card__why"]').text()).toBe(
+      i18n.global.t('settingsUi.lockedNeedsNative'),
+    )
   })
   it('leaves every pick unchecked when none is in force', () => {
     mounted = mount(ScreenPicks, {
@@ -119,53 +125,5 @@ describe('G09 setting tile', () => {
     expect(line(mounted)).toBe(
       `${i18n.global.t('settingsUi.lockedConsole')} · ${i18n.global.t('qm.reopen')}`,
     )
-  })
-})
-
-describe('the changes in trial', () => {
-  const panel = (phone: boolean, tv: boolean) =>
-    mount(TrialPanel, {
-      props: { title: '1 modifica in prova: Morbido', consoleName: 'Game Boy Advance', phone, tv },
-      global,
-    })
-  it('answers: undo, save for this game, save for the console', async () => {
-    const w = panel(false, false)
-    mounted = w
-    const buttons = w.findAll('button')
-    await buttons[0]!.trigger('click')
-    await buttons[1]!.trigger('click')
-    await w.find('[data-slot="ed-link"]').trigger('click')
-    expect(w.emitted('discard')).toHaveLength(1)
-    expect(w.emitted('commit')).toEqual([['game'], ['console']])
-  })
-  it('hands its place in the panel to the Banner (the phone draws it under the tools)', () => {
-    mounted = mount(TrialPanel, {
-      props: {
-        title: '1 modifica in prova: Morbido',
-        consoleName: 'Game Boy Advance',
-        phone: true,
-        tv: false,
-        class: QM_AFTER_TOOLS,
-      },
-      global,
-    })
-    expect(mounted.get('[data-slot="ed-banner"]').classes()).toContain(QM_AFTER_TOOLS)
-  })
-  it('puts the console Link under the bar on the desktop, inside the Banner elsewhere', () => {
-    const desk = panel(false, false)
-    expect(desk.find('[data-slot="ed-banner"] [data-slot="ed-link"]').exists()).toBe(false)
-    expect(desk.find('[data-slot="ed-field__help"] [data-slot="ed-link"]').exists()).toBe(true)
-    // No empty text line in the desktop's bar.
-    expect(desk.find('[data-slot="ed-banner__text"]').exists()).toBe(false)
-    desk.unmount()
-    for (const [phone, tv] of [
-      [true, false],
-      [false, true],
-    ] as const) {
-      const w = panel(phone, tv)
-      expect(w.find('[data-slot="ed-banner"] [data-slot="ed-link"]').exists()).toBe(true)
-      expect(w.find('[data-slot="ed-field__help"]').exists()).toBe(false)
-      w.unmount()
-    }
   })
 })

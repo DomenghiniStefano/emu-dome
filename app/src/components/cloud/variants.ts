@@ -1,33 +1,18 @@
-// The Cloud section's own layout (r10 frames): where the design system's components sit on the
-// page. The components draw themselves; these place them as the frames do.
+// The Cloud pages' own layout (a10 frames): where the design system's components sit on the page.
+// The components draw themselves; these place them as the frames do.
 
-/** The section's nav scope, the page filling the shell's main. */
-export const ROOT = 'flex min-h-0 flex-1'
+/** A page's blocks a block gap apart. */
+export const PANEL_BLOCKS = 'flex flex-col gap-(--d-block-gap)'
 
-/** The phone on its side (r10-y02-y04-cloud-collegato-l): the account line and the status card a
- * 300 column on the left, the tabs and their panel beside it, 24 apart. */
-export const PAGE_SIDE =
-  'touch:landscape:grid touch:landscape:grid-cols-library-side touch:landscape:items-start touch:landscape:gap-x-6'
-/** The account line over the status card, 8 apart (the phone upright too, r10-y02 p). */
-export const PAGE_TOP = 'flex flex-col gap-2'
-export const PAGE_SIDE_LEFT = 'touch:landscape:col-start-1'
-export const PAGE_SIDE_RIGHT =
-  'touch:landscape:col-start-2 touch:landscape:row-start-1 touch:landscape:row-span-2'
+/** The page's rows: one list, in TV two side by side (a10-018). */
+export const PAGE_ROWS =
+  'flex flex-col gap-(--d-block-gap) tv:grid tv:grid-cols-2 tv:items-start tv:gap-x-6'
 
-/** «Account Google collegato» and «Esci»: in the head on the desktop, a row across the page on the
- * phone (space-between), beside the tabs in TV. */
-export const ACCOUNT = 'flex items-center gap-3 tv:gap-4'
+/** «Account Google collegato» and «Esci» on a row (space-between); the words over which account it
+ * is, the account cut short rather than pushing «Esci». */
 export const ACCOUNT_ROW = 'flex items-center justify-between gap-3'
-/** The frame's words over which account it is; the account cut short rather than pushing «Esci». */
 export const ACCOUNT_WHO = 'flex min-w-0 flex-col'
 export const ACCOUNT_ID = 'truncate'
-
-/** The tabs and their panel, 16 apart (TV 20); in TV the tabs share a row with the account. */
-export const TABS = 'flex flex-col gap-4 tv:gap-5'
-export const TABS_ROW = 'flex items-center gap-8'
-export const TABS_LIST_TV = 'min-w-0 flex-1'
-/** «Cosa sincronizzare»: its blocks a block gap apart. */
-export const PANEL_BLOCKS = 'flex flex-col gap-(--d-block-gap)'
 
 /** The folder question's body: the folders found, then the new folder's name and «Crea la
  * cartella» on one row (the name taking the room); on the phone one under the other, across. */
@@ -53,11 +38,8 @@ export const METER_NOTE = 'mt-1'
 export const BADGE_BELOW = 'mt-1 hidden touch:flex'
 export const BADGE_TRAIL = 'touch:hidden'
 
-/** Signed out (r10-y01): a 560 column in the middle of the desktop's page; on the phone at its
- * bottom, the button across it. */
-export const SIGNED_OUT_PLACE =
-  'grid flex-1 place-items-center pb-16 touch:flex touch:flex-col touch:justify-end touch:pb-2'
-export const SIGNED_OUT = 'flex w-library-empty max-w-full flex-col gap-6 touch:w-auto touch:gap-7'
+/** The «Collega Google Drive» card (a10-000, a10-002): its blocks 20 apart. */
+export const SIGNED_OUT = 'flex flex-col gap-5'
 export const SIGNED_OUT_POINTS = 'm-0 flex list-none flex-col gap-3 p-0'
 export const SIGNED_OUT_POINT = 'flex items-start gap-3'
 /** A point's check, as a row's lead (`ed-item__lead`: `ink-muted`, the solo icon's size). */

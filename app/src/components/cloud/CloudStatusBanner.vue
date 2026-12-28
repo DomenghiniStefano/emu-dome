@@ -1,23 +1,23 @@
 <script setup lang="ts">
-// The saves' status at the top of the Cloud section (#190; Kit «Banner» `--status`, frames r10-y02),
-// from what this device knows (the status and the transfer events: no call to Drive):
-// - fine: «Tutto è sincronizzato» with `circle-check` and «Ultima sincronizzazione: Oggi, 11:06»;
-// - a failure: Warning, its title and what to do (E07 offline, E08 access expired with «Accedi di
-//   nuovo con Google», E09 Drive full; any other its own text);
-// - games with two versions: Warning, «N gioco ha due versioni da scegliere», «Scegli la versione»
-//   (High, the first of them) beside «Sincronizza ora» (Low);
+// The saves' status card at the top of the Cloud page (Kit «Banner» `--status`; a10-003 … a10-007,
+// a10-020 … a10-023), from what this device knows (the status and the transfer events: no call to
+// Drive):
+// - fine: «Sincronizzato oggi, 11:06» with `circle-check`;
+// - a failure: Warning, its title, what to do and «Ultima sincronizzazione …» (E07 offline, E08
+//   access expired with «Accedi di nuovo con Google» only, E09 Drive full; any other its own text);
+// - games with two versions: Warning, «N gioco ha due versioni da scegliere», «Il resto è
+//   sincronizzato · …», «Scegli la versione» (High, the first of them) beside «Sincronizza ora»
+//   (Low);
 // - games waiting for Drive, never synced: their line;
 // - something moving: what and for which game, which of how many and how far, its bar in place of
 //   the space, and «Annulla» for what the user can stop (a sync, a game file).
-// The state's word before the title is for the screen reader («Sincronizzato: »). The meter is the
-// Drive space as last measured: «Spazio su Google Drive» (the phone «Spazio su Drive»), «9,4 GB
-// liberi di 15 GB», and under it «EmuDome 2,1 GB · Altri file 3,5 GB»; with no limit or no measure
-// yet only that line. «Sincronizza ora» is Small on the desktop, across the card on the phone; it
-// is always there, unavailable while access expired or while «Annulla» can stop a transfer
-// (E08's buttons are not in the frames). «Scegli la versione di «title»» on the desktop and in TV,
-// «Scegli la versione» named with the game on the phone. The title is a live region
-// (`role="status"`): a screen reader hears each change. «Ultima sincronizzazione» says how many
-// games are synced (the old line's count, not in the frames).
+// The state's word before a failure's or two versions' title is for the screen reader. The meter is
+// the Drive space as last measured: «Spazio su Google Drive», «9,4 GB liberi di 15 GB», and under
+// it «EmuDome 2,1 GB · Altri file 3,5 GB»; with no limit or no measure yet only that line.
+// «Sincronizza ora» is Small on the desktop, across the card on the phone, unavailable while
+// «Annulla» can stop a transfer. «Scegli la versione di «title»» on the desktop and in TV, «Scegli
+// la versione» named with the game on the phone. At the foot, the account and «Esci». The title is
+// a live region (`role="status"`): a screen reader hears each change.
 import { computed, useId, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import {
@@ -42,12 +42,14 @@ import { errorText, sizeLabel, whenLabel } from '@/i18n/labels'
 import {
   bannerError,
   cancelTarget,
+  midSentence,
   spaceBar,
   statusLine,
   transferKey,
   type StatusLine,
   type TransferLine,
 } from './cloud'
+import CloudAccount from './CloudAccount.vue'
 import { METER_NOTE, SR } from './variants'
 
 const props = defineProps<{
@@ -62,12 +64,15 @@ const props = defineProps<{
   choosing: GameId | null
   /** The browser is open for «Accedi di nuovo con Google». */
   signingIn: boolean
+  /** «Esci» is running. */
+  signingOut?: boolean
 }>()
 const emit = defineEmits<{
   syncNow: []
   choose: [GameId]
   cancel: [GameId | null]
   signIn: []
+  signOut: []
 }>()
 const { t } = useI18n()
 const { touchDensity } = useDeviceLayout()
@@ -104,10 +109,12 @@ const icon = computed(() =>
   line.value.kind === 'transfer' ? PHASE_ICON[line.value.phase] : ICON[line.value.kind],
 )
 
+/** «oggi, 11:06», as the title and the line under it say when. */
+const whenMid = (at: number) => midSentence(whenLabel(at), at)
+
 /** The state's word before the title, for the screen reader. */
 const state = computed(() => {
   const l = line.value
-  if (l.kind === 'synced') return t('cloud.banner.state.synced')
   if (l.kind === 'error') return t('cloud.banner.state.check')
   if (l.kind === 'conflicts') return t('cloud.banner.state.choose', { n: l.n })
   return null
@@ -125,7 +132,7 @@ const title = computed(() => {
   }
   if (l.kind === 'conflicts' || l.kind === 'pending')
     return t(`cloud.status.${l.kind}`, { n: l.n }, l.n)
-  if (l.kind === 'synced') return t('cloud.banner.synced')
+  if (l.kind === 'synced') return t('cloud.banner.synced', { when: whenMid(l.at) })
   return t(`cloud.status.${l.kind}`)
 })
 
@@ -156,14 +163,10 @@ const meta = computed(() => {
   const l = line.value
   if (l.kind === 'transfer') return transferMeta(l)
   const at = props.status.lastSync
-  if (at === null || l.kind === 'busy' || l.kind === 'never') return null
-  const when = whenLabel(at)
-  if (l.kind === 'conflicts') return t('cloud.banner.rest', { when })
-  // How many games' saves are synced (the old status line's, not in the frames).
-  const n = props.status.syncedGames
-  return l.kind === 'synced' && n > 0
-    ? t('cloud.banner.lastGames', { when, n }, n)
-    : t('cloud.banner.last', { when })
+  // A synced card says when in its title.
+  if (at === null || l.kind === 'busy' || l.kind === 'never' || l.kind === 'synced') return null
+  const when = whenMid(at)
+  return t(l.kind === 'conflicts' ? 'cloud.banner.rest' : 'cloud.banner.last', { when })
 })
 
 /** The Drive space as last measured: the bar's words, or one line with no limit / no measure. */
@@ -187,9 +190,6 @@ const space = computed(() => {
   }
 })
 const noteId = useId()
-const spaceLabel = computed(() =>
-  touchDensity.value ? t('cloud.space.labelShort') : t('cloud.space.label'),
-)
 
 /** The first game with two versions: «Scegli la versione» asks it. */
 const firstConflict = computed(() => props.status.conflicts[0] ?? null)
@@ -224,7 +224,7 @@ const chooseOf = computed(() =>
       <template v-else>
         <Progress
           v-if="space.bar"
-          :label="spaceLabel"
+          :label="t('cloud.space.label')"
           :value="space.bar.used"
           :detail="space.bar.detail"
           :aria-describedby="noteId"
@@ -255,30 +255,37 @@ const chooseOf = computed(() =>
       >
       <!-- The frames: the game's name on the desktop and in TV, the short words on the phone. -->
       <Button
-        v-if="firstConflict && !cancellable"
-        :emphasis="expired ? ButtonEmphasis.Low : ButtonEmphasis.High"
+        v-if="firstConflict && !expired && !cancellable"
+        :emphasis="ButtonEmphasis.High"
         :size
         :block="touchDensity"
         :busy="choosing === firstConflict"
-        :disabled="expired"
         :aria-label="touchDensity ? chooseOf : undefined"
-        :data-nav-initial="expired ? undefined : ''"
+        data-nav-initial
         @click="emit('choose', firstConflict)"
         >{{ touchDensity ? t('cloud.banner.choose') : chooseOf }}</Button
       >
-      <!-- Shown in every state: unavailable while access expired (the text says to sign in again)
-           and while a transfer that can be stopped runs. -->
+      <!-- Unavailable while a transfer that can be stopped runs; while access expired only the
+           sign-in is offered (a10-020). -->
       <Button
-        :emphasis="firstConflict || expired ? ButtonEmphasis.Low : ButtonEmphasis.Medium"
+        v-if="!expired"
+        :emphasis="firstConflict ? ButtonEmphasis.Low : ButtonEmphasis.Medium"
         :size
         :block="touchDensity"
         :icon="RefreshCw"
         :busy="syncingNow"
-        :disabled="(status.syncing && !syncingNow) || expired || cancellable"
-        :data-nav-initial="firstConflict || expired || cancellable ? undefined : ''"
+        :disabled="(status.syncing && !syncingNow) || cancellable"
+        :data-nav-initial="firstConflict || cancellable ? undefined : ''"
         @click="emit('syncNow')"
         >{{ t('cloud.status.syncNow') }}</Button
       >
+    </template>
+    <template #foot>
+      <CloudAccount
+        :account="status.account"
+        :signing-out="signingOut ?? false"
+        @sign-out="emit('signOut')"
+      />
     </template>
   </Banner>
 </template>

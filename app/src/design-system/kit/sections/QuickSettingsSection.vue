@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // Kit «QuickSettings» (project/components/QuickSettings/preview.html), block by block: the tiles in
 // the quick menu (a value inherited, one in trial at the list's end, one locked), the trial Banner
-// (one change, three, the desktop's one-line bar), the phone, TV and TV's side panel. Fake data;
+// (one change, three, the desktop's one-line bar), the phone and TV. Fake data;
 // each sample only at its own density. In TV ◀ ▶ step the focused tile's value.
 import { Save, Undo2 } from '@lucide/vue'
 import { reactive } from 'vue'
 import { Banner, BannerLayout } from '@/design-system/components/banner'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Link, LinkPlacement } from '@/design-system/components/link'
-import { QuickMenu, QuickMenuForm, QuickMenuSection } from '@/design-system/components/quick-menu'
+import KitMenuSample from '@/design-system/kit/KitMenuSample.vue'
 import { QuickSetting, QuickSettings } from '@/design-system/components/quick-settings'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
@@ -26,13 +26,6 @@ const over = 'relative'
 const w = (px: number) => ({ width: `${px}px` })
 const game = {
   background: 'linear-gradient(135deg, var(--cover-1), var(--cover-3) 55%, var(--cover-2))',
-}
-const tvFrame = 'relative overflow-hidden rounded-lg border border-outline-variant'
-const tvScreen = {
-  width: '1920px',
-  height: '1080px',
-  transform: 'scale(.6)',
-  transformOrigin: '0 0',
 }
 
 const lists = {
@@ -61,32 +54,30 @@ const locked = 'Su questo sistema il metodo Accelerato non è disponibile.'
       <div :class="stage" :style="is(KitDensity.Touch) ? [game, w(360)] : game">
         <div :class="scrim" />
         <div :class="over">
-          <QuickMenu :style="is(KitDensity.Desktop) ? w(600) : {}">
-            <QuickMenuSection title="Schermi e immagine">
-              <QuickSettings>
-                <QuickSetting
-                  name="Dimensione dell’immagine"
-                  :value="lists.size[at.size] ?? ''"
-                  inherited="Tutti i giochi"
-                  :first="at.size === 0"
-                  :last="at.size === lists.size.length - 1"
-                  @previous="step('size', -1)"
-                  @next="step('size', 1)"
-                />
-                <QuickSetting
-                  name="Smussatura dei pixel"
-                  :value="lists.smooth[at.smooth] ?? ''"
-                  origin="Solo questo gioco"
-                  trial
-                  :first="at.smooth === 0"
-                  :last="at.smooth === lists.smooth.length - 1"
-                  @previous="step('smooth', -1)"
-                  @next="step('smooth', 1)"
-                />
-                <QuickSetting name="Effetto schermo" value="TV curva" :locked="locked" />
-              </QuickSettings>
-            </QuickMenuSection>
-          </QuickMenu>
+          <KitMenuSample title="Schermi e immagine" :style="is(KitDensity.Desktop) ? w(600) : {}">
+            <QuickSettings>
+              <QuickSetting
+                name="Dimensione dell’immagine"
+                :value="lists.size[at.size] ?? ''"
+                inherited="Tutti i giochi"
+                :first="at.size === 0"
+                :last="at.size === lists.size.length - 1"
+                @previous="step('size', -1)"
+                @next="step('size', 1)"
+              />
+              <QuickSetting
+                name="Smussatura dei pixel"
+                :value="lists.smooth[at.smooth] ?? ''"
+                origin="Solo questo gioco"
+                trial
+                :first="at.smooth === 0"
+                :last="at.smooth === lists.smooth.length - 1"
+                @previous="step('smooth', -1)"
+                @next="step('smooth', 1)"
+              />
+              <QuickSetting name="Effetto schermo" value="TV curva" :locked="locked" />
+            </QuickSettings>
+          </KitMenuSample>
         </div>
       </div>
       <span :class="cap"
@@ -148,60 +139,5 @@ const locked = 'Su questo sistema il metodo Accelerato non è disponibile.'
         <span :class="cap">Barra: il titolo e le due risposte in una riga</span>
       </div>
     </div>
-  </section>
-
-  <section v-if="is(KitDensity.Desktop)" :class="block">
-    <h3 :class="head">Scrivania · pannello in basso (ed-qm--bottom)</h3>
-    <div :class="ex">
-      <QuickMenu :form="QuickMenuForm.Bottom">
-        <QuickMenuSection title="Schermi e immagine">
-          <QuickSettings>
-            <QuickSetting
-              name="Dimensione dell’immagine"
-              value="Pixel interi"
-              inherited="Tutti i giochi"
-            />
-            <QuickSetting
-              name="Smussatura dei pixel"
-              value="Morbida"
-              origin="Solo questo gioco"
-              trial
-              last
-            />
-            <QuickSetting name="Effetto schermo" value="TV curva" :locked="locked" />
-            <QuickSetting name="Disposizione" value="In colonna" inherited="Nintendo DS" />
-          </QuickSettings>
-        </QuickMenuSection>
-      </QuickMenu>
-      <span :class="cap">Quattro tessere per riga nel pannello da 1040</span>
-    </div>
-  </section>
-
-  <section v-if="is(KitDensity.Tv)" :class="block">
-    <h3 :class="head">TV · pannello laterale (ed-qm--side)</h3>
-    <div :class="tvFrame" :style="{ width: '1152px', height: '648px' }">
-      <div class="relative bg-letterbox" :style="tvScreen">
-        <QuickMenu :form="QuickMenuForm.Side" title="Schermi e immagine">
-          <QuickSettings>
-            <QuickSetting
-              name="Dimensione dell’immagine"
-              value="Pixel interi"
-              inherited="Tutti i giochi"
-            />
-            <QuickSetting
-              name="Smussatura dei pixel"
-              value="Morbida"
-              origin="Solo questo gioco"
-              trial
-              last
-            />
-            <QuickSetting name="Effetto schermo" value="TV curva" :locked="locked" />
-          </QuickSettings>
-        </QuickMenu>
-      </div>
-    </div>
-    <span :class="cap"
-      >Pannello da 780 a tutta altezza sul lato destro: il gioco resta visibile</span
-    >
   </section>
 </template>

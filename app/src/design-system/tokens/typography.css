@@ -108,6 +108,10 @@
   --text-stat-tv--line-height: calc(80px * var(--tv-scale));
   --text-stat-tv--font-weight: 500;
   --text-stat-tv--letter-spacing: -0.02em;
+  /* Ridisegno 2 · 10: the title of the quick menu's page cards in a row of four (bundle.css 3075). */
+  --text-qm-page: 13px;
+  --text-qm-page--line-height: 16px;
+  --text-qm-page--font-weight: 500;
 }
 
 /* The TV sizes' scale: 1 at 1920 × 1080, set on <html> by composables/useUiMode.ts in TV mode. */

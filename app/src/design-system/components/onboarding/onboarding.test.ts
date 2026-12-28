@@ -5,7 +5,8 @@ import OnboardingLayout from './OnboardingLayout.vue'
 import Splash from './Splash.vue'
 import { SETUP_SCENES, SHOW_SCENES } from './onbScenes'
 import { fillScene, marks, onbClass, onbSceneHeight } from './onboarding'
-import { OnbForm, SPLASH_MS, SetupScene, ShowScene, SplashForm } from './variants'
+import { WAKE_MS } from '@/design-system/brand/domiWake'
+import { OnbForm, SPLASH_MIN_MS, SetupScene, ShowScene, SplashForm } from './variants'
 
 const kids = (el: Element) => [...el.children].map(e => e.getAttribute('data-slot') ?? e.className)
 
@@ -44,6 +45,12 @@ describe('the first run, pure parts', () => {
     expect(onbSceneHeight(OnbForm.Phone, ShowScene.Find)).toBeUndefined()
     expect(onbSceneHeight(OnbForm.Desktop, SetupScene.Empty)).toBeUndefined()
     expect(onbSceneHeight(OnbForm.Phone, SetupScene.Empty, 300)).toBe(300)
+    // On its side: the phone's drawings the window would cut, not the scene with its own drawing.
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Empty)).toBe(472)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.PadWaiting)).toBe(470)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Ready)).toBe(504)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Found)).toBeUndefined()
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Saves)).toBeUndefined()
   })
 
   it('the root names its act and its setup page', () => {
@@ -148,24 +155,81 @@ describe('OnboardingLayout', () => {
   })
 })
 
+describe('OnboardingScene', () => {
+  it('the welcome stays over once done: closing the language sheet does not redraw it', async () => {
+    const w = mount(OnboardingLayout, { props: { scene: ShowScene.Welcome, step: 1 } })
+    const scene = () => w.element.querySelector('.ed-onb__scene')!.firstElementChild!
+    await w.setProps({ done: true })
+    const drawn = scene()
+    expect(drawn.classList.contains('is-done')).toBe(true)
+    await w.setProps({ done: false })
+    expect(scene()).toBe(drawn)
+    // Another scene and back: the act plays again.
+    await w.setProps({ scene: ShowScene.Find })
+    await w.setProps({ scene: ShowScene.Welcome })
+    expect(scene().classList.contains('is-done')).toBe(false)
+    w.unmount()
+  })
+})
+
 describe('Splash', () => {
   afterEach(() => vi.useRealTimers())
 
-  it('its layout class, named as an image, a unique gradient id, done after 1.8 s', () => {
+  it('its layout class, named as an image, Domì waking in its body, done when he is awake', () => {
     vi.useFakeTimers()
     const w = mount(Splash, { props: { form: SplashForm.Tv } })
     const root = w.element as HTMLElement
     expect(root.className).toBe('ed-splash ed-splash--t')
     expect(root.getAttribute('role')).toBe('img')
     expect(root.getAttribute('aria-label')).toBe('EmuDome')
-    const grad = root.querySelector('[id]')!.id
-    expect(grad).toMatch(/^ed-splash-/)
-    expect(root.innerHTML).toContain(`url(#${grad})`)
-    expect(root.innerHTML).not.toContain('{{')
-    vi.advanceTimersByTime(SPLASH_MS - 1)
+    const figure = () => root.querySelector('.ed-splash__body [data-p="fig"]')!
+    const asleep = figure().getAttribute('transform')
+    vi.advanceTimersByTime(3100) // in the air
+    expect(figure().getAttribute('transform')).not.toBe(asleep)
+    vi.advanceTimersByTime(WAKE_MS - 3100 - 100)
+    expect(w.emitted('done')).toBeUndefined()
+    vi.advanceTimersByTime(200)
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('taken away mid-wake (a game opened at startup) leaves nothing running and says nothing', () => {
+    vi.useFakeTimers()
+    const w = mount(Splash)
+    vi.advanceTimersByTime(1000)
+    w.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(w.emitted('done')).toBeUndefined()
+  })
+
+  it('ends with his awakening, not with the clock: a held-up start is not cut', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let next: FrameRequestCallback = () => {}
+    vi.stubGlobal('requestAnimationFrame', (tick: FrameRequestCallback) => ((next = tick), 1))
+    const w = mount(Splash)
+    // The clock goes far past the awakening, with one late frame only.
+    vi.advanceTimersByTime(3 * WAKE_MS)
+    next(performance.now() + 3 * WAKE_MS)
+    expect(w.emitted('done')).toBeUndefined()
+    let now = performance.now() + 3 * WAKE_MS
+    for (let i = 0; i < WAKE_MS / 50; i++) next((now += 50))
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('with reduced motion he is already awake, nothing moves and it ends sooner', () => {
+    vi.useFakeTimers()
+    document.documentElement.dataset.motion = 'reduce'
+    const w = mount(Splash)
+    expect(w.element.querySelector('[data-p="eyes"]')!.getAttribute('opacity')).toBe('1.000')
+    expect(vi.getTimerCount()).toBe(1) // the end only: no frame asked for
+    vi.advanceTimersByTime(SPLASH_MIN_MS - 1)
     expect(w.emitted('done')).toBeUndefined()
     vi.advanceTimersByTime(1)
     expect(w.emitted('done')).toHaveLength(1)
     w.unmount()
+    delete document.documentElement.dataset.motion
   })
 })

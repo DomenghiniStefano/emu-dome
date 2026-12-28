@@ -1,16 +1,14 @@
 <script setup lang="ts">
-// Kit «QuickMenu» (project/components/QuickMenu/preview.html), block by block: the whole menu over
-// the paused game on the desktop, the phone's sheet, its first level, «Altro», «Tutti gli slot»
-// with the action bar, the phone on its side, and TV's wide first level (README v2.1: the slots
-// with Carica and Salva beside them, the low tools, the hints in the foot). Drawn only; fake data;
-// each sample only at its own density.
+// Kit «QuickMenu» (package DS.md «QuickMenu», frames a06-000, a06-006, a06-012, a06-240): the side
+// panel over the paused game on the computer and in TV, an inner level (← and its title), the
+// outcome with «Annulla» over the base, the phone's sheet at 66 % with its handle and the cue over
+// its base, the sheet grown, the phone on its side. Top (the game's name, «Chiudi il gioco») ·
+// body that scrolls (pages, tools, speed) · base (the strip of slots, Carica · Salva, «Riprendi il
+// gioco»). Drawn only; fake data; each sample only at its own density.
 import { ref } from 'vue'
 import {
-  ArrowDownUp,
   Camera,
-  Ellipsis,
   Gamepad2,
-  History,
   LayoutGrid,
   Maximize,
   Monitor,
@@ -18,39 +16,28 @@ import {
   Power,
   RefreshCw,
   Save,
-  Undo2,
+  Sparkles,
+  Upload,
   VolumeX,
 } from '@lucide/vue'
-import { RadioGroupItem } from 'reka-ui'
-import { ActionBar } from '@/design-system/components/action-bar'
-import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
-import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
+import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { ChoiceGroup } from '@/design-system/components/card'
-import { Kbd, KbdShape, KbdTone } from '@/design-system/components/kbd'
-import { Link, LinkPlacement } from '@/design-system/components/link'
-import { ListItem, ListItemTrail } from '@/design-system/components/list'
+import { Kbd, KbdTone } from '@/design-system/components/kbd'
+import { CheatItem, List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import {
+  QM_RESUME_WIDE,
   QuickMenu,
+  QuickMenuAction,
   QuickMenuActions,
-  QuickMenuFoot,
+  QuickMenuBase,
+  QuickMenuBody,
   QuickMenuForm,
-  QuickMenuHint,
-  QuickMenuLevel,
   QuickMenuPages,
-  QuickMenuSaves,
-  QuickMenuSection,
-  QuickMenuSep,
-  QuickMenuShort,
-  QuickMenuStatus,
-  QuickMenuTile,
+  QuickMenuTop,
 } from '@/design-system/components/quick-menu'
-import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
-import {
-  SlotTile,
-  SlotTiles,
-  SlotTilesForm,
-  SlotTileUse,
-} from '@/design-system/components/slot-tile'
+import { SpeedSlider, type SpeedStop } from '@/design-system/components/slider'
+import { Snackbar, SnackbarHostForm } from '@/design-system/components/snackbar'
+import { SlotCell, SlotStrip, SlotTag, SlotTagKind } from '@/design-system/components/slot-tile'
 import { ToolTile, ToolTiles, ToolTilesColumns } from '@/design-system/components/tool-tiles'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
@@ -59,294 +46,253 @@ const is = (density: KitDensity) => kit.density === density
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
-const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
-const ex = 'flex flex-col items-start gap-2'
-const cap = 'mt-1 max-w-xl font-mono text-caption text-ink-faint'
-const stage = 'relative overflow-hidden rounded-lg p-7'
-const scrim = 'absolute inset-0 bg-scrim-game'
-const over = 'relative'
-const phone = 'relative flex flex-col justify-end overflow-hidden rounded-3xl'
-const side = 'relative overflow-hidden bg-bg'
-const sideGame = 'absolute inset-y-0 left-0 grid place-items-center bg-letterbox'
-const w = (px: number) => ({ width: `${px}px` })
+const stage = 'relative overflow-hidden rounded-lg'
+const sheetStage = 'relative flex flex-col justify-end overflow-hidden rounded-3xl'
+const shot = 'block size-full'
 const wh = (width: number, height: number) => ({ width: `${width}px`, height: `${height}px` })
 const game = {
   background: 'linear-gradient(135deg, var(--cover-1), var(--cover-3) 55%, var(--cover-2))',
 }
-// Moments of the game: the cover colours at three angles (no literal colour in the Kit).
-const shots = [45, 135, 225].map(
-  deg => `linear-gradient(${deg}deg, var(--cover-1), var(--cover-2) 60%, var(--cover-3))`,
-)
-const pic = (i: number) => ({ background: shots[i % shots.length] })
-const strip: { value: string; name: string; when?: string; empty?: boolean }[] = [
-  { value: 'auto', name: 'Automatico', when: 'Oggi, 19:20' },
-  { value: '1', name: 'Slot 1', when: 'Ieri, 17:30' },
-  { value: '2', name: 'Slot 2', when: 'Oggi, 16:30' },
-  { value: '3', name: 'Slot 3', empty: true },
-  { value: '4', name: 'Slot 4', empty: true },
+const pic = {
+  background: 'linear-gradient(45deg, var(--cover-1), var(--cover-2) 60%, var(--cover-3))',
+}
+
+const slot = ref('1')
+const speed = ref('1')
+const slow: SpeedStop[] = [
+  { value: '0.25', label: '0,25×' },
+  { value: '0.5', label: '0,5×' },
+  { value: '0.75', label: '0,75×' },
 ]
-const all: typeof strip = [
-  ...strip,
-  ...[5, 6, 7].map(n => ({ value: `${n}`, name: `Slot ${n}`, empty: true })),
+const normal: SpeedStop = { value: '1', label: '1×' }
+const fast: SpeedStop[] = [
+  { value: '2', label: '2×' },
+  { value: '3', label: '3×' },
+  { value: '4', label: '4×' },
+  { value: 'max', label: 'Massima', short: 'Max' },
 ]
-const slot = ref('2')
-const speed = ref('fast')
+const expanded = ref(false)
+const grown = ref(true)
+const cheats = ref([true, false])
+
+// The outcome over the base (a06-004), where the menu's host puts it (SnackbarHostForm.QuickMenu).
+const undo = { label: 'Annulla', run: () => {} }
+const outcomeAt = 'absolute inset-x-(--qm-pad) bottom-full mb-(--qm-over-base)'
 </script>
 
 <template>
-  <section v-if="is(KitDensity.Desktop)" :class="block">
-    <h3 :class="head">Scrivania · il menu rapido sopra il gioco in pausa</h3>
-    <div :class="ex">
-      <div :class="stage" :style="[game, w(720)]">
-        <div :class="scrim" />
-        <div :class="over">
-          <QuickMenu>
-            <QuickMenuSection title="Salvataggi rapidi">
-              <ChoiceGroup v-model="slot" aria-label="Salvataggi rapidi" as-child>
-                <SlotTiles :form="SlotTilesForm.Strip">
-                  <RadioGroupItem v-for="(s, i) in strip" :key="s.value" :value="s.value" as-child>
-                    <SlotTile
-                      :use="SlotTileUse.Choice"
-                      :name="s.name"
-                      :when="s.when"
-                      :empty="s.empty"
-                    >
-                      <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                    </SlotTile>
-                  </RadioGroupItem>
-                </SlotTiles>
-              </ChoiceGroup>
-              <QuickMenuActions>
-                <Button :icon="History"
-                  ><span>Carica <QuickMenuShort>dallo slot 2</QuickMenuShort></span
-                  ><Kbd>F4</Kbd></Button
-                >
-                <Button :icon="Save"
-                  ><span>Salva <QuickMenuShort>nello slot 2</QuickMenuShort></span
-                  ><Kbd>F1</Kbd></Button
-                >
-              </QuickMenuActions>
-              <template #link
-                ><Link :placement="LinkPlacement.Standalone">Tutti gli slot</Link></template
+  <section v-if="!is(KitDensity.Touch)" :class="block">
+    <h3 :class="head">Pannello laterale sopra il gioco in pausa (a06-240)</h3>
+    <div :class="stage" :style="[game, is(KitDensity.Tv) ? wh(1400, 900) : wh(960, 760)]">
+      <QuickMenu :form="QuickMenuForm.Drawer">
+        <QuickMenuTop title="Pocket Quest Advance">
+          <template #actions>
+            <Button :size="ButtonSize.Small" :tone="ButtonTone.DangerInk" :icon="Power"
+              >Chiudi il gioco</Button
+            >
+          </template>
+        </QuickMenuTop>
+        <QuickMenuBody>
+          <QuickMenuPages label="Pagine" layout="list">
+            <ListItem :icon="LayoutGrid" title="Tutti gli slot" :trail="ListItemTrail.Page" />
+            <ListItem :icon="Monitor" title="Schermi e immagine" :trail="ListItemTrail.Page" />
+            <ListItem
+              :icon="Sparkles"
+              title="Trucchi"
+              value="1 attivo"
+              :trail="ListItemTrail.Page"
+            />
+          </QuickMenuPages>
+          <ToolTiles :columns="ToolTilesColumns.Row" aria-label="Strumenti">
+            <ToolTile :icon="RefreshCw" label="Riavvia" />
+            <ToolTile :icon="Camera" label="Cattura" />
+            <ToolTile :icon="Maximize" label="Schermo intero" />
+            <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
+          </ToolTiles>
+          <SpeedSlider v-model="speed" :slow-stops="slow" :normal="normal" :fast-stops="fast" />
+        </QuickMenuBody>
+        <QuickMenuBase>
+          <ChoiceGroup v-model="slot" aria-label="Slot" as-child>
+            <SlotStrip>
+              <SlotCell value="auto" name="Automatico" when="Oggi, 11:04"
+                ><template #shot><span :class="shot" :style="pic" /></template
+              ></SlotCell>
+              <SlotCell value="1" name="Slot 1" when="Ieri, 13:15"
+                ><template #shot><span :class="shot" :style="pic" /></template
+                ><template #tag
+                  ><SlotTag :kind="SlotTagKind.Quick">Rapido</SlotTag></template
+                ></SlotCell
               >
-            </QuickMenuSection>
-            <QuickMenuSection title="Velocità">
-              <Segmented v-model="speed" label="Velocità" block>
-                <SegmentedItem value="normal"
-                  >Normale<QuickMenuHint>1×</QuickMenuHint></SegmentedItem
-                >
-                <SegmentedItem value="fast">Veloce<QuickMenuHint>4×</QuickMenuHint></SegmentedItem>
-                <SegmentedItem value="slow">Lento<QuickMenuHint>0,5×</QuickMenuHint></SegmentedItem>
-              </Segmented>
-              <template #link
-                ><Link :placement="LinkPlacement.Standalone">Imposta le velocità</Link></template
-              >
-            </QuickMenuSection>
-            <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-              <ToolTiles :columns="ToolTilesColumns.Four" :aria-labelledby="titleId">
-                <ToolTile :icon="Camera" label="Cattura schermata" />
-                <ToolTile :icon="VolumeX" label="Muto" pressed />
-                <ToolTile :icon="Maximize" label="A schermo intero" :pressed="false" />
-                <ToolTile :icon="RefreshCw" label="Riavvia il gioco" />
-              </ToolTiles>
-            </QuickMenuSection>
-            <QuickMenuPages label="Altre impostazioni">
-              <ListItem :icon="Monitor" title="Schermi e immagine" :trail="ListItemTrail.Page" />
-              <ListItem :icon="Gamepad2" title="Controlli" :trail="ListItemTrail.Page" />
-            </QuickMenuPages>
-            <QuickMenuFoot>
-              <Button :icon="Power">Chiudi il gioco</Button>
-              <ButtonBar label="Tasti" />
-              <Button :emphasis="ButtonEmphasis.High" :icon="Play"
-                >Riprendi il gioco<Kbd :tone="KbdTone.OnAccent">Esc</Kbd></Button
-              >
-            </QuickMenuFoot>
-          </QuickMenu>
-        </div>
-      </div>
-      <span :class="cap"
-        >Vetro spesso sopra il velo del gioco; una sola Principale, «Riprendi il gioco»; il piede
-        resta in fondo mentre il pannello scorre</span
-      >
+              <SlotCell value="5" name="Slot 5" empty />
+              <SlotCell more>Tutti gli slot</SlotCell>
+            </SlotStrip>
+          </ChoiceGroup>
+          <QuickMenuActions>
+            <QuickMenuAction :icon="Upload" label="Carica" note="Slot 1 · ieri, 13:15"
+              ><Kbd>F4</Kbd></QuickMenuAction
+            >
+            <QuickMenuAction :icon="Save" label="Salva" note="Sullo slot 1"
+              ><Kbd>F1</Kbd></QuickMenuAction
+            >
+          </QuickMenuActions>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco<Kbd :tone="KbdTone.OnAccent">Esc</Kbd></Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
+    </div>
+
+    <h3 :class="head">Un livello interno: ← e il titolo, la base resta (a06-101)</h3>
+    <div :class="stage" :style="[game, is(KitDensity.Tv) ? wh(1400, 900) : wh(960, 560)]">
+      <QuickMenu :form="QuickMenuForm.Drawer">
+        <QuickMenuTop title="Trucchi" back />
+        <QuickMenuBody>
+          <List>
+            <CheatItem v-model="cheats[0]" title="Soldi infiniti" no-more />
+            <CheatItem v-model="cheats[1]" title="Vite infinite" no-more />
+          </List>
+        </QuickMenuBody>
+        <QuickMenuBase>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
+    </div>
+
+    <h3 :class="head">
+      Dopo un salvataggio: l’esito con «Annulla» sopra la base, al posto dell’indizio (a06-004)
+    </h3>
+    <div :class="stage" :style="[game, is(KitDensity.Tv) ? wh(1400, 900) : wh(960, 560)]">
+      <QuickMenu :form="QuickMenuForm.Drawer">
+        <QuickMenuTop title="Pocket Quest Advance" />
+        <QuickMenuBody>
+          <ToolTiles :columns="ToolTilesColumns.Row" aria-label="Strumenti">
+            <ToolTile :icon="RefreshCw" label="Riavvia" />
+            <ToolTile :icon="Camera" label="Cattura" />
+            <ToolTile :icon="VolumeX" label="Muto" :pressed="true" />
+          </ToolTiles>
+        </QuickMenuBody>
+        <QuickMenuBase>
+          <div :class="outcomeAt">
+            <Snackbar
+              text="Salvato nello slot 1"
+              :action="undo"
+              :form="SnackbarHostForm.QuickMenu"
+            />
+          </div>
+          <QuickMenuActions>
+            <QuickMenuAction :icon="Upload" label="Carica" note="Slot 1 · oggi, 11:47" />
+            <QuickMenuAction :icon="Save" label="Salva" note="Sullo slot 1" />
+          </QuickMenuActions>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
     </div>
   </section>
 
   <section v-if="is(KitDensity.Touch)" :class="block">
-    <h3 :class="head">Telefono · primo livello, «Altro» e «Tutti gli slot»</h3>
-    <div :class="row">
-      <div :class="ex">
-        <div :class="phone" :style="[game, wh(360, 740)]">
-          <QuickMenu>
-            <QuickMenuStatus text="Caricato lo slot 1">
-              <Button :emphasis="ButtonEmphasis.Low" :size="ButtonSize.Small" :icon="Undo2"
-                >Annulla il caricamento</Button
-              >
-            </QuickMenuStatus>
-            <QuickMenuActions tiles>
-              <QuickMenuTile :icon="History" label="Carica" note="Slot 1" />
-              <QuickMenuTile :icon="Save" label="Salva" note="Slot 1" />
-              <QuickMenuTile :icon="Play" label="Riprendi" high />
-            </QuickMenuActions>
-            <ToolTiles :columns="ToolTilesColumns.Four" aria-label="Strumenti">
-              <ToolTile :icon="Camera" label="Cattura" />
-              <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
-              <ToolTile :icon="ArrowDownUp" label="Scambia" pressed />
-              <ToolTile :icon="Ellipsis" label="Altro" />
-            </ToolTiles>
-          </QuickMenu>
-        </div>
-        <span :class="cap"
-          >Primo livello: l’esito, gli strumenti, Carica · Salva, «Riprendi» a tutta larghezza in
-          fondo</span
-        >
-      </div>
-
-      <div :class="ex">
-        <div :class="phone" :style="[game, wh(360, 740)]">
-          <QuickMenu>
-            <QuickMenuLevel title="Altro" />
-            <QuickMenuPages label="Salvataggi e velocità">
-              <ListItem :icon="Save" title="Tutti gli slot" :trail="ListItemTrail.Page" />
-              <ListItem
-                :icon="Play"
-                title="Velocità"
-                value="Veloce 4×"
-                :trail="ListItemTrail.Page"
-              />
-            </QuickMenuPages>
-            <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-              <ToolTiles :columns="ToolTilesColumns.Three" :aria-labelledby="titleId">
-                <ToolTile :icon="Camera" label="Cattura" />
-                <ToolTile :icon="ArrowDownUp" label="Scambia" pressed />
-                <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
-              </ToolTiles>
-            </QuickMenuSection>
-            <QuickMenuPages label="Pagine">
-              <ListItem :icon="Monitor" title="Schermi e immagine" :trail="ListItemTrail.Page" />
-              <ListItem :icon="Gamepad2" title="Controlli" :trail="ListItemTrail.Page" />
-              <ListItem
-                :icon="LayoutGrid"
-                title="Modifica la disposizione"
-                :trail="ListItemTrail.Page"
-              />
-            </QuickMenuPages>
-            <QuickMenuSep />
-            <QuickMenuPages>
-              <ListItem :icon="RefreshCw" title="Riavvia il gioco" />
-            </QuickMenuPages>
-          </QuickMenu>
-        </div>
-        <span :class="cap"
-          >«Altro»: nella riga del titolo «Riprendi» piccolo; Riavvia il gioco ultimo, dopo il
-          separatore</span
-        >
-      </div>
-
-      <div :class="ex">
-        <div :class="phone" :style="[game, wh(360, 740)]">
-          <QuickMenu :style="{ height: '600px' }">
-            <QuickMenuLevel title="Tutti gli slot" />
-            <ChoiceGroup v-model="slot" aria-label="Tutti gli slot" as-child>
-              <SlotTiles :form="SlotTilesForm.Panel">
-                <RadioGroupItem v-for="(s, i) in all" :key="s.value" :value="s.value" as-child>
-                  <SlotTile
-                    :use="SlotTileUse.Choice"
-                    :name="s.name"
-                    :when="s.when"
-                    :empty="s.empty"
-                  >
-                    <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                  </SlotTile>
-                </RadioGroupItem>
-              </SlotTiles>
-            </ChoiceGroup>
-            <ActionBar>
-              <Button :icon="History">Carica</Button>
-              <Button :icon="Save">Salva</Button>
-            </ActionBar>
-          </QuickMenu>
-        </div>
-        <span :class="cap"
-          >«Tutti gli slot»: la griglia scorre, Carica e Salva nella barra d’azione fissa in
-          fondo</span
-        >
-      </div>
-
-      <div :class="ex">
-        <div :class="side" :style="wh(780, 360)">
-          <div :class="sideGame" :style="{ right: '300px' }">
-            <div :style="[game, { aspectRatio: '3 / 2', width: '100%' }]" />
-          </div>
-          <QuickMenu :form="QuickMenuForm.Side">
-            <ToolTiles :columns="ToolTilesColumns.Four" aria-label="Strumenti">
-              <ToolTile :icon="Camera" label="Cattura" />
-              <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
-              <ToolTile :icon="ArrowDownUp" label="Scambia" pressed />
-              <ToolTile :icon="Ellipsis" label="Altro" />
-            </ToolTiles>
-            <QuickMenuActions tiles>
-              <QuickMenuTile :icon="History" label="Carica" note="Slot 1" />
-              <QuickMenuTile :icon="Save" label="Salva" note="Slot 1" />
-            </QuickMenuActions>
-            <Button :emphasis="ButtonEmphasis.High" :icon="Play">Riprendi</Button>
-          </QuickMenu>
-        </div>
-        <span :class="cap">In orizzontale: pannello laterale da 300; «Riprendi» in fondo</span>
-      </div>
-    </div>
-  </section>
-
-  <section v-if="is(KitDensity.Tv)" :class="block">
-    <h3 :class="head">TV · il primo livello sta nello schermo</h3>
-    <div :class="ex">
-      <div :class="stage" :style="[game, w(1600)]">
-        <QuickMenu :form="QuickMenuForm.Wide" title="Dual Screen Tales">
-          <QuickMenuSection v-slot="{ titleId }" title="Salvataggi rapidi">
-            <QuickMenuSaves>
-              <ChoiceGroup v-model="slot" :aria-labelledby="titleId" as-child>
-                <SlotTiles :form="SlotTilesForm.Strip">
-                  <RadioGroupItem v-for="(s, i) in strip" :key="s.value" :value="s.value" as-child>
-                    <SlotTile
-                      :use="SlotTileUse.Choice"
-                      :name="s.name"
-                      :when="s.when"
-                      :empty="s.empty"
-                    >
-                      <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                    </SlotTile>
-                  </RadioGroupItem>
-                </SlotTiles>
-              </ChoiceGroup>
-              <QuickMenuActions>
-                <Button :icon="History">Carica dallo slot 2</Button>
-                <Button :icon="Save">Salva nello slot 2</Button>
-              </QuickMenuActions>
-            </QuickMenuSaves>
-          </QuickMenuSection>
-          <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-            <ToolTiles :columns="ToolTilesColumns.Five" low :aria-labelledby="titleId">
-              <ToolTile :icon="Camera" label="Cattura schermata" />
-              <ToolTile :icon="VolumeX" label="Muto" pressed />
-              <ToolTile :icon="ArrowDownUp" label="Scambia gli schermi" :pressed="false" />
-              <ToolTile :icon="Monitor" label="Schermi e immagine" />
-              <ToolTile :icon="RefreshCw" label="Riavvia il gioco" />
-            </ToolTiles>
-          </QuickMenuSection>
-          <QuickMenuFoot>
-            <Button :icon="Power">Chiudi il gioco</Button>
-            <ButtonBar label="Tasti">
-              <ButtonHint><Kbd :shape="KbdShape.Face">A</Kbd><span>Scegli</span></ButtonHint>
-            </ButtonBar>
-            <Button :emphasis="ButtonEmphasis.High" :icon="Play" data-nav-focus
-              >Riprendi il gioco<Kbd :shape="KbdShape.Face" :tone="KbdTone.OnAccent">B</Kbd></Button
+    <h3 :class="head">Telefono · il foglio al 66 % con la maniglia (a06-000, a06-012)</h3>
+    <div :class="sheetStage" :style="[game, wh(360, 780)]">
+      <QuickMenu v-model:expanded="expanded" :form="QuickMenuForm.Sheet">
+        <QuickMenuTop title="Pocket Quest Advance">
+          <template #actions>
+            <Button
+              :size="ButtonSize.Small"
+              :tone="ButtonTone.DangerInk"
+              :icon="Power"
+              aria-label="Chiudi il gioco"
+              >Chiudi</Button
             >
-          </QuickMenuFoot>
-        </QuickMenu>
-      </div>
-      <span :class="cap"
-        >Forma larga: gli slot e, accanto, Carica e Salva in colonna; strumenti bassi; «Riprendi il
-        gioco» ultima col focus iniziale</span
-      >
+          </template>
+        </QuickMenuTop>
+        <QuickMenuBody>
+          <QuickMenuPages label="Pagine" layout="row">
+            <ListItem :icon="LayoutGrid" title="Tutti gli slot" :trail="ListItemTrail.Page" />
+            <ListItem :icon="Monitor" title="Schermi e immagine" :trail="ListItemTrail.Page" />
+            <ListItem
+              :icon="Sparkles"
+              title="Trucchi"
+              value="1 attivo"
+              :trail="ListItemTrail.Page"
+            />
+            <ListItem :icon="Gamepad2" title="Controlli touch" :trail="ListItemTrail.Page" />
+          </QuickMenuPages>
+          <ToolTiles :columns="ToolTilesColumns.Row" aria-label="Strumenti">
+            <ToolTile :icon="RefreshCw" label="Riavvia" />
+            <ToolTile :icon="Camera" label="Cattura" />
+            <ToolTile :icon="VolumeX" label="Muto" :pressed="false" />
+          </ToolTiles>
+          <SpeedSlider v-model="speed" :slow-stops="slow" :normal="normal" :fast-stops="fast" />
+        </QuickMenuBody>
+        <QuickMenuBase>
+          <QuickMenuActions>
+            <QuickMenuAction :icon="Upload" label="Carica" note="Slot 1 · ieri, 13:15" />
+            <QuickMenuAction :icon="Save" label="Salva" note="Sullo slot 1" />
+          </QuickMenuActions>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
+    </div>
+
+    <h3 :class="head">
+      Il foglio allargato: tutto meno i 48 in alto, il gioco resta al suo posto (a06-012). Al 66 %
+      qui sopra, quando il corpo non sta tutto, l’indizio sopra la base porta giù
+    </h3>
+    <div :class="sheetStage" :style="[game, wh(360, 780)]">
+      <QuickMenu v-model:expanded="grown" :form="QuickMenuForm.Sheet">
+        <QuickMenuTop title="Trucchi" back />
+        <QuickMenuBody>
+          <List>
+            <CheatItem v-model="cheats[0]" title="Soldi infiniti" no-more />
+            <CheatItem v-model="cheats[1]" title="Vite infinite" no-more />
+          </List>
+        </QuickMenuBody>
+        <QuickMenuBase>
+          <Button :emphasis="ButtonEmphasis.High" :icon="Play" :class="QM_RESUME_WIDE"
+            >Riprendi il gioco</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
+    </div>
+
+    <h3 :class="head">Telefono in orizzontale · Carica · Salva · Riprendi su una fila (a06-006)</h3>
+    <div :class="stage" :style="[game, wh(780, 360)]">
+      <QuickMenu :form="QuickMenuForm.Drawer">
+        <QuickMenuTop title="Pocket Quest Advance">
+          <template #actions>
+            <Button :size="ButtonSize.Small" :tone="ButtonTone.DangerInk" :icon="Power"
+              >Chiudi il gioco</Button
+            >
+          </template>
+        </QuickMenuTop>
+        <QuickMenuBody>
+          <QuickMenuPages label="Pagine" layout="row">
+            <ListItem :icon="LayoutGrid" title="Tutti gli slot" :trail="ListItemTrail.Page" />
+            <ListItem :icon="Monitor" title="Schermi e immagine" :trail="ListItemTrail.Page" />
+            <ListItem :icon="Gamepad2" title="Controlli touch" :trail="ListItemTrail.Page" />
+          </QuickMenuPages>
+        </QuickMenuBody>
+        <QuickMenuBase row>
+          <SpeedSlider v-model="speed" :slow-stops="slow" :normal="normal" :fast-stops="fast" />
+          <QuickMenuActions>
+            <QuickMenuAction :icon="Upload" label="Carica" note="Ieri, 13:15" />
+            <QuickMenuAction :icon="Save" label="Salva" note="Sullo slot 1" />
+          </QuickMenuActions>
+          <Button
+            data-qm-resume
+            :emphasis="ButtonEmphasis.High"
+            :icon="Play"
+            aria-label="Riprendi il gioco"
+            :class="QM_RESUME_WIDE"
+            >Riprendi</Button
+          >
+        </QuickMenuBase>
+      </QuickMenu>
     </div>
   </section>
 </template>

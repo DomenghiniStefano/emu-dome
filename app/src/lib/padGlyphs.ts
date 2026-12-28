@@ -116,3 +116,13 @@ export function padGlyph(family: PadFamily | null, pos: Pos): PadGlyph {
     }
   }
 }
+
+/** The words of `pos` as the controller of `family` prints it, as a message key (a shape has its
+ * name: «Triangolo»): a hint that is text only («Annulla con X»). */
+export function padWordsKey(family: PadFamily | null, pos: Pos): string {
+  const glyph = padGlyph(family, pos)
+  if ('key' in glyph) return glyph.key
+  return pos === 'left' || pos === 'right'
+    ? `controls.pos.common.${pos}`
+    : `controls.pos.playstation.${pos}`
+}
