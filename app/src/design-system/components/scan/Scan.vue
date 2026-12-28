@@ -44,7 +44,14 @@ watch(
 </script>
 
 <template>
-  <div ref="root" data-slot="ed-scan" :class="classes" :role="title ? 'status' : undefined">
+  <!-- With a Progress in the slot, its count is the one live region: a status around it would say
+       the count twice. -->
+  <div
+    ref="root"
+    data-slot="ed-scan"
+    :class="classes"
+    :role="title && !$slots.default ? 'status' : undefined"
+  >
     <!-- The package's static markup, generated from its files: no user data in it. -->
     <!-- eslint-disable-next-line vue/no-v-html -->
     <div class="ed-scan__stage" aria-hidden="true" v-html="SCAN_STAGE"></div>
