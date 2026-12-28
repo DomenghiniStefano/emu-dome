@@ -3,6 +3,7 @@
     "sections": "Sections",
     "search": "Search",
     "library": "Library",
+    "notifications": "Notifications",
     "saves": "Saves",
     "controls": "Controller and keyboard",
     "cloud": "Cloud",
@@ -2589,6 +2590,7 @@
   },
   "settingsUi": {
     "title": "Settings",
+    "allSaves": "All saves",
     "searchPlaceholder": "Search the settings",
     "categories": "Settings categories",
     "scope": {

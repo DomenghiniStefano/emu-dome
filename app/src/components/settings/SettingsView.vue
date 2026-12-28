@@ -36,7 +36,7 @@ import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-st
 import { FieldNote } from '@/design-system/components/field'
 import { Input, InputType } from '@/design-system/components/input'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
-import { List } from '@/design-system/components/list'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SectionPage } from '@/design-system/components/section-page'
 import { SideNav, type SideNavGroup } from '@/design-system/components/sidenav'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -97,6 +97,8 @@ const emit = defineEmits<{
   /** Another page picked from «Controller e tastiera»: the shell's place is Settings again. */
   leaveControls: []
   openCloud: []
+  /** «Tutti i salvataggi» picked: the shell's place becomes `saves` (Ridisegno 2 · 05). */
+  openSaves: []
   /** The editor or page this section was opened for from another (`editRow`) is closed: the
    * shell goes back to where it came from (#144: C01's «Controlli touch» back to Controls). */
   leave: []
@@ -673,6 +675,15 @@ watchEffect(() => {
                 />
                 <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
                 <Banner v-if="intro">{{ t(intro) }}</Banner>
+                <!-- Ridisegno 2 · 05: Salvataggi is no longer a section; its page («Tutti i
+                     salvataggi») opens from here as an inner page, until card #496 moves it in. -->
+                <List v-if="page === 'saves'">
+                  <ListItem
+                    :title="t('settingsUi.allSaves')"
+                    :trail="ListItemTrail.Page"
+                    @click="emit('openSaves')"
+                  />
+                </List>
               </template>
               <LabelledBlock
                 v-for="sec in sections"

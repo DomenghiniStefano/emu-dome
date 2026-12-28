@@ -17,10 +17,11 @@
 // carries the way back to it.
 //
 // Controller / keyboard: one nav scope over the whole shell. Moving onto a Navigation item does
-// not switch section, confirming it does; back from the content returns the focus to the current
-// item (on the phone, Android's back and B go to the place left last, then the Library, then leave
-// to the background: route.ts `backFrom`). A section with steps of its own (the settings levels,
-// the controls tabs, a game's details) registers them itself (nav.ts `useNavSection`).
+// not switch section, confirming it does (a root: the history starts again). Back (B, Esc,
+// Android's back) only navigates (package DS.md §3, route.ts `back`): the place left last, an
+// inner page's parent, a root's Library; at the Library the phone leaves to the background and
+// the desktop and TV return the focus to the current item. A section with steps of its own (the
+// settings levels, the controls tabs, a game's details) registers them itself (`useNavSection`).
 //
 // Game details (L04–L10, #34) live in the Library section: shown instead of the grid while the
 // route names a game. A Navigation item always opens its section at its root (#127).
@@ -34,7 +35,7 @@ import { Search } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
 import { ignore, report } from '@/lib/errors'
-import { useNavScope } from '@/nav'
+import { dispatchNav, useEscapeBack, useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
 import { AppShell as Frame } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
@@ -53,6 +54,7 @@ import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
+import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
 import { searchState, useSearchHost } from '@/components/search/useSearch'
@@ -68,8 +70,7 @@ import { tvAskHints, tvHints } from './tvHints'
 import {
   arrivalFor,
   arrived,
-  backFrom,
-  closeDetails,
+  back,
   jumpTo,
   openDetails,
   openSection,
@@ -83,7 +84,14 @@ import {
   upTo,
   type Route,
 } from './route'
-import { SECTION_ICONS, SECTIONS, sectionOf, type Place, type Section } from './sections'
+import {
+  SECTION_ICONS,
+  SECTIONS,
+  navSections,
+  sectionOf,
+  type Place,
+  type Section,
+} from './sections'
 import { PAGE_IN, travel, travelStyle, type Travel } from '@/lib/motion'
 import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
@@ -112,7 +120,17 @@ const sectionsArea = ref<HTMLElement | null>(null)
 useShellAreaReport(sectionsArea, () => touch.value)
 
 const items = computed(() =>
-  SECTIONS.map(id => ({ id, label: t(`shell.${id}`), icon: SECTION_ICONS[id] })),
+  navSections(touch.value).map(id => ({ id, label: t(`shell.${id}`), icon: SECTION_ICONS[id] })),
+)
+// Notifiche is a root on the phone only (the desktop's bell opens its Popover, TV has none): a
+// window that leaves the phone's density there shows the Library.
+watch(
+  touch,
+  phone => {
+    if (!phone && section.value === 'notifications')
+      route.value = pickSection(route.value, 'library')
+  },
+  { immediate: true },
 )
 /** TV: the connected controller's name at the head's end, and its shoulder keys' names. */
 const device = computed(() => (uiMode.tv && uiMode.pad ? gamepadName(uiMode.pad) : undefined))
@@ -153,28 +171,30 @@ const { openSearch } = useSearchHost({
   game: (g, start) => (start ? emit('openGame', g) : go(openDetails(route.value, g.id))),
 })
 /**
- * The phone's back at the shell's root (Android's back button or gesture, B; #29): the place
- * left last, then the Library, then the app to the background, as at any app's first screen.
+ * Back (package DS.md §3 «Indietro è navigazione»: Android's back button or gesture, Esc, B, an
+ * inner page's way back): it only navigates, route.ts `back`. At the Library there is nothing
+ * before: the phone leaves to the background, as at any app's first screen; the desktop and TV
+ * put the focus on the Navigation, as before.
  */
-function phoneBack() {
-  const to = backFrom(route.value)
+function goBack() {
+  const to = back(route.value)
   if (to) route.value = to
-  else ignore(emu.leaveToBackground(), 'back at the shell root: the app stays in front')
+  else if (touch.value)
+    ignore(emu.leaveToBackground(), 'back at the shell root: the app stays in front')
+  else focusCurrent()
 }
 /**
  * A section opened for another's button is done (Settings' C06 for C01's «Controlli touch»,
- * #144): back to the place left last, along the trail as the phone's back goes.
+ * #144): back to the place left last, never out of the app.
  */
 function backToOpener() {
-  const to = backFrom(route.value)
+  const to = back(route.value)
   if (to) route.value = to
 }
-useNavScope(root, {
-  autofocus: true,
-  back: () => (touch.value ? phoneBack() : focusCurrent()),
-  tab: stepSection,
-  search: openSearch,
-})
+useNavScope(root, { autofocus: true, back: goBack, tab: stepSection, search: openSearch })
+// Esc is B (DS.md §3): the same step, so the deepest part that takes it (a page's own level, a
+// section's tab) goes first, as for the controller.
+useEscapeBack(root, () => dispatchNav('back', { ring: false }))
 
 // A setting chosen in the search: the Settings section mounts again for it, even when shown.
 const settingsVisit = ref(0)
@@ -219,13 +239,14 @@ function pick(id: string) {
   const s = SECTIONS.find(x => x === id)
   if (!s) return
   if (s === section.value && details.value === null) visits.value++
-  go(pickSection(route.value, s))
+  // A root: the history starts again there, nothing goes onto the trail.
+  route.value = pickSection(route.value, s)
 }
 
 /** The places in the order a page comes in by (lib/motion.ts): the Navigation's, «Controller e
  * tastiera» past Settings; a game's details come in forward, the way back from them back; the
  * place picked again in place. Set before the page mounts again (a `pre` watch). */
-const PLACES: readonly Place[] = [...SECTIONS, 'controls']
+const PLACES: readonly Place[] = [...SECTIONS, 'controls', 'saves', 'cloud']
 const pageTravel = ref<Travel>(0)
 watch([section, details, visits], ([s, d], [was, wasDetails]) => {
   if (s !== was) pageTravel.value = travel(PLACES, was, s)
@@ -335,7 +356,7 @@ const hints = computed(() =>
             v-if="details"
             :id="details"
             :key="details"
-            @back="go(closeDetails(route))"
+            @back="goBack"
             @play="(g, slot) => emit('openGame', g, slot)"
             @backups="g => go(savesFor(route, g.id))"
             @import="g => go(savesFor(route, g.id, true))"
@@ -371,8 +392,10 @@ const hints = computed(() =>
             @open-controls="go(openSection(route, 'controls'))"
             @leave-controls="up('settings')"
             @open-cloud="go(openSection(route, 'cloud'))"
+            @open-saves="go(openSection(route, 'saves'))"
             @leave="backToOpener"
           />
+          <NotificationsPage v-else-if="section === 'notifications'" />
           <CloudView v-else />
         </main>
       </div>

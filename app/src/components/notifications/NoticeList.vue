@@ -44,15 +44,17 @@ async function act(n: Notification, action: NoticeAction) {
 // phone sheet's hidden close button, which the sheet's trap answers with the sheet itself).
 let refocus: { box: Element; index: number } | null = null
 const filters = useTemplateRef<HTMLElement>('filters')
+/** What holds the list: the Popover, or the phone's Notifiche page (`ed-notices`). */
+const PANEL = '[role="dialog"], [data-slot="ed-notices"]'
 function remember() {
   const row = document.activeElement?.closest('[data-slot="ed-item"]')
-  const box = row?.closest('[role="dialog"]')
+  const box = row?.closest(PANEL)
   refocus = row && box ? { box, index: rowsIn(box).indexOf(row) } : null
 }
-/** The panel (the Popover, the sheet) the pressed button is in: from the press, not the focus (a
+/** The panel (the Popover, the page) the pressed button is in: from the press, not the focus (a
  * click focuses no button on WebKitGTK). */
 const panelOf = (e: Event) =>
-  e.currentTarget instanceof Element ? e.currentTarget.closest('[role="dialog"]') : null
+  e.currentTarget instanceof Element ? e.currentTarget.closest(PANEL) : null
 /** The focus is on a control of the panel: not on the panel itself, where the phone's sheet (a
  * trapped Dialog) puts it when its focused control goes. */
 const holdsFocus = (box: Element) =>
