@@ -29,7 +29,7 @@ import { useCloudAccount } from './useCloudAccount'
 import { useCloudGames } from './useCloudGames'
 import { useCloudSettingRows } from './useCloudSettingRows'
 import { useCloudSync } from './useCloudSync'
-import { PANEL_BLOCKS, PAGE_ROWS } from './variants'
+import { PANEL_BLOCKS, PAGE_ROWS, PAGE_SIDE, PAGE_SIDE_REST, PAGE_SIDE_STATUS } from './variants'
 
 const emit = defineEmits<{ open: [CloudPage] }>()
 
@@ -102,7 +102,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div :class="PANEL_BLOCKS">
+  <div :class="[PANEL_BLOCKS, status?.signedIn && signIn !== 'unknown' && PAGE_SIDE]">
     <!-- Not known yet whether this device is signed in (#403): loading, never the invite. -->
     <Progress v-if="status === null || signIn === 'unknown'" :label="t('cloud.pull.checking')" />
     <template v-else>
@@ -114,6 +114,7 @@ onMounted(async () => {
       />
       <template v-else>
         <CloudStatusBanner
+          :class="PAGE_SIDE_STATUS"
           :status="status"
           :progress="cloud.progress"
           :title-of="gameTitle"
@@ -127,7 +128,7 @@ onMounted(async () => {
           @sign-in="account.signIn"
           @sign-out="account.signOut"
         />
-        <div :class="PAGE_ROWS">
+        <div :class="[PAGE_ROWS, PAGE_SIDE_REST]">
           <List v-for="(group, i) in groups" :key="i">
             <ListItem
               v-for="r in group"
@@ -140,7 +141,7 @@ onMounted(async () => {
           </List>
         </div>
       </template>
-      <LabelledBlock :title="t('cloud.page.how')">
+      <LabelledBlock :title="t('cloud.page.how')" :class="status.signedIn && PAGE_SIDE_REST">
         <CloudHow />
       </LabelledBlock>
     </template>
