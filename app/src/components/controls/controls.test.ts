@@ -6,7 +6,7 @@ import { i18n } from '@/i18n'
 import { captureDeviceOf, connectionText, deviceInUse, familyOf, menuBackPos } from './devices'
 import { ScopeKind } from '@/design-system/components/scope-bar'
 import { lastPlayedConsole, levelScope } from './levels'
-import { isUsedTwice, neighbourAt, shownRows, sourceUses } from './remapTable'
+import { isUsedTwice, neighbourAt, refocusAt, shownRows, sourceUses } from './remapTable'
 import { keyboardRememberLines, padRememberLines } from './shortcutLines'
 import { axisUnit, deadZoneDiameter, stickDot } from './stick'
 import { ControlsPage, hasPage, pageAfter } from './pages'
@@ -143,6 +143,13 @@ describe('remap table', () => {
     expect(neighbourAt(1, 3)).toBe(1)
     expect(neighbourAt(2, 2)).toBe(1)
     expect(neighbourAt(0, 0)).toBeNull()
+  })
+
+  it('moves the focus only when its row left the list', () => {
+    expect(refocusAt('a', 0, ['a', 'b'])).toBeUndefined()
+    expect(refocusAt('a', 0, ['b'])).toBe(0)
+    expect(refocusAt('b', 1, ['a'])).toBe(0)
+    expect(refocusAt('a', 0, [])).toBeNull()
   })
 })
 

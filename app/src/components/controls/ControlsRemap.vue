@@ -47,13 +47,14 @@ import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { SettingRow as SettingRowView } from '@/design-system/components/setting-row'
 import { TesterCard } from '@/design-system/components/tester-card'
 import RemapActions from './RemapActions.vue'
-import { isUsedTwice, neighbourAt, shownRows, sourceUses } from './remapTable'
+import { isUsedTwice, shownRows, sourceUses } from './remapTable'
 import { buttonsUsing } from './tester'
 import { keyboardTesterKeys, sourceKey, testerKeys } from './testerKeys'
 import { useBindingConflict } from './useBindingConflict'
 import { useButtonTester } from './useButtonTester'
 import { useGlobalSettings } from './useGlobalSettings'
 import { useRemapLevel } from './useRemapLevel'
+import { useRowRefocus } from './useRowRefocus'
 
 const props = defineProps<{
   family: PadFamily
@@ -151,28 +152,21 @@ function startCapture(button: GameButton) {
   capture.start(button)
 }
 
-// A row reset while only the changed rows are shown leaves the list with the focus on its
-// «Ripristina»: the focus goes to its neighbour once the list no longer has it.
+// Under «Mostra solo le modificate» a row leaves the list while it has the focus (a reset, a
+// capture giving its default key back, another level): the focus goes to its neighbour, or to the
+// switch when none is left.
 const root = ref<HTMLElement | null>(null)
 const table = ref<HTMLElement | null>(null)
-let leaving: { button: GameButton; at: number } | null = null
-watch(shown, async list => {
-  const gone = leaving
-  if (!gone || list.some(r => r.button === gone.button)) return
-  leaving = null
-  await nextTick()
-  const fields = table.value?.querySelectorAll<HTMLElement>('[data-slot="ed-capture"]') ?? []
-  const at = neighbourAt(gone.at, fields.length)
-  const next = at === null ? root.value?.querySelector<HTMLElement>('[role="switch"]') : fields[at]
-  next?.focus()
-})
+useRowRefocus(
+  shown,
+  r => r.button,
+  table,
+  () => root.value?.querySelector<HTMLElement>('[role="switch"]'),
+)
 
 /** A row's «Ripristina»: its default key, asking like a capture when another row has it. */
 function resetRow(button: GameButton, to: string | null) {
   conflict.value = null
-  leaving = changedOnly.value
-    ? { button, at: shown.value.findIndex(r => r.button === button) }
-    : null
   if (to) void assign(button, to)
   else void change({ [button]: null })
 }

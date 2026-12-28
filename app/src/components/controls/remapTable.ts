@@ -21,6 +21,12 @@ export const shownRows = (rows: RemapRow[], changedOnly: boolean): RemapRow[] =>
 export const neighbourAt = (at: number, count: number): number | null =>
   count === 0 ? null : Math.min(at, count - 1)
 
+/** The list shown changed while the row `focused` (at `at`) had the focus: undefined when it is
+ * still there (it keeps the focus), else where the focus goes (`neighbourAt`). A reset, a capture
+ * giving the default key back, or another level, under «Mostra solo le modificate». */
+export const refocusAt = <Id>(focused: Id, at: number, after: Id[]): number | null | undefined =>
+  after.includes(focused) ? undefined : neighbourAt(at, after.length)
+
 // ---- Capturing a source for a row (C02's buttons, C03's shortcuts) ----
 //
 // Both tables bind an id (a game button, a shortcut) to a source (a position or a key). A source
