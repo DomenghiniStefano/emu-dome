@@ -386,7 +386,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         </template>
       </QuickMenuTop>
 
-      <QuickMenuBody :key="view" :end="home">
+      <QuickMenuBody :key="view">
         <template v-if="home">
           <SlowBanner v-if="flow.slow" :phone="phone" />
           <QuickMenuPages :label="t('qm.pages')" :layout="pagesLayout">

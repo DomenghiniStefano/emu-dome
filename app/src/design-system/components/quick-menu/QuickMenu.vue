@@ -44,8 +44,8 @@ provide(QM_STATE, {
   seen,
   toEnd,
   reveal: () => {
-    if (sheet.value && !expanded.value) expanded.value = true
-    else toEnd.value()
+    if (sheet.value) expanded.value = true
+    toEnd.value()
   },
 })
 </script>

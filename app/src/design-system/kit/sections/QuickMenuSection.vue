@@ -84,7 +84,7 @@ const expanded = ref(false)
             >
           </template>
         </QuickMenuTop>
-        <QuickMenuBody end>
+        <QuickMenuBody>
           <QuickMenuPages label="Pagine" layout="list">
             <ListItem :icon="LayoutGrid" title="Tutti gli slot" :trail="ListItemTrail.Page" />
             <ListItem :icon="Monitor" title="Schermi e immagine" :trail="ListItemTrail.Page" />

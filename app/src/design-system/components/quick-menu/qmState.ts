@@ -11,25 +11,28 @@ export interface QmState {
   more: Ref<QmMore>
   /** The body has been scrolled away from its start: the line under the top. */
   scrolled: Ref<boolean>
-  /** The body has been seen to its end once: the cue goes. */
+  /** The level shown has been seen to its end once: the cue goes (reset by each level's body). */
   seen: Ref<boolean>
-  /** The cue's press: the sheet grows, else the body scrolls to its end. */
+  /** The cue's press: the sheet grows, and the body scrolls to its end. */
   reveal: () => void
   /** Set by the body: scrolls it to its end. */
   toEnd: Ref<() => void>
 }
 
+/** How far from an edge still counts as at it. */
+export const EDGE_PX = 8
+
 export const QM_STATE: InjectionKey<QmState> = Symbol('qm-state')
 
 /** The body's state from its scroll: what is out of sight, whether it moved, whether its end was
- * reached (2 px of slack for a fractional scroll). */
+ * reached (DS.md «QuickMenu»: 8 px of slack, so a body that nearly fits shows no cue). */
 export function scrollState(el: {
   scrollTop: number
   scrollHeight: number
   clientHeight: number
 }): { more: QmMore; scrolled: boolean; atEnd: boolean } {
-  const below = el.scrollTop + el.clientHeight < el.scrollHeight - 2
-  const above = el.scrollTop > 2
+  const below = el.scrollTop + el.clientHeight < el.scrollHeight - EDGE_PX
+  const above = el.scrollTop > EDGE_PX
   const more: QmMore = below && above ? 'both' : below ? 'below' : above ? 'above' : 'none'
   return { more, scrolled: above, atEnd: !below }
 }

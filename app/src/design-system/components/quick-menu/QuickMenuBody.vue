@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The quick menu's body (`ed-qm__body`, bundle-aggiunte 616-641): what scrolls between the top and
-// the base. With more out of sight its edge fades (`is-more`, `is-more-up`) and the base shows the
-// cue, until the end has been seen once. `end`: the first level leans on the base, and opens
-// scrolled to its end when it does not fit.
+// the base, its blocks at fixed distances from the top (never leaning on the base, DS.md). With
+// more out of sight its edge fades (`is-more`, `is-more-up`) and the base shows the cue, until this
+// level has been seen to its end once (`is-seen`, per level: each level mounts its own body, which
+// starts unseen). It measures again when its box or its content changes (a list that loads late).
 import { inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { QM_STATE, scrollState } from './qmState'
 import { qmBodyVariants } from './variants'
 
-const props = defineProps<{ end?: boolean }>()
 const state = inject(QM_STATE, null)
 const el = ref<HTMLElement | null>(null)
 
@@ -16,30 +16,54 @@ function measure() {
   const s = scrollState(el.value)
   state.more.value = s.more
   state.scrolled.value = s.scrolled
-  if (s.atEnd) state.seen.value = true
+  // Seen only once something was out of sight and the end came into view by a scroll.
+  if (s.atEnd && s.scrolled) state.seen.value = true
 }
 function toEnd() {
   el.value?.scrollTo({ top: el.value.scrollHeight })
 }
-let watcher: ResizeObserver | undefined
+
+let resized: ResizeObserver | undefined
+let changed: MutationObserver | undefined
+/** Watches the box and each block in it, so content arriving late measures again. */
+function watchBlocks() {
+  if (!resized || !el.value) return
+  resized.disconnect()
+  resized.observe(el.value)
+  for (const child of Array.from(el.value.children)) resized.observe(child)
+}
 onMounted(async () => {
-  if (state) state.toEnd.value = toEnd
+  if (state) {
+    state.seen.value = false
+    state.toEnd.value = toEnd
+  }
   await nextTick()
-  if (props.end && el.value) el.value.scrollTop = el.value.scrollHeight
   measure()
-  if (typeof ResizeObserver !== 'undefined' && el.value) {
-    watcher = new ResizeObserver(measure)
-    watcher.observe(el.value)
+  if (!el.value) return
+  if (typeof ResizeObserver !== 'undefined') {
+    resized = new ResizeObserver(measure)
+    watchBlocks()
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    changed = new MutationObserver(() => {
+      watchBlocks()
+      measure()
+    })
+    changed.observe(el.value, { childList: true, subtree: true })
   }
 })
-onBeforeUnmount(() => watcher?.disconnect())
+onBeforeUnmount(() => {
+  resized?.disconnect()
+  changed?.disconnect()
+})
 </script>
 
 <template>
   <div
     ref="el"
     data-slot="ed-qm__body"
-    :class="qmBodyVariants({ end: !!end, more: state?.more.value ?? 'none' })"
+    :data-seen="state?.seen.value ? '' : undefined"
+    :class="qmBodyVariants({ more: state?.more.value ?? 'none' })"
     @scroll.passive="measure"
   >
     <slot />

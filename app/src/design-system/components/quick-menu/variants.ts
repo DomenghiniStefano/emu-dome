@@ -198,7 +198,6 @@ export const qmBodyVariants = cva(
   'flex min-h-0 flex-1 flex-col gap-(--qm-gap) overflow-auto overscroll-contain px-(--qm-pad) pt-1 pb-2 *:flex-none',
   {
     variants: {
-      end: { true: '*:first:mt-auto', false: '' },
       more: {
         none: '',
         below: 'qm-more-below',
@@ -206,7 +205,7 @@ export const qmBodyVariants = cva(
         both: 'qm-more-both',
       },
     },
-    defaultVariants: { end: false, more: 'none' },
+    defaultVariants: { more: 'none' },
   },
 )
 

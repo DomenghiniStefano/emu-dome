@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import QuickMenu from './QuickMenu.vue'
@@ -85,5 +85,42 @@ describe('the quick menu’s parts (Ridisegno 2 · 10)', () => {
     await w.get('[data-slot="ed-qm__body"]').trigger('scroll')
     await nextTick()
     expect(w.find('[data-slot="ed-qm__cue"]').exists()).toBe(false)
+  })
+
+  it('each level starts unseen, and content arriving late shows the cue (DS.md «is-seen»)', async () => {
+    const level = ref('home')
+    const items = ref(0)
+    const Menu = defineComponent({
+      setup: () => () =>
+        h(QuickMenu, { form: QuickMenuForm.Drawer }, () => [
+          h(QuickMenuBody, { key: level.value }, () =>
+            Array.from({ length: items.value }, (_, i) => h('p', { key: i }, String(i))),
+          ),
+          h(QuickMenuBase),
+        ]),
+    })
+    const w = track(mount(Menu, { attachTo: document.body }))
+    const body = () => w.get('[data-slot="ed-qm__body"]').element as HTMLElement
+    const tall = (el: HTMLElement) => {
+      Object.defineProperty(el, 'scrollHeight', { value: 400, configurable: true })
+      Object.defineProperty(el, 'clientHeight', { value: 100, configurable: true })
+    }
+    // The first level is seen to its end.
+    tall(body())
+    body().scrollTop = 300
+    await w.get('[data-slot="ed-qm__body"]').trigger('scroll')
+    await nextTick()
+    expect(w.find('[data-slot="ed-qm__body"]').attributes('data-seen')).toBe('')
+    // Another level: its own body, unseen; its list arrives after the mount.
+    level.value = 'cheats'
+    await nextTick()
+    await nextTick()
+    tall(body())
+    expect(w.find('[data-slot="ed-qm__cue"]').exists()).toBe(false)
+    items.value = 12
+    await nextTick()
+    await new Promise(r => setTimeout(r, 0))
+    await nextTick()
+    expect(w.get('[data-slot="ed-qm__cue"]').text()).toBe('More below')
   })
 })
