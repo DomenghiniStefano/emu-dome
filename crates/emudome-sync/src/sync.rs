@@ -36,8 +36,9 @@
 //! - a conflict is never touched by [`Syncer::run`]; [`Syncer::resolve`] keeps the side not
 //!   chosen as a copy under `conflicts/<when>-<device>/`: this device's on this device,
 //!   Drive's on Drive, and here too when it is the in-game save or both are kept;
-//! - nothing is ever deleted, on either side (the old device caches go to Drive's trash, and
-//!   nothing else does).
+//! - nothing is ever deleted, on either side, but this device's conflict copies of a file past
+//!   the newest [`CONFLICT_COPIES`] that Drive also holds (the old device caches go to Drive's
+//!   trash, and nothing else does).
 //!
 //! Drive has no conditional write on a checksum: between the check and the upload (a second
 //! for a save) another device can still write the same file; the next sync then sees both
@@ -67,6 +68,10 @@ use crate::SyncError;
 /// Where a conflict's kept copies go, in an area (local and on Drive): the game's saves list the
 /// local ones with the backups (`emudome_core::saves`).
 pub const CONFLICTS: &str = emudome_core::saves::CONFLICTS;
+/// How many conflict copies of one file, among those Drive also holds, stay on this device.
+const CONFLICT_COPIES: usize = 10;
+/// Ends the name of the note beside a local conflict copy: Drive holds the same content.
+const ON_DRIVE: &str = ".on-drive";
 /// Files at most this big are read whole to be uploaded; bigger ones are streamed from the disk.
 const READ_WHOLE: u64 = crate::drive::rest::MULTIPART_MAX;
 /// The small files ([`READ_WHOLE`]) of one push that go up at the same time. The bigger ones
@@ -896,6 +901,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             return Ok(false);
         };
         let (dir, name) = split_rel(rel);
+        // The copy made here of Drive's side, when one is.
+        let mut brought = None;
         match keep {
             Keep::Local | Keep::Both => {
                 let who = remote
@@ -911,12 +918,16 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                             "{rel}: the download does not match Drive's checksum"
                         )));
                     }
-                    keep_copy(area, &conflict_stamp(now, who), rel, bytes).await?;
+                    let stamp = conflict_stamp(now, who);
+                    brought = Some(keep_copy(area, &stamp, rel, bytes).await?);
                 }
                 let mut folder = vec![CONFLICTS.to_owned(), conflict_stamp(now, who)];
                 folder.extend(dir.iter().map(|s| (*s).to_owned()));
                 let target = self.ensure_in_area(area, &folder).await?;
                 self.drive.copy(&remote.id, &target, name).await?;
+                if let Some(copy) = brought {
+                    note_and_trim(area, rel, copy).await;
+                }
                 // Drive's copy is now the one decided over: push over it.
                 let mut over = step.clone();
                 over.remote = Some(remote.clone());
@@ -1712,6 +1723,62 @@ fn copies_of(conflicts: &Path, rel: &str) -> Vec<PathBuf> {
         .map(|folder| rel.split('/').fold(folder.path(), |p, s| p.join(s)))
         .filter(|copy| copy.is_file())
         .collect()
+}
+
+/// Notes that Drive holds what `copy`, a local conflict copy of `rel`, holds, then removes the
+/// oldest so noted copies of `rel` past [`CONFLICT_COPIES`]. A copy with no note may be its
+/// version's only one and is never removed, nor is `copy`. A failure is logged: the answer
+/// stands either way.
+async fn note_and_trim(area: &Area, rel: &str, copy: PathBuf) {
+    let (conflicts, rel) = (area.local_path(CONFLICTS), rel.to_owned());
+    let trimmed = tokio::task::spawn_blocking(move || {
+        if let Err(e) = std::fs::write(on_drive_note(&copy), b"") {
+            log::warn!("cloud: {} not noted as on Drive: {e}", copy.display());
+        }
+        let mut noted: Vec<(u64, PathBuf)> = copies_of(&conflicts, &rel)
+            .into_iter()
+            .filter(|c| on_drive_note(c).is_file())
+            .map(|c| (kept_at(&conflicts, &c), c))
+            .collect();
+        noted.sort();
+        for (_, old) in noted.iter().rev().skip(CONFLICT_COPIES) {
+            if *old == copy {
+                continue;
+            }
+            if let Err(e) = std::fs::remove_file(old) {
+                log::warn!(
+                    "cloud: old conflict copy {} not removed: {e}",
+                    old.display()
+                );
+                continue;
+            }
+            let _ = std::fs::remove_file(on_drive_note(old));
+            // The folders it leaves empty: one still holding a file is not removed.
+            for dir in old.ancestors().skip(1).take_while(|d| *d != conflicts) {
+                if std::fs::remove_dir(dir).is_err() {
+                    break;
+                }
+            }
+        }
+    })
+    .await;
+    if let Err(e) = trimmed {
+        log::warn!("cloud: conflict copies not trimmed: {e}");
+    }
+}
+
+fn on_drive_note(copy: &Path) -> PathBuf {
+    let mut name = copy.as_os_str().to_owned();
+    name.push(ON_DRIVE);
+    PathBuf::from(name)
+}
+
+/// When the conflict copy at `copy` was kept, as its folder under `conflicts` says.
+fn kept_at(conflicts: &Path, copy: &Path) -> u64 {
+    copy.strip_prefix(conflicts)
+        .ok()
+        .and_then(|p| p.iter().next()?.to_str()?.split('-').next()?.parse().ok())
+        .unwrap_or(0)
 }
 
 async fn read_file(path: &Path) -> Result<Vec<u8>, SyncError> {

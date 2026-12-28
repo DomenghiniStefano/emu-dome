@@ -5,7 +5,9 @@ use std::fs;
 
 use emudome_core::GameKey;
 
-use super::{excluded, library_snapshot, quick_stem, Area, Device, Direction, Keep, Syncer};
+use super::{
+    excluded, library_snapshot, quick_stem, Area, Device, Direction, Keep, Syncer, CONFLICT_COPIES,
+};
 use crate::decide::Decision;
 use crate::drive::fake::FakeDrive;
 use crate::drive::{md5_hex, DriveApi, Properties};
@@ -438,6 +440,61 @@ async fn an_answer_that_fails_and_is_given_again_keeps_one_local_copy() {
     assert_eq!(kept(&pc), ["5-phone", "7-pc"]);
     assert_eq!(pc.read("game.sav").unwrap(), b"phone-progress");
     assert_eq!(pc.read("conflicts/7-pc/game.sav").unwrap(), b"pc-progress");
+}
+
+#[tokio::test]
+async fn old_copies_drive_also_holds_are_removed_and_this_devices_own_never() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+
+    // Two conflicts more than the cap: the first keeps Drive's (this device's copy is then the
+    // only one of its version), the others keep this device's.
+    let rounds = CONFLICT_COPIES as u64 + 2;
+    for round in 0..=rounds {
+        phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+        pc.save("game.sav", format!("pc-{round}").as_bytes());
+        phone.save("game.sav", format!("phone-{round}").as_bytes());
+        phone
+            .syncer(&drive)
+            .push_after_exit(&b, 5_000)
+            .await
+            .unwrap();
+        let keep = if round == 0 {
+            Keep::Remote
+        } else {
+            Keep::Local
+        };
+        assert!(pc
+            .syncer(&drive)
+            .resolve(&a, "game.sav", keep, 100 + round)
+            .await
+            .unwrap());
+    }
+
+    let mut expected = vec!["100-pc".to_owned()];
+    expected.extend((3..=rounds).map(|r| format!("{}-phone", 100 + r)));
+    assert_eq!(kept(&pc), expected);
+    assert_eq!(pc.read("conflicts/100-pc/game.sav").unwrap(), b"pc-0");
+    // What left this device is still on Drive.
+    assert_eq!(
+        drive_content(
+            &drive,
+            &[
+                "EmuDome",
+                "Game Boy Advance",
+                "My Game",
+                "conflicts",
+                "101-phone",
+                "game.sav"
+            ]
+        )
+        .unwrap(),
+        b"phone-1"
+    );
 }
 
 /// Every version of every file, local or on Drive, is one of `allowed`.
