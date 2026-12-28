@@ -98,6 +98,17 @@ describe('useSaveImport', () => {
     expect(importer.target.value).toEqual(zelda)
   })
 
+  it('says when the game’s saves cannot be read, until another read', async () => {
+    const { importer, fail } = setup()
+    bridge.game.mockRejectedValueOnce({ code: 'io' })
+    await importer.chooseTarget(zelda)
+    expect(fail).toHaveBeenCalledWith({ code: 'io' })
+    expect(importer.targetFailed.value).toBe(true)
+    await importer.chooseTarget(zelda)
+    expect(importer.targetFailed.value).toBe(false)
+    expect(importer.targetSaves.value).toEqual(saves)
+  })
+
   it('a picker cancelled changes nothing', async () => {
     const { importer } = setup()
     bridge.importPick.mockResolvedValueOnce(null)
@@ -117,6 +128,18 @@ describe('useSaveImport', () => {
     await importer.run()
     expect(fail).toHaveBeenCalledWith({ code: 'io' })
     expect(importer.importing.value).toBe(false)
+  })
+
+  it('the saves of a game chosen before, answered late, are not the new one’s', async () => {
+    const { importer } = setup()
+    let late!: (v: GameSaves) => void
+    bridge.game.mockReturnValueOnce(new Promise<GameSaves>(r => (late = r)))
+    const first = importer.chooseTarget(zelda)
+    await importer.chooseTarget(mario)
+    late({ quick: [], inGame: { size: 1, modified: 1 } } as unknown as GameSaves)
+    await first
+    expect(importer.target.value).toEqual(mario)
+    expect(importer.targetSaves.value).toEqual(saves)
   })
 
   it('does not import without a file and a game', async () => {

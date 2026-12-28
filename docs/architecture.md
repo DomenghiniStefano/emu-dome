@@ -731,7 +731,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          controls block (remap, touch controls on the phone); «File» DetailsFiles: name, cover,
                          hide, the grouping action, the file's facts, GameDriveFile; the tab row sticky, in TV
                          a compact head above it once the hero has scrolled away, a change of tab keeps the
-                         page, `keptScroll`), saves, settings (with
+                         page, `keptScroll`), saves (the pages of Settings › Salvataggi: SavesSettingsPage,
+                         AllSavesPage (every game with saves, a row opening its details) and ImportSavePage;
+                         SettingsSubpage their shared shell; SaveSlot the details' slot row; SavesView hosts
+                         them as a place of the shell until the Settings tree mounts them), settings (with
                          FoldersPage «Cartelle dei giochi», #471: a page of Settings › Libreria opened in its
                          place like «Novità», from its summary row SettingFolders, E01's and «Aggiungi giochi»'s
                          «Gestisci cartelle» through the shell's jump `manageFolders`; FolderList the rows,
@@ -850,24 +853,22 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          ScreenshotGrid and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
                          pure, tested; CoverCropDialog for the screenshot toast's «Usa come copertina»,
                          useCoverRequest), toasts, closing (the loader while a game closes),
-                         cloud (#31, #190: CloudView, the Cloud section signed out (CloudSignedOut:
-                         from the top, the sign-in then CloudHowPoints) / in: CloudHeader «Sincronizza
-                         ora»; CloudStatusCard the saves' status from local data only (what moves, «2 di
-                         3 giochi», «Annulla»; or «Salvataggi al sicuro», the last update and
-                         `CloudStatus.syncedGames`), its line Google Drive · folder with «Gestisci»
-                         (CloudManage, a sheet on the phone: account, Esci, CloudFolderRow, CloudSpace); CloudHowFold «Come
-                         funziona», closed until tapped (CloudHowPoints); CloudSyncSummary «Sincronizza
-                         da solo»: Settings › Cloud «Quando» in one line (syncSummary.ts, pure, tested)
-                         and «Modifica» to that page; CloudGames the two views «Questo dispositivo» /
-                         «Su cloud» (cloudGames.ts: the ones needing an action first, console chips and
+                         cloud (#31, #190, #497: CloudSettingsPage, the page of Settings › Cloud, no tabs:
+                         signed out the «Collega Google Drive» card (CloudSignedOut) / in the status card
+                         (CloudStatusBanner: from local data only, the space, «Sincronizza ora», the account
+                         and «Esci» at its foot, CloudAccount) and the rows that open CloudGamesPage,
+                         CloudSyncPage (CloudWhat: what and «Quando», EmuDome's folder), CloudDevicesPage and
+                         CloudActivityPage; «Come funziona» (CloudHow) under both. CloudView hosts them as a
+                         place of the shell until the Settings tree mounts them. CloudGames: the games here
+                         and on Drive (cloudGames.ts: the ones needing an action first, console chips and
                          search, joined with the library, pure, tested, and `placeCounts`: the games only
                          on Drive, only here and on both, for the three filters of the redesign, no screen
                          shows them yet; `sharedGamesRead.test.ts` holds that the three screens that list
                          games share one read and that only cloudState.ts calls `cloud_games`; CloudGameRow;
                          useGameFileActions: Carica / Scarica / Rimuovi, shared with the details, the
-                         games acting and a toast at every end), closing the page; cloudState.ts the app's copy of `CloudStatus`
+                         games acting and a toast at every end); cloudState.ts the app's copy of `CloudStatus`
                          (with `statusChecked` and `signInState`: «signed out» is believed only after `cloud_status`
-                         or «Esci» answered, until then the section shows CloudLoading, never the invite), the transfer running, the
+                         or «Esci» answered, until then the page shows a loading bar, never the invite), the transfer running, the
                          games list (ONE read of Drive shared by every screen: `ensureGames` reads it when
                          none or older than 5 min, `loadGames` «Aggiorna», a running read joined, an
                          action's answer applied as its row, `forgetGames` on another account or folder;

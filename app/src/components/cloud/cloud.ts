@@ -205,29 +205,10 @@ export function bannerError(e: ErrorCode): BannerError | null {
 /** A cloud error's identity, for telling it once while it lasts (E07 / E08 / E09). */
 export const errorKey = (e: ErrorCode | null): string | null => (e ? e.code : null)
 
-/** Whether the focus is on the Cloud section's tabs or in their panel (inside `root`), so L1 / R1
- * moves it to the shown tab: read before the change, while the panel that goes still holds it. */
-export const focusOnTabs = (root: HTMLElement | null, focus: Element | null): boolean =>
-  !!root &&
-  !!focus &&
-  root.contains(focus) &&
-  !!focus.closest('[role="tablist"], [role="tabpanel"]')
-
-/** Whether `focus` is in `block` with no control of the block below it (its last row), so ↓
- * leaves the block. The block's controls are its buttons, links and fields. */
-export function lastRowOf(block: HTMLElement | null, focus: HTMLElement): boolean {
-  if (!block?.contains(focus)) return false
-  const bottom = focus.getBoundingClientRect().bottom
-  const controls = 'button, a[href], input'
-  const usable = ':not(:disabled):not([aria-disabled="true"])'
-  return ![...block.querySelectorAll<HTMLElement>(`:is(${controls})${usable}`)].some(
-    el => el !== focus && el.getBoundingClientRect().top >= bottom - 2,
-  )
-}
-
-/** The shown panel when the focus is on one of the Cloud section's tabs (inside `root`), for ↓
- * to enter it; null when the focus is anywhere else. */
-export function panelUnderTab(root: HTMLElement | null, focus: Element | null): HTMLElement | null {
-  if (!root || !focus || !root.contains(focus) || focus.getAttribute('role') !== 'tab') return null
-  return root.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')
+/** The label of `ms` (`whenLabel`) inside a sentence: «oggi, 11:06», «ieri, 12:06»; a date as it
+ * is. */
+export function midSentence(label: string, ms: number, now = Date.now()): string {
+  const today = new Date(now)
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime()
+  return ms >= yesterday ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label
 }

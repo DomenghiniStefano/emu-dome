@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// E03, nothing saved yet (r08-e03): what saves itself and how (after `saves.autoq`, with the quick
-// save's combo as Kbds and, on the desktop, its keyboard key), High «Apri la libreria», Low
-// «Importa un salvataggio…», and the formats an import reads.
+// E03, nothing saved yet (a08-004 … a08-006): what saves itself and how (after `saves.autoq`, with
+// the quick save's combo as Kbds and, on the desktop, its keyboard key), High «Apri la Libreria»,
+// Low «Importa un salvataggio…», and the formats an import reads.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Download, Library, Save } from '@lucide/vue'
+import { Download, Library } from '@lucide/vue'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
-import { EmptyState } from '@/design-system/components/empty-state'
+import { EmptyState, IlloScene, IlloSize } from '@/design-system/components/empty-state'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
 import { emptyTextKey } from './savesModel'
 
@@ -30,7 +30,7 @@ const quickKey = computed(
 </script>
 
 <template>
-  <EmptyState :icon="Save" :title="t('saves.empty.title')" class="my-auto">
+  <EmptyState :illo="IlloScene.Saves" :illo-size="IlloSize.Xl" :title="t('saves.empty.title')">
     <template #text>
       {{ t(emptyTextKey(autoq)) }}
       <i18n-t :keypath="quickKey" scope="global">

@@ -42,7 +42,7 @@ import { uiMode } from '@/composables/useUiMode'
 import { ignore, report } from '@/lib/errors'
 import { dispatchNav, useEscapeBack, useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
-import { AppBarBack, AppShell as Frame } from '@/design-system/components/app-shell'
+import { AppShell as Frame } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { InputTrigger } from '@/design-system/components/input'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
@@ -448,14 +448,8 @@ const hints = computed(() =>
       <!-- E13 (#29): the phone almost full, at the top of the page. -->
       <StorageWarning v-if="touch" />
       <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col">
-        <!-- Saves and Cloud are inner pages of Settings until #496 / #497 put them in its column:
-             on the desktop their way back on top (the phone's is the bar's, TV's is B). -->
-        <div
-          v-if="innerPlace && !touch && !uiMode.tv"
-          class="flex-none px-(--d-page-x) pt-(--d-shell-top)"
-        >
-          <AppBarBack @back="goBack" />
-        </div>
+        <!-- Saves and Cloud are inner pages of Settings until its tree shows them: their own head
+             holds the way back (the phone's is the bar's, TV's is B). -->
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
              picked again, mounts again at its root. Each page keeps its own margins and scrolls
              by itself; it changes as pageMotion.ts says (the leaving one over its place, clipped
@@ -490,7 +484,7 @@ const hints = computed(() =>
               <SavesView
                 v-else-if="section === 'saves'"
                 :arrival="arrivalFor(route, 'saves')"
-                @open-game="(g, slot) => emit('openGame', g, slot)"
+                @back="goBack"
                 @open-details="g => go(openDetails(route, g.id))"
                 @open-library="go(openSection(route, 'library'))"
               />
@@ -511,7 +505,7 @@ const hints = computed(() =>
                 @leave="backToOpener"
               />
               <NotificationsPage v-else-if="section === 'notifications'" />
-              <CloudView v-else />
+              <CloudView v-else @back="goBack" />
             </main>
           </Transition>
         </div>
