@@ -97,6 +97,24 @@ describe('page blocks (Ridisegno 2 · 03)', () => {
     })
   })
 
+  it('«How it works» follows TV mode coming and going while it is shown', async () => {
+    const items = [{ icon: RefreshCw, text: 'The newest copy is taken.' }]
+    const w = track(mount(HowTo, { props: { items }, attachTo: document.body }))
+    const stop = () => w.get('[data-slot="ed-item"]').attributes('tabindex')
+    expect(stop()).toBeUndefined()
+    document.documentElement.setAttribute('data-layout', 'tv')
+    try {
+      await new Promise(r => setTimeout(r))
+      await w.vm.$nextTick()
+      expect(stop()).toBe('0')
+    } finally {
+      document.documentElement.removeAttribute('data-layout')
+    }
+    await new Promise(r => setTimeout(r))
+    await w.vm.$nextTick()
+    expect(stop()).toBeUndefined()
+  })
+
   it('a search holds one «Clear» while it has text; code is a mono field of several lines', () => {
     const s = track(mount(Input, { props: { type: InputType.Search, modelValue: 'audio' } }))
     expect(s.attributes('data-search')).toBe('')
