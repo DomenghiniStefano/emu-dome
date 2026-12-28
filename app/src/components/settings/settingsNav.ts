@@ -52,6 +52,12 @@ export function navGroups(schema: SettingsSchema): NavGroup[] {
   return groups
 }
 
+/** The folded row `id` is, if it is one («Avanzate»): its page lists its pages. */
+export function foldedRow(groups: NavGroup[], id: string): NavPage | null {
+  for (const g of groups) for (const p of g.pages) if (p.pages && p.id === id) return p
+  return null
+}
+
 /** The folded row holding `page`, if `page` opens from one («Motore di emulazione» → «Avanzate»):
  * its category stays lit while the page shows, and Back leads to it. */
 export function foldedParent(groups: NavGroup[], page: string): NavPage | null {

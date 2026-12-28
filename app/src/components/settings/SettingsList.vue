@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The Settings' categories on the phone, upright and on its side (Screens r11 «Impostazioni» -p,
-// -l): «In primo piano», then a block per group with a row per page (its changed count under the
-// name, ModCount, the chevron); a row opens its page in the list's place. The search field over it is the host's
+// -l): Cloud and «Impostazioni più usate», then a block per group with a row per page (its changed
+// count under the name, ModCount, the chevron; «Avanzate» its line, a11-000); a row opens its page
+// in the list's place. The search field over it is the host's
 // (SettingsView), kept mounted while the list turns into the results. The desk and TV have the
 // SideNav. The current page's row is the list's first focus (`data-nav-initial`), never the search
 // field above it: a field focused on the phone opens the keyboard.
@@ -21,7 +22,7 @@ defineProps<{
   changedOn: (page: string) => number
 }>()
 const emit = defineEmits<{ pick: [page: string] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const texts = useDsTexts()
 </script>
 
@@ -46,7 +47,13 @@ const texts = useDsTexts()
             v-for="p in g.pages"
             :key="p.id"
             :title="label(p)"
-            :sub="p.soon ? texts.bindSoon : undefined"
+            :sub="
+              p.soon
+                ? texts.bindSoon
+                : p.pages && te(msg.groupSub(p.id))
+                  ? t(msg.groupSub(p.id))
+                  : undefined
+            "
             :trail="ListItemTrail.Page"
             :aria-current="p.id === page ? 'page' : undefined"
             :data-nav-initial="p.id === page ? '' : undefined"

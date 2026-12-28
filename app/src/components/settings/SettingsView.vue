@@ -2,20 +2,20 @@
 // The Settings section (Ridisegno 24; Screens r11 «Impostazioni», «Livelli delle impostazioni»,
 // «Ricerca nelle impostazioni», «Controlli di riga», «Righe che aprono gli editor»): one host for
 // every density.
-// - Desk and TV: the SideNav of the categories on the left («In primo piano», then the groups with
+// - Desk and TV: the SideNav of the categories on the left (Cloud and «Impostazioni più usate», then the groups with
 //   their pages and changed counts; on the desk its head holds the section's title and the
 //   search), the page on the right, scrolling by itself.
 // - The phone, upright and on its side: one column, the list of the categories first
 //   (SettingsList), a page over it with «‹ Impostazioni»; B / Android's back return to the list.
 // A page built from the Rust schema (`settings_schema`: groups, sections, entries, and which rows
 // show, `showIf` at the level edited) has its title and lead, the level it changes (SettingsScope)
-// and a block per section; «In primo piano» is SettingsOverview; «Controller e tastiera» is the
+// and a block per section; «Impostazioni più usate» is SettingsOverview; «Controller e tastiera» is the
 // Controls section's page (components/controls, the shell's place `controls`); «Spazio» is
 // storage/StoragePage. The level edited is useSettingsScope's, the values useSettingsValues', the
 // choice of rows settingsPage.ts's, the categories settingsNav.ts's.
 // Controller: the shell's nav scope; L2 / R2 change level (this section's `level`; L1 / R1 stay
 // the shell's, TV's sections). In TV the first
-// page opens instead of «In primo piano», B from the page goes back to its category, and ◀ ▶ change
+// page opens on «Impostazioni più usate» too (a11-003), B from the page goes back to its category, and ◀ ▶ change
 // a switch or a short list in place (the Kit's SettingRow steps the radios and resets on X).
 import { computed, nextTick, onMounted, provide, ref, useId, watch, watchEffect } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -32,6 +32,7 @@ import { EVERY_SETTING, useSettingsChanged } from '@/composables/useSettingsChan
 import { uiMode } from '@/composables/useUiMode'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useErrorSink } from '@/composables/useToasts'
+import { Badge } from '@/design-system/components/badge'
 import { Banner } from '@/design-system/components/banner'
 import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
 import { FieldNote } from '@/design-system/components/field'
@@ -54,19 +55,23 @@ import {
   type LayoutEditor,
 } from './layoutEditors'
 import SettingRowView from './SettingRow.vue'
+import SpeedRangeRow from './SpeedRangeRow.vue'
+import ElsewhereBlock from './ElsewhereBlock.vue'
 import FoldersPage from './FoldersPage.vue'
 import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
 import SettingsScope from './SettingsScope.vue'
-import { navGroups, PAD, SPACE, type NavPage } from './settingsNav'
+import { foldedParent, foldedRow, navGroups, PAD, SPACE, type NavPage } from './settingsNav'
 import { forgetResults, reopenResults } from '@/components/search/useSearch'
 import {
+  ELSEWHERE,
   INTROS,
   NO_FILTER,
   OVERVIEW,
   RESULTS,
   changedCount,
   onFoldersPage,
+  pageNote,
   pageSections,
   searchSections,
   shownOn,
@@ -116,6 +121,8 @@ const texts = useDsTexts()
 const schema = ref<SettingsSchema | null>(null)
 const page = ref(props.inControls ? PAD : (props.startPage ?? OVERVIEW))
 const intro = computed(() => INTROS.get(page.value))
+/** «Altrove»: where this page's moved settings are now (a11-008, a11-048). */
+const elsewhere = computed(() => ELSEWHERE.get(page.value))
 const gameFocus = props.game
 const onlyChanged = ref(false)
 const query = ref('')
@@ -148,14 +155,24 @@ const folderSections = computed(() =>
     ? pageSections(schema.value, 'library', values, byKey.value, null).filter(onFoldersPage)
     : [],
 )
-/** A page of rows from the schema (not «In primo piano», «Controller e tastiera» or «Spazio»). */
+/** «Avanzate» (T14, a folded group's row) open: its page lists its pages (a11-103, a11-104). */
+const folded = computed(() => foldedRow(groups.value, page.value))
+/** The folded row the page opens from: lit in the column, and where Back leads (a11-104). */
+const parent = computed(() => foldedParent(groups.value, page.value))
+/** A page of rows from the schema (not «Impostazioni più usate», «Controller e tastiera»,
+ * «Spazio» or «Avanzate»). */
 const schemaPage = computed(
-  () => page.value !== OVERVIEW && page.value !== PAD && page.value !== SPACE,
+  () => page.value !== OVERVIEW && page.value !== PAD && page.value !== SPACE && !folded.value,
 )
 
 // ---- The categories
-const changedOn = (p: string) =>
-  schema.value ? changedCount(schema.value, p, values[p], effective.value) : 0
+const changedOn = (p: string): number => {
+  const s = schema.value
+  if (!s) return 0
+  const row = foldedRow(groups.value, p)
+  if (row) return (row.pages ?? []).reduce((n, c) => n + changedOn(c.id), 0)
+  return changedCount(s, p, values[p], effective.value)
+}
 function pageLabel(p: NavPage): string {
   if (p.id === OVERVIEW) return t('settingsUi.overview.name')
   if (p.id === SPACE) return t('storage.page.title')
@@ -191,16 +208,34 @@ const titleId = useId()
 const footId = useId()
 provide(STORAGE_FOOT, footId)
 
-/** The page's title and lead: the search's, «In primo piano»'s or the schema page's. */
+/** The page's title and lead: the search's, «Impostazioni più usate»'s or the schema page's. */
 const pageTitle = computed(() =>
   searching.value
     ? t('settingsUi.resultsTitle', { query: query.value.trim() })
     : page.value === OVERVIEW
       ? t('settingsUi.overview.name')
-      : t(msg.page(page.value)),
+      : folded.value
+        ? t(msg.group(page.value))
+        : t(msg.page(page.value)),
 )
 const pageLead = computed(() =>
-  !searching.value && schemaPage.value ? t(msg.summary(page.value)) : undefined,
+  searching.value
+    ? undefined
+    : page.value === OVERVIEW
+      ? t('settingsUi.overview.lead')
+      : schemaPage.value
+        ? t(msg.summary(page.value))
+        : undefined,
+)
+/** «Lento e Veloce (scorciatoie)»: `speed.slow` drawn with `speed.ffval` on one range row
+ * (SpeedRangeRow), where both are in the block. */
+const RANGE_SLOW: SettingKey = 'speed.slow'
+const RANGE_FAST: SettingKey = 'speed.ffval'
+const ranged = (sec: ShownSection) =>
+  sec.entries.some(e => e.key === RANGE_FAST) && sec.entries.some(e => e.key === RANGE_SLOW)
+/** The line of a page with one level (settingsPage's `pageNote`). */
+const noteKey = computed(() =>
+  schema.value ? pageNote(schema.value, page.value, pageEntries.value) : undefined,
 )
 /** A block's title: the results' is their page's name. */
 const blockTitle = (sec: ShownSection) =>
@@ -246,7 +281,15 @@ function pickFromList(p: string) {
 /** The phone's way back from a page: to the search's results when the page was opened from them
  * (a13-001, useSearch.ts `reopenResults`), else to the list. */
 function backFromPage() {
-  if (!reopenResults()) showList()
+  if (reopenResults()) return
+  const up = parent.value
+  if (!up) return showList()
+  // A page of «Avanzate»: back to its list, on the page's row.
+  const from = page.value
+  pickPage(up.id)
+  void nextTick(() =>
+    pageColumn.value?.querySelector<HTMLElement>(`[data-settings-page="${from}"]`)?.focus(),
+  )
 }
 /** The phone, from a page: back to the list where it was, on that page's row, in view. */
 function showList() {
@@ -334,6 +377,8 @@ function own(action: string): boolean {
     return true
   }
   if (!uiMode.tv || (action !== 'left' && action !== 'right')) return false
+  // The range of Lento and Veloce steps its own knobs.
+  if (active instanceof Element && active.closest('[data-slot="ed-speed"]')) return false
   // Only this section's own rows: a hosted page («Controller e tastiera», «Spazio») writes its rows
   // itself, at its own level.
   if (!(searching.value || schemaPage.value || page.value === OVERVIEW)) return false
@@ -468,7 +513,8 @@ async function lightRow(): Promise<boolean> {
   const el = root.value?.querySelector<HTMLElement>(`[data-setting-key="${e.key}"]`)
   if (!el) return false
   lit.value = e.key
-  el.scrollIntoView({ block: 'center' })
+  // 48 under the bar (the column's scroll padding, `--d-page-scroll-t`), a11-202 / a11-203.
+  el.scrollIntoView({ block: 'start' })
   const control = el.matches('button')
     ? el
     : el.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')
@@ -550,7 +596,7 @@ watchEffect(() => {
     inNav: inNav.value,
     atConsole: atConsole.value,
     change: (rowsPage || overview) && atStepped.value,
-    // «In primo piano»: its recent changes at «Tutti i giochi» are full rows, reset with X.
+    // «Impostazioni più usate»: its recent changes at «Tutti i giochi» are full rows, reset with X.
     reset:
       !atNeverReset.value &&
       (rowsPage || (overview && store.recent.value.some(r => r.level === 'global'))),
@@ -594,7 +640,7 @@ watchEffect(() => {
         <SideNav
           v-if="!oneColumn"
           :groups="sideGroups"
-          :current="searching ? null : page"
+          :current="searching ? null : (parent?.id ?? page)"
           :label="t('settingsUi.categories')"
           @pick="pickPage"
         >
@@ -685,7 +731,7 @@ watchEffect(() => {
                 grow
                 :title="pageTitle"
                 :lead="pageLead"
-                :back="oneColumn && !searching"
+                :back="(oneColumn || !!parent) && !searching"
                 :own-title="searching"
                 @back="backFromPage"
               >
@@ -700,6 +746,22 @@ watchEffect(() => {
                   @set="store.set"
                   @reset="store.reset"
                 />
+                <!-- T14 «Avanzate»: a row per page, its summary under the name (a11-103, a11-104). -->
+                <List v-else-if="folded && !searching">
+                  <ListItem
+                    v-for="p in folded.pages"
+                    :key="p.id"
+                    :data-settings-page="p.id"
+                    :title="t(msg.page(p.id))"
+                    :sub="p.soon ? undefined : t(msg.summary(p.id))"
+                    :trail="ListItemTrail.Page"
+                    @click="pickPage(p.id)"
+                  >
+                    <template v-if="p.soon" #trail>
+                      <Badge>{{ texts.bindSoon }}</Badge>
+                    </template>
+                  </ListItem>
+                </List>
                 <template v-else>
                   <template v-if="!searching">
                     <SettingsScope
@@ -709,9 +771,11 @@ watchEffect(() => {
                       :game-focus="gameFocus"
                       :level-notes="oneColumn"
                       :filter="!NO_FILTER.has(page)"
+                      :page-note="noteKey ? t(noteKey) : undefined"
                     />
                     <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
                     <Banner v-if="intro">{{ t(intro) }}</Banner>
+                    <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickPage" />
                     <!-- Ridisegno 2 · 05: Salvataggi is no longer a section; its page («Tutti i
                      salvataggi») opens from here as an inner page, until card #496 moves it in. -->
                     <List v-if="page === 'saves'">
@@ -730,32 +794,48 @@ watchEffect(() => {
                     :hide-title="ownBlock(sec)"
                   >
                     <List>
-                      <SettingRowView
-                        v-for="e in sec.entries"
-                        :key="e.key"
-                        :entry="e"
-                        :row="values[sec.page]?.[e.key]"
-                        :image-row="
-                          e.key === 'video.surround'
-                            ? values[sec.page]?.['video.surroundImg']
-                            : undefined
-                        "
-                        :schema="schema"
-                        :level="effective"
-                        :level-name="levelName"
-                        :scoped="scopeBar.scoped.value"
-                        :console="'console' in scope ? scope.console : null"
-                        :highlighted="lit === e.key"
-                        @set="v => store.set(e.key, v)"
-                        @reset="store.reset(e.key)"
-                        @open="pick(PAD)"
-                        @open-cloud="emit('openCloud', page)"
-                        @choose="choose(e.key)"
-                        @edit="editScreens(e.key)"
-                      />
+                      <template v-for="e in sec.entries" :key="e.key">
+                        <SpeedRangeRow
+                          v-if="e.key === RANGE_FAST && ranged(sec)"
+                          :slow="byKey.get(RANGE_SLOW)!"
+                          :fast="e"
+                          :slow-row="values[sec.page]?.[RANGE_SLOW]"
+                          :fast-row="values[sec.page]?.[e.key]"
+                          :level="effective"
+                          @set="store.set"
+                          @reset="store.reset"
+                        />
+                        <SettingRowView
+                          v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
+                          :entry="e"
+                          :row="values[sec.page]?.[e.key]"
+                          :image-row="
+                            e.key === 'video.surround'
+                              ? values[sec.page]?.['video.surroundImg']
+                              : undefined
+                          "
+                          :schema="schema"
+                          :level="effective"
+                          :level-name="levelName"
+                          :scoped="scopeBar.scoped.value"
+                          :console="'console' in scope ? scope.console : null"
+                          :highlighted="lit === e.key"
+                          @set="v => store.set(e.key, v)"
+                          @reset="store.reset(e.key)"
+                          @open="pick(PAD)"
+                          @open-cloud="emit('openCloud', page)"
+                          @choose="choose(e.key)"
+                          @edit="editScreens(e.key)"
+                        />
+                      </template>
                     </List>
                   </LabelledBlock>
 
+                  <ElsewhereBlock
+                    v-if="elsewhere && !elsewhere.top && !searching"
+                    :to="elsewhere"
+                    @pick="pickPage"
+                  />
                   <EmptyState
                     v-if="searching && sections.length === 0"
                     :shape="EmptyStateShape.Compact"
@@ -768,7 +848,7 @@ watchEffect(() => {
                     :title="t('settingsUi.emptyOnly')"
                   />
                 </template>
-                <!-- The keys' help line, under «In primo piano» too (r11 «Impostazioni» -d). -->
+                <!-- The keys' help line, under «Impostazioni più usate» too (r11 «Impostazioni» -d). -->
                 <FieldNote v-if="navHint">{{ t('settingsUi.hint') }}</FieldNote>
               </SectionPage>
             </Transition>

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingEntry, SettingKey, SettingsSchema } from '@/emu'
-import { foldedParent, navGroups, SPACE } from './settingsNav'
+import { foldedParent, foldedRow, navGroups, SPACE } from './settingsNav'
 import { OVERVIEW } from './settingsPage'
 
 // The bridge reads Tauri's globals when it loads; these functions never call it.
@@ -62,6 +62,8 @@ describe('navGroups', () => {
     expect(advanced?.soon).toBe(false)
     expect(foldedParent(navGroups(schema('phone')), 'online')?.id).toBe('advanced')
     expect(foldedParent(navGroups(schema('phone')), 'library')).toBeNull()
+    expect(foldedRow(navGroups(schema('phone')), 'advanced')?.pages?.length).toBeGreaterThan(0)
+    expect(foldedRow(navGroups(schema('phone')), 'online')).toBeNull()
   })
   it('leaves out a page with no row on this device, and a group left empty', () => {
     const g = navGroups(schema('desktop'))

@@ -1153,7 +1153,7 @@
     "video": {
       "scale": {
         "name": "Dimensione dell’immagine",
-        "desc": "Pixel interi mantiene tutti i pixel della stessa grandezza e lascia bordi ai lati.",
+        "desc": "Con «Pixel interi» i pixel sono tutti uguali, ma possono restare bordi ai lati.",
         "option": {
           "fit": "Adatta",
           "integer": "Pixel interi",
@@ -1338,9 +1338,9 @@
         },
         "optionDesc": {
           "lcd": "Righe sottili come sul Game Boy Advance",
-          "lcd_grid": "Ogni pixel separato, come da vicino",
+          "lcd_grid": "Ogni pixel separato, come visto da vicino",
           "crt": "Linee orizzontali e colori caldi",
-          "crt_curved": "Tubo catodico con bordi curvi",
+          "crt_curved": "Come una vecchia TV, con i bordi curvi",
           "soft_pixels": "Ingrandimento che arrotonda i bordi",
           "file": "Il file .slangp che hai scelto in «Aggiungi un effetto da file»"
         }
@@ -1426,11 +1426,11 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Indipendente dal volume del sistema."
+        "desc": "Non cambia il volume del sistema."
       },
       "ff": {
-        "name": "Audio in «Veloce»",
-        "desc": "Cosa senti mentre il gioco va più veloce.",
+        "name": "Audio fuori da 1×",
+        "desc": "Come suona il gioco fuori da 1×.",
         "option": {
           "mute": "Muto",
           "pitch_up": "Più acuto",
@@ -1518,7 +1518,7 @@
         }
       },
       "rewlen": {
-        "name": "Quanto si può riavvolgere",
+        "name": "Quanto puoi riavvolgere",
         "desc": "Più secondi usano più memoria del dispositivo."
       },
       "runahead": {
@@ -1881,7 +1881,7 @@
     "general": {
       "lang": {
         "name": "Lingua",
-        "desc": "I giochi restano nella loro lingua.",
+        "desc": "Non cambia la lingua dei giochi.",
         "option": {
           "system": "Come il sistema ({language})",
           "it": "Italiano",
@@ -1890,7 +1890,7 @@
       },
       "theme": {
         "name": "Tema",
-        "desc": "Nero spegne i pixel sugli schermi OLED.",
+        "desc": "«Nero» spegne i pixel sugli schermi OLED.",
         "option": {
           "system": "Come il sistema",
           "dark": "Scuro",
@@ -1900,7 +1900,7 @@
       },
       "accent": {
         "name": "Colore d’accento",
-        "desc": "Il colore di «Gioca» e «Riprendi» e dei segni di dove sei.",
+        "desc": "EmuDome usa questo colore per «Gioca», «Riprendi» e la voce selezionata.",
         "option": {
           "violet": "Viola",
           "blue": "Blu",
@@ -1918,7 +1918,7 @@
       },
       "ui": {
         "name": "Interfaccia",
-        "desc": "Modalità TV ha menu più grandi, da usare con il controller. Automatica te lo chiede quando colleghi un controller.",
+        "desc": "La modalità TV ha menu più grandi, da usare con il controller. Con «Automatica» EmuDome propone la modalità TV quando colleghi un controller.",
         "option": {
           "auto": "Automatica",
           "desktop": "Modalità desktop",
@@ -1944,11 +1944,11 @@
         }
       },
       "bgpause": {
-        "name": "Metti in pausa quando EmuDome non è in primo piano",
+        "name": "Metti in pausa quando cambi app o finestra",
         "desc": "Il gioco si ferma se passi a un’altra finestra o app."
       },
       "confirmdel": {
-        "name": "Conferma prima di eliminare",
+        "name": "Chiedi conferma prima di eliminare",
         "desc": "Per salvataggi, slot e giochi su Google Drive."
       },
       "updates": {
@@ -2017,7 +2017,7 @@
       },
       "hidden": {
         "name": "Giochi nascosti",
-        "desc": "Tolti dalla libreria, non cancellati.",
+        "desc": "Tolti dalla Libreria, non cancellati.",
         "button": "Mostra i giochi nascosti",
         "value": {
           "count": "{n} gioco | {n} giochi",
@@ -2162,7 +2162,7 @@
       },
       "export": {
         "name": "Esporta le impostazioni",
-        "desc": "Un file da tenere da parte o da condividere.",
+        "desc": "Un file da tenere come copia o da passare a qualcuno.",
         "button": "Esporta…"
       },
       "importset": {
@@ -2415,7 +2415,7 @@
     },
     "cores": {
       "mgbabios": {
-        "name": "Usa il BIOS se presente",
+        "name": "Usa il BIOS, se c’è",
         "desc": "Altrimenti usa il sostituto integrato. Si applica quando riapri il gioco."
       },
       "mgbaskip": {
@@ -2602,11 +2602,29 @@
       "controls": "Controlli",
       "app": "App",
       "advanced": "Avanzate"
+    },
+    "groupSubs": {
+      "advanced": "BIOS, opzioni per console, emulazione"
     }
   },
   "settingsUi": {
     "title": "Impostazioni",
     "allSaves": "Tutti i salvataggi",
+    "elsewhere": {
+      "title": "Altrove",
+      "video": {
+        "title": "Dimensione, smussatura ed effetti",
+        "sub": "Spostate in Schermi e immagine"
+      },
+      "audio": {
+        "title": "Audio fuori da 1×",
+        "sub": "Spostato in Velocità di gioco, con Lento e Veloce"
+      }
+    },
+    "speedRange": {
+      "name": "Lento e Veloce (scorciatoie)",
+      "desc": "Le velocità che usano le scorciatoie del controller e della tastiera."
+    },
     "nextGameShort": "vale dal prossimo avvio di un gioco",
     "searchPlaceholder": "Cerca nelle impostazioni",
     "categories": "Categorie delle impostazioni",
@@ -2614,6 +2632,11 @@
       "global": "Tutti i giochi",
       "console": "Giochi {console}",
       "globalLine": "Console e giochi con un valore proprio lo tengono.",
+      "pageNote": {
+        "games": "Queste impostazioni valgono per tutti i giochi.",
+        "desktop": "Queste impostazioni valgono per tutti i giochi e restano solo su questo computer, anche se usi il Cloud.",
+        "phone": "Queste impostazioni valgono per tutti i giochi e restano solo su questo telefono, anche se usi il Cloud."
+      },
       "consoleLine": "Cambi solo i giochi {console}.",
       "gameLine": "Cambi solo «{title}»."
     },
@@ -2667,9 +2690,9 @@
       "session": "le modifiche in prova"
     },
     "overview": {
-      "name": "In primo piano",
+      "name": "Impostazioni più usate",
+      "lead": "Queste impostazioni valgono per tutti i giochi. Nella pagina di ognuna puoi scegliere un valore diverso per una console.",
       "mostUsed": "Usate più spesso",
-      "mostUsedNote": "Valgono per tutti i giochi. Per uno solo: dettagli del gioco › Impostazioni.",
       "recent": "Modificate di recente"
     },
     "lockedNoUpdates": "Questa versione di EmuDome non si aggiorna da sola."
@@ -3620,7 +3643,7 @@
     },
     "order": {
       "edit": "Modifica l’elenco",
-      "hint": "Si alternano in quest’ordine. Per spostarne uno usa «…».",
+      "hint": "Passi da un filtro all’altro in quest’ordine. Con «…» cambi l’ordine.",
       "more": "Altre azioni: {name}",
       "up": "Sposta su",
       "down": "Sposta giù"
@@ -3628,7 +3651,7 @@
     "scope": {
       "label": "Stai cambiando le impostazioni di",
       "changedOnly": "Solo le modificate",
-      "appWide": "Valgono per tutta l’app.",
+      "appWide": "Queste impostazioni valgono per tutta l’app, non per un gioco solo.",
       "console": "Console: {name}",
       "for": "Valgono per",
       "all": "Tutti i giochi",

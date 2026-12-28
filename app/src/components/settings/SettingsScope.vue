@@ -4,7 +4,7 @@
 // under them what changes at this level (on the desk and in TV only at «Tutti i giochi»), and
 // «Solo le modificate» (on the desk and the phone on every page, app-wide ones included, r11
 // «Controlli di riga» -d / -p, but «Online e integrazioni»; never in TV, whose frames draw none).
-// A page with one level shows the bar's line «Valgono per tutta l'app.». The levels and their
+// A page with one level shows its `pageNote`, or the bar's line «Valgono per tutta l'app.». The levels and their
 // names are useSettingsScope's; the bar's `step` is the controller's level keys, L2 / R2 (the
 // host's `level`).
 import { computed, ref } from 'vue'
@@ -23,6 +23,9 @@ const props = defineProps<{
   levelNotes: boolean
   /** «Solo le modificate» on this page (not on the shortest ones, settingsPage's `NO_FILTER`). */
   filter: boolean
+  /** A page with one level: its line in the levels' place (settingsPage's `pageNote`); none: the
+   * bar's own app-wide line. */
+  pageNote?: string
 }>()
 const onlyChanged = defineModel<boolean>('onlyChanged', { required: true })
 const { t } = useI18n()
@@ -96,7 +99,7 @@ defineExpose({ step })
     v-model:console="consoleValue"
     v-model:changed-only="onlyChanged"
     :levels="levels"
-    :note="levels.length ? note : undefined"
+    :note="levels.length ? note : pageNote"
     :filter="filter && !uiMode.tv"
   />
 </template>

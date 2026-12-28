@@ -539,6 +539,47 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('desk: «Avanzate» lists its pages; one opens with a way back to it, its row still lit (a11-104)', async () => {
+    layout.phone = false
+    const groups = SCHEMA.groups
+    // A folded group holding «Online», taken out of «Gioco» for this test.
+    SCHEMA.groups = [
+      groups[0]!,
+      { ...groups[1]!, pages: groups[1]!.pages.filter(p => p !== 'online') },
+      { id: 'advanced', pages: ['online'], untitled: false, folded: true },
+    ]
+    try {
+      const w = show()
+      await flushPromises()
+      const advanced = i18n.global.t('settings.groups.advanced')
+      const item = () =>
+        [...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')].find(el =>
+          el.textContent?.includes(advanced),
+        )!
+      item().click()
+      await flushPromises()
+      await nextTick()
+      const row = document.querySelector<HTMLElement>('[data-settings-page="online"]')!
+      expect(row.textContent).toContain(i18n.global.t('settings.pages.online.name'))
+      // Vue drops an event no later than its listener's attaching (same millisecond in a fast run).
+      await new Promise(r => setTimeout(r, 2))
+      row.click()
+      await flushPromises()
+      await nextTick()
+      expect(document.querySelector('[data-settings-page="online"]')).toBeNull()
+      expect(document.querySelector('[data-setting-key="online.wfc"]')).not.toBeNull()
+      expect(item().getAttribute('aria-current')).not.toBeNull()
+      document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
+      await flushPromises()
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).toBe(document.querySelector('[data-settings-page="online"]'))
+      w.unmount()
+    } finally {
+      SCHEMA.groups = groups
+    }
+  })
+
   it('desk: ▶ from a category enters the page, never a control outside Settings', async () => {
     layout.phone = false
     // A control of the shell above the page, as the top bar's search.

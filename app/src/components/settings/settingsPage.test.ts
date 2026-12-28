@@ -9,6 +9,7 @@ import {
   onFoldersPage,
   pageConsole,
   pageConsoles,
+  pageNote,
   pageSections,
   RESULTS,
   rowLevel,
@@ -78,6 +79,27 @@ const rows = (over: Record<string, Partial<PageValues[string]>>): PageValues =>
     ]),
   )
 const keys = (secs: { entries: SettingEntry[] }[]) => secs.map(s => s.entries.map(e => e.key))
+
+describe('pageNote', () => {
+  const tree: SettingsSchema = {
+    ...schema,
+    groups: [
+      { id: 'game', pages: ['video', 'saves'], untitled: false, folded: false },
+      { id: 'app', pages: ['general'], untitled: false, folded: false },
+    ],
+  }
+  it('rows all of this device: the device’s line, on the computer and the phone', () => {
+    const device = [entry('video.fps', { perDevice: true })]
+    expect(pageNote(tree, 'video', device)).toBe('settingsUi.scope.pageNote.desktop')
+    expect(pageNote({ ...tree, device: 'phone' }, 'video', device)).toBe(
+      'settingsUi.scope.pageNote.phone',
+    )
+  })
+  it('a page of the «App» group: the bar’s own line; any other: for every game', () => {
+    expect(pageNote(tree, 'general', [theme])).toBeUndefined()
+    expect(pageNote(tree, 'saves', [entry('saves.slots')])).toBe('settingsUi.scope.pageNote.games')
+  })
+})
 
 describe('pageSections', () => {
   it('shows a row only while its showIf holds, and hides later phases', () => {

@@ -1153,7 +1153,7 @@
     "video": {
       "scale": {
         "name": "Image size",
-        "desc": "Whole pixels keeps every pixel the same size and leaves borders at the sides.",
+        "desc": "With “Whole pixels” every pixel is the same, but borders may stay at the sides.",
         "option": {
           "fit": "Fit",
           "integer": "Whole pixels",
@@ -1340,7 +1340,7 @@
           "lcd": "Thin lines like on the Game Boy Advance",
           "lcd_grid": "Every pixel apart, as seen up close",
           "crt": "Scan lines and warm colours",
-          "crt_curved": "Tube TV with curved edges",
+          "crt_curved": "Like an old TV, with curved edges",
           "soft_pixels": "Scaling that rounds the edges",
           "file": "The .slangp file you chose in “Add an effect from a file”"
         }
@@ -1426,11 +1426,11 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Separate from the system volume."
+        "desc": "Does not change the system volume."
       },
       "ff": {
-        "name": "Sound in “Fast”",
-        "desc": "What you hear while the game runs faster.",
+        "name": "Audio outside 1×",
+        "desc": "How the game sounds outside 1×.",
         "option": {
           "mute": "Muted",
           "pitch_up": "Higher pitch",
@@ -1881,7 +1881,7 @@
     "general": {
       "lang": {
         "name": "Language",
-        "desc": "Games keep their own language.",
+        "desc": "Does not change the games’ language.",
         "option": {
           "system": "Same as the system ({language})",
           "it": "Italiano",
@@ -1890,7 +1890,7 @@
       },
       "theme": {
         "name": "Theme",
-        "desc": "Black turns pixels off on OLED screens.",
+        "desc": "“Black” turns pixels off on OLED screens.",
         "option": {
           "system": "Same as the system",
           "dark": "Dark",
@@ -1900,7 +1900,7 @@
       },
       "accent": {
         "name": "Accent colour",
-        "desc": "The colour of “Play” and “Resume” and of the marks that show where you are.",
+        "desc": "EmuDome uses this colour for “Play”, “Resume” and the selected item.",
         "option": {
           "violet": "Violet",
           "blue": "Blue",
@@ -1918,7 +1918,7 @@
       },
       "ui": {
         "name": "Interface",
-        "desc": "TV mode has larger menus, to use with the controller. Automatic asks when you connect a controller.",
+        "desc": "TV mode has larger menus, to use with the controller. With “Automatic” EmuDome offers TV mode when you connect a controller.",
         "option": {
           "auto": "Automatic",
           "desktop": "Desktop mode",
@@ -1944,11 +1944,11 @@
         }
       },
       "bgpause": {
-        "name": "Pause when EmuDome is in the background",
+        "name": "Pause when you switch app or window",
         "desc": "The game stops if you switch to another window or app."
       },
       "confirmdel": {
-        "name": "Confirm before deleting",
+        "name": "Ask before deleting",
         "desc": "For saves, slots and games on Google Drive."
       },
       "updates": {
@@ -2017,7 +2017,7 @@
       },
       "hidden": {
         "name": "Hidden games",
-        "desc": "Removed from the library, not deleted.",
+        "desc": "Removed from the Library, not deleted.",
         "button": "Show hidden games",
         "value": {
           "count": "{n} game | {n} games",
@@ -2162,7 +2162,7 @@
       },
       "export": {
         "name": "Export settings",
-        "desc": "A file to set aside or to share.",
+        "desc": "A file to keep as a copy or to pass on to someone.",
         "button": "Export…"
       },
       "importset": {
@@ -2415,7 +2415,7 @@
     },
     "cores": {
       "mgbabios": {
-        "name": "Use the BIOS if present",
+        "name": "Use the BIOS, if there is one",
         "desc": "Otherwise the built-in replacement is used. It applies when you reopen the game."
       },
       "mgbaskip": {
@@ -2602,11 +2602,29 @@
       "controls": "Controls",
       "app": "App",
       "advanced": "Advanced"
+    },
+    "groupSubs": {
+      "advanced": "BIOS, console options, emulation"
     }
   },
   "settingsUi": {
     "title": "Settings",
     "allSaves": "All saves",
+    "elsewhere": {
+      "title": "Elsewhere",
+      "video": {
+        "title": "Size, smoothing and effects",
+        "sub": "Moved to Screens and picture"
+      },
+      "audio": {
+        "title": "Audio outside 1×",
+        "sub": "Moved to Game speed, with Slow and Fast"
+      }
+    },
+    "speedRange": {
+      "name": "Slow and Fast (shortcuts)",
+      "desc": "The speeds the controller and keyboard shortcuts use."
+    },
     "nextGameShort": "takes effect the next time a game starts",
     "searchPlaceholder": "Search the settings",
     "categories": "Settings categories",
@@ -2614,6 +2632,11 @@
       "global": "All games",
       "console": "{console} games",
       "globalLine": "Consoles and games with a value of their own keep it.",
+      "pageNote": {
+        "games": "These settings apply to all games.",
+        "desktop": "These settings apply to all games and stay on this computer only, even if you use the Cloud.",
+        "phone": "These settings apply to all games and stay on this phone only, even if you use the Cloud."
+      },
       "consoleLine": "You change only {console} games.",
       "gameLine": "You change only “{title}”."
     },
@@ -2667,9 +2690,9 @@
       "session": "the changes on trial"
     },
     "overview": {
-      "name": "Overview",
+      "name": "Most used settings",
+      "lead": "These settings apply to all games. On each one’s page you can choose a different value for a console.",
       "mostUsed": "Most used",
-      "mostUsedNote": "They apply to all games. For one only: the game’s details › Settings.",
       "recent": "Recently changed"
     },
     "lockedNoUpdates": "This version of EmuDome can’t update itself."
@@ -3620,7 +3643,7 @@
     },
     "order": {
       "edit": "Edit the list",
-      "hint": "They take turns in this order. To move one, use “…”.",
+      "hint": "You go from one filter to the next in this order. With “…” you change the order.",
       "more": "More actions: {name}",
       "up": "Move up",
       "down": "Move down"
@@ -3628,7 +3651,7 @@
     "scope": {
       "label": "You are changing the settings of",
       "changedOnly": "Changed only",
-      "appWide": "They apply to the whole app.",
+      "appWide": "These settings apply to the whole app, not to one game.",
       "console": "Console: {name}",
       "for": "Apply to",
       "all": "All games",

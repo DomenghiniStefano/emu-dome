@@ -69,13 +69,15 @@ const props = defineProps<{
   imageRow?: SettingRowData
   /** Quick menu: no per-row reset or «Come in …» (the bar at the bottom handles the changes). */
   compact?: boolean
-  /** Shown instead of the description («In primo piano»: the page the setting is on). */
+  /** Shown instead of the description («Impostazioni più usate»: the page the setting is on). */
   sub?: string
   /** A note after the description, never in place of it or of the lock line (the quick menu's
    * «Vale dalla prossima apertura del gioco»). */
   note?: string
   /** The arrival from a search: the ring on the whole row. */
   highlighted?: boolean
+  /** «Impostazioni più usate» (`ed-setting--go`): the page the whole row opens, named. */
+  go?: string
 }>()
 const emit = defineEmits<{
   set: [SettingValue]
@@ -90,6 +92,8 @@ const emit = defineEmits<{
   edit: []
   /** The Google account and its space (#31): open the Cloud section, where it is signed in / out. */
   openCloud: []
+  /** `go`: the row's page picked. */
+  go: []
 }>()
 
 const { t, te, locale } = useI18n()
@@ -308,7 +312,9 @@ function setSwatch(id: string) {
     :soon="soon"
     :badge="badge"
     :highlighted="highlighted"
+    :go="go"
     @reset="emit('reset')"
+    @go="emit('go')"
   >
     <Text v-if="version" as="span" data-slot="ed-setting__value">{{ version }}</Text>
     <Switch
