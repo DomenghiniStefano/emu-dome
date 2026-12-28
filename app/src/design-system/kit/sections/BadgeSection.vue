@@ -9,7 +9,7 @@ const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
 const ex = 'flex flex-col items-start gap-2'
 const line = 'flex flex-wrap items-center gap-3'
 const cap = 'mt-1 font-mono text-caption text-ink-faint'
-const { Success, Warning, Danger, Cover } = BadgeTone
+const { Success, Warning, Danger, Cover, Soon } = BadgeTone
 </script>
 
 <template>
@@ -17,10 +17,16 @@ const { Success, Warning, Danger, Cover } = BadgeTone
     <h3 :class="head">Scrivania</h3>
     <div :class="row">
       <div :class="ex">
-        <div :class="line">
-          <Badge>Nuovo</Badge><Badge>Solo su questo dispositivo</Badge><Badge>Prossimamente</Badge>
-        </div>
+        <div :class="line"><Badge>Nuovo</Badge><Badge>Solo su questo dispositivo</Badge></div>
         <span :class="cap">Neutro</span>
+      </div>
+      <div :class="ex">
+        <div :class="line">
+          <Badge :tone="Soon">Prossimamente</Badge>
+        </div>
+        <span :class="cap"
+          >ed-badge--soon · gradiente che scorre in 9 s, fermo con «Riduci le animazioni»</span
+        >
       </div>
       <div :class="ex">
         <div :class="line">

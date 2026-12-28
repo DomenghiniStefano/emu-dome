@@ -18,7 +18,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Dialog v-model:open="open" :title="t('saves.importer.pickTitle')">
+  <Dialog v-model:open="open" :title="t('saves.importer.pickTitle')" drag>
     <List>
       <GameRow
         v-for="(g, i) in games"

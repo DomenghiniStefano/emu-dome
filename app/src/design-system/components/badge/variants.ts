@@ -16,8 +16,14 @@ export const BadgeTone = {
   // Over a cover or the game (the console: GB, GBA, 3DS): on the glass.
   Cover: 'cover',
   // A number of new things (notifications, games found): tabular figures, «99+» past 99. Never the
-  // accent, never the light fill (that means «chosen»).
+  // accent, never the light fill (that means «chosen»). Superseded by the package (`ed-badge--count`,
+  // DS.md §6: `ed-btn__badge`, `ed-nav__badge`, `ed-modcount`, `ed-seg__count`); kept while the
+  // settings' category list still draws it (components/settings/SettingsList.vue).
   Count: 'count',
+  // Ridisegno 2 · 02: «Prossimamente» (`ed-badge--soon`): the dome → berry → iris gradient flowing
+  // in 9 s (stopped by «Riduci le animazioni»), white words at 600; full also in an unavailable row.
+  // Always this tone for a feature not there yet: the words alone are not enough.
+  Soon: 'soon',
 } as const
 export type BadgeTone = (typeof BadgeTone)[keyof typeof BadgeTone]
 
@@ -35,6 +41,7 @@ export const badgeVariants = cva(
         // The glass alone: no tonal under it, so the picture shows through its blur.
         [BadgeTone.Cover]: 'text-ink glass',
         [BadgeTone.Count]: 'min-w-(--d-tag-h) justify-center bg-tonal px-1 text-ink tabular-nums',
+        [BadgeTone.Soon]: 'font-semibold badge-soon motion-ok:badge-soon-flow',
       },
     },
     defaultVariants: { tone: BadgeTone.Neutral },

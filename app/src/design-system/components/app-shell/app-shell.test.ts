@@ -8,6 +8,7 @@ import { InputTrigger } from '@/design-system/components/input'
 import { Navigation } from '@/design-system/components/navigation'
 import { SectionPage } from '@/design-system/components/section-page'
 import AppShell from './AppShell.vue'
+import AppBar from './AppBar.vue'
 
 useNavHarness()
 afterEach(() => document.documentElement.removeAttribute('data-layout'))
@@ -57,28 +58,52 @@ describe('AppShell', () => {
     expect(root.querySelector('[data-slot="ed-shell__bar"] h1')?.textContent).toBe('Impostazioni')
   })
 
-  it('phone on its side: the section column first; a subpage’s back is named and goes back', async () => {
-    const back = vi.fn()
+  it('phone on its side: the section column first', async () => {
     const root = await scope(() => [
-      h('div', { 'data-density': 'touch' }, [
-        shell({ title: 'Controller e tastiera', back: 'Impostazioni', rail: true, onBack: back }),
-      ]),
+      h('div', { 'data-density': 'touch' }, [shell({ title: 'Libreria', rail: true })]),
     ])
     await nextTick()
     expect(order(root)[0]).toBe('ed-shell__nav')
-    const button = root.querySelector<HTMLElement>('[aria-label="Back: Impostazioni"]')
-    expect(button).not.toBeNull()
-    button?.click()
-    expect(back).toHaveBeenCalledTimes(1)
   })
 
-  it('the back is the phone’s only: a desktop or TV bar given `back` draws none', async () => {
-    const root = await scope(() => [shell({ back: 'Impostazioni' })])
-    expect(root.querySelector('[aria-label="Back: Impostazioni"]')).toBeNull()
+  it('phone, an inner page: «Indietro», the title, the actions in one row; A goes back', async () => {
+    const back = vi.fn()
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        h(
+          AppShell,
+          { title: 'Controller e tastiera', back: true, onBack: back },
+          {
+            bar: () => h(Button, { emphasis: ButtonEmphasis.Low, icon: Bell, label: 'Cerca' }),
+            default: () => h(SectionPage, { title: 'Controller e tastiera' }, () => h('p', 'x')),
+          },
+        ),
+      ]),
+    ])
+    await nextTick()
+    const bar = root.querySelector('[data-slot="ed-shell__bar"]')
+    expect([...(bar?.children ?? [])].map(el => el.getAttribute('data-slot'))).toEqual([
+      'ed-appbar__back',
+      'ed-appbar__title',
+      'ed-appbar__actions',
+    ])
+    expect(bar?.querySelector('h1')?.textContent).toBe('Controller e tastiera')
+    const button = bar?.querySelector<HTMLElement>('[aria-label="Back"]')
+    button?.focus()
+    expect(document.activeElement).toBe(button)
+    dispatchNav('confirm')
+    expect(back).toHaveBeenCalledTimes(1)
+    // With no section bar the page has nothing under it: no Navigation is drawn.
+    expect(root.querySelector('[data-slot="ed-shell__nav"]')).toBeNull()
+  })
+
+  it('the way back is the phone’s only: a desktop or TV bar given `back` draws none', async () => {
+    const root = await scope(() => [shell({ back: true })])
+    expect(root.querySelector('[data-slot="ed-appbar__back"]')).toBeNull()
     document.documentElement.setAttribute('data-layout', 'tv')
     await new Promise(r => setTimeout(r))
     await nextTick()
-    expect(root.querySelector('[aria-label="Back: Impostazioni"]')).toBeNull()
+    expect(root.querySelector('[data-slot="ed-appbar__back"]')).toBeNull()
   })
 
   it('TV: the tabs in the head with the controller’s name; it follows TV mode coming on', async () => {
@@ -93,13 +118,40 @@ describe('AppShell', () => {
     expect(bar?.querySelector('[data-slot="ed-shell__device"]')?.textContent).toBe(
       'GamePad Ultra 2C',
     )
-    // The bell at the far right, after the controller's name, reached and pressed.
+    // What the `end` slot holds (the Cloud's label) comes before the controller's name, at the far
+    // right (`ed-shell__status`).
     const end = bar?.querySelector('[data-slot="ed-shell__end"]')
-    expect(end?.lastElementChild?.getAttribute('aria-label')).toBe('Notifiche')
-    expect(end?.firstElementChild?.getAttribute('data-slot')).toBe('ed-shell__device')
+    expect(end?.firstElementChild?.getAttribute('aria-label')).toBe('Notifiche')
+    expect(end?.lastElementChild?.getAttribute('data-slot')).toBe('ed-shell__device')
     bell.mockClear()
     end?.querySelector<HTMLElement>('button')?.focus()
     dispatchNav('confirm')
     expect(bell).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AppBar', () => {
+  it('the way back, the title, the actions; the back emits on A', async () => {
+    const back = vi.fn()
+    const root = await scope(() => [
+      h(AppBar, { title: 'Video', back: true, onBack: back }, () => h('span', 'x')),
+    ])
+    const bar = root.querySelector('[data-slot="ed-appbar"]')
+    expect([...(bar?.children ?? [])].map(el => el.getAttribute('data-slot'))).toEqual([
+      'ed-appbar__back',
+      'ed-appbar__title',
+      'ed-appbar__actions',
+    ])
+    const button = root.querySelector<HTMLElement>('[aria-label="Back"]')
+    button?.focus()
+    expect(document.activeElement).toBe(button)
+    dispatchNav('confirm')
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  it('no way back without `back`', async () => {
+    const root = await scope(() => [h(AppBar, { title: 'Video' })])
+    expect(root.querySelector('[data-slot="ed-appbar__back"]')).toBeNull()
+    expect(root.querySelector('h1')?.textContent).toBe('Video')
   })
 })

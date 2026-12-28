@@ -78,7 +78,6 @@ export const TEST_TEXTS: DsTexts = {
   scopeAppWide: 'They apply to the whole app.',
   scopeConsole: 'Console: {name}',
   // Ridisegno 11
-  shellBack: 'Back: {name}',
   hudPaused: 'Paused',
   hudHint: '{keys} for the quick menu',
   hudOr: 'or',
@@ -127,6 +126,21 @@ export const TEST_TEXTS: DsTexts = {
   paletteEmptyHint: 'Search for the name of a game, a setting or an action.',
   // UX stream 4
   bindNdsOnly: 'DS only',
+  // Ridisegno 2 · 02
+  appbarBack: 'Back',
+  cloudName: 'Cloud: {state}',
+  cloudState: { ok: 'synced', sync: 'syncing', offline: 'not reachable', attention: 'to check' },
+  cloudLabel: {
+    ok: 'Synced',
+    sync: 'Syncing',
+    offline: 'Cloud not reachable',
+    attention: 'Cloud to check',
+  },
+  navBadgeName: '{name}: {n} unread',
+  modcount: (n: number) => `${n} changed`,
+  modcountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
+  dialogCancel: 'Cancel',
+  bannerClose: 'Close the notice',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

@@ -2,20 +2,17 @@
 // Kit «AppShell» (project/components/AppShell/preview.html): the frame outside the game at each
 // density, with a settings page in it. The cover in front gives the haze its colours (written on
 // the stage here, at run time by the app). Each sample only at its own density.
-import { Bell, Cloud, Library, Plus, Save, Search, Settings } from '@lucide/vue'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Bell, Library, Plus, Search, Settings } from '@lucide/vue'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { CloudState, CloudStatus } from '@/design-system/components/cloud-status'
 import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
 import { InputTrigger } from '@/design-system/components/input'
 import { Kbd, KbdRow, KbdShape } from '@/design-system/components/kbd'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
-import {
-  Navigation,
-  NavigationEdge,
-  type NavigationItem,
-} from '@/design-system/components/navigation'
+import { Navigation, type NavigationItem } from '@/design-system/components/navigation'
 import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
-import { AppShell } from '@/design-system/components/app-shell'
+import { AppBar, AppShell } from '@/design-system/components/app-shell'
 import { KitDensity, upright, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -28,10 +25,14 @@ const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
 const stage = 'flex overflow-hidden rounded-lg border border-outline-variant'
 const fill = 'flex-1'
 
+// Two sections on the desktop and in TV, three on the phone (package DS.md §4 «Navigation»).
 const items: NavigationItem[] = [
   { id: 'library', label: 'Libreria', icon: Library },
-  { id: 'saves', label: 'Salvataggi', icon: Save },
-  { id: 'cloud', label: 'Cloud', icon: Cloud },
+  { id: 'settings', label: 'Impostazioni', icon: Settings },
+]
+const phone: NavigationItem[] = [
+  { id: 'library', label: 'Libreria', icon: Library },
+  { id: 'notices', label: 'Notifiche', icon: Bell, badge: 2 },
   { id: 'settings', label: 'Impostazioni', icon: Settings },
 ]
 // The cover in front: Pocket Quest Advance's colours (fake data).
@@ -56,7 +57,19 @@ const go = () => {}
               >
             </template>
             <template #end>
-              <Button :emphasis="ButtonEmphasis.Low" :icon="Bell" label="Notifiche" @click="go" />
+              <CloudStatus
+                :state="CloudState.Sync"
+                :size="ButtonSize.Small"
+                detail="sincronizzazione in corso"
+                @click="go"
+              />
+              <Button
+                :emphasis="ButtonEmphasis.Low"
+                :size="ButtonSize.Small"
+                :icon="Bell"
+                label="Notifiche"
+                @click="go"
+              />
             </template>
             <SectionPage title="Impostazioni" :width="SectionPageWidth.Page">
               <LabelledBlock title="Generali">
@@ -77,6 +90,18 @@ const go = () => {}
           sotto, la pagina che scorre da sola; la nebbia della copertina dietro la pagina</span
         >
       </div>
+      <div :class="ex">
+        <div :class="stage" :style="size(640, 120)">
+          <AppBar title="Video" back :class="fill" @back="go">
+            <CloudStatus :state="CloudState.Attention" :size="ButtonSize.Small" @click="go" />
+            <CloudStatus :state="CloudState.Offline" :size="ButtonSize.Small" @click="go" />
+          </AppBar>
+        </div>
+        <span :class="cap"
+          >AppBar da sola (ed-appbar): Indietro 36, titolo, azioni in coda; stato del Cloud «da
+          controllare» in arancio, poi «non raggiungibile» (offline)</span
+        >
+      </div>
     </div>
   </section>
   <section v-if="kit.density === KitDensity.Touch" :class="block">
@@ -86,13 +111,10 @@ const go = () => {}
         <div :class="stage" :style="size(360, 640)">
           <AppShell title="Impostazioni" :class="fill">
             <template #nav>
-              <Navigation :items="items" current="settings" label="Sezioni" />
+              <Navigation :items="phone" current="settings" label="Sezioni" />
             </template>
             <template #bar>
               <Button :emphasis="ButtonEmphasis.Low" :icon="Search" label="Cerca" @click="go" />
-            </template>
-            <template #end>
-              <Button :emphasis="ButtonEmphasis.Low" :icon="Bell" label="Notifiche" @click="go" />
             </template>
             <SectionPage title="Impostazioni">
               <LabelledBlock title="Generali">
@@ -109,15 +131,15 @@ const go = () => {}
           </AppShell>
         </div>
         <span :class="cap"
-          >In alto il titolo della pagina, la lente e la campanella; la pagina scorre; in fondo la
-          barra a schede</span
+          >In alto il titolo della pagina e la lente (44); la pagina scorre; in fondo la barra a tre
+          schede con il badge su Notifiche</span
         >
       </div>
       <div v-if="upright(kit)" :class="ex">
         <div :class="stage" :style="size(360, 640)">
           <AppShell title="Libreria" game :class="fill">
             <template #nav>
-              <Navigation :items="items" current="library" label="Sezioni" />
+              <Navigation :items="phone" current="library" label="Sezioni" />
             </template>
             <template #bar>
               <Button
@@ -129,11 +151,9 @@ const go = () => {}
               <Button :emphasis="ButtonEmphasis.Low" :icon="Search" label="Cerca" @click="go" />
             </template>
             <template #end>
-              <Button
-                :emphasis="ButtonEmphasis.Low"
-                :icon="Bell"
-                label="Notifiche"
-                :count="2"
+              <CloudStatus
+                :state="CloudState.Ok"
+                detail="sincronizzato oggi alle 11:06"
                 @click="go"
               />
             </template>
@@ -153,18 +173,7 @@ const go = () => {}
       </div>
       <div :class="ex">
         <div :class="stage" :style="size(780, 360)">
-          <AppShell title="Controller e tastiera" back="Impostazioni" rail :class="fill">
-            <template #nav>
-              <Navigation
-                :items="items"
-                current="settings"
-                label="Sezioni"
-                :edge="NavigationEdge.Left"
-              />
-            </template>
-            <template #end>
-              <Button :emphasis="ButtonEmphasis.Low" :icon="Bell" label="Notifiche" @click="go" />
-            </template>
+          <AppShell title="Controller e tastiera" back rail :class="fill" @back="go">
             <SectionPage title="Controller e tastiera">
               <List>
                 <ListItem title="Controller" value="GamePad Ultra 2C" :trail="ListItemTrail.Page" />
@@ -174,8 +183,8 @@ const go = () => {}
           </AppShell>
         </div>
         <span :class="cap"
-          >In orizzontale la Navigation è una colonna a sinistra; una sottopagina ha l’indietro
-          nella barra, prima del titolo</span
+          >Pagina interna (ed-appbar): Indietro tonale 44, titolo sulla stessa riga; niente
+          Navigation, la pagina arriva al bordo e sfuma negli ultimi 24</span
         >
       </div>
     </div>
@@ -192,6 +201,9 @@ const go = () => {}
               label="Sezioni"
               :keys="{ prev: 'L', next: 'R' }"
             />
+          </template>
+          <template #end>
+            <CloudStatus :state="CloudState.Ok" />
           </template>
           <SectionPage title="Impostazioni" tab-title>
             <LabelledBlock title="Generali">

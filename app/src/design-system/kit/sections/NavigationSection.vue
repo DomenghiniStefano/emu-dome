@@ -7,7 +7,7 @@
 // stages' sizes are the card's. In TV the first stage is a section of the page's scope whose L / R
 // step its tabs, as the shell's scope does.
 import { ref, useTemplateRef } from 'vue'
-import { Cloud, Library, Save, Settings } from '@lucide/vue'
+import { Bell, Library, Settings } from '@lucide/vue'
 import {
   Navigation,
   NavigationEdge,
@@ -32,12 +32,18 @@ const fake = 'flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden p-6'
 const tiles = 'flex flex-wrap gap-4'
 const tile = 'size-24 rounded-sm bg-surface-high'
 
+// The package's sections (DS.md §4 «Navigation»): two on the desktop and in TV (`ed-nav--two`),
+// three on the phone with the unread count on Notifiche.
 const items: NavigationItem[] = [
   { id: 'library', label: 'Libreria', icon: Library },
-  { id: 'saves', label: 'Salvataggi', icon: Save },
-  { id: 'cloud', label: 'Cloud', icon: Cloud },
   { id: 'settings', label: 'Impostazioni', icon: Settings },
 ]
+const phone: NavigationItem[] = [
+  { id: 'library', label: 'Libreria', icon: Library },
+  { id: 'notices', label: 'Notifiche', icon: Bell, badge: 2 },
+  { id: 'settings', label: 'Impostazioni', icon: Settings },
+]
+const phoneDot: NavigationItem[] = phone.map(i => (i.badge ? { ...i, badge: true } : i))
 const current = ref('library')
 const pick = (id: string) => (current.value = id)
 const tvCurrent = ref('library')
@@ -53,7 +59,7 @@ function focusOn(root: unknown, index: number) {
     .querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')
     [index]?.setAttribute('data-nav-focus', '')
 }
-/** The TV stage: the section whose L / R step its tabs, drawn focused on Salvataggi. */
+/** The TV stage: the section whose L / R step its tabs, drawn focused on Impostazioni. */
 function tvStageRef(el: unknown) {
   tvStage.value = el instanceof HTMLElement ? el : null
   focusOn(el, 1)
@@ -81,7 +87,7 @@ function tvStageRef(el: unknown) {
         >
       </div>
       <div :class="ex">
-        <div :ref="el => focusOn(el, 3)" class="flex" :style="size(96, 360)">
+        <div :ref="el => focusOn(el, 1)" class="flex" :style="size(96, 360)">
           <Navigation :items="items" current="library" label="Sezioni" />
         </div>
         <span :class="cap"
@@ -94,16 +100,16 @@ function tvStageRef(el: unknown) {
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="row">
       <div :class="ex">
-        <div :ref="el => focusOn(el, 3)" :class="[stage, 'flex-col']" :style="size(392, 600)">
+        <div :ref="el => focusOn(el, 2)" :class="[stage, 'flex-col']" :style="size(392, 600)">
           <div :class="fake" aria-hidden="true">
             <b class="block h-5 w-24 rounded-xs bg-surface-high" />
             <div :class="tiles"><i v-for="n in 6" :key="n" :class="tile" /></div>
           </div>
-          <Navigation :items="items" current="library" label="Sezioni" />
+          <Navigation :items="phone" current="library" label="Sezioni" />
         </div>
         <span :class="cap"
-          >Barra a schede in basso, in glass-bar, alta 56 più l’area sicura. Focus su
-          Impostazioni</span
+          >Tre voci, barra a schede in basso in glass-bar; badge rosso su Notifiche («Notifiche: 2
+          da leggere»). Focus su Impostazioni</span
         >
       </div>
       <div :class="ex">
@@ -112,14 +118,14 @@ function tvStageRef(el: unknown) {
             <b class="block h-5 w-24 rounded-xs bg-surface-high" />
             <div :class="tiles"><i v-for="n in 4" :key="n" :class="tile" /></div>
           </div>
-          <Navigation :items="items" current="library" label="Sezioni" />
+          <Navigation :items="phoneDot" current="settings" label="Sezioni" />
         </div>
-        <span :class="cap">Schermo largo 320: i quattro nomi entrano interi</span>
+        <span :class="cap">Schermo largo 320; il punto senza numero (ed-nav__badge--dot)</span>
       </div>
       <div :class="ex">
-        <div :class="stage" :style="size(300, 220)">
+        <div :class="stage" :style="size(300, 300)">
           <Navigation
-            :items="items.slice(0, 2)"
+            :items="phone"
             current="library"
             label="Sezioni"
             :edge="NavigationEdge.Left"
@@ -127,7 +133,7 @@ function tvStageRef(el: unknown) {
           <div class="flex-1" />
         </div>
         <span :class="cap"
-          >In orizzontale: colonna da 96 a sinistra, con il margine sicuro di quel lato</span
+          >In orizzontale: colonna da 96, le tre voci raccolte al centro a 12 l’una dall’altra</span
         >
       </div>
     </div>
@@ -161,8 +167,9 @@ function tvStageRef(el: unknown) {
           </div>
         </div>
         <span :class="cap"
-          >Schede in alto, dentro il margine di 60; focus sulle schede (Salvataggi) mentre la
-          corrente è Libreria: la barra dei tasti dice «A Apri · B Torna al contenuto»</span
+          >Schede in alto, dentro il margine di 60; due schede (ed-nav--two), focus su Impostazioni
+          mentre la corrente è Libreria: la barra dei tasti dice «A Apri · B Torna al
+          contenuto»</span
         >
       </div>
     </div>

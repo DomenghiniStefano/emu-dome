@@ -17,8 +17,13 @@ export const popoverVariants = cva(
       // panels: the quick menu's row of five slots, its three speeds with their factors). The
       // base's `w-xs` goes through `cn()`.
       wide: { true: 'w-lg', false: '' },
+      // Ridisegno 2 · 02: the notifications (`ed-popover--notices`, bundle.css 3549): 400 wide, up to
+      // 600 tall; its body takes the rest and scrolls (POPOVER_BODY_NOTICES). The width by its
+      // variable, which `cn()` knows as a width over the base's `w-xs` (it does not learn the
+      // `container` names).
+      notices: { true: 'w-(--container-notices) max-h-notices-max', false: '' },
     },
-    defaultVariants: { full: false, wide: false },
+    defaultVariants: { full: false, wide: false, notices: false },
   },
 )
 export type PopoverVariants = VariantProps<typeof popoverVariants>
@@ -30,6 +35,14 @@ export const POPOVER_TITLE = 'm-0 text-(length:--d-heading-fs) leading-(--d-head
 export const POPOVER_BODY = 'flex max-h-popover-body flex-col gap-1 overflow-auto px-4 pt-1 pb-3'
 /** `stretch` (the screens editor): no height of its own, the rest of the panel's, scrolling. */
 export const POPOVER_BODY_STRETCH = 'max-h-none min-h-0 flex-1'
+/** Ridisegno 2 · 02 (bundle.css 3550-3556, DS.md §4 «Popover»): the notifications' head, 12 · 8 · 8 ·
+ * 16, its actions (`ed-popover__acts`: ✓✓ «Segna tutte come lette» and «…») 4 apart; its body takes
+ * the rest of the panel, 8 between parts, 16 at the end, fading out over its last 24; no foot. */
+export const POPOVER_HEAD_NOTICES = 'pt-3 pr-2 pb-2 pl-4'
+export const POPOVER_ACTS = 'flex items-center gap-1'
+export const POPOVER_BODY_NOTICES =
+  'max-h-none min-h-0 flex-1 gap-2 pb-4 fade-end notices-body *:flex-none'
+
 /** The foot, after a line: one Low action, in line with the text. */
 export const POPOVER_FOOT = 'flex items-center gap-2 border-t border-outline-variant px-4 py-2'
 export const POPOVER_FOOT_ACTION = '-ml-(--d-pad-x-sm)'

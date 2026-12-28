@@ -19,9 +19,13 @@
 // puts the focus on the first element of the new section.
 import { computed, ref } from 'vue'
 import { cn } from '@/design-system/lib/cn'
+import { useDsTexts } from '@/design-system/lib/texts'
+import { iconBadgeText } from '@/design-system/components/badge/badge'
 import { Kbd, KbdShape } from '@/design-system/components/kbd'
 import { sectionStep, tabStop } from './navigation'
 import {
+  NAVIGATION_BADGE,
+  NAVIGATION_BADGE_DOT,
   NAVIGATION_ICON,
   NAVIGATION_ITEM,
   NAVIGATION_KEY,
@@ -50,7 +54,20 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ pick: [id: string] }>()
 
+const texts = useDsTexts()
 const ids = computed(() => props.items.map(i => i.id))
+// Two sections (the desktop's column, TV's tabs): `ed-nav--two`.
+const barClass = computed(() =>
+  cn(navigationVariants({ edge: props.edge, two: props.items.length === 2 })),
+)
+const itemClass = computed(() =>
+  cn(NAVIGATION_ITEM, props.edge === NavigationEdge.Left && NAVIGATION_RAIL_ITEM),
+)
+/** An item's name with the number waiting behind it («Notifiche: 2 da leggere»). */
+function itemName(item: NavigationItem): string | undefined {
+  if (typeof item.badge !== 'number') return undefined
+  return texts.value.navBadgeName.replace('{name}', item.label).replace('{n}', String(item.badge))
+}
 const focused = ref<string | null>(null)
 const stop = computed(() => tabStop(ids.value, focused.value, props.current))
 
@@ -64,12 +81,7 @@ defineExpose({ step })
 </script>
 
 <template>
-  <nav
-    data-slot="ed-nav"
-    :aria-label="label"
-    data-nav-once
-    :class="cn(navigationVariants({ edge }))"
-  >
+  <nav data-slot="ed-nav" :aria-label="label" data-nav-once :class="barClass">
     <Kbd v-if="keys" :shape="KbdShape.Shoulder" :class="NAVIGATION_KEY" aria-hidden="true">{{
       keys.prev
     }}</Kbd>
@@ -81,12 +93,20 @@ defineExpose({ step })
       data-ring="inset-touch"
       :tabindex="item.id === stop ? 0 : -1"
       :aria-current="item.id === current ? 'page' : undefined"
-      :class="[NAVIGATION_ITEM, edge === NavigationEdge.Left && NAVIGATION_RAIL_ITEM]"
+      :aria-label="itemName(item)"
+      :class="itemClass"
       @focus="focused = item.id"
       @click="emit('pick', item.id)"
     >
       <span data-slot="ed-nav__pill" :class="NAVIGATION_PILL">
         <component :is="item.icon" :class="NAVIGATION_ICON" aria-hidden="true" />
+        <span
+          v-if="item.badge !== undefined"
+          data-slot="ed-nav__badge"
+          :class="item.badge === true ? NAVIGATION_BADGE_DOT : NAVIGATION_BADGE"
+          aria-hidden="true"
+          >{{ item.badge === true ? '' : iconBadgeText(item.badge) }}</span
+        >
       </span>
       <span data-slot="ed-nav__label" :class="NAVIGATION_LABEL">{{ item.label }}</span>
     </button>

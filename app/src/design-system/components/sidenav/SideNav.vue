@@ -11,9 +11,12 @@
 // The default slot is the header above the groups (the section's title, its search on the
 // desktop), 12 above them.
 import { nextTick, ref, watch } from 'vue'
-import { Badge } from '@/design-system/components/badge'
+import { useDsTexts } from '@/design-system/lib/texts'
 import {
   SIDENAV,
+  SIDENAV_FADE,
+  SIDENAV_MODCOUNT,
+  SR_ONLY,
   SIDENAV_GROUP,
   SIDENAV_GROUP_LABEL,
   SIDENAV_GROUPS,
@@ -34,6 +37,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ pick: [id: string] }>()
 
+const texts = useDsTexts()
 const list = ref<HTMLElement | null>(null)
 // The current item stays in view, whole: only the column's own list scrolls (`scrollIntoView` would
 // scroll every ancestor too, the page's `main` included).
@@ -45,7 +49,13 @@ watch(
     const item = box?.querySelector<HTMLElement>('[aria-current="true"]')
     if (!box || !item) return
     const top = item.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
-    box.scrollTop = nearestScrollTop(top, item.offsetHeight, box.scrollTop, box.clientHeight)
+    // Clear of the fade at either edge (the list's `scroll-padding-block`).
+    box.scrollTop = nearestScrollTop(
+      Math.max(0, top - SIDENAV_FADE),
+      item.offsetHeight + SIDENAV_FADE * 2,
+      box.scrollTop,
+      box.clientHeight,
+    )
   },
   { immediate: true },
 )
@@ -55,7 +65,7 @@ watch(
   <nav data-slot="ed-sidenav" :aria-label="label" :class="SIDENAV">
     <!-- The header: the section's title and, on the desktop, its search. -->
     <slot />
-    <div ref="list" data-slot="ed-sidenav__groups" :class="SIDENAV_GROUPS">
+    <div ref="list" data-slot="ed-sidenav__scroll" :class="SIDENAV_GROUPS">
       <!-- A group with no title is its items alone, among the groups (`contents`). -->
       <component
         :is="group.label ? 'section' : 'div'"
@@ -81,8 +91,13 @@ watch(
             <span :class="SIDENAV_TEXT">
               <span :class="SIDENAV_TITLE">{{ item.label }}</span>
               <span v-if="item.sub" :class="SIDENAV_SUB">{{ item.sub }}</span>
+              <span v-if="item.count" :class="SIDENAV_SUB">
+                <span data-slot="ed-modcount" :class="SIDENAV_MODCOUNT"
+                  ><span :class="SR_ONLY">{{ texts.modcountName(item.count) }}</span
+                  ><span aria-hidden="true">{{ texts.modcount(item.count) }}</span></span
+                >
+              </span>
             </span>
-            <Badge v-if="item.count !== undefined" :count="item.count" class="flex-none" />
           </button>
         </div>
       </component>

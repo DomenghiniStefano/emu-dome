@@ -146,10 +146,14 @@ describe('CommandPalette', () => {
   it('no results: the bold line with the query, what can be searched, only Esc in the keys', async () => {
     palette([])
     await settle()
-    const empty = document.querySelector('[data-slot="ed-palette__empty"]')
-    expect(empty?.querySelector('b')?.textContent).toBe('No results for «Pocket»')
-    expect(empty?.textContent).toBe(
-      'No results for «Pocket»Search for the name of a game, a setting or an action.',
+    // Ridisegno 2 · 02: the compact empty state, its title and text.
+    const empty = document.querySelector('[data-slot="ed-empty"]')
+    expect(empty?.hasAttribute('data-compact')).toBe(true)
+    expect(empty?.querySelector('[data-slot="ed-empty__title"]')?.textContent?.trim()).toBe(
+      'No results for «Pocket»',
+    )
+    expect(empty?.querySelector('[data-slot="ed-empty__text"]')?.textContent).toBe(
+      'Search for the name of a game, a setting or an action.',
     )
     expect(document.querySelectorAll('[data-slot="ed-hint"]')).toHaveLength(1)
   })
@@ -330,7 +334,7 @@ describe('CommandPalette', () => {
       { id: 's', group: PaletteGroup.Suggestions, title: 'Vertical sync', sub: 'Video' },
     ])
     await settle()
-    const empty = document.querySelector('[data-slot="ed-palette__empty"]')
+    const empty = document.querySelector('[data-slot="ed-empty"]')
     expect(empty?.textContent).toContain('No results for «Pocket»')
     expect(empty?.compareDocumentPosition(document.querySelector('[role="listbox"]') as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -361,12 +365,45 @@ describe('CommandPalette', () => {
     expect(open.value).toBe(false)
   })
 
-  it('on the phone its way out is a chevron, as the frame draws it', async () => {
+  it('Ridisegno 2 · 02: on the phone its way out is the tonal way back, «Close the search», and it closes', async () => {
     document.documentElement.dataset.density = 'touch'
+    const { open } = palette()
+    await settle()
+    const out = document.querySelector<HTMLElement>(
+      '[data-slot="ed-palette__top"] > [data-slot="ed-appbar__back"]',
+    )!
+    expect(out.getAttribute('aria-label')).toBe('Close the search')
+    expect(out.querySelector('.lucide-arrow-left')).not.toBeNull()
+    out.click()
+    await settle()
+    expect(open.value).toBe(false)
+  })
+
+  it('Ridisegno 2 · 02: the phone draws the field as a pill and the results edge to edge', async () => {
     palette()
     await settle()
-    const out = document.querySelector('[data-slot="ed-palette__top"] [data-slot="ed-btn"]')!
-    expect(out.querySelector('.lucide-chevron-left')).not.toBeNull()
-    expect(out.querySelector('.lucide-arrow-left')).toBeNull()
+    const field = document.querySelector('[data-slot="ed-palette__top"] [data-slot="ed-input"]')!
+    expect(field.className).toContain('touch:rounded-full')
+    expect(field.className).toContain('palette-field')
+    const results = document.querySelector('[data-slot="ed-palette__results"]')!
+    expect(results.className).toContain('results-touch')
+    expect(document.querySelector('[data-slot="ed-palette"]')!.className).toContain('touch:bg-bg')
+  })
+
+  it('Ridisegno 2 · 02: the empty state takes an illustration above its title', async () => {
+    const open = ref(true)
+    track(
+      mount(CommandPalette, {
+        attachTo: document.body,
+        props: { items: [], open: open.value, query: 'Pocket' },
+        slots: { empty: () => h('i', { 'data-test': 'illo' }) },
+      }),
+    )
+    await settle()
+    const illo = document.querySelector('[data-slot="ed-empty__illo"] [data-test="illo"]')
+    expect(illo).not.toBeNull()
+    expect(
+      illo!.compareDocumentPosition(document.querySelector('[data-slot="ed-empty__title"]')!),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })

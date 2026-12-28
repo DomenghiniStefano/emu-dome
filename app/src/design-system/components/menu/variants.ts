@@ -7,7 +7,7 @@ import { cva } from 'class-variance-authority'
 // body of a Dialog (the sheet, the TV panel 512 wide) and loses its own surface: the sheet's list,
 // its items in line with the dialog's text (`data-slot="ed-dialog"` around it).
 export const MENU =
-  'z-menu flex min-w-menu max-w-xs flex-col gap-0.5 rounded-lg bg-surface-sheet p-1 font-sans text-ink shadow-float tv:rounded-xl in-data-[slot=ed-dialog]:-mx-(--d-ring-room) in-data-[slot=ed-dialog]:max-w-none in-data-[slot=ed-dialog]:bg-transparent in-data-[slot=ed-dialog]:p-0 in-data-[slot=ed-dialog]:shadow-none'
+  'z-menu flex min-w-menu has-data-[slot=ed-menu__jump]:min-w-menu-jump max-w-xs flex-col gap-0.5 rounded-lg bg-surface-sheet p-1 font-sans text-ink shadow-float tv:rounded-xl in-data-[slot=ed-dialog]:-mx-(--d-ring-room) in-data-[slot=ed-dialog]:max-w-none in-data-[slot=ed-dialog]:bg-transparent in-data-[slot=ed-dialog]:p-0 in-data-[slot=ed-dialog]:shadow-none'
 
 // An item's tone.
 export const MenuItemTone = {
@@ -71,6 +71,14 @@ export const MENU_FIT = 'max-h-(--reka-dropdown-menu-content-available-height) o
  * Select's (SELECT_MARK, SELECT_MARK_GLYPH), shown: it is hidden there until its option is chosen. */
 export const MENU_END = 'grid h-(--d-label-lh) flex-none place-items-center'
 export const MENU_CHECK = 'visible'
+
+/** Ridisegno 2 · 02 (DS.md §3 «Segni in coda alla riga», §4 «Menu», bundle.css 3559-3567): an item
+ * that takes to another section (`ed-menu__jump`) ends with the section's name in `ink-muted` and
+ * `arrow-up-right` 16, 16 from the words; the row centres them on one line. */
+export const MENU_ITEM_JUMP = 'items-center'
+export const MENU_JUMP =
+  'ms-auto inline-flex flex-none items-center gap-1 ps-4 text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted'
+export const MENU_JUMP_ICON = 'icon size-4'
 
 /** The note under the items on the desktop, in line with their words. */
 export const MENU_NOTE = 'px-(--d-pad-x-sm) py-(--d-menu-item-y)'

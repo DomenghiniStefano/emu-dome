@@ -120,7 +120,22 @@ function queue() {
             <Snackbar text="3 giochi aggiunti" :action="show" :form="SnackbarHostForm.Desk" />
           </div>
         </div>
-        <span :class="cap">Scrivania: in basso al centro della pagina, larga 344–480.</span>
+        <span :class="cap">Scrivania: in basso al centro della pagina, larga 344–560.</span>
+      </div>
+      <div :class="ex">
+        <div :class="stage" :style="size(760, 520)">
+          <div :class="deskAt">
+            <Snackbar
+              text="Le copertine dei 12 giochi aggiunti sono pronte nella libreria e su Google Drive"
+              :action="undo"
+              :form="SnackbarHostForm.Desk"
+            />
+          </div>
+        </div>
+        <span :class="cap"
+          >Ridisegno 2: fino a 560, testo a capo bilanciato; 8 s con «Annulla», 4 s senza; la nuova
+          sostituisce la vecchia; scura anche nel tema chiaro</span
+        >
       </div>
     </section>
     <section :class="block">

@@ -52,7 +52,6 @@ export const dsTexts = (): DsTexts => ({
   scopeAppWide: t('ds.scope.appWide'),
   scopeConsole: t('ds.scope.console', { name: '{name}' }),
   // Ridisegno 11
-  shellBack: t('ds.shell.back', { name: '{name}' }),
   hudPaused: t('ds.hud.paused'),
   hudHint: t('ds.hud.hint', { keys: '{keys}' }),
   hudOr: t('ds.hud.or'),
@@ -101,4 +100,24 @@ export const dsTexts = (): DsTexts => ({
   paletteEmptyHint: t('ds.palette.emptyHint'),
   // UX stream 4
   bindNdsOnly: t('ds.bind.ndsOnly'),
+  // Ridisegno 2 · 02
+  appbarBack: t('ds.appbar.back'),
+  cloudName: t('ds.cloud.name', { state: '{state}' }),
+  cloudState: {
+    ok: t('ds.cloud.state.ok'),
+    sync: t('ds.cloud.state.sync'),
+    offline: t('ds.cloud.state.offline'),
+    attention: t('ds.cloud.state.attention'),
+  },
+  cloudLabel: {
+    ok: t('ds.cloud.label.ok'),
+    sync: t('ds.cloud.label.sync'),
+    offline: t('ds.cloud.label.offline'),
+    attention: t('ds.cloud.label.attention'),
+  },
+  navBadgeName: t('ds.nav.badgeName', { name: '{name}', n: '{n}' }),
+  modcount: (n: number) => t('ds.modcount.text', { n }, n),
+  modcountName: (n: number) => t('ds.modcount.name', { n }, n),
+  dialogCancel: t('ds.dialog.cancel'),
+  bannerClose: t('ds.banner.close'),
 })

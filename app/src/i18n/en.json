@@ -3595,9 +3595,6 @@
     "pad": {
       "menu": "Quick menu"
     },
-    "shell": {
-      "back": "Back: {name}"
-    },
     "hud": {
       "paused": "Paused",
       "hint": "{keys} for the quick menu",
@@ -3654,6 +3651,37 @@
       "favRemove": "Remove from favourites",
       "more": "More actions",
       "setAside": "Set aside"
+    },
+    "appbar": {
+      "back": "Back"
+    },
+    "cloud": {
+      "name": "Cloud: {state}",
+      "state": {
+        "ok": "synced",
+        "sync": "syncing",
+        "offline": "not reachable",
+        "attention": "needs checking"
+      },
+      "label": {
+        "ok": "Synced",
+        "sync": "Syncing",
+        "offline": "Cloud not reachable",
+        "attention": "Cloud needs checking"
+      }
+    },
+    "nav": {
+      "badgeName": "{name}: {n} unread"
+    },
+    "modcount": {
+      "text": "{n} changed | {n} changed",
+      "name": "{n} setting changed | {n} settings changed"
+    },
+    "dialog": {
+      "cancel": "Cancel"
+    },
+    "banner": {
+      "close": "Close the notice"
     }
   },
   "format": {

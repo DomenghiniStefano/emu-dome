@@ -4,27 +4,32 @@
 // «Errore»; the default slot says what to do. Not focusable: its actions are.
 //
 // - `actions` slot: small Buttons, a Medium alone or a High and a Low (never two Highs).
-// - `closable`: a Low «×» (named by the design system's «Chiudi») closes it (`close`); it never
-//   closes by itself.
+// - `closable`: the × (`ed-banner__close`, «Chiudi l’avviso») closes it (`close`); it never
+//   closes by itself. Only a notice that does not block is closable (DS.md §4 «Banner»: an
+//   information or a warning; an error only if it does not block): the caller's choice. A status
+//   card (`Status`) never has one.
 // - Status layout: `meta` slot (the line under the title), `meter` slot (a Progress and its note).
-// - `foot` slot: a text line after the actions (Ridisegno 19: the phone's changes in trial, frame
-//   r06-g07-modifiche-in-prova-p, end with «Salva invece per tutti i giochi …»).
+// - `foot` slot (`ed-banner__foot`): a line after the actions («Account Google collegato · Esci»;
+//   Ridisegno 19: the phone's changes in trial end with «Salva invece per tutti i giochi …»).
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { Component, HTMLAttributes } from 'vue'
 import { CircleX, Info, TriangleAlert, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { Surface } from '@/design-system/lib/surface'
 import { useDsTexts } from '@/design-system/lib/texts'
-import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { bannerSay } from './banner'
 import {
   BANNER_CLOSE,
+  BANNER_FOOT,
   BANNER_ICON,
   BANNER_MAIN,
   BANNER_META,
   BANNER_METER,
   BANNER_TEXT,
+  BANNER_TEXT_INLINE,
   BANNER_TITLE,
+  BANNER_TITLE_INLINE,
   BANNER_TITLES,
   BannerLayout,
   BannerTone,
@@ -61,6 +66,7 @@ const ICONS = {
 } as const
 const texts = useDsTexts()
 const status = computed(() => props.layout === BannerLayout.Status)
+const inline = computed(() => props.layout === BannerLayout.Inline)
 
 // Read when it appears and when its title or text change, through the page's live region
 // (banner.ts); a status card (a page's section, not a notice) is not, nor a Banner hidden from
@@ -123,8 +129,20 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <template v-else>
-        <p v-if="title" data-slot="ed-banner__title" :class="BANNER_TITLE">{{ title }}</p>
-        <p v-if="$slots.default" data-slot="ed-banner__text" :class="BANNER_TEXT"><slot /></p>
+        <p
+          v-if="title"
+          data-slot="ed-banner__title"
+          :class="cn(BANNER_TITLE, inline && BANNER_TITLE_INLINE)"
+        >
+          {{ title }}
+        </p>
+        <p
+          v-if="$slots.default"
+          data-slot="ed-banner__text"
+          :class="cn(BANNER_TEXT, inline && BANNER_TEXT_INLINE)"
+        >
+          <slot />
+        </p>
       </template>
       <div
         v-if="$slots.actions"
@@ -133,16 +151,16 @@ onBeforeUnmount(() => {
       >
         <slot name="actions" />
       </div>
-      <p v-if="$slots.foot" data-slot="ed-banner__text" :class="BANNER_TEXT">
+      <div v-if="$slots.foot" data-slot="ed-banner__foot" :class="BANNER_FOOT">
         <slot name="foot" />
-      </p>
+      </div>
     </div>
     <Button
-      v-if="closable"
+      v-if="closable && !status"
       :emphasis="ButtonEmphasis.Low"
-      :size="ButtonSize.Small"
       :icon="X"
-      :label="texts.close"
+      :label="texts.bannerClose"
+      data-slot="ed-banner__close"
       :class="BANNER_CLOSE"
       @click="$emit('close')"
     />

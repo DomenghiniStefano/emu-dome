@@ -99,6 +99,41 @@ const notices = [
   </section>
 
   <section :class="block">
+    <h3 :class="head">Ridisegno 2 · chiudibili, in riga, piede</h3>
+    <div :class="row">
+      <div :class="[ex, 'w-lg']">
+        <Banner
+          :tone="BannerTone.Warning"
+          :layout="BannerLayout.Inline"
+          title="Copia su Google Drive in pausa"
+          closable
+          @close="go"
+        >
+          Si riprende quando torna la connessione.
+          <template #actions>
+            <Button :size="Small" :emphasis="Low" @click="go">Riprendi</Button>
+          </template>
+        </Banner>
+        <span :class="cap"
+          >ed-banner--inline: l’azione nella riga del titolo prima della ×, il testo sotto (sul
+          telefono in colonna); × ed-banner__close 36 · 44 · controllo TV, ink, «Chiudi
+          l’avviso»</span
+        >
+      </div>
+      <div :class="[ex, 'w-sm']">
+        <Banner :icon="CircleCheck" title="Google Drive">
+          Le copie dei salvataggi sono su Drive.
+          <template #foot>
+            <span>Account Google collegato</span>
+            <Button :size="Small" :emphasis="Low" @click="go">Esci</Button>
+          </template>
+        </Banner>
+        <span :class="cap">ed-banner__foot: la riga «Account Google collegato · Esci»</span>
+      </div>
+    </div>
+  </section>
+
+  <section :class="block">
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="ex" data-density="touch">
       <div :class="frame">

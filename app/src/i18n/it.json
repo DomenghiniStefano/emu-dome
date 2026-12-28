@@ -3595,9 +3595,6 @@
     "pad": {
       "menu": "Menu rapido"
     },
-    "shell": {
-      "back": "Indietro: {name}"
-    },
     "hud": {
       "paused": "In pausa",
       "hint": "{keys} per il menu rapido",
@@ -3654,6 +3651,37 @@
       "favRemove": "Togli dai preferiti",
       "more": "Altre azioni",
       "setAside": "Messo da parte"
+    },
+    "appbar": {
+      "back": "Indietro"
+    },
+    "cloud": {
+      "name": "Cloud: {state}",
+      "state": {
+        "ok": "sincronizzato",
+        "sync": "sincronizzazione in corso",
+        "offline": "non raggiungibile",
+        "attention": "da controllare"
+      },
+      "label": {
+        "ok": "Sincronizzato",
+        "sync": "Sincronizzazione in corso",
+        "offline": "Cloud non raggiungibile",
+        "attention": "Cloud da controllare"
+      }
+    },
+    "nav": {
+      "badgeName": "{name}: {n} da leggere"
+    },
+    "modcount": {
+      "text": "{n} modificata | {n} modificate",
+      "name": "{n} impostazione modificata | {n} impostazioni modificate"
+    },
+    "dialog": {
+      "cancel": "Annulla"
+    },
+    "banner": {
+      "close": "Chiudi l’avviso"
     }
   },
   "format": {

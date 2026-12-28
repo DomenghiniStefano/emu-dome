@@ -371,4 +371,23 @@ describe('PopoverPanel on its own', () => {
     expect(w.text()).not.toContain('Riduci')
     w.unmount()
   })
+
+  it('Ridisegno 2 · 02: the notifications: 400 wide, their actions together in the head, no foot, the body fading', () => {
+    const w = mount(PopoverPanel, {
+      props: { title: 'Notifiche', notices: true },
+      slots: {
+        action: () => [h('button', 'Segna tutte come lette'), h('button', 'Altro')],
+        default: () => 'corpo',
+      },
+    })
+    expect(w.classes()).toEqual(
+      expect.arrayContaining(['w-(--container-notices)', 'max-h-notices-max']),
+    )
+    expect(w.classes()).not.toContain('w-xs')
+    const acts = w.find('[data-slot="ed-popover__head"] > [data-slot="ed-popover__acts"]')
+    expect(acts.findAll('button')).toHaveLength(2)
+    expect(w.find('[data-slot="ed-popover__body"]').classes()).toContain('fade-end')
+    expect(w.find('[data-slot="ed-popover__foot"]').exists()).toBe(false)
+    w.unmount()
+  })
 })

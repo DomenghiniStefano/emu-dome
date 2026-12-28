@@ -61,7 +61,41 @@ describe('Banner', () => {
     expect(document.activeElement).toBe(x)
     dispatchNav('confirm')
     expect(close).toHaveBeenCalledTimes(1)
-    expect(x?.getAttribute('aria-label')).toBe('Close')
+    expect(x?.getAttribute('aria-label')).toBe('Close the notice')
+    expect(x?.dataset.slot).toBe('ed-banner__close')
+  })
+
+  it('Ridisegno 2 · 02: a status card has no ×, even asked for', async () => {
+    const root = await scope(() => [
+      h(Banner, { title: 'Tutto è sincronizzato', layout: BannerLayout.Status, closable: true }),
+    ])
+    expect(root.querySelector('[data-slot="ed-banner__close"]')).toBeNull()
+  })
+
+  it('Ridisegno 2 · 02: inline, the actions follow the title and the text goes under them', async () => {
+    const root = await scope(() => [
+      h(
+        Banner,
+        { title: 'Copia in pausa', layout: BannerLayout.Inline, closable: true },
+        {
+          default: () => 'Si riprende alla connessione.',
+          actions: () => h(Button, { onClick: () => {} }, () => 'Riprendi'),
+        },
+      ),
+    ])
+    const part = (slot: string) => root.querySelector(`[data-slot="${slot}"]`)!.className
+    expect(part('ed-banner__actions')).toContain('order-2')
+    expect(part('ed-banner__text')).toContain('order-3')
+    expect(part('ed-banner__title')).toContain('flex-auto')
+  })
+
+  it('Ridisegno 2 · 02: its foot is its own line (`ed-banner__foot`)', async () => {
+    const root = await scope(() => [
+      h(Banner, { title: 'Google Drive' }, { foot: () => 'Account Google collegato' }),
+    ])
+    expect(root.querySelector('[data-slot="ed-banner__foot"]')?.textContent).toBe(
+      'Account Google collegato',
+    )
   })
 
   it('gives its Medium buttons the overlay veil', async () => {

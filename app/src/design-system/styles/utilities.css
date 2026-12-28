@@ -328,3 +328,330 @@
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: calc(100% / 32) calc(100% / 32);
 }
+
+/* Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes (package DS.md §4).
+   Each utility below is one package rule whose cascade a class list cannot say (a later rule that
+   wins over a container's, a part placed from the icon's box), with the bundle.css lines it ports. */
+/* A press and a state change (DS.md §4 «Button»: the press 100 ms at 0.97, the states in `--dur-1`). */
+@utility transition-press {
+  transition:
+    background-color var(--dur-1) var(--ease-standard),
+    color var(--dur-1) var(--ease-standard),
+    scale 100ms var(--ease-standard),
+    transform 100ms var(--ease-standard);
+}
+/* The way back of an inner page (`ed-appbar__back`, bundle.css 1904-1918): `surface-high`,
+   `surface-highest` under a pointer; on a raised panel (Dialog, quick menu, search: `data-surface`
+   overlay) the tonal veil; in Chiaro, the last rule, `surface-high` with an `outline-variant` edge
+   inside, under the pointer too. */
+@utility appbar-back {
+  background: var(--surface-high);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--surface-highest);
+    }
+  }
+  &:where([data-surface='overlay'] *, [data-slot='ed-palette'] *) {
+    background: var(--tonal);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--tonal-hover);
+      }
+    }
+  }
+  &:where([data-theme='light'] *),
+  &:where([data-theme='light'] *):hover {
+    background: var(--surface-high);
+    box-shadow: inset 0 0 0 var(--border-width) var(--outline-variant);
+  }
+}
+/* The phone's page with no section bar (bundle.css 2218-2220): the scroll reaches the screen's edge,
+   its last 24 fade out, the page keeps the safe area and 24 as room at its end. */
+@utility shell-main-bare {
+  padding-bottom: 0;
+  mask-image: linear-gradient(#000 calc(100% - var(--spacing-6)), transparent);
+  & > [data-slot='ed-page'] {
+    padding-bottom: calc(var(--safe-b) + var(--spacing-6));
+  }
+}
+/* The Cloud syncing (bundle.css 2311-2312): its icon pulses gently; given under `motion-ok:`. */
+@keyframes ed-cloud-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@utility cloud-pulse {
+  & svg {
+    animation: ed-cloud-pulse 1.6s var(--ease-standard) infinite;
+  }
+}
+/* A count on an icon (`ed-btn__badge`, `ed-nav__badge`, bundle.css 1962-1970, 2240-2244,
+   2295-2302): a `danger-fill` circle, the number in `on-danger-fill` at 600 in tabular figures, a
+   ring of the ground around it (`--ed-badge-ring`, else `bg`); 16 · 18 · 22 by density
+   (`--d-badge-*`). `badge-dot`: the dot alone, 8 · 8 · 10. */
+@utility badge-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--d-badge-h);
+  height: var(--d-badge-h);
+  padding: 0 var(--d-badge-px);
+  border-radius: var(--radius-full);
+  background: var(--danger-fill);
+  color: var(--on-danger-fill);
+  box-shadow: 0 0 0 var(--d-badge-ring) var(--ed-badge-ring, var(--bg));
+  font: 600 var(--d-badge-fs) / var(--d-badge-h) var(--font-sans);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+@utility badge-dot {
+  --d-badge-h: var(--d-badge-dot);
+  --ed-badge-shift: translate(-30%, -70%);
+  width: var(--d-badge-dot);
+  padding: 0;
+  font-size: 0;
+}
+/* On a Button's icon: its centre on the icon box's top right corner, 40 % / 60 % of its own size
+   back (bundle.css 2240); the dot 30 % / 70 % of its own (2243, `--ed-badge-shift` from
+   `badge-dot`). */
+@utility badge-on-icon {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - var(--d-icon) / 2);
+  left: calc(50% + var(--d-icon) / 2);
+  transform: var(
+    --ed-badge-shift,
+    translate(calc(var(--d-badge-h) * -0.4), calc(var(--d-badge-h) * -0.6))
+  );
+}
+/* On a Navigation item's icon, inside its pill (4 above the icon): the same corner; on the phone's
+   bar ringed in `surface` (bundle.css 2302). */
+@utility nav-badge {
+  position: absolute;
+  top: var(--spacing-1);
+  left: calc(50% + var(--d-icon-solo) / 2);
+  transform: translate(calc(var(--d-badge-h) * -0.4), calc(var(--d-badge-h) * -0.6));
+  &:where([data-density='touch'] *) {
+    --ed-badge-ring: var(--surface);
+  }
+}
+/* «Prossimamente» (`ed-badge--soon`, bundle.css 3285-3295): a gradient dome-800 → berry-700 →
+   iris-700 flowing in 9 s, white words at 600, a white edge at 14 % inside; full also in an
+   unavailable row (its opacity back to 1). The flow is given under `motion-ok:` (`badge-soon-flow`). */
+@keyframes ed-soon-flow {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+@utility badge-soon {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  background-color: var(--dome-800);
+  background-image: linear-gradient(
+    100deg,
+    var(--dome-800) 0%,
+    var(--berry-700) 33.3%,
+    var(--iris-700) 66.6%,
+    var(--dome-800) 100%
+  );
+  background-size: 300% 100%;
+  background-repeat: repeat-x;
+  background-position: 40% 0;
+  box-shadow: inset 0 0 0 var(--border-width) rgb(255 255 255 / 0.14);
+  &:where([aria-disabled='true'] *, [data-disabled] *) {
+    opacity: 1;
+  }
+}
+@utility badge-soon-flow {
+  animation: ed-soon-flow 9s linear infinite;
+}
+/* A settings category's changed rows (`ed-modcount`, bundle.css 2811-2812, 3298-3300): «● 1
+   modificata», the dot and the words in `danger`, the caption at 500. */
+@utility modcount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1\.5);
+  font-family: var(--font-sans);
+  font-size: var(--d-caption-fs);
+  line-height: var(--d-caption-lh);
+  font-weight: 500;
+  color: var(--danger);
+  white-space: nowrap;
+  &::before {
+    content: '';
+    flex: none;
+    /* bundle.css 2812: `var(--d-dot, 6px)`, 6 · 8 · 12. */
+    width: var(--d-dot);
+    height: var(--d-dot);
+    border-radius: var(--radius-full);
+    background: currentColor;
+  }
+}
+/* The SideNav's part that scrolls (`ed-sidenav__scroll`, bundle.css 2199-2209): no bar, the scroll
+   kept in it, 32 of fade at an edge where it goes on (a scroll timeline; a WebView without one
+   draws no fade, as bundle.css),
+   and the current item kept clear of the fade (`scroll-padding-block`). */
+@property --ed-fade-t {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ed-fade-b {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ed-k-sidefade {
+  0% {
+    --ed-fade-t: 0px;
+    --ed-fade-b: 32px;
+  }
+  4% {
+    --ed-fade-t: 32px;
+  }
+  96% {
+    --ed-fade-b: 32px;
+  }
+  100% {
+    --ed-fade-t: 32px;
+    --ed-fade-b: 0px;
+  }
+}
+@utility sidenav-scroll {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--spacing-8);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--ed-fade-t),
+    #000 calc(100% - var(--ed-fade-b)),
+    transparent
+  );
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    animation: ed-k-sidefade linear both;
+    animation-timeline: scroll(self block);
+  }
+}
+/* A Banner's × (`ed-banner__close`, bundle.css 2322-2326): its icon 20 · 22 · the solo icon, over
+   the Button's own icon size. */
+@utility banner-close {
+  & svg {
+    width: var(--d-banner-close-icon);
+    height: var(--d-banner-close-icon);
+  }
+}
+/* Over the game a Snackbar comes down from the top (bundle.css 2142 `.ed-snackbar-host--game
+   .ed-enter-snackbar`): the host renames its entry's keyframes. */
+@utility snackbar-from-top {
+  & .ed-enter-snackbar {
+    animation-name: ed-k-snack-in-top;
+  }
+}
+/* What the notifications' Popover body holds (bundle.css 3554-3556, 3565): the filters 4 over what
+   follows, a group's name 8 under it, the rows 8 in at their end, an empty state 24 from the top. */
+@utility notices-body {
+  & > [data-slot='ed-seg'] {
+    margin-bottom: var(--spacing-1);
+  }
+  & > [data-slot='ed-group-label'] {
+    margin-top: var(--spacing-2);
+  }
+  & > [data-slot='ed-list'] [data-slot='ed-item'] {
+    padding-inline-end: var(--spacing-2);
+  }
+  & > [data-slot='ed-empty'] {
+    padding-top: var(--spacing-6);
+  }
+}
+/* A list's last 24 fade out (the notifications' Popover body, bundle.css 3552). */
+@utility fade-end {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--spacing-6)), transparent);
+}
+/* The phone's search field (bundle.css 2048-2049): its lens 20 in `ink-muted`, over the Input's own
+   solo icon size. */
+@utility palette-field {
+  &:where([data-density='touch'] *) > svg {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    color: var(--ink-muted);
+  }
+}
+/* Results on the phone (`ed-results`, the search everywhere's and the settings' search, bundle.css
+   2057-2069, 2232-2235): edge to edge, 24 at the end; a group's name 15/600 `ink-muted` 24 above
+   (16 the first) and 4 under; rows 64, 8 · 16 in, 16 between their parts, square; the lead 40, an
+   icon alone 24 in a `surface-high` circle, a cover 30 × 40; the title 16/400, the sub and the
+   trail 14 `ink-muted`, the sub on one line. */
+@utility results-touch {
+  /* The list's and its groups' own gaps and padding are the element's `touch:` classes. */
+  &:where([data-density='touch'] *) {
+    & [data-slot='ed-group-label'] {
+      margin: var(--spacing-6) 0 var(--spacing-1);
+      padding: 0 var(--spacing-4);
+      font-size: var(--text-subhead);
+      line-height: var(--text-subhead--line-height);
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    & > :first-child [data-slot='ed-group-label'] {
+      margin-top: var(--spacing-4);
+    }
+    & [data-slot='ed-item'] {
+      min-height: var(--spacing-16);
+      padding: var(--spacing-2) var(--spacing-4);
+      gap: var(--spacing-4);
+      border-radius: 0;
+    }
+    & [data-slot='ed-item__lead'] {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: var(--spacing-10);
+      min-width: var(--spacing-10);
+      height: var(--spacing-10);
+    }
+    & [data-slot='ed-item__lead']:has(> svg:only-child) {
+      border-radius: var(--radius-full);
+      background: var(--surface-high);
+      color: var(--ink);
+    }
+    & [data-slot='ed-item__lead'] > svg {
+      width: var(--size-icon-lg);
+      height: var(--size-icon-lg);
+    }
+    & [data-slot='ed-item__lead'] > [data-slot='ed-cover'] {
+      width: var(--d-results-cover-w);
+      height: var(--d-results-cover-h);
+      aspect-ratio: auto;
+      border-radius: var(--d-results-cover-r);
+    }
+    & [data-slot='ed-item__title'] {
+      font-size: var(--text-body-touch);
+      line-height: var(--text-subhead-touch--line-height);
+      font-weight: 400;
+    }
+    & [data-slot='ed-item__sub'] {
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    & [data-slot='ed-item__trail'] {
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
+      color: var(--ink-muted);
+    }
+  }
+}

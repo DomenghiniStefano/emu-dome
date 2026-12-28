@@ -195,6 +195,20 @@ const q6 = ref('tearing')
         tocca</span
       >
     </div>
+    <div :class="ex">
+      <div
+        class="flex overflow-hidden rounded-2xl border border-outline-variant"
+        :style="size(360, 520)"
+      >
+        <CommandPalettePanel v-model:query="q4" :items="[]" @open="go" @close="go" />
+      </div>
+      <span :class="cap"
+        >Ridisegno 2: sul fondo della pagina; ed-appbar__back tonale 44 «Chiudi la ricerca», campo a
+        pillola 48 (lente 20, testo 16); gruppi 15/600 e righe 64 (risultati sopra); nessun
+        risultato: ed-empty--compact, l’illustrazione (Domì) arriva con R2-04 nello slot `empty`.
+        Confronta a02-* della ricerca</span
+      >
+    </div>
   </section>
   <section v-if="kit.density === KitDensity.Tv" :class="block">
     <h3 :class="head">TV · data-layout="tv"</h3>

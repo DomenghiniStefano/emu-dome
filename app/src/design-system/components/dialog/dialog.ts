@@ -37,6 +37,34 @@ export function orderActions<A extends DialogAction>(actions: readonly A[], shee
   return [...actions.filter(first), ...actions.filter(a => !first(a))]
 }
 
+/** Ridisegno 2 · 02: the basic Dialog's actions (`ed-dialog--basic`), on every density: in a row
+ * the confirmation last, as written; stacked, the confirmation on top (DS.md §4 «Dialog»). */
+export function orderBasicActions<A extends DialogAction>(
+  actions: readonly A[],
+  stack: boolean,
+): A[] {
+  return stack ? [...actions].reverse() : [...actions]
+}
+
+/** Ridisegno 2 · 02: never a sheet over a sheet (DS.md §3): an action of a sheet (the «…» sheet's
+ * «Elimina tutte…») that opens a confirmation closes its sheet first, and the confirmation opens
+ * once the sheet is gone (its Dialog's `closed`, after the exit animation and the focus given
+ * back). `handoff(close, next)` from the action; `closed` bound to the sheet's `@closed`. */
+export function dialogHandoff() {
+  let next: (() => void) | null = null
+  return {
+    handoff(close: () => void, then: () => void) {
+      next = then
+      close()
+    },
+    closed() {
+      const then = next
+      next = null
+      then?.()
+    },
+  }
+}
+
 /** Why an action takes the first focus: the safe one beside an action that loses something (over
  * any choice in the body), the High (after a choice in the body), or the first available (after
  * the body's first control). Never an action that loses something beside a safe one, even an
