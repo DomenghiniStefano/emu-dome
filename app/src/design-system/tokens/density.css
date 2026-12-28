@@ -828,9 +828,10 @@
      `size-target-touch`); small controls and `ed-hit` extend to it with an `::after`, the look
      unchanged.
    - `--qm-pad` / `--qm-gap`: the quick menu's padding and gap between its blocks, 20 · 16 on the
-     desktop, 16 · 12 on the phone (upright and on its side), 48 · 20 in TV (bundle.css 2474-2477,
+     desktop, 16 · 12 on the phone (upright and on its side), 48 · 16 in TV (bundle.css 2474-2477,
      where the package sets them on `.ed-qm--sheet` / `.ed-qm--drawer`: only the quick menu reads
-     them). The package's names, without `--d-`. TV values drawn for 1920 x 1080, scaled. */
+     them; TV's gap 16 from 2868, which re-sets 2477's 20 later on the same selector). The package's
+     names, without `--d-`. TV values drawn for 1920 x 1080, scaled. */
 :root,
 [data-density],
 [data-layout] {
@@ -846,5 +847,5 @@
 [data-layout='tv'] {
   --d-target: calc(48px * var(--tv-scale));
   --qm-pad: calc(48px * var(--tv-scale));
-  --qm-gap: calc(20px * var(--tv-scale));
+  --qm-gap: calc(16px * var(--tv-scale));
 }
