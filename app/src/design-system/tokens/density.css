@@ -848,3 +848,44 @@
   --qm-pad: calc(48px * var(--tv-scale));
   --qm-gap: calc(20px * var(--tv-scale));
 }
+
+/* Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes (package DS.md §4).
+   Names not in the package (it writes the values in its rules), in its style:
+   - `--d-appbar-back` / `--d-appbar-back-icon`: an inner page's way back, 36 · 44 with its arrow 20 ·
+     22 (bundle.css 1904-1909; none in TV, 1911);
+   - `--d-shell-end-gap`: between the Cloud's state and the bell, 4 (2313), in TV between the Cloud's
+     label and the controller, 24 (2314);
+   - the phone's top bar keeps its icons 4 apart (1941), `--d-shell-bar-gap`;
+   - `--d-btn-back-h`, `-pl`, `-pr`, `-fs`, `-icon`: the details' way back (`ed-btn--back`), 36 · 44
+     tall, 10 · 12 before the arrow, 14 · 16 after the words, the words 14 · 15, the arrow 18 · 20
+     (1929-1932; none in TV, 1933). */
+:root,
+[data-density],
+[data-layout] {
+  --d-appbar-back: 36px;
+  --d-appbar-back-icon: 20px;
+  --d-shell-end-gap: var(--spacing-1);
+  --d-btn-back-h: 36px;
+  --d-btn-back-pl: 10px;
+  --d-btn-back-pr: 14px;
+  --d-btn-back-fs: 14px;
+  --d-btn-back-icon: 18px;
+}
+[data-density='touch'] {
+  --d-appbar-back: 44px;
+  --d-appbar-back-icon: 22px;
+  --d-shell-bar-gap: var(--spacing-1);
+  --d-btn-back-h: 44px;
+  --d-btn-back-pl: var(--spacing-3);
+  --d-btn-back-pr: var(--spacing-4);
+  --d-btn-back-fs: 15px;
+  --d-btn-back-icon: 20px;
+}
+[data-layout='tv'] {
+  --d-shell-end-gap: calc(24px * var(--tv-scale));
+}
+/* The phone with no section bar (a subpage, the search, a flow): nothing to keep clear under the
+   page, so a Snackbar comes down to 8 over the safe area (bundle.css 1947). */
+[data-density='touch']:not(:has([data-slot='ed-nav'])) {
+  --nav-h: 0px;
+}

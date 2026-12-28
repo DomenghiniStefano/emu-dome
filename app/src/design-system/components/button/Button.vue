@@ -9,6 +9,8 @@
 // - `count`: with `icon` and `label`, a Count badge after the icon (how many things are on behind
 //   it: the filters, the unread notifications); `label` then says the number too («Ordina e
 //   filtra: 2 filtri accesi»). Not square: an ordinary button.
+// - `back`: the way back of a game's details (`ed-btn--back`, a Medium «← Libreria» with
+//   `arrow-left`): its own pill, none in TV (B goes back there).
 // - `block`: the whole width of its container (the phone's large High).
 // - `shrink`: it may get narrower than its words; a `truncate` span in the slot cuts them.
 // - `busy`: the action it started is running. Width and colour stay, label and icon go transparent
@@ -29,6 +31,7 @@ import { cn } from '@/design-system/lib/cn'
 import { Badge } from '@/design-system/components/badge'
 import { Tooltip, useTooltip } from '@/design-system/components/tooltip'
 import {
+  BUTTON_BACK_ICON,
   BUTTON_ICON,
   BUTTON_LABEL,
   BUTTON_SPINNER,
@@ -55,6 +58,8 @@ const props = withDefaults(
     count?: number
     /** The whole width of its container. */
     block?: boolean
+    /** The way back of a game's details (`ed-btn--back`). */
+    back?: boolean
     /** Narrower than its words when its container is (a `truncate` span in the slot). */
     shrink?: boolean
     /** An icon alone: the keys that do the same, in its tooltip (with `aria-keyshortcuts`). */
@@ -103,11 +108,18 @@ function guard(e: MouseEvent) {
     :aria-disabled="disabled ? 'true' : undefined"
     :aria-busy="busy ? 'true' : undefined"
     v-bind="bound"
-    :class="cn(buttonVariants({ emphasis, tone, size, iconOnly, block, shrink }), props.class)"
+    :class="
+      cn(buttonVariants({ emphasis, tone, size, iconOnly, block, shrink, back }), props.class)
+    "
     @click.capture="guard"
     v-on="listeners"
   >
-    <component :is="icon" v-if="icon" :class="cn(BUTTON_ICON, hidden)" aria-hidden="true" />
+    <component
+      :is="icon"
+      v-if="icon"
+      :class="cn(BUTTON_ICON, back && BUTTON_BACK_ICON, hidden)"
+      aria-hidden="true"
+    />
     <Badge
       v-if="labelled && count !== undefined"
       :count="count"

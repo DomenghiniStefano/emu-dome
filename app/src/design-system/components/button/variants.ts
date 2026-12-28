@@ -18,6 +18,10 @@ export const ButtonTone = {
   Neutral: 'neutral',
   // It throws something away. High·Danger always with `trash-2` and the verb.
   Danger: 'danger',
+  // Ridisegno 2 · 02: danger on a neutral surface (`ed-btn--danger-ink`, bundle.css 2498-2500,
+  // «Chiudi il gioco»): the icon and the words in `danger` on the tonal veil, never a red fill; a
+  // Low one (a basic Dialog's foot, 2966) has no veil.
+  DangerInk: 'danger-ink',
 } as const
 export type ButtonTone = (typeof ButtonTone)[keyof typeof ButtonTone]
 
@@ -37,7 +41,7 @@ export type ButtonSize = (typeof ButtonSize)[keyof typeof ButtonSize]
 // from its container (`data-surface`, lib/surface.ts). The focus ring is the design system's
 // (`data-ring`, styles/focus.css).
 export const buttonVariants = cva(
-  'group/btn touch-target relative inline-flex flex-none cursor-pointer items-center justify-center gap-(--d-gap) rounded-full border-0 font-sans text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap no-underline select-none motion-ok:transition-button motion-ok:not-aria-disabled:active:scale-(--scale-press) aria-pressed:bg-surface-inverse aria-pressed:text-ink-inverse aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled aria-busy:pointer-events-none aria-busy:cursor-progress',
+  'group/btn touch-target relative inline-flex flex-none cursor-pointer items-center justify-center gap-(--d-gap) rounded-full border-0 font-sans text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap no-underline select-none motion-ok:transition-press motion-ok:not-aria-disabled:active:scale-(--scale-press) aria-pressed:bg-surface-inverse aria-pressed:text-ink-inverse aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled aria-busy:pointer-events-none aria-busy:cursor-progress',
   {
     variants: {
       emphasis: {
@@ -49,6 +53,7 @@ export const buttonVariants = cva(
       tone: {
         [ButtonTone.Neutral]: '',
         [ButtonTone.Danger]: '',
+        [ButtonTone.DangerInk]: '',
       },
       size: {
         [ButtonSize.Small]: 'h-(--d-ctl-sm) px-(--d-pad-x-sm)',
@@ -68,6 +73,14 @@ export const buttonVariants = cva(
       // (a chosen file's name on a settings row, Screens r11 «Effetti schermo» -p).
       shrink: {
         true: 'max-w-full min-w-0 flex-initial',
+        false: '',
+      },
+      // Ridisegno 2 · 02: the way back of a game's details (`ed-btn--back`, «← Libreria», with a
+      // Medium, bundle.css 1929-1935): a pill 36 · 44, padding 10 · 12 before the arrow and 14 · 16
+      // after the words, 6 between, the words at 600 14 · 15 on 20; none in TV. Read through
+      // `cn()` (Button.vue): it re-sets the size's height and padding.
+      back: {
+        true: 'h-(--d-btn-back-h) gap-1.5 pr-(--d-btn-back-pr) pl-(--d-btn-back-pl) text-(length:--d-btn-back-fs) leading-5 font-semibold tv:hidden',
         false: '',
       },
     },
@@ -119,6 +132,25 @@ export const buttonVariants = cva(
         class:
           'text-danger not-aria-disabled:not-aria-pressed:pointer-hover:bg-danger-hover not-aria-disabled:not-aria-pressed:pointer-hover:text-ink',
       },
+      // Ridisegno 2 · 02: danger on a neutral surface: `danger` on the veil (a High is not drawn
+      // this way: the tone is for Medium and Low).
+      {
+        emphasis: [ButtonEmphasis.High, ButtonEmphasis.Medium],
+        tone: ButtonTone.DangerInk,
+        class:
+          'bg-tonal text-danger not-aria-disabled:not-aria-pressed:pointer-hover:bg-tonal-hover',
+      },
+      {
+        emphasis: ButtonEmphasis.Low,
+        tone: ButtonTone.DangerInk,
+        class: 'text-danger not-aria-disabled:not-aria-pressed:pointer-hover:bg-tonal-hover',
+      },
+      // Ridisegno 2 · 02: a High that cannot act is drawn as a Medium that cannot act (bundle.css
+      // 2246): the tonal veil, `ink`, the unavailable opacity; never the faded accent.
+      {
+        emphasis: ButtonEmphasis.High,
+        class: 'aria-disabled:bg-tonal aria-disabled:text-ink',
+      },
       // Ridisegno 09: a Medium in the game's details head goes back to `surface-raised` on the
       // phone and in Nero (bundle.css 942, `[data-density="touch"] .ed-hero .ed-btn--medium,
       // [data-theme="black"] .ed-hero .ed-btn--medium`; README «La Scena»).
@@ -135,6 +167,7 @@ export const buttonVariants = cva(
       size: ButtonSize.Medium,
       iconOnly: false,
       block: false,
+      back: false,
     },
   },
 )
@@ -142,6 +175,9 @@ export type ButtonVariants = VariantProps<typeof buttonVariants>
 
 /** The icon a Button draws: 16 · 20 · 24 by density, whatever its size. */
 export const BUTTON_ICON = 'icon size-(--d-icon)'
+
+/** Ridisegno 2 · 02: the way back's arrow, 18 · 20 (bundle.css 1930, 1932). */
+export const BUTTON_BACK_ICON = 'size-(--d-btn-back-icon)'
 
 /** The words of the slot (and a Kbd after them), spaced as the button's own children. */
 export const BUTTON_LABEL = 'inline-flex items-center gap-(--d-gap)'

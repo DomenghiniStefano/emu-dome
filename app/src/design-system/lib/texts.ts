@@ -83,8 +83,6 @@ export interface DsTexts {
   scopeAppWide: string
   scopeConsole: string
   // Ridisegno 11: the patterns (AppShell, GameHud, CommandPalette).
-  /** The phone's back in the top bar on its side: «Indietro: {name}», the page it goes back to. */
-  shellBack: string
   /** GameHud: «In pausa»; the quick menu's hint «{keys} per il menu rapido», its keys joined by
    * «o» (`hudOr`). */
   hudPaused: string
@@ -156,6 +154,22 @@ export interface DsTexts {
   paletteEmptyHint: string
   // UX stream 4: a two-screen shortcut that acts on the Nintendo DS alone (the microphone): «Solo DS».
   bindNdsOnly: string
+  // Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes.
+  /** An inner page's way back (`ed-appbar__back`): «Indietro». */
+  appbarBack: string
+  /** The Cloud's state (CloudStatus): its accessible name «Cloud: {state}», the state's words in it
+   * (`cloudState`, «sincronizzato»), and TV's label (`cloudLabel`, «Sincronizzato»). */
+  cloudName: string
+  cloudState: CloudTexts
+  cloudLabel: CloudTexts
+}
+
+/** One text per state of the Cloud (CloudStatus' `CloudState`). */
+export interface CloudTexts {
+  ok: string
+  sync: string
+  offline: string
+  attention: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

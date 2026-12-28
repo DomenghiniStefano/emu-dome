@@ -5,48 +5,53 @@
 //
 // Slots:
 // - `nav`: the Navigation (its own look per density). Desktop: the side bar down the whole height;
-//   phone: the tab bar at the bottom (on its side, `rail`, the column on the left); TV: the tabs
-//   in the head's middle.
-// - `bar`: what the top bar holds besides the title and the bell. Desktop: the search everywhere
-//   (InputTrigger, «Cerca giochi, azioni e impostazioni», Ctrl K), centred, 400 × 36 on `tonal`.
-//   Phone: at most one page action (an icon Button) and the lens, in this order.
-// - `end`: the bell (Button with its count), at the far right in every density (in TV after
-//   the controller's name).
+//   phone: the tab bar at the bottom (on its side, `rail`, the column on the camera's side); TV:
+//   the tabs in the head's middle. Only at the sections' roots: a phone subpage passes none, and
+//   its page then scrolls to the screen's edge with the safe area as room at its end.
+// - `bar`: what the top bar holds besides the title. Desktop: the search everywhere (InputTrigger),
+//   centred. Phone: the page's actions (the Library's «Aggiungi giochi», the lens), in this order;
+//   with `back`, at the end of the row (`ed-appbar__actions`).
+// - `end`: at the far right in every density: the Cloud's state (CloudStatus) then the bell on the
+//   desktop, the Cloud's state on the phone's Library; in TV the Cloud's label before the
+//   controller's name (`ed-shell__status`).
 // - default: the page (SectionPage), which scrolls by itself.
 // - `hints`: TV's ButtonBar, at the bottom.
 // Props:
 // - `title`: the page's title, which the phone shows in its top bar (SectionPage hides its own).
-// - `back`: on the phone on its side, a subpage's way back in the bar before the title, named
-//   after the page it goes back to («Indietro: Impostazioni»); emits `back`.
+// - `back`: an inner page (package DS.md §4 «AppShell»): on the phone the bar is the AppBar's
+//   (`ed-shell__bar ed-appbar`), the way back «Indietro» (`ed-appbar__back`, emits `back`), the title
+//   on its row, the actions at the end. The desktop draws an inner page's AppBar in the page; TV
+//   has no way back on screen (B goes back).
 // - `device`: TV, the connected controller's name at the head's end.
-// - `rail`: the phone on its side (the section column on the left).
+// - `rail`: the phone on its side (the section column).
 // - `game`: the phone's bar in the game's light (`--game`), under the details' Scene.
 //
 // The haze of the cover in front (`cover-1/2/3` on an ancestor) lies behind the page on the
 // desktop and under the whole frame in TV. The focus follows the order on screen: Navigation, bar,
 // page, keys on the desktop and in TV; bar, page, Navigation on the phone upright.
 import { computed, ref, useSlots } from 'vue'
-import { ChevronLeft, Gamepad2 } from '@lucide/vue'
-import { useDsTexts } from '@/design-system/lib/texts'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Gamepad2 } from '@lucide/vue'
+import { cn } from '@/design-system/lib/cn'
 import { ShellLayout, useShellLayout } from './appShell'
+import AppBarBack from './AppBarBack.vue'
 import {
-  SHELL_BACK,
+  APPBAR_ACTIONS,
+  APPBAR_TITLE,
   SHELL_DEVICE,
   SHELL_DEVICE_ICON,
   SHELL_END,
   SHELL_HAZE,
   SHELL_HINTS,
-  SHELL_MAIN,
   SHELL_TITLE,
   appShellVariants,
   shellBarVariants,
+  shellMainVariants,
   shellNavVariants,
 } from './variants'
 
 const props = defineProps<{
   title?: string
-  back?: string
+  back?: boolean
   device?: string
   rail?: boolean
   game?: boolean
@@ -54,7 +59,6 @@ const props = defineProps<{
 const emit = defineEmits<{ back: [] }>()
 
 const slots = useSlots()
-const texts = useDsTexts()
 const root = ref<HTMLElement | null>(null)
 const layout = useShellLayout(root)
 // Where the Navigation goes in the order: first (desktop, the phone on its side), last (the phone
@@ -64,39 +68,46 @@ const navFirst = computed(
 )
 const navLast = computed(() => layout.value === ShellLayout.Touch && !props.rail)
 const navInBar = computed(() => layout.value === ShellLayout.Tv)
-const backName = computed(() => texts.value.shellBack.replace('{name}', props.back ?? ''))
+// The AppBar's row: the phone's inner page only.
+const appbar = computed(() => !!props.back && layout.value === ShellLayout.Touch)
 const navClass = computed(() => shellNavVariants({ rail: props.rail }))
+const barClass = computed(() =>
+  cn(shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value })),
+)
+const mainClass = computed(() => shellMainVariants({ bare: !slots.nav }))
 </script>
 
 <template>
-  <div ref="root" data-slot="ed-shell" :class="appShellVariants({ rail })">
+  <!-- On its side with no Navigation the frame is one column (bundle.css 1949-1950). -->
+  <div ref="root" data-slot="ed-shell" :class="appShellVariants({ rail: rail && !!slots.nav })">
     <div v-if="navFirst && slots.nav" data-slot="ed-shell__nav" :class="navClass">
       <slot name="nav" />
     </div>
-    <div data-slot="ed-shell__bar" :class="shellBarVariants({ end: !!slots.end, game })">
-      <Button
-        v-if="back && layout === ShellLayout.Touch"
-        :emphasis="ButtonEmphasis.Low"
-        :icon="ChevronLeft"
-        :label="backName"
-        :class="SHELL_BACK"
-        @click="emit('back')"
-      />
-      <h1 v-if="title" data-slot="ed-page__title" :class="SHELL_TITLE">{{ title }}</h1>
-      <div v-if="navInBar && slots.nav" data-slot="ed-shell__nav" :class="navClass">
-        <slot name="nav" />
-      </div>
-      <slot name="bar" />
-      <!-- TV: the controller's name, then the bell at the far right (one cell of the head). -->
+    <div data-slot="ed-shell__bar" :class="barClass">
+      <template v-if="appbar">
+        <AppBarBack @back="emit('back')" />
+        <h1 v-if="title" data-slot="ed-appbar__title" :class="APPBAR_TITLE">{{ title }}</h1>
+        <div v-if="slots.bar" data-slot="ed-appbar__actions" :class="APPBAR_ACTIONS">
+          <slot name="bar" />
+        </div>
+      </template>
+      <template v-else>
+        <h1 v-if="title" data-slot="ed-page__title" :class="SHELL_TITLE">{{ title }}</h1>
+        <div v-if="navInBar && slots.nav" data-slot="ed-shell__nav" :class="navClass">
+          <slot name="nav" />
+        </div>
+        <slot name="bar" />
+      </template>
+      <!-- TV: the Cloud's label, then the controller's name (one cell of the head). -->
       <span v-if="slots.end || device" data-slot="ed-shell__end" :class="SHELL_END">
+        <slot name="end" />
         <span v-if="device" data-slot="ed-shell__device" :class="SHELL_DEVICE">
           <Gamepad2 :class="SHELL_DEVICE_ICON" aria-hidden="true" />
           <span>{{ device }}</span>
         </span>
-        <slot name="end" />
       </span>
     </div>
-    <div data-slot="ed-shell__main" :class="SHELL_MAIN">
+    <div data-slot="ed-shell__main" :class="mainClass">
       <div data-slot="ed-haze" aria-hidden="true" :class="SHELL_HAZE" />
       <slot />
     </div>

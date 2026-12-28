@@ -328,3 +328,60 @@
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: calc(100% / 32) calc(100% / 32);
 }
+
+/* Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes (package DS.md §4).
+   Each utility below is one package rule whose cascade a class list cannot say (a later rule that
+   wins over a container's, a part placed from the icon's box), with the bundle.css lines it ports. */
+/* A press and a state change (DS.md §4 «Button»: the press 100 ms at 0.97, the states in `--dur-1`). */
+@utility transition-press {
+  transition:
+    background-color var(--dur-1) var(--ease-standard),
+    color var(--dur-1) var(--ease-standard),
+    scale 100ms var(--ease-standard),
+    transform 100ms var(--ease-standard);
+}
+/* The way back of an inner page (`ed-appbar__back`, bundle.css 1904-1918): `surface-high`,
+   `surface-highest` under a pointer; on a raised panel (Dialog, quick menu, search: `data-surface`
+   overlay) the tonal veil; in Chiaro, the last rule, `surface-high` with an `outline-variant` edge
+   inside, under the pointer too. */
+@utility appbar-back {
+  background: var(--surface-high);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--surface-highest);
+    }
+  }
+  &:where([data-surface='overlay'] *) {
+    background: var(--tonal);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--tonal-hover);
+      }
+    }
+  }
+  &:where([data-theme='light'] *),
+  &:where([data-theme='light'] *):hover {
+    background: var(--surface-high);
+    box-shadow: inset 0 0 0 var(--border-width) var(--outline-variant);
+  }
+}
+/* The phone's page with no section bar (bundle.css 2218-2220): the scroll reaches the screen's edge,
+   its last 24 fade out, the page keeps the safe area and 24 as room at its end. */
+@utility shell-main-bare {
+  padding-bottom: 0;
+  mask-image: linear-gradient(#000 calc(100% - var(--spacing-6)), transparent);
+  & > [data-slot='ed-page'] {
+    padding-bottom: calc(var(--safe-b) + var(--spacing-6));
+  }
+}
+/* The Cloud syncing (bundle.css 2311-2312): its icon pulses gently; given under `motion-ok:`. */
+@keyframes ed-cloud-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@utility cloud-pulse {
+  & svg {
+    animation: ed-cloud-pulse 1.6s var(--ease-standard) infinite;
+  }
+}
