@@ -13,6 +13,7 @@ import {
   type ScreenLayoutId,
   type ScreenStatus,
   type SettingKey,
+  type SettingLevel,
   type SettingsSchema,
   type SettingsScope,
   type SettingValue,
@@ -27,7 +28,7 @@ import SettingRowView from '@/components/settings/SettingRow.vue'
 import ScreenCardView from './ScreenCard.vue'
 import ScreenPicks from './ScreenPicks.vue'
 import { cycleStartingAt, layoutCard } from './screenCards'
-import { SCREENS_GAME_KEYS, undoSteps } from './screensGame'
+import { SCREENS_GAME_KEYS, levelWords, undoSteps } from './screensGame'
 import { pickChanges, screenPicks, type ScreenPickId } from './screenPicks'
 import { useScopedRows } from './useScopedRows'
 import { FocusMark, openerMark } from './view'
@@ -143,6 +144,11 @@ function setRow(key: SettingKey, v: SettingValue) {
   const name = te(option) ? t(backendKey(option)) : nameOf(key)
   return change([[key, v]], t('qm.changedGame', { name }))
 }
+/** The words of a level on a row (screensGame.ts `levelWords`). */
+function levelName(l: SettingLevel): string {
+  const w = levelWords(l, props.game.consoleId)
+  return w.console ? t(w.key, { console: t(`console.${w.console}`) }) : t(w.key)
+}
 onMounted(load)
 </script>
 
@@ -164,7 +170,7 @@ onMounted(load)
       :row="rows[e.key]"
       :schema="schema"
       level="game"
-      :level-name="() => t('qm.thisGame')"
+      :level-name="levelName"
       :scoped="false"
       :console="game.consoleId"
       @set="v => setRow(e.key, v)"

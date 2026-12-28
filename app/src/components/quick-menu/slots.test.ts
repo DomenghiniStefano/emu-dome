@@ -44,6 +44,18 @@ describe('«Schermi e immagine» in game: «Annulla» puts back what a change re
   })
 })
 
+describe('«Schermi e immagine» in game: the level a reset goes back to', () => {
+  it("names the weaker level, never «Questo gioco» for every game's value", async () => {
+    const { levelWords } = await import('./screensGame')
+    expect(levelWords('global', 'gba')).toEqual({ key: 'settingsUi.scope.global' })
+    expect(levelWords('console', 'gba')).toEqual({
+      key: 'settingsUi.scope.console',
+      console: 'gba',
+    })
+    expect(levelWords('game', 'gba')).toEqual({ key: 'qm.thisGame' })
+  })
+})
+
 describe('the speed’s eight stops', () => {
   it('a speed sits on its stop, else the nearest one; a stop gives its speed', async () => {
     const { speedStop, stopSpeed } = await import('./speedStops')

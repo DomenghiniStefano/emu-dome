@@ -1,4 +1,5 @@
-import type { SettingKey, SettingRow, SettingValue } from '@/emu'
+import type { ConsoleId, SettingKey, SettingLevel, SettingRow, SettingValue } from '@/emu'
+import type { MessageKey } from '@/i18n/typed'
 
 /** «Schermi e immagine» in game (Ridisegno 2 · 10): the settings it changes for the open game, at
  * its Game level, in the frames' order (a06-1xx). The Game Boy palette is kept for GB games (it was
@@ -30,4 +31,15 @@ export function undoSteps(
     const row = before[key]
     return { key, value: row && row.source === 'game' ? row.value : null }
   })
+}
+
+/** The words of a level on a row of the page (its «Modificato · Ripristina» names the value it goes
+ * back to): «Questo gioco», its console's games, every game. */
+export function levelWords(
+  level: SettingLevel,
+  console_: ConsoleId,
+): { key: MessageKey; console?: ConsoleId } {
+  if (level === 'game') return { key: 'qm.thisGame' }
+  if (level === 'console') return { key: 'settingsUi.scope.console', console: console_ }
+  return { key: 'settingsUi.scope.global' }
 }
