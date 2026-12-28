@@ -199,6 +199,31 @@ describe('FirstRun', () => {
     expect(document.body.textContent).not.toContain('No games in the Library')
   })
 
+  it('step 1 follows the library: a folder with no game offers another; games found, the saves step', async () => {
+    const folder = { path: 'G', name: 'G', title: 'G', picked: true, access: 'reachable' }
+    Object.assign(library, { folders: [folder] })
+    await start()
+    press('Skip the introduction')?.click()
+    await settle()
+    expect(title()).toBe('No games found')
+    expect(focused()).toBe('Choose another folder…')
+    expect(press('Skip')).toBeDefined()
+    Object.assign(library, {
+      games: [{ id: 'gba:1', console: 'gba', path: 'G/a.gba', title: 'A', hidden: false }],
+    })
+    await settle()
+    expect(title()).toBe('1 game found')
+    expect(focused()).toBe('Continue')
+    press('Continue')?.click()
+    await settle()
+    press('Continue')?.click()
+    await settle()
+    expect(title()).toBe('Do you have saves from another emulator?')
+    press('Continue')?.click()
+    await settle()
+    expect(document.body.textContent).toContain('1 game in the Library.')
+  })
+
   it('in TV the splash is all: then the first run is recorded and the library shows', async () => {
     bridge.mode.tv = true
     const w = await start()
