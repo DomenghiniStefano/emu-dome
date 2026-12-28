@@ -416,3 +416,8 @@
     }
   }
 }
+/* Ridisegno 2 · 03: the ScopeBar's ⌄ sits on the name's baseline as the package draws it
+   (`.ed-scope__name .ed-scope__caret`, vertical-align -0.05em). */
+@utility align-caret {
+  vertical-align: -0.05em;
+}

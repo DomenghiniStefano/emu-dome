@@ -3575,7 +3575,18 @@
       "label": "Stai cambiando le impostazioni di",
       "changedOnly": "Solo le modificate",
       "appWide": "Valgono per tutta l’app.",
-      "console": "Console: {name}"
+      "console": "Console: {name}",
+      "for": "Valgono per",
+      "all": "Tutti i giochi",
+      "game": "Un gioco",
+      "gameName": "Gioco: {name}",
+      "consoleAgain": "Premi di nuovo per scegliere un’altra console.",
+      "gameOpens": "Apre l’elenco dei giochi della Libreria.",
+      "gameAgain": "Premi di nuovo per scegliere un altro gioco.",
+      "showChanged": "Mostra solo le modificate",
+      "consoles": "Console",
+      "gamePick": "Scegli un gioco",
+      "gamePickText": "Le righe mostrano i valori del gioco che scegli."
     },
     "bind": {
       "head": {

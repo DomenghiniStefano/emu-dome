@@ -3575,7 +3575,18 @@
       "label": "You are changing the settings of",
       "changedOnly": "Changed only",
       "appWide": "They apply to the whole app.",
-      "console": "Console: {name}"
+      "console": "Console: {name}",
+      "for": "Apply to",
+      "all": "All games",
+      "game": "One game",
+      "gameName": "Game: {name}",
+      "consoleAgain": "Press again to choose another console.",
+      "gameOpens": "Opens the list of the games in the Library.",
+      "gameAgain": "Press again to choose another game.",
+      "showChanged": "Show only the changed ones",
+      "consoles": "Console",
+      "gamePick": "Choose a game",
+      "gamePickText": "The rows show the values of the game you choose."
     },
     "bind": {
       "head": {

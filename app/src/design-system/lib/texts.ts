@@ -168,6 +168,20 @@ export interface DsTexts {
   noticeReadName: string
   noticeDelete: string
   noticeDeleteName: string
+  // Ridisegno 2 · 03: the package's ScopeBar. «Valgono per», its voices («Tutti i giochi», «Un
+  // gioco»; a chosen game's name in `{name}`: «Gioco: {name}», the console's `scopeConsole`), what
+  // a second press does, said to a screen reader, the filter, and its pickers' names.
+  scopeFor: string
+  scopeAll: string
+  scopeGame: string
+  scopeGameName: string
+  scopeConsoleAgain: string
+  scopeGameOpens: string
+  scopeGameAgain: string
+  scopeShowChanged: string
+  scopeConsoles: string
+  scopeGamePick: string
+  scopeGamePickText: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

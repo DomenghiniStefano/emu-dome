@@ -10,7 +10,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
-import { ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
+import { ScopeBarLevels as ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
 import type { GameFocus } from '@/lib/gameDetails'
 import type { EditLevel } from './settingsPage'
 import type { useSettingsScope } from './useSettingsScope'

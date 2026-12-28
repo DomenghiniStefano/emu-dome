@@ -135,6 +135,17 @@ export const TEST_TEXTS: DsTexts = {
   noticeReadName: 'Mark as read: {name}',
   noticeDelete: 'Delete',
   noticeDeleteName: 'Delete the notification: {name}',
+  scopeFor: 'Apply to',
+  scopeAll: 'All games',
+  scopeGame: 'One game',
+  scopeGameName: 'Game: {name}',
+  scopeConsoleAgain: 'Press again to choose another console.',
+  scopeGameOpens: 'Opens the list of the games in the Library.',
+  scopeGameAgain: 'Press again to choose another game.',
+  scopeShowChanged: 'Show only the changed ones',
+  scopeConsoles: 'Console',
+  scopeGamePick: 'Choose a game',
+  scopeGamePickText: 'The rows show the values of the game you choose.',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

@@ -866,7 +866,20 @@
      (40, then 12); in the computer's Popover after its 32, from the body's 16. */
   --d-notice-rule: calc(var(--d-card-pad) + var(--spacing-10) + var(--spacing-3));
   --d-notice-rule-popover: calc(var(--spacing-4) + var(--spacing-8) + var(--spacing-3));
+  /* The ScopeBar's voices (`.ed-scope .ed-scope__opt`, `.ed-scope .ed-scope__opts`): sharing the
+     width on the computer and in TV, as wide as their names on the phone; at least the control
+     less the track's padding (8, TV 12), 48 on the phone. */
+  --d-scope-voice-cols: minmax(0, 1fr);
+  --d-scope-voice-min: calc(var(--d-ctl) - var(--spacing-2));
+  /* `.ed-scope__opt > .ed-scope__menu`: 8 under the voice, 12 in TV. */
+  --d-scope-menu-top: calc(100% + var(--spacing-2));
+}
+[data-density='touch'] {
+  --d-scope-voice-cols: minmax(0, auto);
+  --d-scope-voice-min: var(--size-target-touch);
 }
 [data-layout='tv'] {
   --d-setting-override-icon: calc(24px * var(--tv-scale));
+  --d-scope-voice-min: calc(var(--d-ctl) - var(--spacing-3));
+  --d-scope-menu-top: calc(100% + var(--spacing-3));
 }
