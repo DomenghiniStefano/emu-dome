@@ -27,7 +27,7 @@ import { useI18n } from '@/i18n/typed'
 import { Gamepad2, LayoutGrid, Monitor, Play, Power, Sparkles } from '@lucide/vue'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
-import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
+import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
 import {
   QM_RESUME_WIDE,
@@ -71,7 +71,7 @@ import ScreensGamePage from './ScreensGamePage.vue'
 import ScrubBar from './ScrubBar.vue'
 import SlotStripChoice from './SlotStripChoice.vue'
 import SlowBanner from './SlowBanner.vue'
-import { menuHints } from './hints'
+import { backKeyLabel, menuHints } from './hints'
 import { MenuInset } from './panel'
 import { freeSlot, stripSlots } from './slots'
 import { FAST_STOPS, SLOW_STOPS, speedStop, stopOf, stopSpeed } from './speedStops'
@@ -337,9 +337,15 @@ const autoEvery = computed(() => {
 })
 const showsSaves = computed(() => home.value || view.value === QuickMenuView.Slots)
 /** The key after «Riprendi il gioco»: Esc with the keyboard, Home in TV. */
-const resumeKey = computed(() =>
-  tv.value ? t('flow.hintHome') : inputMode.value === 'keyboard' ? t('flow.hintEsc') : null,
+/** An inner page on the desktop: the key that goes back, under «Riprendi il gioco» (a06-103). */
+const backKey = computed(() =>
+  home.value || phone.value || tv.value ? null : backKeyLabel(inputMode.value),
 )
+// Where Esc goes back (that line), it does not resume: «Riprendi» draws no key.
+const resumeKey = computed(() => {
+  if (tv.value) return t('flow.hintHome')
+  return home.value && inputMode.value === 'keyboard' ? t('flow.hintEsc') : null
+})
 
 /** The strip's «Tutti gli slot» cell, focused again on the way back. */
 const ALL_SLOTS_CELL = 'all-slots'
@@ -605,6 +611,17 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           >{{ landscape && home ? t('qm.resumeShort') : t('qm.resume')
           }}<Kbd v-if="resumeKey" :tone="KbdTone.OnAccent">{{ resumeKey }}</Kbd></Button
         >
+        <ButtonBar
+          v-if="backKey"
+          :label="t('tv.hint.keys')"
+          :form="ButtonBarForm.Row"
+          class="justify-center"
+        >
+          <ButtonHint
+            ><Kbd>{{ t(backKey) }}</Kbd
+            ><span>{{ t('tv.hint.back') }}</span></ButtonHint
+          >
+        </ButtonBar>
         <ButtonBar v-if="tv" :label="t('tv.hint.keys')">
           <ButtonHint
             ><TvGlyph action="confirm" /><span>{{ t('tv.hint.choose') }}</span></ButtonHint
