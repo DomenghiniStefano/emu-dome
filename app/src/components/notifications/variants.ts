@@ -7,6 +7,10 @@ import { cn } from '@/design-system/lib/cn'
 /** A row: the browser leaves a sideways drag to the row's script (the phone's swipe to remove,
  * swipe.ts), a vertical one scrolls the list. */
 export const NOTICE_ROW = 'touch-pan-y'
+/** A row's action words: the Button (`shrink`) never wider than the text column, so a long one
+ * («Apri le impostazioni audio» on a 360 phone) ends in «…» before the row's ✓ and ×, never under
+ * them; the whole words stay its name. */
+export const NOTICE_ACTION_LABEL = 'truncate'
 /** The filters at the head of the body (bundle.css `.ed-popover--notices .ed-popover__body >
  * .ed-seg`: 4 more under them in the Popover). */
 export const NOTICE_FILTERS = 'flex-none in-popover-body:mb-1'

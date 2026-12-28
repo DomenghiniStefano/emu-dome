@@ -11,7 +11,7 @@ import { Button, ButtonSize } from '@/design-system/components/button'
 import { NoticeItem } from '@/design-system/components/list'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { swipeOffset, swipeRemoves } from './swipe'
-import { NOTICE_ROW } from './variants'
+import { NOTICE_ACTION_LABEL, NOTICE_ROW } from './variants'
 
 defineProps<{
   icon: Component
@@ -75,9 +75,10 @@ const moved = computed(() =>
         :size="ButtonSize.Small"
         :icon="action.icon"
         :busy
-        :aria-label="action.name"
+        shrink
+        :aria-label="action.name ?? action.label"
         @click="emit('act')"
-        >{{ action.label }}</Button
+        ><span :class="NOTICE_ACTION_LABEL">{{ action.label }}</span></Button
       >
     </template>
   </NoticeItem>
