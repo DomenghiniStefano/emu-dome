@@ -1,5 +1,6 @@
 // The first run (DS.md §4 «Onboarding», riferimento/ds/Onboarding.md): its layouts, acts and
 // scenes, under the package's words; onboarding.css draws and moves them.
+import { WAKE_MS } from '@/design-system/brand/domiWake'
 
 /** The layout: `p` phone upright (scene on top, text under it, the foot fixed), `l` on its side
  * (scene on the left), `d` computer (text on the left, scene on the right); the splash has `t` (TV)
@@ -67,8 +68,10 @@ export interface OnbWords {
   fast: string
 }
 
-/** The splash lasts 1.8 s, then the first run (or the library) takes its place. */
-export const SPLASH_MS = 1800
+/** The splash lasts as long as Domì takes to wake, then the first run (or the library) takes its
+ * place; with reduced motion he is already awake and the splash only shows him. */
+export const SPLASH_MS = WAKE_MS
+export const SPLASH_STILL_MS = 1800
 export const BRAND = 'EmuDome'
 
 export const ED_ONB = 'ed-onb'

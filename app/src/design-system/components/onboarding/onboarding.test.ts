@@ -5,7 +5,7 @@ import OnboardingLayout from './OnboardingLayout.vue'
 import Splash from './Splash.vue'
 import { SETUP_SCENES, SHOW_SCENES } from './onbScenes'
 import { fillScene, marks, onbClass, onbSceneHeight } from './onboarding'
-import { OnbForm, SPLASH_MS, SetupScene, ShowScene, SplashForm } from './variants'
+import { OnbForm, SPLASH_MS, SPLASH_STILL_MS, SetupScene, ShowScene, SplashForm } from './variants'
 
 const kids = (el: Element) => [...el.children].map(e => e.getAttribute('data-slot') ?? e.className)
 
@@ -151,21 +151,34 @@ describe('OnboardingLayout', () => {
 describe('Splash', () => {
   afterEach(() => vi.useRealTimers())
 
-  it('its layout class, named as an image, a unique gradient id, done after 1.8 s', () => {
+  it('its layout class, named as an image, Domì waking in its body, done when he is awake', () => {
     vi.useFakeTimers()
     const w = mount(Splash, { props: { form: SplashForm.Tv } })
     const root = w.element as HTMLElement
     expect(root.className).toBe('ed-splash ed-splash--t')
     expect(root.getAttribute('role')).toBe('img')
     expect(root.getAttribute('aria-label')).toBe('EmuDome')
-    const grad = root.querySelector('[id]')!.id
-    expect(grad).toMatch(/^ed-splash-/)
-    expect(root.innerHTML).toContain(`url(#${grad})`)
-    expect(root.innerHTML).not.toContain('{{')
-    vi.advanceTimersByTime(SPLASH_MS - 1)
+    const figure = () => root.querySelector('.ed-splash__body [data-p="fig"]')!
+    const asleep = figure().getAttribute('transform')
+    vi.advanceTimersByTime(3100) // in the air
+    expect(figure().getAttribute('transform')).not.toBe(asleep)
+    vi.advanceTimersByTime(SPLASH_MS - 3100 - 1)
     expect(w.emitted('done')).toBeUndefined()
     vi.advanceTimersByTime(1)
     expect(w.emitted('done')).toHaveLength(1)
     w.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('with reduced motion he is already awake, nothing moves and it ends sooner', () => {
+    vi.useFakeTimers()
+    document.documentElement.dataset.motion = 'reduce'
+    const w = mount(Splash)
+    expect(w.element.querySelector('[data-p="eyes"]')!.getAttribute('opacity')).toBe('1.000')
+    expect(vi.getTimerCount()).toBe(1) // the end only: no frame asked for
+    vi.advanceTimersByTime(SPLASH_STILL_MS)
+    expect(w.emitted('done')).toHaveLength(1)
+    w.unmount()
+    delete document.documentElement.dataset.motion
   })
 })

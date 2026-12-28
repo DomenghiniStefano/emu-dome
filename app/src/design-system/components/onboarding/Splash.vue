@@ -1,30 +1,40 @@
 <script setup lang="ts">
-// The splash (DS.md §4 «Onboarding», `ed-splash`): 1.8 s on the shell's graphite in every theme,
-// the mark lighting up and turning into Domì (at the first run Domì stays and becomes the
-// welcome's). The package's markup (onbScenes.ts, generated), its gradient's id made unique; named
-// «EmuDome» as an image. Emits `done` after 1.8 s (the app then shows the first run or the
-// library). onboarding.css, loaded here.
+// The splash (DS.md §4 «Onboarding», `ed-splash`) on the shell's graphite in every theme: the mark,
+// «Domì spento», wakes up and becomes Domì (brand/domiWakeMount.ts), then the glow, arcs, pixels
+// and lettering of the package's markup (onbScenes.ts, generated) start as he jumps. Named
+// «EmuDome» as an image. Emits `done` when the awakening ends (the app then shows the first run or
+// the library); with «Riduci le animazioni» he is already awake and it ends sooner.
+// onboarding.css, loaded here.
 import './onboarding.css'
-import { computed, onBeforeUnmount, onMounted, useId } from 'vue'
+import { onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue'
+import { wakeSplash } from '@/design-system/brand/domiWakeMount'
 import { SPLASH } from './onbScenes'
-import { fillScene } from './onboarding'
-import { BRAND, ED_SPLASH, SPLASH_MS, SplashForm } from './variants'
+import { BRAND, ED_SPLASH, SPLASH_MS, SPLASH_STILL_MS, SplashForm } from './variants'
 
 const props = withDefaults(defineProps<{ form?: SplashForm }>(), { form: SplashForm.Phone })
 const emit = defineEmits<{ done: [] }>()
 const id = useId()
-const html = computed(() => fillScene(SPLASH, { id: `ed-splash-${id}` }))
+const splash = useTemplateRef<HTMLElement>('splash')
+const still = () => document.documentElement.dataset.motion === 'reduce'
 let timer: ReturnType<typeof setTimeout> | undefined
-onMounted(() => (timer = setTimeout(() => emit('done'), SPLASH_MS)))
-onBeforeUnmount(() => clearTimeout(timer))
+let stop: (() => void) | undefined
+onMounted(() => {
+  stop = wakeSplash(splash.value!, `ed-splash-${id}`, still)
+  timer = setTimeout(() => emit('done'), still() ? SPLASH_STILL_MS : SPLASH_MS)
+})
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  stop?.()
+})
 </script>
 
 <template>
   <div
+    ref="splash"
     data-slot="ed-splash"
     :class="[ED_SPLASH, `${ED_SPLASH}--${props.form}`]"
     role="img"
     :aria-label="BRAND"
-    v-html="html"
+    v-html="SPLASH"
   ></div>
 </template>
