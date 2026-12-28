@@ -100,6 +100,9 @@
 
 /* Ridisegno 10, same reason: `qm-actions:` the saves' actions right inside (TV's column, 1908). */
 @custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
+/* Ridisegno 2 · 10 (bundle.css 2798-2802): inside the side panel on the desktop, the choice cards
+   are one column of rows, the preview small at their start. */
+@custom-variant qm-drawer-desk (&:where([data-qm='drawer']:not([data-density='touch'] *, [data-layout='tv'] *) *));
 /* Ridisegno 2 · 10: the cue gives its place to an outcome shown over the base (bundle.css 3107). */
 @custom-variant qm-outcome-shown ([data-slot='ed-qm__base']:has([data-slot='ed-snackbar']) > &);
 
