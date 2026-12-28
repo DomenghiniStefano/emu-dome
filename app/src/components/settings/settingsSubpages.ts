@@ -15,7 +15,6 @@ export const ROUTE_SUBPAGES: Record<SettingsSub, Subpage> = {
   allSaves: 'allSaves',
   importSave: 'importSave',
   cloudGames: 'games',
-  cloudSync: 'sync',
 }
 
 /** A row's jump that lands under a Settings page: carried out here, not by the shell, so that its
@@ -23,7 +22,6 @@ export const ROUTE_SUBPAGES: Record<SettingsSub, Subpage> = {
 export const LOCAL_JUMPS: Partial<Record<Jump, { page: string; sub: Subpage }>> = {
   importSave: { page: SAVES_PAGE, sub: 'importSave' },
   cloudGames: { page: CLOUD_PAGE, sub: 'games' },
-  syncSettings: { page: CLOUD_PAGE, sub: 'sync' },
 }
 
 /**

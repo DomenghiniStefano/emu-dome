@@ -57,8 +57,8 @@ export type Arrival =
   | { section: 'controls'; game: GameFocus | null; keyboard?: boolean }
 
 /** The pages under Settings › Salvataggi and › Cloud a route can open (#497's): «Tutti i
- * salvataggi», «Importa un salvataggio» (V05), «Giochi su Google Drive», «Cosa sincronizzare». */
-export type SettingsSub = 'allSaves' | 'importSave' | 'cloudGames' | 'cloudSync'
+ * salvataggi», «Importa un salvataggio» (V05), «Giochi su Google Drive». */
+export type SettingsSub = 'allSaves' | 'importSave' | 'cloudGames'
 
 export interface Route {
   section: Place
@@ -272,9 +272,6 @@ export type Jump =
   /** Settings › Libreria with «Cartelle dei giochi» opened (E01's and «Aggiungi giochi»'s
    * «Gestisci cartelle», #471). */
   | 'manageFolders'
-  /** Settings › Cloud › «Cosa sincronizzare» (the Cloud section's «Impostazioni di
-   * sincronizzazione»: what and when). */
-  | 'syncSettings'
   /** Settings › Informazioni with «Novità» opened (X03's notice of a new version, #209). */
   | 'news'
   /** The library (a notification of games found, #386). */
@@ -336,8 +333,6 @@ export function jumpTo(r: Route, j: Jump, device: SettingDevice | null = null): 
           row: j === 'videoSettings' ? 'video.api' : device === 'phone' ? 'audio.lat' : 'audio.out',
         },
       }
-    case 'syncSettings':
-      return settingsSub(r, CLOUD_PAGE, 'cloudSync')
     case 'touchSettings':
       return {
         ...r,

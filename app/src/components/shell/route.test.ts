@@ -135,11 +135,6 @@ describe('the shell route', () => {
       row: 'about.news',
       edit: true,
     })
-    // «Impostazioni di sincronizzazione»: Settings › Cloud › «Cosa sincronizzare».
-    expect(arrivalFor(jumpTo(START, 'syncSettings'), 'settings')).toMatchObject({
-      page: 'cloud',
-      sub: 'cloudSync',
-    })
     // A notice of no audio: the output row on a computer, the latency on a phone (no output row).
     expect(arrivalFor(jumpTo(START, 'audioSettings', 'desktop'), 'settings')?.row).toBe('audio.out')
     expect(arrivalFor(jumpTo(START, 'audioSettings', 'phone'), 'settings')?.row).toBe('audio.lat')
