@@ -23,18 +23,20 @@ describe('useFirstRunImports', () => {
     await imports.pick('desmume')
     expect(bridge.importFolder).toHaveBeenCalledWith('desmume', ['nds:1', 'gba:2'])
     expect(bridge.importMany).toHaveBeenCalledWith('F', ['a', 'b'])
-    expect(imports.imported.value).toEqual({ desmume: 2, any: null })
-    expect(imports.last.value).toEqual({ what: 'desmume', n: 2 })
+    expect(imports.imported.value).toEqual({ desmume: { n: 2, found: 3 }, any: null })
+    expect(imports.last.value).toEqual({ what: 'desmume', n: 2, found: 3 })
     expect(imports.any.value).toBe(true)
     expect(onError).not.toHaveBeenCalled()
   })
 
-  it('a folder with nothing for the library imports nothing and says none', async () => {
+  it('a folder with nothing for the library imports nothing, says what it held, and is still handed back', async () => {
     const imports = useFirstRunImports(vi.fn())
     bridge.importFolder.mockResolvedValueOnce(found([]))
+    bridge.importMany.mockResolvedValueOnce(0)
     await imports.pick('any')
-    expect(bridge.importMany).not.toHaveBeenCalled()
-    expect(imports.imported.value.any).toBe(0)
+    // The call that gives a picked Android folder's permission back, even with no match.
+    expect(bridge.importMany).toHaveBeenCalledWith('F', [])
+    expect(imports.imported.value.any).toEqual({ n: 0, found: 1 })
     expect(imports.any.value).toBe(false)
   })
 

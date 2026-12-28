@@ -12,13 +12,14 @@ import { FieldNote } from '@/design-system/components/field'
 import { List } from '@/design-system/components/list'
 import { SettingRow } from '@/design-system/components/setting-row'
 import OnbHead from './OnbHead.vue'
+import type { FolderResult } from './useFirstRunImports'
 
 const props = defineProps<{
   titleId: string
   touch: boolean
-  imported: Record<FolderImport, number | null>
+  imported: Record<FolderImport, FolderResult | null>
   running: FolderImport | null
-  last: { what: FolderImport; n: number } | null
+  last: ({ what: FolderImport } & FolderResult) | null
   /** Some saves came in: the head says so. */
   done: boolean
   /** The games search is still running: the saves are matched to the library's games, which it
@@ -40,12 +41,17 @@ const ROWS: { what: FolderImport; name: MessageKey; hint: MessageKey }[] = [
 
 const action = (what: FolderImport) =>
   t(props.imported[what] === null ? 'library.chooseFolder' : 'firstRun.games.pickOther')
-const count = (n: number) => t('firstRun.saves.imported', { n }, n)
+/** A folder's result: how many came in; with none, how many it held with no game to match (a
+ * wrong folder and wrong file names do not look the same). */
+const outcome = (r: FolderResult) =>
+  r.n > 0
+    ? t('firstRun.saves.imported', { n: r.n }, r.n)
+    : t('firstRun.saves.unmatched', { n: r.found }, r.found)
 /** Said once an import ends (nothing at the mount). */
 const announced = computed(() => {
   const last = props.last
   return last
-    ? t('firstRun.saves.importedIn', { name: t(NAME[last.what]), what: count(last.n) })
+    ? t('firstRun.saves.importedIn', { name: t(NAME[last.what]), what: outcome(last) })
     : ''
 })
 </script>
@@ -63,10 +69,10 @@ const announced = computed(() => {
   </FieldNote>
   <List>
     <SettingRow v-for="r in ROWS" :key="r.what" :title="t(r.name)" :desc="t(r.hint)">
-      <template v-if="imported[r.what] !== null" #desc>
-        <span :class="(imported[r.what] ?? 0) > 0 && 'cs-fatto'">
-          <CircleCheck v-if="(imported[r.what] ?? 0) > 0" aria-hidden="true" />
-          {{ count(imported[r.what] ?? 0) }}
+      <template v-if="imported[r.what]" #desc>
+        <span :class="imported[r.what]!.n > 0 && 'cs-fatto'">
+          <CircleCheck v-if="imported[r.what]!.n > 0" aria-hidden="true" />
+          {{ outcome(imported[r.what]!) }}
         </span>
       </template>
       <template #default="{ describedby }">

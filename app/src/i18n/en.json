@@ -3229,6 +3229,7 @@
       "otherHint": ".sav, .dsv or Action Replay (.duc) files.",
       "pickFor": "{action}: {name}",
       "imported": "No saves imported | 1 save imported | {n} saves imported",
+      "unmatched": "No saves in the folder | 1 save found, none matched to a game | {n} saves found, none matched to a game",
       "importedIn": "{name}: {what}",
       "drive": "Google Drive",
       "driveDesc": "EmuDome syncs saves and settings with your other devices.",

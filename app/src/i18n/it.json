@@ -3229,6 +3229,7 @@
       "otherHint": "File .sav, .dsv o Action Replay (.duc).",
       "pickFor": "{action}: {name}",
       "imported": "Nessun salvataggio importato | 1 salvataggio importato | {n} salvataggi importati",
+      "unmatched": "Nessun salvataggio nella cartella | 1 salvataggio trovato, nessuno abbinato a un gioco | {n} salvataggi trovati, nessuno abbinato a un gioco",
       "importedIn": "{name}: {what}",
       "drive": "Google Drive",
       "driveDesc": "EmuDome sincronizza salvataggi e impostazioni con gli altri dispositivi.",
