@@ -9,6 +9,7 @@ import {
   Maximize,
   PanelTopOpen,
   RefreshCw,
+  Volume2,
   VolumeX,
 } from '@lucide/vue'
 import type { ScreenStatus } from '@/emu'
@@ -121,7 +122,8 @@ export function menuTools(c: ToolContext): Tool[] {
     })
   list.push({
     id: ToolId.Mute,
-    icon: VolumeX,
+    // The speaker with waves while it plays, crossed once muted (a06-000, a06-002).
+    icon: c.muted ? VolumeX : Volume2,
     // Its name is what the tile says («Audio spento» while on).
     label: c.muted ? 'qm.tool.muted' : 'qm.mute',
     available: true,
