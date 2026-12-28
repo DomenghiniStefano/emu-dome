@@ -15,12 +15,12 @@
 //   at most a Low; on the computer inside `ed-onb__acts`, at the foot's end).
 // - `labelledby`: the title's id, naming the main part.
 // - `words`, `covers`, `done`, `still`, `sceneHeight` go to the scene. `sceneHeight` (px): the
-//   phone's setup scene height, which the package sets per page to fill what the text leaves.
+//   phone's setup scene height; without it the package's per scene (`SETUP_SCENE_H`).
 import './onboarding.css'
 import { computed } from 'vue'
 import OnboardingBar from './OnboardingBar.vue'
 import OnboardingScene from './OnboardingScene.vue'
-import { isShow, marks, onbClass } from './onboarding'
+import { isShow, marks, onbClass, sceneHeight } from './onboarding'
 import {
   ED_ONB_ACTS,
   ED_ONB_BODY,
@@ -53,6 +53,7 @@ const props = withDefaults(
 const show = computed(() => isShow(props.scene))
 const count = computed(() => props.steps ?? (show.value ? 4 : 3))
 const progress = computed(() => marks(show.value, props.step, count.value))
+const height = computed(() => sceneHeight(props.form, props.scene, props.sceneHeight))
 const sceneProps = computed(() => ({
   scene: props.scene,
   form: props.form,
@@ -60,7 +61,7 @@ const sceneProps = computed(() => ({
   covers: props.covers,
   done: props.done,
   still: props.still,
-  style: props.sceneHeight === undefined ? undefined : { '--ed-onb-h': `${props.sceneHeight}px` },
+  style: height.value === undefined ? undefined : { '--ed-onb-h': `${height.value}px` },
 }))
 </script>
 

@@ -1,5 +1,5 @@
-import { DONE, ED_ONB, ON, SETUP_PAGE, ShowScene } from './variants'
-import type { OnbForm, OnbScene, OnbWords } from './variants'
+import { DONE, ED_ONB, ON, OnbForm, SETUP_PAGE, ShowScene } from './variants'
+import type { OnbScene, OnbWords, SetupScene } from './variants'
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 
@@ -34,4 +34,23 @@ export function marks(show: boolean, step: number, steps: number): (string | und
   return Array.from({ length: steps }, (_, i) =>
     i + 1 === step ? ON : !show && i + 1 < step ? DONE : undefined,
   )
+}
+
+/** The phone's setup scene height per scene, px, as the package's frames set it to fill what the
+ * text leaves (a01-120 … a01-152's `--ed-onb-h`); the others keep onboarding.css's 204. */
+export const SETUP_SCENE_H: Partial<Record<SetupScene, number>> = {
+  empty: 472,
+  search: 400,
+  found: 248,
+  none: 398,
+  padWaiting: 470,
+  ready: 504,
+  readyNoGames: 462,
+}
+
+/** The scene's `--ed-onb-h`: the one given, else on the phone's setup the package's per scene. */
+export function sceneHeight(form: OnbForm, scene: OnbScene, given?: number): number | undefined {
+  if (given !== undefined) return given
+  if (form !== OnbForm.Phone || isShow(scene)) return undefined
+  return SETUP_SCENE_H[scene]
 }
