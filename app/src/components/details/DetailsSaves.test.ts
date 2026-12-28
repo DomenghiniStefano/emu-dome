@@ -24,11 +24,19 @@ vi.mock('@/composables/useDeviceLayout', () => ({
 }))
 vi.mock('@/composables/useUiMode', () => ({ uiMode: { tv: false } }))
 
-// SaveSlot stands in as its row: the slot's number, hidden as the list says.
+// SaveSlot stands in as its row: the slot's number, hidden as the list says, and a button that
+// says the slot was deleted.
 const SlotStub = defineComponent({
   props: { quick: { type: Object, required: true }, hidden: Boolean },
-  setup: p => () =>
-    h('div', { 'data-save-slot': (p.quick as QuickSave).slot, hidden: p.hidden || undefined }),
+  emits: ['deleted'],
+  setup:
+    (p, { emit }) =>
+    () => {
+      const slot = (p.quick as QuickSave).slot
+      return h('div', { 'data-save-slot': slot, hidden: p.hidden || undefined }, [
+        h('button', { 'data-delete': slot, onClick: () => emit('deleted', slot) }, `Slot ${slot}`),
+      ])
+    },
 })
 
 const game = { id: 'gba:abc', title: 'Pocket Quest', lastPlayed: null } as unknown as LibraryGame
@@ -78,6 +86,25 @@ describe('DetailsSaves', () => {
     nextMillisecond()
     await button(w, 'Show 2 more')!.trigger('click')
     expect(shownSlots(w)).toHaveLength(5)
+    w.unmount()
+  })
+
+  it('a quick save deleted: the row now in its place takes the focus, the last one at the end', async () => {
+    const quick = [slot(0, 50), slot(3, 40), slot(4, 30)]
+    bridge.load.mockResolvedValue(saves({ quick }))
+    const w = show()
+    await flushPromises()
+    bridge.load.mockResolvedValue(saves({ quick: [quick[0]!, quick[2]!] }))
+    nextMillisecond()
+    await w.get('[data-delete="3"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.get('[data-delete="4"]').element)
+
+    bridge.load.mockResolvedValue(saves({ quick: [quick[0]!] }))
+    nextMillisecond()
+    await w.get('[data-delete="4"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.get('[data-delete="0"]').element)
     w.unmount()
   })
 

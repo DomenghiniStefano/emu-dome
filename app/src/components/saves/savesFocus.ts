@@ -11,7 +11,7 @@ export function focusGameRow(root: HTMLElement, game: string | null) {
 /**
  * After quick save `slot` was deleted and the saves came back (SaveSlot's `data-save-slot`): the
  * next slot with actions takes the focus, else the one before; false when none has any (the
- * caller then focuses its first control). Also the game details' «Salvataggi».
+ * caller then focuses its first control). V02 only: the game details' list drops empty slots.
  */
 export function focusNeighbourSlot(root: HTMLElement, slot: number): boolean {
   const tiles = [...root.querySelectorAll<HTMLElement>('[data-save-slot]')]

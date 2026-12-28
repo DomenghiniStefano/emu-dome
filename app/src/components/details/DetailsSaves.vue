@@ -13,7 +13,7 @@
 //   ancora salvato dal menu del gioco.», then «Importa un salvataggio…» › (V05 with this game
 //   chosen); under it «Backup» (always open), newest first, each with «Ripristina», or the note
 //   that there is none yet.
-// A deleted slot gives the focus to its neighbour once the saves are loaded again.
+// A deleted slot gives the focus to the row now in its place once the saves are loaded again.
 //
 // Controller / keyboard: the shell's nav scope; the slots' Menu and Dialogs open their own.
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -32,7 +32,6 @@ import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import { focusInitial } from '@/nav'
 import SaveSlot from '@/components/saves/SaveSlot.vue'
-import { focusNeighbourSlot } from '@/components/saves/savesFocus'
 import { loadGameSaves, newestQuick } from './gameSaves'
 import GameCloudRow from './GameCloudRow.vue'
 
@@ -114,10 +113,12 @@ async function restore(name: string) {
 
 // ---- The focus after a delete ----
 const root = ref<HTMLElement | null>(null)
-// The deleted slot and its game: another game's saves arriving later must not move the focus.
-let focusAfter: { slot: number; game: string } | null = null
+// The deleted slot's place in the list and its game: another game's saves arriving later must not
+// move the focus. The list holds the full slots only, so the deleted one is gone from it: the row
+// now at its place takes the focus (the last one when it was the last), else the first control.
+let focusAfter: { index: number; game: string } | null = null
 async function deleted(slot: number) {
-  focusAfter = { slot, game: props.game.id }
+  focusAfter = { index: quick.value.findIndex(q => q.slot === slot), game: props.game.id }
   await load()
   emit('changed')
 }
@@ -127,7 +128,12 @@ watch(saves, async () => {
   if (after?.game !== props.game.id) return
   await nextTick()
   const el = root.value
-  if (el && !focusNeighbourSlot(el, after.slot)) focusInitial(el)
+  if (!el) return
+  const rows = [...el.querySelectorAll<HTMLElement>('[data-save-slot]')]
+  const row = rows[Math.min(Math.max(after.index, 0), rows.length - 1)]
+  const button = row?.querySelector<HTMLElement>('button')
+  if (button) button.focus()
+  else focusInitial(el)
 })
 </script>
 
