@@ -22,10 +22,23 @@ describe('pageMove', () => {
   it('a bottom-bar root from another section is a root, whatever the trail held', () => {
     const settings = pickSection(START, 'settings')
     expect(pageMove(START, settings)).toBe('root')
-    const details = moved(START, openDetails(START, game))
-    expect(pageMove(details, pickSection(details, 'notifications'))).toBe('root')
+    expect(pageMove(settings, pickSection(settings, 'notifications'))).toBe('root')
     // Back from a root other than the Library goes to the Library as a root too.
     expect(step(settings, back(settings))).toBe('root')
+  })
+
+  it('back from an inner page to the Library pops, never fades through', () => {
+    // Library › the Cloud's state › Cloud, then Back; Library › «Salvataggi» › Saves, then Back.
+    for (const place of ['cloud', 'saves'] as const) {
+      const inner = moved(START, openSection(START, place))
+      expect(pageMove(START, inner)).toBe('forward')
+      expect(step(inner, back(inner))).toBe('back')
+      expect(pageMotion(true, step(inner, back(inner)))).toBe(PageMotion.Pop)
+    }
+    // A game's details opened from Settings, then Back.
+    const settings = pickSection(START, 'settings')
+    const details = moved(settings, openDetails(settings, game))
+    expect(step(details, back(details))).toBe('back')
   })
 
   it('a move into a page is forward, Back from it back', () => {

@@ -15,10 +15,16 @@ export type PageMove = 'forward' | 'back' | 'root'
 const depth = (r: Route) =>
   (r.details !== null ? 1 : 0) + (sectionOf(r.section) !== r.section ? 1 : 0)
 
-/** A root reached from another section is a root; else forward or back by the trail (a move
- * pushes, Back pops), then by depth; the same depth with the same trail a root. */
+/** A root reached from another section's root is a root; else forward or back by the trail (a
+ * move pushes, Back pops: Cloud or Saves back to the Library too), then by depth; the same depth
+ * with the same trail a root. */
 export function pageMove(from: Route, to: Route): PageMove {
-  if (depth(to) === 0 && to.trail.length === 0 && sectionOf(from.section) !== to.section)
+  if (
+    depth(from) === 0 &&
+    depth(to) === 0 &&
+    to.trail.length === 0 &&
+    sectionOf(from.section) !== to.section
+  )
     return 'root'
   if (to.trail.length > from.trail.length) return 'forward'
   if (to.trail.length < from.trail.length) return 'back'
