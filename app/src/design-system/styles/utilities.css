@@ -473,11 +473,13 @@
   }
 }
 /* The phone's page with no section bar (bundle.css 2218-2220): the scroll reaches the screen's edge,
-   its last 24 fade out, the page keeps the safe area and 24 as room at its end. */
+   its last 24 fade out, the page keeps the safe area and 24 as room at its end. Ridisegno 2 · 05:
+   the page is the outermost `ed-page` however deep the app holds it (the shell's page box, its
+   transition), not only a direct child; a page inside a page is not padded twice. */
 @utility shell-main-bare {
   padding-bottom: 0;
   mask-image: linear-gradient(#000 calc(100% - var(--spacing-6)), transparent);
-  & > [data-slot='ed-page'] {
+  & [data-slot='ed-page']:not([data-slot='ed-page'] [data-slot='ed-page']) {
     padding-bottom: calc(var(--safe-b) + var(--spacing-6));
   }
 }
