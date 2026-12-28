@@ -883,19 +883,27 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          host (useSearch.ts: the shell or the quick menu, Ctrl + K or Y); searchContext.ts
                          what can be chosen there, search.ts the matching, both pure, tested;
                          useSearchSources the actions, settings and games; the quick menu's side is
-                         quick-menu/useMenuSearch.ts),
+                         quick-menu/useMenuSearch.ts; a setting chosen in the shell remembers the query,
+                         so Back on its page, asked first by SettingsView on the phone and by the shell's
+                         back elsewhere, opens the results again (`reopenResults`), and any other move
+                         forgets it (`forgetResults`)),
                          notifications (X03, #386 mockup A: NotificationBell in the desktop's top bar,
                          its `notices` Popover (a second press closes it, #212); on the phone
                          NotificationsPage, the Notifiche root of the bottom bar; none in TV); both
-                         NoticeList: filters Tutte / Da fare / Non lette, «Da fare»
-                         (open matters and the update) on top, then Oggi / Ieri / Prima, NoticeRow (the
-                         game's cover with the type's icon, or the type's tile; unread on a lighter ground
-                         with a dot; the cover's colours smeared behind, `notice-smear`; its action in the
-                         row; × removes it, a swipe left on the phone, swipe.ts), «Elimina le lette», «Elimina tutte»
-                         (asked first with storage/StorageConfirm; a Dialog opened from inside a Popover marks itself
-                         `data-over-popover`, OVER_POPOVER, and keeps the desktop panel open; any other Dialog
-                         taking the focus closes it);
-                         useNoticeRows the actions (Riprova `retryPush`, Scegli G04, Aggiorna the update
+                         NoticeList (Ridisegno 2 · 14): the filter Tutte / Da fare / Non lette (a
+                         Segmented with each count), the groups Oggi (the time alone) / Prima (the day
+                         and time), NoticeRow (the design system's NoticeItem `ed-item--notice`: the
+                         type's icon, unread with a dot and in words, ✓ marks it read and hands the focus
+                         to the next row, × removes it, a swipe left on the phone, swipe.ts; its action
+                         under the text), the empty states (the illustration with nothing at all, the
+                         title alone in an empty filter); NoticeActions the head, the Popover's `acts` on
+                         the desktop and the page's action in the phone's bar (no lens there, shellBar.ts):
+                         ✓✓ «Segna tutte come lette» and «…» with «Elimina le lette» and «Elimina tutte…»
+                         (asked first in a basic Dialog; a Dialog opened from inside a Popover marks itself
+                         `data-over-popover`, OVER_POPOVER, and keeps the desktop panel open; any other
+                         Dialog taking the focus closes it), each saying how it ended with a Snackbar;
+                         useNoticeRows the rows (the clock read again at each opening and each change of the
+                         list) and the actions (Riprova `retryPush`, Scegli G04, Aggiorna the update
                          offered, Mostra / Leggi / the settings through the shell's jump);
                          notifications.ts the words, icons, sections and filters, pure, tested;
                          NoticeBanners: one arriving while the app runs shows as a banner (computer top
@@ -905,8 +913,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          as the row's, taken and dropped in game; NoticeBanners.test.ts), in AppShell and, in
                          game, in App.vue), about (`about.lic`'s licences page, its
                          texts cut in steps the d-pad can read, licences.ts pure, tested; NewsPage `about.news`, «Novità», #209: every version's notes, the
-                         installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV,
-                         UpdateReadyDialog the popup on the phone; the bell keeps one update notice,
+                         installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV only:
+                         the phone updates through Google Play; the bell keeps one update notice,
                          the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in
                          composables/useUpdates.ts, the offer and its press in useUpdateOffer.ts);
                          design-system/ (the Kit's design system v2.1, its map in design-system/README.md:
