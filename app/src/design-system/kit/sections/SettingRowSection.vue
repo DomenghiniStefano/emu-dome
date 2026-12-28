@@ -817,6 +817,15 @@ const noop = () => {}
             soon
             still="Colore e titolo"
           />
+          <!-- Ridisegno 2 · 06: the `desc` slot (the first run's «3 salvataggi importati»). -->
+          <SettingRow title="DeSmuME">
+            <template #desc><Folder aria-hidden="true" /> 3 salvataggi importati</template>
+            <template #default="p">
+              <Button :size="ButtonSize.Small" :aria-describedby="p.describedby" @click="() => {}"
+                >Scegli un’altra cartella…</Button
+              >
+            </template>
+          </SettingRow>
         </List>
         <Button :size="ButtonSize.Small" @click="refind">Arriva da una ricerca</Button>
         <span :class="cap"

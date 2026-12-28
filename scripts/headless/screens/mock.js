@@ -2634,11 +2634,6 @@
         const a = savesAnswer(cmd, args);
         if (a !== undefined) return JSON.parse(JSON.stringify(a));
       }
-      // S04 is a step only while a controller is connected, as in Rust.
-      if (cmd === "first_run_steps")
-        return args.controller
-          ? ["welcome", "games", "controller", "ready"]
-          : ["welcome", "games", "ready"];
       // A document's display name, as the provider tells it (no extension): `android`.
       if (cmd === "game_file_title" && scenario.android)
         return (

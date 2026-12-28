@@ -3194,63 +3194,92 @@
   },
   "firstRun": {
     "stepOf": "Passo {n} di {total}",
+    "stepOptional": "Passo {n} di {total} · Facoltativo",
+    "showOf": "Presentazione, {n} di {total}",
     "back": "Indietro",
-    "start": "Inizia",
     "next": "Continua",
     "skip": "Salta",
-    "finish": "Vai alla libreria",
+    "skipShow": "Salta la presentazione",
+    "finish": "Vai alla Libreria",
     "welcome": {
-      "title": "Benvenuto in EmuDome",
-      "points": {
-        "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
-        "devices": "Su computer e telefono, con il controller o con i controlli touch",
-        "games": "Aggiungi i tuoi giochi: EmuDome non ne contiene"
-      },
-      "language": "Lingua"
+      "title": "Ecco EmuDome",
+      "lead": "EmuDome non include giochi. Aggiungi i tuoi da una cartella.",
+      "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
+      "language": "Lingua",
+      "languageLabel": "Lingua: {choice}"
+    },
+    "find": {
+      "title": "I tuoi giochi",
+      "lead": "EmuDome mette in Libreria i giochi delle cartelle che scegli, divisi per console."
+    },
+    "resume": {
+      "title": "Salvataggi",
+      "lead": "EmuDome salva in automatico mentre giochi. Se vuoi, salvi anche tu in uno slot."
+    },
+    "play": {
+      "title": "In gioco",
+      "leadTouch": "Dal menu rapido cambi velocità ed effetto schermo. Puoi giocare con i controlli touch o con un controller.",
+      "leadKeyboard": "Dal menu rapido cambi velocità ed effetto schermo. Puoi giocare con la tastiera o con un controller."
+    },
+    "saves": {
+      "title": "Hai salvataggi da un altro emulatore?",
+      "lead": "EmuDome abbina i salvataggi ai giochi dal nome dei file.",
+      "doneTitle": "Salvataggi importati",
+      "doneLead": "EmuDome ha abbinato i salvataggi ai tuoi giochi.",
+      "desmume": "DeSmuME",
+      "desmumeHint": "Di solito i salvataggi sono in «Battery».",
+      "other": "Un altro emulatore",
+      "otherHint": "File .sav, .dsv o Action Replay (.duc).",
+      "pickFor": "{action}: {name}",
+      "imported": "Nessun salvataggio importato | 1 salvataggio importato | {n} salvataggi importati",
+      "unmatched": "Nessun salvataggio nella cartella | 1 salvataggio trovato, nessuno abbinato a un gioco | {n} salvataggi trovati, nessuno abbinato a un gioco",
+      "importedIn": "{name}: {what}",
+      "drive": "Google Drive",
+      "driveDesc": "EmuDome sincronizza salvataggi e impostazioni con gli altri dispositivi.",
+      "android": "Su Android EmuDome non può aprire le cartelle delle altre app. Copia prima i salvataggi in una cartella tua.",
+      "waitSearch": "Puoi importare i salvataggi quando la ricerca dei giochi è finita: EmuDome li abbina ai giochi trovati."
     },
     "games": {
       "title": "Dove tieni i tuoi giochi?",
-      "lead": "Scegli una o più cartelle. EmuDome legge i giochi da lì, senza spostarli né copiarli.",
+      "pickOther": "Scegli un’altra cartella…",
+      "lead": "EmuDome legge i giochi dalla cartella che scegli, senza spostarli né copiarli.",
+      "searchTitle": "Ricerca in corso",
+      "searchIn": "Nella cartella {folder}",
+      "searchLabel": "Ricerca dei giochi",
+      "searchOn": "Se vai avanti, EmuDome continua a cercare.",
+      "foundTitle": "Nessun gioco trovato | 1 gioco trovato | {n} giochi trovati",
+      "foundLead": "EmuDome cerca i giochi solo in queste cartelle.",
+      "noneTitle": "Nessun gioco trovato",
+      "noneLead": "Nella cartella «{folder}» non ci sono file che EmuDome riconosce.",
+      "noneEncrypted": "Nella cartella «{folder}» ci sono solo giochi 3DS criptati. EmuDome avvia solo giochi decriptati: decriptali con la tua console.",
       "folders": "Cartelle dei giochi",
       "count": "Nessun gioco | 1 gioco | {n} giochi",
       "removeFolder": "Togli: {path}",
       "add": "Aggiungi una cartella…",
       "addFiles": "Scegli dei file…",
-      "done": "Ricerca finita",
-      "gbAndColor": "GB e GBC",
-      "background": "Puoi andare avanti: la ricerca continua in background."
+      "gbAndColor": "GB e GBC"
     },
     "controller": {
-      "title": "Configura il controller",
-      "lead": "{name} collegato. Come vuoi i pulsanti A e B?",
+      "waitTitle": "Hai un controller?",
+      "waitLead": "Collega il controller con il cavo o via Bluetooth.",
+      "waitTouch": "Senza controller puoi giocare con i controlli touch.",
+      "waitKeyboard": "Senza controller puoi giocare con la tastiera.",
+      "title": "Come vuoi A e B?",
+      "lead": "{name} collegato.",
       "layouts": "Pulsanti A e B",
       "option": {
         "nintendo": "A a destra",
         "printed": "A in basso"
       },
       "nintendo": "Come sulle console originali. Consigliato.",
-      "printed": "Dove è stampata la lettera A sul controller."
+      "printed": "Come le lettere stampate sul controller."
     },
     "ready": {
       "title": "Tutto pronto",
-      "count": "Nessun gioco nella libreria | 1 gioco nella libreria | {n} giochi nella libreria",
-      "optional": "Facoltativo",
-      "desmume": "DeSmuME",
-      "desmumeHint": "Importa i suoi salvataggi: di solito sono nella cartella Battery.",
-      "found": "Nessun salvataggio in {folder} | Trovato 1 salvataggio in {folder} | Trovati {n} salvataggi in {folder}",
-      "matched": "nessuno abbinato a un gioco | 1 abbinato a un gioco | {n} abbinati a un gioco",
-      "import": "Importa il salvataggio | Importa il salvataggio | Importa i {n} salvataggi",
-      "imported": "Nessun salvataggio importato | 1 salvataggio importato | {n} salvataggi importati",
-      "pickFolder": "Scegli una cartella…: {name}",
-      "drive": "Google Drive",
-      "driveDesc": "Copia salvataggi e impostazioni su ogni tuo dispositivo.",
-      "driveSignIn": "Accedi con Google",
-      "driveDone": "Accesso effettuato",
-      "other": "Un’altra cartella o un altro emulatore",
-      "otherShort": "altro emulatore",
-      "otherDesc": "Salvataggi .sav, .dsv o Action Replay (.duc).",
-      "hintDesktop": "In gioco premi {esc} o {home} del controller per aprire il menu rapido.",
-      "hintPhone": "In gioco tocca {menu}, o premi Indietro, per aprire il menu rapido."
+      "count": "Nessun gioco in Libreria. Puoi aggiungere giochi quando vuoi. | 1 gioco in Libreria. | {n} giochi in Libreria.",
+      "searching": "La ricerca dei giochi continua. Nessun gioco trovato finora. | La ricerca dei giochi continua. 1 gioco trovato finora. | La ricerca dei giochi continua. {n} giochi trovati finora.",
+      "hintDesktop": "Per aprire il menu rapido in gioco, premi {esc} o {home} sul controller.",
+      "hintPhone": "Per aprire il menu rapido in gioco, tocca {menu} o premi Indietro."
     }
   },
   "notifications": {

@@ -53,6 +53,16 @@ describe('useLanguageChoice', () => {
     expect(choice.lang.value).toBe('it')
   })
 
+  it('names the language in use: the system’s while it is chosen, else the one chosen', async () => {
+    const { choice } = setup()
+    const { t } = i18n.global
+    expect(choice.shown.value).toBe(t(`settings.general.lang.option.${LOCALE}`))
+    expect(choice.chosen.value).toBe(choice.options.value[0]?.text)
+    await choice.choose('en')
+    expect(choice.shown.value).toBe(t('settings.general.lang.option.en'))
+    expect(choice.chosen.value).toBe(t('settings.general.lang.option.en'))
+  })
+
   it('keeps the system’s language when nothing usable is saved', async () => {
     const { choice } = setup()
     bridge.page.mockResolvedValueOnce([{ key: 'general.lang', value: null, source: 'default' }])

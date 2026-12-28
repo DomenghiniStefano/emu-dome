@@ -12,7 +12,6 @@ import type { CoverKind } from '@/generated/CoverKind'
 import type { CoverView } from '@/generated/CoverView'
 import type { EmuEvent } from '@/generated/EmuEvent'
 import type { ErrorCode } from '@/generated/ErrorCode'
-import type { FirstRunStep } from '@/generated/FirstRunStep'
 import type { FolderImport } from '@/generated/FolderImport'
 import type { GameId } from '@/generated/GameId'
 import type { GameOverride } from '@/generated/GameOverride'
@@ -144,7 +143,6 @@ export type { CoverKind } from '@/generated/CoverKind'
 export type { CoverView } from '@/generated/CoverView'
 export type { EmuEvent } from '@/generated/EmuEvent'
 export type { ErrorCode } from '@/generated/ErrorCode'
-export type { FirstRunStep } from '@/generated/FirstRunStep'
 export type { FolderImport } from '@/generated/FolderImport'
 export type { GameId } from '@/generated/GameId'
 export type { InputDisplayState } from '@/generated/InputDisplayState'
@@ -613,8 +611,6 @@ export const emu = {
   firstRun: {
     /** Whether to start with the first run (not done on this device, library not set up). */
     show: () => invoke<boolean>('first_run_show'),
-    /** The steps, given whether a controller is connected now. */
-    steps: (controller: boolean) => invoke<FirstRunStep[]>('first_run_steps', { controller }),
     /** «Vai alla libreria»: never again on this device. */
     done: () => invoke<void>('first_run_done'),
   },

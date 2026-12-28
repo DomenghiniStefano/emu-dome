@@ -510,10 +510,9 @@ before working on any area listed here, and update it in the same commit as a ch
   service and are not held in the background. Not yet: the push's bar counts
   bytes only (no file count: the progress carries none), the library's rows show no push state, and a closing marker
   is written once the sync index is free (a sync at start holding it delays it). The wait in the starting scene
-  checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run's S06 «Accedi con Google» signs in the
-  same way (`useCloudAccount`, `first-run/DriveRow.vue`), disabled with `cloudNotConfigured` /
-  `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
-  (`CloudFolderDialog`, App.vue, over the first run too; the same dialog for «Cambia cartella»), the Cloud
+  checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run no longer signs in: its saves step's Google Drive row (a source of
+  saves from another emulator) is «Prossimamente»; the sign-in is the Cloud section's. The folder question after a
+  sign-in (`CloudFolderDialog`, App.vue; the same dialog for «Cambia cartella»), the Cloud
   section's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Gestisci») and its single-column layout (head,
   saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the
   picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
