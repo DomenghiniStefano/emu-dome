@@ -15,6 +15,7 @@ import { useListeners } from '@/composables/useListeners'
 import { ignore, report } from '@/lib/errors'
 import { systemNotice } from './systemNotice'
 import { useI18n } from '@/i18n/typed'
+import { uiMode } from '@/composables/useUiMode'
 import { streamerMode } from '@/lib/streamerMode'
 import { useToasts } from '@/composables/useToasts'
 import { Banner } from '@/design-system/components/banner'
@@ -203,6 +204,10 @@ watch(
         </span>
       </template>
     </Banner>
-    <Banner v-if="shown.more" :title="t('notifications.more', { n: shown.more })" />
+    <!-- TV has no notification centre (package DS.md §4): the count alone there. -->
+    <Banner
+      v-if="shown.more"
+      :title="t(uiMode.tv ? 'notifications.moreTv' : 'notifications.more', { n: shown.more })"
+    />
   </div>
 </template>
