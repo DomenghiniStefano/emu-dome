@@ -1333,8 +1333,9 @@ before changing it, and keep it current in the same commit.
   open, a worker waits for the session's thread (`Session::stop` / `Session::wait`, which never lets it go by
   itself), `emu://closing` reports `phase` (`saving` / `saved` / `timeout` / `failed` / `closed`) and `purpose`
   (`game` / `quit`) and `step` (the exit write in progress, `gameSave` / `autoSave` / `quickSlot`: the emulation
-  thread notes each as `Stop`'s writes start (`Shared::exit_steps`), the worker feeds them to the flow
-  (`Input::Writing`) within one poll; the push to Drive is not a step, it runs after the close and says so on
+  thread notes each as `Stop`'s writes start (`Shared::exit_steps`; a core that keeps the save in its own files,
+  `SaveModel::CoreFiles`, writes it as it unloads, named `gameSave` after the others: `Session::saves_on_unload`),
+  the worker feeds them to the flow (`Input::Writing`) within one poll; the push to Drive is not a step, it runs after the close and says so on
   `cloud://push`), «Saved» stays `saved_hold(purpose)`: for a quit `SAVED_PARTY` (3950 ms, G14's whole `is-done`
   party; written into the contract as `close-flow.json`, read by the design system as `CLOSE_DONE_MS` and held
   against game-open.css by its test), then the app exits (with the exit code asked for); for a game

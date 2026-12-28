@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use emudome_core::core_profile::{state_load_block, CoreId, Renderer, StateLoadBlock};
+use emudome_core::core_profile::{state_load_block, CoreId, Renderer, SaveModel, StateLoadBlock};
 use emudome_core::n3ds::fallback::FallbackWatch;
 use emudome_core::save_path::{PathLimits, PathUnit};
 use emudome_core::saves::SlotKind;
@@ -699,6 +699,9 @@ fn open_path(
         label.start_error(e, core.name())
     })?;
 
+    if core.profile().save_model == SaveModel::CoreFiles {
+        session.saves_on_unload();
+    }
     // `speed.spstart`: queued before the first frame runs.
     if flow.start_speed != NORMAL_SPEED {
         session.send(Command::SetSpeed(flow.start_speed));

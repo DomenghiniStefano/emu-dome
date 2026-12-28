@@ -282,6 +282,9 @@ pub struct Shared {
     /// The exit writes started by the ending session, in order, until the close flow takes them
     /// ([`Session::take_exit_steps`]).
     pub(crate) exit_steps: Mutex<Vec<ExitStep>>,
+    /// The core keeps the game's save itself and writes it as it unloads
+    /// ([`Session::saves_on_unload`]).
+    pub(crate) saves_on_unload: AtomicBool,
 }
 
 /// A save write in progress, counted in [`Shared::writing`] while this lives: its end, an error
@@ -789,6 +792,13 @@ impl Session {
             }
         }
         Some(written)
+    }
+
+    /// Says that this session's core keeps the game's save in files of its own
+    /// ([`crate::core_profile::SaveModel::CoreFiles`]): unloading it is then an exit write too,
+    /// named to the close flow.
+    pub fn saves_on_unload(&self) {
+        self.shared.saves_on_unload.store(true, Ordering::Relaxed);
     }
 
     /// The exit writes started since the last call, in order: the close flow reads them while

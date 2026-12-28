@@ -2,7 +2,8 @@
 
 /**
  * The exit write a closing game is doing (`emu://closing`'s `step`), in the order they run: the
- * in-game save first, then the state when one is written. The push to Drive is not one: it
- * runs after the close, in the background, and says so on `cloud://push`.
+ * in-game save first, then the state when one is written; a core that keeps the save in files of
+ * its own (Azahar) writes it as it unloads, so its `gameSave` comes last. The push to Drive is
+ * not one: it runs after the close, in the background, and says so on `cloud://push`.
  */
 export type ClosingStep = "gameSave" | "autoSave" | "quickSlot";

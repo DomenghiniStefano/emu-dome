@@ -5,7 +5,7 @@
 //! the pacing resets are tested without a real core.
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -977,6 +977,13 @@ impl<C: Core> EmuLoop<C> {
         let written = self.exit_writes(self.exit_save, |step| {
             self.shared.exit_steps.lock().push(step);
         });
+        // A core that keeps the save itself has no save RAM: its write is the unload, after the
+        // others.
+        if self.exit_save != ExitSave::Nothing
+            && self.shared.saves_on_unload.load(Ordering::Relaxed)
+        {
+            self.shared.exit_steps.lock().push(ExitStep::GameSave);
+        }
         let Self { core, events, .. } = self;
         core.end(false);
         let _ = events.send(Event::Stopped);
@@ -2048,6 +2055,25 @@ mod tests {
         } = r;
         assert_eq!(lp.finish(), Ok(()));
         (files, _dir)
+    }
+
+    #[test]
+    fn a_core_that_saves_as_it_unloads_has_that_write_named_last() {
+        for (name, exit, expected) in [
+            (
+                "loop-steps-unload",
+                ExitSave::Setting,
+                vec![ExitStep::GameSave, ExitStep::AutoSave, ExitStep::GameSave],
+            ),
+            ("loop-steps-unload-nothing", ExitSave::Nothing, Vec::new()),
+        ] {
+            let mut r = rig(name);
+            r.frames(2);
+            let shared = r.lp.shared.clone();
+            shared.saves_on_unload.store(true, Ordering::Relaxed);
+            let _kept = stop_as(r, exit);
+            assert_eq!(*shared.exit_steps.lock(), expected, "{name}");
+        }
     }
 
     #[test]
