@@ -23,6 +23,9 @@ export interface SearchHost {
   setting: (key: SettingKey) => void
   /** A game without a reason was chosen; `start`: Ctrl + Enter. */
   game: (game: LibraryGame, start: boolean) => void
+  /** Whether the search opens here now (absent: always). The shell's game details have none
+   * (package DS.md §4: no Y, no Ctrl + K there). */
+  enabled?: () => boolean
 }
 
 const hosts = shallowReactive<SearchHost[]>([])
@@ -36,12 +39,13 @@ export const searchHost = computed<SearchHost | null>(() => hosts.at(-1) ?? null
 /** Registers `host` while the calling component is mounted. */
 export function useSearchHost(host: SearchHost) {
   function openSearch() {
-    if (searchHost.value === host) searchState.open = true
+    if (searchHost.value === host && (host.enabled?.() ?? true)) searchState.open = true
   }
 
   function onKey(e: KeyboardEvent) {
     if (e.code !== 'KeyK' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
     if (!host.root.value || activeScopeRoot() !== host.root.value) return
+    if (!(host.enabled?.() ?? true)) return
     e.preventDefault()
     openSearch()
   }

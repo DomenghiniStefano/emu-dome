@@ -3,6 +3,7 @@
     "sections": "Sezioni",
     "search": "Cerca",
     "library": "Libreria",
+    "notifications": "Notifiche",
     "saves": "Salvataggi",
     "controls": "Controller e tastiera",
     "cloud": "Cloud",
@@ -458,7 +459,6 @@
       }
     },
     "status": {
-      "syncing": "Sincronizzazione con Google Drive…",
       "conflicts": "{n} gioco ha due versioni da scegliere | {n} giochi hanno due versioni da scegliere",
       "pending": "{n} gioco ha salvataggi da inviare | {n} giochi hanno salvataggi da inviare",
       "never": "Nessun salvataggio inviato finora",
@@ -589,10 +589,6 @@
     "list": {
       "retry": "Riprova"
     },
-    "push": {
-      "busy": "Copia dei salvataggi su Google Drive",
-      "done": "Salvataggi copiati su Google Drive"
-    },
     "transfer": {
       "checking": "Controllo dei salvataggi di {title}",
       "pulling": "Download dei salvataggi di {title}",
@@ -608,10 +604,6 @@
     "sync": {
       "done": "Salvataggi sincronizzati con Google Drive",
       "stopped": "Sincronizzazione annullata: ciò che era già passato resta, il resto va alla prossima"
-    },
-    "sheet": {
-      "title": "Salvataggi su Google Drive",
-      "manage": "Apri Cloud"
     }
   },
   "hud": {
@@ -2589,6 +2581,7 @@
   },
   "settingsUi": {
     "title": "Impostazioni",
+    "allSaves": "Tutti i salvataggi",
     "searchPlaceholder": "Cerca nelle impostazioni",
     "categories": "Categorie delle impostazioni",
     "scope": {
@@ -3268,6 +3261,7 @@
     "timeLeft": "Tempo prima che sparisca",
     "later": "Più tardi",
     "more": "+{n} nel centro notifiche",
+    "moreTv": "+{n} altre notifiche",
     "emptyText": "Qui ritrovi i salvataggi da caricare, gli aggiornamenti e i controller collegati.",
     "remove": "Elimina",
     "clearRead": "Elimina le lette",
@@ -3686,7 +3680,6 @@
       "fileMissing": "Il file del gioco non si trova più. Ricollega il disco o aggiungi di nuovo la sua cartella.",
       "continueOpen": "{name}: apri i dettagli",
       "from": "Riparte da: {from}",
-      "back": "Libreria",
       "favAdd": "Aggiungi ai preferiti",
       "favRemove": "Togli dai preferiti",
       "more": "Altre azioni",

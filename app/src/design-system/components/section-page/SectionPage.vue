@@ -7,17 +7,20 @@
 // On the phone the title is in the AppShell's top bar, so the page does not show its own. In TV,
 // at a section's root (`tabTitle`), the tab is the title: the `h1` is there for the screen reader.
 //
-// Ridisegno 26: a page reached from another page of the section (Impostazioni › Spazio) has its way
-// back on top (`back`: the words, `ed-hero__back`, `back` emitted; hidden in TV, where B goes back),
-// and shows its own title on the phone too, since the top bar says the section's. `as`: its
-// element, `div` inside a page that is already the `main`.
+// Ridisegno 2 · 05: a page reached from another page (Impostazioni › Spazio) is an inner page
+// (package DS.md §4 «AppShell»): `back` draws its head as the AppBar (`ed-appbar`: the round way
+// back «Indietro», `back` emitted, the title on its row, the actions at the end; no way back in TV,
+// where B goes back). Inside an AppShell the page tells it (innerPage.ts), and on the phone the
+// shell's own bar is that AppBar, so the page hides its own. `as`: its element, `div` inside a page
+// that is already the `main`.
 import type { HTMLAttributes } from 'vue'
 import { useId, useSlots } from 'vue'
 import { cn } from '@/design-system/lib/cn'
-import { Link, LinkPlacement } from '@/design-system/components/link'
+import { AppBar, useInnerPage } from '@/design-system/components/app-shell'
 import {
   PAGE_ACTIONS,
-  PAGE_BACK,
+  PAGE_APPBAR,
+  PAGE_APPBAR_SHELL,
   PAGE_TITLE_SUB,
   PAGE_HEAD,
   PAGE_HEAD_TAB,
@@ -38,8 +41,8 @@ const props = withDefaults(
     grow?: boolean
     /** TV: the page is a section's root, its tab says its title. */
     tabTitle?: boolean
-    /** The way back's words (the page it goes back to): a page under another one. */
-    back?: string
+    /** An inner page: its head is the AppBar with the way back. */
+    back?: boolean
     /** Ridisegno 24: its own title on the phone too, with no way back (a search's results,
      * r11 «Ricerca nelle impostazioni» -p: «Risultati per «…»» under the field). */
     ownTitle?: boolean
@@ -48,9 +51,12 @@ const props = withDefaults(
   }>(),
   { width: SectionPageWidth.Full, as: 'main' },
 )
-defineEmits<{ back: [] }>()
+const emit = defineEmits<{ back: [] }>()
 const slots = useSlots()
 const titleId = useId()
+const inShell = useInnerPage(() =>
+  props.back ? { title: props.title, back: () => emit('back') } : null,
+)
 // Ridisegno 23: read at every render, not cached: `useSlots()` is not reactive, so a computed kept
 // the head of the first render when a screen gives `actions` only in some layouts (the Cloud's
 // account line: in the head on the desktop, a row of the page on the phone).
@@ -58,7 +64,7 @@ const headClass = () => {
   const titleOnly = !props.lead && !slots.actions
   return cn(
     PAGE_HEAD,
-    titleOnly && !props.back && !props.ownTitle && PAGE_HEAD_TITLE_ONLY,
+    titleOnly && !props.ownTitle && PAGE_HEAD_TITLE_ONLY,
     titleOnly && props.tabTitle && PAGE_HEAD_TAB,
   )
 }
@@ -72,20 +78,29 @@ const headClass = () => {
     :aria-labelledby="titleId"
     :class="cn(sectionPageVariants({ width, grow }), props.class)"
   >
-    <Link
+    <!-- In a shell, on the phone the shell's bar is this AppBar: the page keeps only its lead. -->
+    <div
       v-if="back"
-      data-slot="ed-hero__back"
-      :placement="LinkPlacement.Back"
-      :class="PAGE_BACK"
-      @click="$emit('back')"
-      >{{ back }}</Link
+      data-slot="ed-page__head"
+      :class="cn(PAGE_APPBAR, inShell && !lead && PAGE_APPBAR_SHELL)"
     >
-    <div data-slot="ed-page__head" :class="headClass()">
+      <AppBar
+        :title
+        :title-id="titleId"
+        back
+        :class="cn(inShell && PAGE_APPBAR_SHELL)"
+        @back="emit('back')"
+      >
+        <template v-if="$slots.actions" #default><slot name="actions" /></template>
+      </AppBar>
+      <p v-if="lead" data-slot="ed-page__lead" :class="PAGE_LEAD">{{ lead }}</p>
+    </div>
+    <div v-else data-slot="ed-page__head" :class="headClass()">
       <div>
         <h1
           :id="titleId"
           data-slot="ed-page__title"
-          :class="cn(PAGE_TITLE, (back || ownTitle) && PAGE_TITLE_SUB, tabTitle && PAGE_TITLE_TAB)"
+          :class="cn(PAGE_TITLE, ownTitle && PAGE_TITLE_SUB, tabTitle && PAGE_TITLE_TAB)"
         >
           {{ title }}
         </h1>

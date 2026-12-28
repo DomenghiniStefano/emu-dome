@@ -41,7 +41,7 @@ const markAll = computed<PopoverAction | undefined>(() =>
 </script>
 
 <template>
-  <Popover v-model:open="open" :title="t('notifications.title')" :action="markAll">
+  <Popover v-model:open="open" :title="t('notifications.title')" :action="markAll" notices>
     <template #trigger>
       <!-- no-action: the Popover's trigger, which opens it -->
       <Button

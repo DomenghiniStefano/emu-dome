@@ -53,9 +53,9 @@ const props = defineProps<{
   globalRows: Record<string, SettingRow>
   /** The touch controls can be edited on this device (Settings' `touch.tedit` row is open). */
   touchEditable: boolean
-  /** The way back's words on the phone («Impostazioni», r09-c01-panoramica-del-controller-p),
-   * where the page sits in Settings' scrolling column: it grows, no margins of its own. */
-  back?: string
+  /** An inner page of Settings on the phone (r09-c01-panoramica-del-controller-p), where the page
+   * sits in Settings' scrolling column: it grows, no margins of its own. */
+  back?: boolean
 }>()
 const emit = defineEmits<{
   back: []
@@ -144,7 +144,7 @@ const sticksSub = computed(() =>
     :width="SectionPageWidth.Wide"
     :title="t('shell.controls')"
     :lead="lead"
-    :grow="back !== undefined"
+    :grow="back"
     :back="back"
     @back="emit('back')"
   >

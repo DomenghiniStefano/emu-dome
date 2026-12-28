@@ -43,6 +43,7 @@ import { useSaveImport } from './useSaveImport'
 import { useSavesOverview } from './useSavesOverview'
 import { useSaveShortcut } from './useSaveShortcut'
 import { useSavesSettings } from './useSavesSettings'
+import { innerSlide } from '@/components/shell/pageMotion'
 
 const props = defineProps<{
   /**
@@ -279,24 +280,28 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
       <div
         :class="
           oneColumn
-            ? 'flex min-w-0 flex-col gap-(--d-block-gap)'
+            ? 'relative flex min-w-0 flex-col gap-(--d-block-gap) overflow-x-clip'
             : 'grid grid-cols-(--d-saves-cols) items-start gap-(--d-saves-gap)'
         "
       >
-        <SavesGameList
-          v-if="listShown"
-          v-model:query="query"
-          :title-id="titleId"
-          :rows="rows"
-          :current="mode === 'game' && !oneColumn ? (selected?.id ?? null) : null"
-          :import-here="!oneColumn"
-          @pick="pick"
-          @import="startImport"
-        />
+        <!-- The phone: a game's panel (or the import) comes in over the list and goes back the
+             same way (shell/pageMotion.ts `innerSlide`); nothing moves on the desktop. -->
+        <Transition v-bind="innerSlide(oneColumn, !listOpen)">
+          <SavesGameList
+            v-if="listShown"
+            v-model:query="query"
+            :title-id="titleId"
+            :rows="rows"
+            :current="mode === 'game' && !oneColumn ? (selected?.id ?? null) : null"
+            :import-here="!oneColumn"
+            @pick="pick"
+            @import="startImport"
+          />
+        </Transition>
 
-        <template v-if="panelShown">
+        <Transition v-bind="innerSlide(oneColumn, !listOpen)">
           <SavesImport
-            v-if="mode === 'import'"
+            v-if="panelShown && mode === 'import'"
             :candidate="candidate"
             :target="target"
             :target-found="targetFound"
@@ -312,7 +317,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
           />
 
           <SavesGamePanel
-            v-else-if="selected && details"
+            v-else-if="panelShown && selected && details"
             :game="selected"
             :saves="details"
             :detail="overview.detailOf(selected)"
@@ -328,7 +333,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
             @restore="restore"
             @changed="refresh"
           />
-        </template>
+        </Transition>
       </div>
     </main>
 

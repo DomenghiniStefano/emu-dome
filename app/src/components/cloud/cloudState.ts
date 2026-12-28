@@ -77,8 +77,6 @@ export const cloud = reactive({
    * kept apart from `progress` for the same reason, so a push's bar (#195) follows its own bytes
    * while a game file moves meanwhile (#237). */
   pushes: {} as Partial<Record<GameId, CloudProgress>>,
-  /** G14: the game whose saves were just copied to Drive (the strip's «Copiati»), for a moment. */
-  pushed: null as GameId | null,
   /** The games of the last list read from Drive (`cloud_games`): replaced whole, never changed
    * in place (not deeply reactive). */
   games: markRaw([]) as CloudGame[],
@@ -225,12 +223,7 @@ export async function userAction(run: () => Promise<unknown>): Promise<boolean> 
 
 // ---- Transfers ----
 
-/** How long G14's «Copiati su Google Drive» stays after the push ended. */
-export const PUSHED_VISIBLE_MS = 1500
-let pushedTimer: number | undefined
-
 export function applyProgress(p: CloudProgress) {
-  const before = cloud.progress
   if (p.game !== null) {
     if (p.phase === 'uploading' || p.phase === 'downloading') cloud.transfers[p.game] = p
     else if (p.phase === 'pushing') cloud.pushes[p.game] = p
@@ -244,11 +237,6 @@ export function applyProgress(p: CloudProgress) {
     return
   }
   cloud.progress = null
-  if (before?.phase === 'pushing') {
-    cloud.pushed = before.game
-    window.clearTimeout(pushedTimer)
-    pushedTimer = window.setTimeout(() => (cloud.pushed = null), PUSHED_VISIBLE_MS)
-  }
 }
 
 /** The progress of `id`'s push of saves, for its bar; null when none is running. */

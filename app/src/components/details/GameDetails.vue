@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Game details (#34, #120; Screens r03 L04 / L05), inside the Library section. On top the Kit's
-// DetailsHero: «‹ Libreria», the cover, console, name, play time, «Riprendi» (or «Gioca») High,
+// DetailsHero (its way back «Libreria» is the shell bar's pill): the cover, console, name, play
+// time, «Riprendi» (or «Gioca») High,
 // the favourite and the Menu «…» (DetailsMenu); with the touch density the Game form, its band in
 // the game's light (the shell's bar takes it too). Under it, on the page's margins: «Versioni»
 // when the game is one of several (DetailsVersions), then the tabs (tabs.ts): «Salvataggi»
@@ -217,8 +218,9 @@ async function resetAll() {
 // The page's own margins, its top on the hero's foot (r03: the inner `ed-page`, padding-top 0);
 // it grows with its content, the root scrolls. «Versioni» has the same margins, its foot the
 // blocks' gap; the tab row and the panel stay together in PAGE, at least as tall as the view, so a
-// short or empty tab never shortens the page under the row's place (#191).
-const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-0')
+// short or empty tab never shortens the page under the row's place (#191). Ridisegno 2 · 05: 16
+// (TV 24) between the hero band and the tabs (bundle.css `.ed-hero + .ed-page > .ed-seg--tabs`).
+const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-4 tv:pt-6')
 const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
 
 // ---- Mount: the focus on «Riprendi» (or the way back); B, Esc and L1 / R1 are this view's ----
@@ -249,7 +251,6 @@ onMounted(async () => {
       :missing="!game.available"
       :reason
       :form="touchDensity ? HeroForm.Game : HeroForm.Plain"
-      @back="emit('back')"
       @play="play"
       @favourite="setFlags({ favourite: !game.favourite })"
     >
@@ -271,8 +272,8 @@ onMounted(async () => {
         :model-value="current"
         @update:model-value="selectTab"
       >
-        <!-- Four tabs do not fit the phone's 360: the row scrolls with its fades (Kit `--scroll`). -->
-        <TabsList :aria-label="t('details.tabsLabel')" :overflow="TabsOverflow.Scroll">
+        <!-- Four tabs (DS.md «Tabs»): the phone's track the whole width, the room shared. -->
+        <TabsList :aria-label="t('details.tabsLabel')" :overflow="TabsOverflow.Fit">
           <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
             {{ t(`details.tabs.${tab}`) }}
           </TabsTrigger>

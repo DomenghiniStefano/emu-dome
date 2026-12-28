@@ -61,7 +61,7 @@ const barClass = computed(() =>
   cn(navigationVariants({ edge: props.edge, two: props.items.length === 2 })),
 )
 const itemClass = computed(() =>
-  cn(NAVIGATION_ITEM, props.edge === NavigationEdge.Left && NAVIGATION_RAIL_ITEM),
+  cn(NAVIGATION_ITEM, props.edge !== NavigationEdge.Bottom && NAVIGATION_RAIL_ITEM),
 )
 /** An item's name with the number waiting behind it («Notifiche: 2 da leggere»). */
 function itemName(item: NavigationItem): string | undefined {

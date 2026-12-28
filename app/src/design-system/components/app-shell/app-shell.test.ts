@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { Bell, Cloud, Library } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
@@ -64,6 +64,86 @@ describe('AppShell', () => {
     ])
     await nextTick()
     expect(order(root)[0]).toBe('ed-shell__nav')
+  })
+
+  it('a Navigation dropped and given back comes back, with the bar’s end', async () => {
+    // A phone's details drop the `nav` slot; Back gives it back: the frame reads its slots at
+    // each render (useSlots is not reactive).
+    const withNav = ref(true)
+    const withEnd = ref(false)
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        h(
+          AppShell,
+          { title: 'Libreria' },
+          {
+            ...(withNav.value
+              ? { nav: () => h(Navigation, { items, current: 'library', label: 'Sezioni' }) }
+              : {}),
+            ...(withEnd.value
+              ? { end: () => h(Button, { emphasis: ButtonEmphasis.Low, icon: Bell, label: 'N' }) }
+              : {}),
+            default: () => h('p', 'x'),
+          },
+        ),
+      ]),
+    ])
+    await nextTick()
+    expect(order(root)).toContain('ed-shell__nav')
+    withNav.value = false
+    await nextTick()
+    expect(order(root)).not.toContain('ed-shell__nav')
+    withNav.value = true
+    withEnd.value = true
+    await nextTick()
+    expect(order(root)).toEqual(['ed-shell__bar', 'ed-shell__main', 'ed-shell__nav'])
+    expect(root.querySelector('[data-slot="ed-shell__end"] button')).not.toBeNull()
+  })
+
+  it('phone, a game’s bar with the pill: 12 from the left, not the page margin', async () => {
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        h(AppShell, { game: true }, { bar: () => h('span'), default: () => h('p', 'x') }),
+      ]),
+    ])
+    const bar = root.querySelector('[data-slot="ed-shell__bar"]')?.className ?? ''
+    expect(bar).toContain('touch:pl-3')
+    expect(bar).not.toContain('touch:pl-layout-margin-touch')
+  })
+
+  it('phone on its side with no column: the frame keeps the notch’s side clear', async () => {
+    const bare = (railEnd: boolean) =>
+      scope(() => [
+        h('div', { 'data-density': 'touch' }, [
+          h(AppShell, { title: 'x', rail: true, railEnd }, { default: () => h('p', 'x') }),
+        ]),
+      ])
+    const start = (await bare(false)).querySelector('[data-slot="ed-shell"]')
+    expect(start?.className).toContain('touch:pl-safe-left-touch')
+    expect(start?.className).not.toContain('touch:pr-safe-right-touch')
+    const end = (await bare(true)).querySelector('[data-slot="ed-shell"]')
+    expect(end?.className).toContain('touch:pr-safe-right-touch')
+    // With the column, the column holds the inset.
+    const withColumn = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [shell({ title: 'x', rail: true })]),
+    ])
+    expect(withColumn.querySelector('[data-slot="ed-shell"]')?.className).not.toContain('safe-left')
+  })
+
+  it('phone on its side, the camera on the right: the column last, after the page', async () => {
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        shell({ title: 'Libreria', rail: true, railEnd: true }),
+      ]),
+    ])
+    await nextTick()
+    expect(order(root)).toEqual(['ed-shell__bar', 'ed-shell__main', 'ed-shell__nav'])
+    // Upright `railEnd` means nothing: the bar is at the bottom as always.
+    const upright = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [shell({ title: 'Libreria', railEnd: true })]),
+    ])
+    await nextTick()
+    expect(order(upright).at(-1)).toBe('ed-shell__nav')
   })
 
   it('phone, an inner page: «Indietro», the title, the actions in one row; A goes back', async () => {

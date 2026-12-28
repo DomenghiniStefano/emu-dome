@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Kit «Badge» (project/components/Badge/preview.html): the tones, the count, the console over a
-// cover, per density.
+// Kit «Badge» (project/components/Badge/preview.html): the tones and the console over a cover, per
+// density. The count is not a Badge any more (Ridisegno 2 · 05: the package's counts per place).
 import { Badge, BadgeTone } from '@/design-system/components/badge'
 
 const block = 'flex flex-col gap-4'
@@ -36,10 +36,6 @@ const { Success, Warning, Danger, Cover, Soon } = BadgeTone
         <span :class="cap">Stati, sempre con la loro icona</span>
       </div>
       <div :class="ex">
-        <div :class="line"><Badge :count="2" /><Badge :count="120" /></div>
-        <span :class="cap">Conteggio</span>
-      </div>
-      <div :class="ex">
         <div class="relative aspect-[2/3] w-24 rounded-sm bg-cover-generated">
           <Badge :tone="Cover" class="absolute top-2 left-2">GBA</Badge>
         </div>
@@ -51,9 +47,7 @@ const { Success, Warning, Danger, Cover, Soon } = BadgeTone
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="row" data-density="touch">
       <div :class="ex">
-        <div :class="line">
-          <Badge>Nuovo</Badge><Badge :tone="Warning">In ritardo</Badge><Badge :count="3" />
-        </div>
+        <div :class="line"><Badge>Nuovo</Badge><Badge :tone="Warning">In ritardo</Badge></div>
         <span :class="cap">Altezza 24</span>
       </div>
     </div>
@@ -63,7 +57,7 @@ const { Success, Warning, Danger, Cover, Soon } = BadgeTone
     <div :class="row" data-layout="tv">
       <div :class="ex">
         <div :class="[line, 'gap-4']">
-          <Badge>Nuovo</Badge><Badge :tone="Success">Salvato</Badge><Badge :count="5" />
+          <Badge>Nuovo</Badge><Badge :tone="Success">Salvato</Badge>
         </div>
         <span :class="cap">Altezza 36</span>
       </div>

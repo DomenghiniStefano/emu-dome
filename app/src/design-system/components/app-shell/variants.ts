@@ -5,6 +5,10 @@ import { cva } from 'class-variance-authority'
 // 1884-1885): the app's frame outside the game. It does not scroll: the page does. The bars
 // carry no edge and no ground of their own (v2): they lie on the shell's `bg`.
 
+/** Which side of the phone on its side the frame keeps clear of the notch itself (no column). */
+export const ShellNotch = { None: 'none', Start: 'start', End: 'end' } as const
+export type ShellNotch = (typeof ShellNotch)[keyof typeof ShellNotch]
+
 // The frame: on the desktop the side bar down the whole height beside the top bar (52) and the
 // page; on the phone the bar, the page and the section bar in rows (on its side `rail`: the
 // section column on the left beside the bar and the page); in TV the head, the page and the keys'
@@ -18,8 +22,18 @@ export const appShellVariants = cva(
         true: 'touch:grid-rows-shell-rail',
         false: 'touch:grid-cols-shell-one touch:grid-rows-shell-stack',
       },
+      // Ridisegno 2 · 05: on its side with the camera on the right, the column at the end (the
+      // package's left column mirrored). Only with `rail`.
+      end: { true: 'touch:grid-cols-shell-end', false: '' },
+      // Ridisegno 2 · 05: on its side with no column drawn (an inner page, a game's details), the
+      // notch's side kept clear by the frame, the column's inset (`safe-*-touch`).
+      notch: {
+        [ShellNotch.None]: '',
+        [ShellNotch.Start]: 'touch:pl-safe-left-touch',
+        [ShellNotch.End]: 'touch:pr-safe-right-touch',
+      },
     },
-    defaultVariants: { rail: false },
+    defaultVariants: { rail: false, end: false, notch: ShellNotch.None },
   },
 )
 export type AppShellVariants = VariantProps<typeof appShellVariants>
@@ -29,8 +43,10 @@ export type AppShellVariants = VariantProps<typeof appShellVariants>
 export const shellNavVariants = cva('flex tv:col-start-2 tv:row-auto', {
   variants: {
     rail: { true: 'row-span-full', false: 'row-span-full touch:row-auto' },
+    // Ridisegno 2 · 05: the column at the end (`end` of the frame): the second column.
+    end: { true: 'touch:col-start-2', false: '' },
   },
-  defaultVariants: { rail: false },
+  defaultVariants: { rail: false, end: false },
 })
 
 // The top bar (`ed-shell__bar`): desktop the search in the middle and the bell at the end (with an
@@ -43,9 +59,11 @@ export const shellBarVariants = cva(
     variants: {
       end: { true: 'grid grid-cols-shell-bar touch:flex', false: 'flex' },
       // `ed-shell__bar--game` (the phone, under DetailsHero's Scene): the game's colour at a fixed
-      // lightness; in Chiaro the plain `surface`.
+      // lightness; in Chiaro the plain `surface`. Ridisegno 2 · 05: that bar holds the «Libreria»
+      // pill, so 12 from the left on the phone (bundle.css 1937, `:has(> .ed-btn--back)`); through
+      // `cn()`, it re-sets the bar's margin.
       game: {
-        true: 'touch:bg-game-card touch:in-data-[theme=light]:bg-surface',
+        true: 'touch:bg-game-card touch:in-data-[theme=light]:bg-surface touch:pl-3',
         false: '',
       },
       // Ridisegno 2 · 02: an inner page on the phone (`ed-shell__bar ed-appbar`, bundle.css 1902-1903):

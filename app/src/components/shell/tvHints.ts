@@ -36,8 +36,8 @@ const LIBRARY: Record<LibraryAt, TvHint[]> = {
  * root); the settings (`keys`, settings/tvSettingsKeys.ts: in the categories A chooses and Y
  * searches, r11 «Impostazioni» -t; on the page ◀ ▶ change a value in place and X resets one where
  * rows are shown, the level keys where the scope bar has levels; «Spazio» only chooses and goes
- * back); a game's details (r03 L04 `-t`: «A · Y Cerca · B Indietro»; A keeps «Scegli», true for
- * every focus there, and Y reaches the shell's search); or choosing elsewhere.
+ * back); a game's details («A Scegli · B Indietro»: no search there in any form, package DS.md §4,
+ * which drops r03 L04's «Y Cerca»); or choosing elsewhere.
  */
 export function tvHints(
   place: Place,
@@ -45,7 +45,7 @@ export function tvHints(
   at: LibraryAt = 'cover',
   keys: SettingsKeys = { inNav: false, change: true, reset: true, levels: true },
 ): TvHint[] {
-  if (place === 'library') return showingDetails ? [CHOOSE, SEARCH, BACK] : LIBRARY[at]
+  if (place === 'library') return showingDetails ? [CHOOSE, BACK] : LIBRARY[at]
   if (place !== 'settings') return [CHOOSE, BACK]
   if (keys.inNav) return [CHOOSE, SEARCH]
   const levels: TvHint = { actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' }

@@ -1,6 +1,11 @@
 <script setup lang="ts">
-// The app shell outside the game (Kit «AppShell», «Navigation», r14 «Barra in alto e
-// navigazione»): the Navigation, the top bar and the place shown, in the three densities.
+// The app shell outside the game (package SCHERMATE.md «00 · Guscio e navigazione», DS.md §4
+// «AppShell», «Navigation»): the Navigation, the top bar and the place shown, in the three
+// densities. Ridisegno 2 · 05: the phone's bar at the bottom is Libreria · Notifiche ·
+// Impostazioni with the red count on Notifiche, on its side a column on the camera's side, and no
+// bell in its top bar; the desktop's side list is Libreria · Impostazioni with the search (Ctrl K),
+// the Cloud's state and the bell above; TV's two tabs with L / R, no notifications, the Cloud's
+// label beside the controller. What follows is the earlier description, still true otherwise.
 // - Desktop: the side bar down the whole height; the top bar with the search everywhere in the
 //   middle (Ctrl K) and the bell at the end; the haze of the cover in front behind the page.
 // - Phone upright: the bar with the place's title, the lens and the bell; the tab bar at the
@@ -17,10 +22,11 @@
 // carries the way back to it.
 //
 // Controller / keyboard: one nav scope over the whole shell. Moving onto a Navigation item does
-// not switch section, confirming it does; back from the content returns the focus to the current
-// item (on the phone, Android's back and B go to the place left last, then the Library, then leave
-// to the background: route.ts `backFrom`). A section with steps of its own (the settings levels,
-// the controls tabs, a game's details) registers them itself (nav.ts `useNavSection`).
+// not switch section, confirming it does (a root: the history starts again). Back (B, Esc,
+// Android's back) only navigates (package DS.md §3, route.ts `back`): the place left last, an
+// inner page's parent, a root's Library; at the Library the phone leaves to the background and
+// the desktop and TV return the focus to the current item. A section with steps of its own (the
+// settings levels, the controls tabs, a game's details) registers them itself (`useNavSection`).
 //
 // Game details (L04–L10, #34) live in the Library section: shown instead of the grid while the
 // route names a game. A Navigation item always opens its section at its root (#127).
@@ -30,13 +36,13 @@
 // or Y on the controller open it; a setting chosen there opens its page with the row lit, a game
 // its details (Ctrl + Enter starts it), and of the actions only fullscreen runs.
 import { computed, nextTick, ref, watch } from 'vue'
-import { Search } from '@lucide/vue'
+import { ArrowLeft, Search } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
 import { ignore, report } from '@/lib/errors'
-import { useNavScope } from '@/nav'
+import { dispatchNav, useEscapeBack, useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
-import { AppShell as Frame } from '@/design-system/components/app-shell'
+import { AppBarBack, AppShell as Frame } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { InputTrigger } from '@/design-system/components/input'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
@@ -44,7 +50,11 @@ import { Navigation, NavigationEdge } from '@/design-system/components/navigatio
 import { gamepadName } from '@/i18n/labels'
 import { padGlyph } from '@/lib/padGlyphs'
 import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
-import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
+import { cloudStateOf, cloudToSay } from '@/components/cloud/cloud'
+import { cloud } from '@/components/cloud/cloudState'
+import { useNotifications } from '@/components/notifications/useNotifications'
+import { CloudStatus } from '@/design-system/components/cloud-status'
+import { cn } from '@/design-system/lib/cn'
 import CloudView from '@/components/cloud/CloudView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
@@ -53,6 +63,7 @@ import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
+import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
 import { searchState, useSearchHost } from '@/components/search/useSearch'
@@ -68,8 +79,8 @@ import { tvAskHints, tvHints } from './tvHints'
 import {
   arrivalFor,
   arrived,
-  backFrom,
-  closeDetails,
+  back,
+  fromSettingsPage,
   jumpTo,
   openDetails,
   openSection,
@@ -83,8 +94,16 @@ import {
   upTo,
   type Route,
 } from './route'
-import { SECTION_ICONS, SECTIONS, sectionOf, type Place, type Section } from './sections'
-import { PAGE_IN, travel, travelStyle, type Travel } from '@/lib/motion'
+import {
+  SECTION_ICONS,
+  SECTIONS,
+  leavesNotifications,
+  navSections,
+  sectionOf,
+  type Section,
+} from './sections'
+import { PAGE_TRANSITION, pageMotion, pageMove, releaseLeaving, type PageMove } from './pageMotion'
+import { barParts } from './shellBar'
 import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
@@ -111,8 +130,57 @@ const rail = computed(() => !uiMode.tv && layout.nav.value === ShellNav.Column)
 const sectionsArea = ref<HTMLElement | null>(null)
 useShellAreaReport(sectionsArea, () => touch.value)
 
+// The Navigation per form (DS.md §4 «Navigation»): the phone's three with the red count on
+// Notifiche (its number said in the item's name too), two on the desktop and in TV.
+const { unread } = useNotifications()
 const items = computed(() =>
-  SECTIONS.map(id => ({ id, label: t(`shell.${id}`), icon: SECTION_ICONS[id] })),
+  navSections(touch.value).map(id => ({
+    id,
+    label: t(`shell.${id}`),
+    icon: SECTION_ICONS[id],
+    badge: id === 'notifications' && unread.value > 0 ? unread.value : undefined,
+  })),
+)
+// On its side the column goes on the camera's side (lib/phoneLayout.ts `cameraSide`, from
+// `screen.orientation`: CSS alone cannot tell which side the notch is on); the shell's own inset
+// on that side then goes to the column, which reaches the edge.
+const railEnd = computed(() => rail.value && layout.camera.value === 'right')
+const edge = computed(() =>
+  !rail.value ? NavigationEdge.Bottom : railEnd.value ? NavigationEdge.Right : NavigationEdge.Left,
+)
+const insets = computed(() =>
+  cn(
+    'relative isolate flex h-full flex-col touch:pt-safe-top-touch',
+    !railEnd.value && 'touch:pr-safe-right-touch',
+  ),
+)
+// The Cloud's state (absent without a connected Cloud); a press opens the Cloud page.
+const cloudState = computed(() => cloudStateOf(cloud.status, cloud.progress))
+// A screen reader hears a sync start and how it ended (the old top-bar sign's `role="status"`), in
+// the Cloud button's own words; only on a change, never at mount.
+const cloudSaid = ref('')
+watch(cloudState, (now, before) => {
+  const say = cloudToSay(before ?? null, now)
+  if (say) cloudSaid.value = t('ds.cloud.name', { state: t(`ds.cloud.state.${say}`) })
+})
+const endShown = computed(() => {
+  if (!touch.value && !uiMode.tv) return true
+  if (!cloudState.value) return false
+  return uiMode.tv || (section.value === 'library' && details.value === null)
+})
+function openCloud() {
+  go(openSection(route.value, 'cloud'))
+}
+// Notifiche is a root on the phone only (the desktop's bell opens its Popover, TV has none): a
+// window that leaves the phone's density there shows the Library, once the device is known (the
+// shell mounts again after a game before it is).
+watch(
+  [touch, () => layout.device.value !== null],
+  ([phone, known]) => {
+    if (leavesNotifications(section.value, phone, known))
+      route.value = pickSection(route.value, 'library')
+  },
+  { immediate: true },
 )
 /** TV: the connected controller's name at the head's end, and its shoulder keys' names. */
 const device = computed(() => (uiMode.tv && uiMode.pad ? gamepadName(uiMode.pad) : undefined))
@@ -123,7 +191,6 @@ function shoulder(pos: 'l1' | 'r1') {
 const keys = computed(() => ({ prev: shoulder('l1'), next: shoulder('r1') }))
 
 const navigation = ref<InstanceType<typeof Navigation> | null>(null)
-const main = ref<HTMLElement | null>(null)
 const onNavigation = () =>
   root.value?.querySelector('[data-slot="ed-nav"]')?.contains(document.activeElement) ?? false
 function focusCurrent() {
@@ -138,7 +205,7 @@ function stepSection(dir: -1 | 1) {
   navigation.value?.step(dir)
   void nextTick(() => {
     const changed = section.value !== before
-    const focusInPage = !!main.value?.contains(document.activeElement)
+    const focusInPage = !!sectionsArea.value?.contains(document.activeElement)
     if (focusTabAfterStep({ changed, fromTabs, focusInPage })) focusCurrent()
   })
 }
@@ -151,30 +218,39 @@ const { openSearch } = useSearchHost({
   },
   setting: key => openSetting(key),
   game: (g, start) => (start ? emit('openGame', g) : go(openDetails(route.value, g.id))),
+  // A game's details have no search in any form (DS.md §4): no Y, no Ctrl + K there.
+  enabled: () => details.value === null,
 })
 /**
- * The phone's back at the shell's root (Android's back button or gesture, B; #29): the place
- * left last, then the Library, then the app to the background, as at any app's first screen.
+ * Back (package DS.md §3 «Indietro è navigazione»: Android's back button or gesture, Esc, B, an
+ * inner page's way back): it only navigates, route.ts `back`. At the Library there is nothing
+ * before: the phone leaves to the background, as at any app's first screen; the desktop and TV
+ * put the focus on the Navigation, as before.
  */
-function phoneBack() {
-  const to = backFrom(route.value)
+function goBack() {
+  const to = back(route.value)
   if (to) route.value = to
-  else ignore(emu.leaveToBackground(), 'back at the shell root: the app stays in front')
+  else if (touch.value)
+    ignore(emu.leaveToBackground(), 'back at the shell root: the app stays in front')
+  else focusCurrent()
+}
+/** A game's details' «Libreria» pill: what it says, the Library's grid on the game's cover,
+ * wherever the details were opened from (B and Esc keep Back's way). */
+function toLibrary() {
+  route.value = pickSection(route.value, 'library')
 }
 /**
  * A section opened for another's button is done (Settings' C06 for C01's «Controlli touch»,
- * #144): back to the place left last, along the trail as the phone's back goes.
+ * #144): back to the place left last, never out of the app.
  */
 function backToOpener() {
-  const to = backFrom(route.value)
+  const to = back(route.value)
   if (to) route.value = to
 }
-useNavScope(root, {
-  autofocus: true,
-  back: () => (touch.value ? phoneBack() : focusCurrent()),
-  tab: stepSection,
-  search: openSearch,
-})
+useNavScope(root, { autofocus: true, back: goBack, tab: stepSection, search: openSearch })
+// Esc is B (DS.md §3): the same step, so the deepest part that takes it (a page's own level, a
+// section's tab) goes first, as for the controller.
+useEscapeBack(root, () => dispatchNav('back', { ring: false }))
 
 // A setting chosen in the search: the Settings section mounts again for it, even when shown.
 const settingsVisit = ref(0)
@@ -199,9 +275,16 @@ watch(
  * the bell's sheet (frame r13-x03-p), no longer a page in the sections' room.
  */
 const lit = computed<Section | null>(() => (searchState.open ? null : sectionOf(section.value)))
-/** The phone's bar: the section's title. «Controller e tastiera» is a page of Settings: the bar
- * says «Impostazioni», the page draws its way back and its title (r09-c01-p, r09-c02-p). */
-const title = computed(() => t(`shell.${sectionOf(section.value)}`))
+/** Saves and Cloud: inner pages of Settings (their own place until #496 / #497). */
+const innerPlace = computed(
+  () => details.value === null && (section.value === 'saves' || section.value === 'cloud'),
+)
+/** The phone's bar: the section's title, an inner place's own; none on a game's details (the way
+ * back alone). «Controller e tastiera» and Settings' pages tell the shell their own (innerPage). */
+const title = computed(() => {
+  if (details.value !== null) return undefined
+  return t(`shell.${innerPlace.value ? section.value : sectionOf(section.value)}`)
+})
 
 /** A move: the place left goes onto the trail (route.ts `moved`). */
 function go(to: Route) {
@@ -219,25 +302,29 @@ function pick(id: string) {
   const s = SECTIONS.find(x => x === id)
   if (!s) return
   if (s === section.value && details.value === null) visits.value++
-  go(pickSection(route.value, s))
+  // A root: the history starts again there, nothing goes onto the trail.
+  route.value = pickSection(route.value, s)
 }
 
-/** The places in the order a page comes in by (lib/motion.ts): the Navigation's, «Controller e
- * tastiera» past Settings; a game's details come in forward, the way back from them back; the
- * place picked again in place. Set before the page mounts again (a `pre` watch). */
-const PLACES: readonly Place[] = [...SECTIONS, 'controls']
-const pageTravel = ref<Travel>(0)
-watch([section, details, visits], ([s, d], [was, wasDetails]) => {
-  if (s !== was) pageTravel.value = travel(PLACES, was, s)
-  else if (d !== wasDetails) pageTravel.value = d ? 1 : -1
-  else pageTravel.value = 0
-})
+/** How the page changes (pageMotion.ts): decided from the route before and after, before the page
+ * mounts again (a `pre` watch); the place picked again changes as a root. */
+const move = ref<PageMove>('root')
+watch(route, (to, from) => (move.value = pageMove(from, to)))
+const pageClasses = computed(() => PAGE_TRANSITION[pageMotion(touch.value, move.value)])
 
 // A library game that cannot start: why, and the way back (the library and the details ask it).
 const unavailable = provideGameUnavailable()
 
 // The phone's page action in the bar, before the lens (Saves' «Importa un salvataggio…»).
 const pageAction = providePageAction()
+/** The top bar's parts (shellBar.ts); `inner`: the Frame's AppBar row is on. */
+const bar = (inner: boolean) =>
+  barParts({
+    touch: touch.value,
+    details: details.value !== null,
+    inner,
+    action: !pageAction.value ? null : 'menu' in pageAction.value ? 'menu' : 'button',
+  })
 
 // A button of a section that leads to another (#112): the place mounts for its arrival.
 provideShellJump(j => {
@@ -255,43 +342,60 @@ const hints = computed(() =>
 </script>
 
 <template>
-  <!-- The system's insets on top and on the right (a phone on its side with its notch right; 0
-       elsewhere); the Navigation keeps its own on the left and at the bottom. -->
-  <div
-    ref="root"
-    class="relative isolate flex h-full flex-col touch:pt-safe-top-touch touch:pr-safe-right-touch"
-  >
+  <!-- The system's insets on top and on the side of the notch (`insets`; 0 elsewhere); the
+       Navigation keeps its own on the camera's side and at the bottom. -->
+  <div ref="root" :class="insets">
+    <!-- Always there, empty at first, so its first message is announced. -->
+    <span role="status" class="sr-only">{{ cloudSaid }}</span>
     <Frame
       class="min-h-0 flex-1"
       :style="hazeStyle"
       :title="title"
+      :back="innerPlace"
       :device="device"
       :rail="rail"
+      :rail-end="railEnd"
       :game="details !== null"
+      @back="goBack"
     >
-      <template #nav>
+      <!-- The phone's Navigation only at the sections' roots: none on a game's details. -->
+      <template v-if="!(touch && details)" #nav>
         <Navigation
           ref="navigation"
           :items="items"
           :current="lit"
           :label="t('shell.sections')"
-          :edge="rail ? NavigationEdge.Left : NavigationEdge.Bottom"
+          :edge="edge"
           :keys="keys"
           @pick="pick"
         />
       </template>
-      <template v-if="!uiMode.tv" #bar>
-        <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
-        <component :is="pageAction.menu" v-if="touch && pageAction && 'menu' in pageAction" bar />
+      <template v-if="!uiMode.tv" #bar="{ inner }">
+        <!-- What the bar holds: shellBar.ts (the pill alone on a game's details, the page's action
+             on the phone's inner pages too, the lens at the roots only). -->
         <Button
-          v-if="touch && pageAction && !('menu' in pageAction)"
+          v-if="bar(inner).pill"
+          back
+          :emphasis="ButtonEmphasis.Medium"
+          :icon="ArrowLeft"
+          @click="toLibrary"
+          >{{ t('shell.library') }}</Button
+        >
+        <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
+        <component
+          :is="pageAction.menu"
+          v-else-if="bar(inner).menu && pageAction && 'menu' in pageAction"
+          bar
+        />
+        <Button
+          v-if="bar(inner).action && pageAction && !('menu' in pageAction)"
           :emphasis="ButtonEmphasis.Low"
           :icon="pageAction.icon"
           :label="pageAction.label"
           @click="pageAction.run"
         />
         <Button
-          v-if="touch"
+          v-if="bar(inner).lens"
           :emphasis="ButtonEmphasis.Low"
           :icon="Search"
           :label="t('shell.search')"
@@ -300,7 +404,7 @@ const hints = computed(() =>
           @click="openSearch"
         />
         <InputTrigger
-          v-else
+          v-else-if="bar(inner).field"
           :placeholder="t('search.field')"
           aria-haspopup="dialog"
           aria-keyshortcuts="Control+K"
@@ -312,69 +416,86 @@ const hints = computed(() =>
           </KbdRow>
         </InputTrigger>
       </template>
-      <!-- TV: the bell alone, the head's right icon (r14 TV), at the TV sizes. -->
-      <template #end>
-        <CloudSyncSign v-if="!uiMode.tv" />
-        <NotificationBell />
+      <!-- The Cloud's state (absent without a connected Cloud): the desktop's top bar on every
+           page, then the bell; the phone's Library bar last on the right, no bell (Notifiche is
+           a section); TV a label beside the controller's name, no bell (DS.md §4 «AppShell»). -->
+      <template v-if="endShown" #end>
+        <CloudStatus v-if="cloudState" :state="cloudState" @click="openCloud" />
+        <NotificationBell v-if="!touch && !uiMode.tv" />
       </template>
 
       <!-- E13 (#29): the phone almost full, at the top of the page. -->
       <StorageWarning v-if="touch" />
-      <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col" :style="travelStyle(pageTravel)">
+      <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col">
+        <!-- Saves and Cloud are inner pages of Settings until #496 / #497 put them in its column:
+             on the desktop their way back on top (the phone's is the bar's, TV's is B). -->
+        <div
+          v-if="innerPlace && !touch && !uiMode.tv"
+          class="flex-none px-(--d-page-x) pt-(--d-shell-top)"
+        >
+          <AppBarBack @back="goBack" />
+        </div>
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
              picked again, mounts again at its root. Each page keeps its own margins and scrolls
-             by itself; it comes in fading from the side it was reached from (PAGE_IN). The page
-             takes the whole room (`*:flex-1`), so its empty state sits in the middle (r02 L02). -->
-        <main
-          ref="main"
-          :key="`${details ?? section}:${visits}`"
-          :class="PAGE_IN"
-          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden *:flex-1"
-        >
-          <GameDetails
-            v-if="details"
-            :id="details"
-            :key="details"
-            @back="go(closeDetails(route))"
-            @play="(g, slot) => emit('openGame', g, slot)"
-            @backups="g => go(savesFor(route, g.id))"
-            @import="g => go(savesFor(route, g.id, true))"
-            @settings="g => go(settingsFor(route, g))"
-            @remap="g => go(remapFor(route, g))"
-            @version="g => go(openDetails(route, g.id))"
-            @cloud="go(openSection(route, 'cloud'))"
-          />
-          <LibraryView
-            v-else-if="section === 'library'"
-            :return-to="arrivalFor(route, 'library')?.cover ?? null"
-            :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
-            @open="(g, slot) => emit('openGame', g, slot)"
-            @open-saves="g => go(savesFor(route, g.id))"
-            @details="g => go(openDetails(route, g.id))"
-          />
-          <SavesView
-            v-else-if="section === 'saves'"
-            :arrival="arrivalFor(route, 'saves')"
-            @open-game="(g, slot) => emit('openGame', g, slot)"
-            @open-details="g => go(openDetails(route, g.id))"
-            @open-library="go(openSection(route, 'library'))"
-          />
-          <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
-          <SettingsView
-            v-else-if="section === 'settings' || section === 'controls'"
-            :key="settingsVisit"
-            :game="arrivalFor(route, 'settings')?.game ?? null"
-            :row="arrivalFor(route, 'settings')?.row ?? null"
-            :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
-            :in-controls="section === 'controls'"
-            :controls-arrival="arrivalFor(route, 'controls')"
-            @open-controls="go(openSection(route, 'controls'))"
-            @leave-controls="up('settings')"
-            @open-cloud="go(openSection(route, 'cloud'))"
-            @leave="backToOpener"
-          />
-          <CloudView v-else />
-        </main>
+             by itself; it changes as pageMotion.ts says (the leaving one over its place, clipped
+             here: `overflow-clip`, not a scroll container, so a focus moved into the coming page
+             cannot scroll the box sideways). The page takes the whole room (`*:flex-1`), so its
+             empty state sits in the middle (r02 L02). -->
+        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
+          <Transition v-bind="pageClasses" @before-leave="releaseLeaving">
+            <main
+              :key="`${details ?? section}:${visits}`"
+              class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden *:flex-1"
+            >
+              <GameDetails
+                v-if="details"
+                :id="details"
+                :key="details"
+                @back="goBack"
+                @play="(g, slot) => emit('openGame', g, slot)"
+                @backups="g => go(savesFor(route, g.id))"
+                @import="g => go(savesFor(route, g.id, true))"
+                @settings="g => go(settingsFor(route, g))"
+                @remap="g => go(remapFor(route, g))"
+                @version="g => go(openDetails(route, g.id))"
+                @cloud="go(openSection(route, 'cloud'))"
+              />
+              <LibraryView
+                v-else-if="section === 'library'"
+                :return-to="arrivalFor(route, 'library')?.cover ?? null"
+                :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
+                @open="(g, slot) => emit('openGame', g, slot)"
+                @open-saves="g => go(savesFor(route, g.id))"
+                @details="g => go(openDetails(route, g.id))"
+              />
+              <SavesView
+                v-else-if="section === 'saves'"
+                :arrival="arrivalFor(route, 'saves')"
+                @open-game="(g, slot) => emit('openGame', g, slot)"
+                @open-details="g => go(openDetails(route, g.id))"
+                @open-library="go(openSection(route, 'library'))"
+              />
+              <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
+              <SettingsView
+                v-else-if="section === 'settings' || section === 'controls'"
+                :key="settingsVisit"
+                :game="arrivalFor(route, 'settings')?.game ?? null"
+                :row="arrivalFor(route, 'settings')?.row ?? null"
+                :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
+                :in-controls="section === 'controls'"
+                :controls-arrival="arrivalFor(route, 'controls')"
+                :start-page="arrivalFor(route, 'settings')?.page ?? null"
+                @open-controls="go(openSection(route, 'controls'))"
+                @leave-controls="up('settings')"
+                @open-cloud="p => go(fromSettingsPage(route, 'cloud', p))"
+                @open-saves="p => go(fromSettingsPage(route, 'saves', p))"
+                @leave="backToOpener"
+              />
+              <NotificationsPage v-else-if="section === 'notifications'" />
+              <CloudView v-else />
+            </main>
+          </Transition>
+        </div>
       </div>
 
       <template v-if="uiMode.tv" #hints>

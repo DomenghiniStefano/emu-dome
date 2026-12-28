@@ -15,11 +15,13 @@ import {
   progressOf,
   spaceBar,
   statusLine,
-  syncSign,
+  cloudStateOf,
+  cloudToSay,
   transferKey,
   transferShare,
   type TransferLine,
 } from './cloud'
+import { CloudState } from '@/design-system/components/cloud-status'
 
 const GB = 1024 ** 3
 const status = (over: Partial<CloudStatus> = {}): CloudStatus => ({
@@ -207,16 +209,33 @@ describe('transfers', () => {
     expect(transferShare(p({ done: 150, total: 100 }))).toBe(100)
   })
 
-  it('the top bar’s sign: saves going up, a sync, a push just done; nothing else', () => {
-    expect(syncSign(p({ phase: 'pushing' }), null)).toBe('pushing')
-    expect(syncSign(p({ phase: 'syncing', game: null }), null)).toBe('syncing')
-    expect(syncSign(null, id('aa'))).toBe('pushed')
-    expect(syncSign(p({ phase: 'pushing' }), id('aa'))).toBe('pushing')
-    // A pull (G03), a game file (its row's bar) and nothing at all show no sign.
-    expect(syncSign(p({ phase: 'pulling' }), null)).toBeNull()
-    expect(syncSign(p({ phase: 'uploading' }), null)).toBeNull()
-    expect(syncSign(p({ phase: 'downloading' }), null)).toBeNull()
-    expect(syncSign(null, null)).toBeNull()
+  it('the Cloud’s state in the shell: none unconnected, then sync, offline, attention, ok', () => {
+    expect(cloudStateOf(null, null)).toBeNull()
+    expect(cloudStateOf(status({ signedIn: false }), p({ phase: 'pushing' }))).toBeNull()
+    expect(cloudStateOf(status(), null)).toBe(CloudState.Ok)
+    // Anything moving, a transfer or a sync with none of its own, before any failure.
+    const offline = { code: 'cloudOffline' } as const
+    expect(cloudStateOf(status({ error: offline }), p({ phase: 'pushing' }))).toBe(CloudState.Sync)
+    expect(cloudStateOf(status({ syncing: true }), null)).toBe(CloudState.Sync)
+    // A transfer just done is no longer one.
+    expect(cloudStateOf(status(), p({ phase: 'done' }))).toBe(CloudState.Ok)
+    expect(cloudStateOf(status({ error: offline }), null)).toBe(CloudState.Offline)
+    const expired = { code: 'cloudAccessExpired' } as const
+    expect(cloudStateOf(status({ error: expired }), null)).toBe(CloudState.Attention)
+    expect(cloudStateOf(status({ conflicts: [id('a')] }), null)).toBe(CloudState.Attention)
+    expect(cloudStateOf(status({ chooseFolder: true }), null)).toBe(CloudState.Attention)
+    // Games not on Drive yet go up at the next sync: nothing to do.
+    expect(cloudStateOf(status({ pending: [id('a')] }), null)).toBe(CloudState.Ok)
+  })
+
+  it('a screen reader hears a sync start and how it ended, nothing else', () => {
+    expect(cloudToSay(CloudState.Ok, CloudState.Sync)).toBe(CloudState.Sync)
+    expect(cloudToSay(CloudState.Sync, CloudState.Ok)).toBe(CloudState.Ok)
+    expect(cloudToSay(CloudState.Sync, CloudState.Offline)).toBe(CloudState.Offline)
+    expect(cloudToSay(CloudState.Sync, CloudState.Sync)).toBeNull()
+    expect(cloudToSay(CloudState.Ok, CloudState.Attention)).toBeNull()
+    expect(cloudToSay(CloudState.Sync, null)).toBeNull()
+    expect(cloudToSay(null, CloudState.Ok)).toBeNull()
   })
 
   it('finds the transfer of a phase and a game', () => {

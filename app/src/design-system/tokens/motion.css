@@ -74,18 +74,6 @@
   --animate-spin-snackbar: spin 1s linear infinite;
 }
 
-/* Ridisegno 23 (pending: not in the Kit, the old design system's sign): something running in the
-   background, its sign fading to `opacity-pulse` and back over 1.1 s (G14's cloud in the top bar).
-   Callers put it under `motion-ok:`. */
-@theme static {
-  --animate-pulse-sign: pulse-sign 1.1s ease-in-out infinite;
-  @keyframes pulse-sign {
-    50% {
-      opacity: var(--opacity-pulse);
-    }
-  }
-}
-
 /* Ridisegno 07: an accent circle not chosen grows a little under the pointer (bundle.css
    `.ed-swatch:not([aria-checked="true"]):hover`, a literal there). Name not in the Kit. */
 :root {
@@ -108,7 +96,8 @@
   }
 }
 
-/* A page coming in (the shell's `<main>` mounted again at each change, the quick menu's pages): it
+/* A page of the quick menu coming in (the shell's pages change through styles/motion.css
+   `ed-page-*`, Ridisegno 2 · 05): it
    fades in moving twice `rise-enter` in the direction of travel, `--page-dir` on an ancestor (1
    forward, from the right; -1 back, from the left; 0 or unset a fade in place), in
    `duration-menu` (lib/motion.ts). The direction is a variable, not two animations, so a page

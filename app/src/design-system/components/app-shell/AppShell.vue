@@ -18,12 +18,15 @@
 // - `hints`: TV's ButtonBar, at the bottom.
 // Props:
 // - `title`: the page's title, which the phone shows in its top bar (SectionPage hides its own).
+// - An inner page inside (a SectionPage with `back`, innerPage.ts) does the same as `back` with its
+//   own title and way back, and the `bar` slot is told (`inner`) so it leaves out the lens.
 // - `back`: an inner page (package DS.md §4 «AppShell»): on the phone the bar is the AppBar's
 //   (`ed-shell__bar ed-appbar`), the way back «Indietro» (`ed-appbar__back`, emits `back`), the title
 //   on its row, the actions at the end. The desktop draws an inner page's AppBar in the page; TV
 //   has no way back on screen (B goes back).
 // - `device`: TV, the connected controller's name at the head's end.
-// - `rail`: the phone on its side (the section column).
+// - `rail`: the phone on its side (the section column); `railEnd`: that column at the end, on the
+//   right, where the camera is (Ridisegno 2 · 05; the package draws the camera on the left).
 // - `game`: the phone's bar in the game's light (`--game`), under the details' Scene.
 //
 // The haze of the cover in front (`cover-1/2/3` on an ancestor) lies behind the page on the
@@ -34,6 +37,7 @@ import { Gamepad2 } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { ShellLayout, useShellLayout } from './appShell'
 import AppBarBack from './AppBarBack.vue'
+import { provideInnerPages } from './innerPage'
 import {
   APPBAR_ACTIONS,
   APPBAR_TITLE,
@@ -43,6 +47,7 @@ import {
   SHELL_HAZE,
   SHELL_HINTS,
   SHELL_TITLE,
+  ShellNotch,
   appShellVariants,
   shellBarVariants,
   shellMainVariants,
@@ -54,6 +59,7 @@ const props = defineProps<{
   back?: boolean
   device?: string
   rail?: boolean
+  railEnd?: boolean
   game?: boolean
 }>()
 const emit = defineEmits<{ back: [] }>()
@@ -62,41 +68,64 @@ const slots = useSlots()
 const root = ref<HTMLElement | null>(null)
 const layout = useShellLayout(root)
 // Where the Navigation goes in the order: first (desktop, the phone on its side), last (the phone
-// upright), inside the head (TV).
+// upright, and on its side with the column at the end), inside the head (TV).
+const touchLayout = computed(() => layout.value === ShellLayout.Touch)
+const railEnd = computed(() => !!props.rail && !!props.railEnd)
 const navFirst = computed(
-  () => layout.value === ShellLayout.Desk || (layout.value === ShellLayout.Touch && props.rail),
+  () => layout.value === ShellLayout.Desk || (touchLayout.value && !!props.rail && !railEnd.value),
 )
-const navLast = computed(() => layout.value === ShellLayout.Touch && !props.rail)
+const navLast = computed(() => touchLayout.value && (!props.rail || railEnd.value))
 const navInBar = computed(() => layout.value === ShellLayout.Tv)
+// Ridisegno 2 · 05: an inner page in the page (a SectionPage with `back`, innerPage.ts) makes the
+// phone's bar its AppBar, with its title and its way back, and takes the Navigation away.
+const inner = provideInnerPages()
 // The AppBar's row: the phone's inner page only.
-const appbar = computed(() => !!props.back && layout.value === ShellLayout.Touch)
-const navClass = computed(() => shellNavVariants({ rail: props.rail }))
-const barClass = computed(() =>
-  cn(shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value })),
-)
-const mainClass = computed(() => shellMainVariants({ bare: !slots.nav }))
+const appbar = computed(() => touchLayout.value && (!!props.back || inner.value !== null))
+const barTitle = computed(() => (appbar.value && inner.value ? inner.value.title : props.title))
+// A page told from inside goes before the shell's own `back` (a page within an inner page).
+function goBack() {
+  if (inner.value) inner.value.back()
+  else emit('back')
+}
+// Plain functions read at render, not computeds: `useSlots()` is not reactive, so a computed over
+// a slot keeps its first answer when the caller adds or drops the slot (a phone's details drop
+// the Navigation and get it back).
+const hasNav = () => !!slots.nav && !appbar.value
+const navClass = computed(() => shellNavVariants({ rail: props.rail, end: railEnd.value }))
+// On its side with no column (an inner page, a game's details), the frame keeps the notch's
+// side clear itself: the column held that inset.
+const frameClass = () =>
+  appShellVariants({
+    rail: !!props.rail && hasNav(),
+    end: railEnd.value && hasNav(),
+    notch:
+      !props.rail || hasNav() ? ShellNotch.None : railEnd.value ? ShellNotch.End : ShellNotch.Start,
+  })
+const barClass = () =>
+  cn(shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value }))
+const mainClass = () => shellMainVariants({ bare: !hasNav() })
 </script>
 
 <template>
   <!-- On its side with no Navigation the frame is one column (bundle.css 1949-1950). -->
-  <div ref="root" data-slot="ed-shell" :class="appShellVariants({ rail: rail && !!slots.nav })">
-    <div v-if="navFirst && slots.nav" data-slot="ed-shell__nav" :class="navClass">
+  <div ref="root" data-slot="ed-shell" :class="frameClass()">
+    <div v-if="navFirst && hasNav()" data-slot="ed-shell__nav" :class="navClass">
       <slot name="nav" />
     </div>
-    <div data-slot="ed-shell__bar" :class="barClass">
+    <div data-slot="ed-shell__bar" :class="barClass()">
       <template v-if="appbar">
-        <AppBarBack @back="emit('back')" />
-        <h1 v-if="title" data-slot="ed-appbar__title" :class="APPBAR_TITLE">{{ title }}</h1>
+        <AppBarBack @back="goBack" />
+        <h1 v-if="barTitle" data-slot="ed-appbar__title" :class="APPBAR_TITLE">{{ barTitle }}</h1>
         <div v-if="slots.bar" data-slot="ed-appbar__actions" :class="APPBAR_ACTIONS">
-          <slot name="bar" />
+          <slot name="bar" :inner="appbar" />
         </div>
       </template>
       <template v-else>
         <h1 v-if="title" data-slot="ed-page__title" :class="SHELL_TITLE">{{ title }}</h1>
-        <div v-if="navInBar && slots.nav" data-slot="ed-shell__nav" :class="navClass">
+        <div v-if="navInBar && hasNav()" data-slot="ed-shell__nav" :class="navClass">
           <slot name="nav" />
         </div>
-        <slot name="bar" />
+        <slot name="bar" :inner="appbar" />
       </template>
       <!-- TV: the Cloud's label, then the controller's name (one cell of the head). -->
       <span v-if="slots.end || device" data-slot="ed-shell__end" :class="SHELL_END">
@@ -107,11 +136,11 @@ const mainClass = computed(() => shellMainVariants({ bare: !slots.nav }))
         </span>
       </span>
     </div>
-    <div data-slot="ed-shell__main" :class="mainClass">
+    <div data-slot="ed-shell__main" :class="mainClass()">
       <div data-slot="ed-haze" aria-hidden="true" :class="SHELL_HAZE" />
       <slot />
     </div>
-    <div v-if="navLast && slots.nav" data-slot="ed-shell__nav" :class="navClass">
+    <div v-if="navLast && hasNav()" data-slot="ed-shell__nav" :class="navClass">
       <slot name="nav" />
     </div>
     <div v-if="slots.hints" :class="SHELL_HINTS"><slot name="hints" /></div>

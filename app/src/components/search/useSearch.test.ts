@@ -76,6 +76,23 @@ describe('useSearchHost', () => {
     wrapper.unmount()
   })
 
+  it('a host that has no search now opens it neither by its call nor by Ctrl + K', () => {
+    // The shell on a game's details (package DS.md §4).
+    const on = ref(false)
+    const host = { ...hostOf(), enabled: () => on.value }
+    const el = document.createElement('div')
+    host.root.value = el
+    nav.root = el
+    const { wrapper, open } = mountHost(host)
+    open()
+    ctrlK()
+    expect(searchState.open).toBe(false)
+    on.value = true
+    ctrlK()
+    expect(searchState.open).toBe(true)
+    wrapper.unmount()
+  })
+
   it('closes the search when the host in use goes (the game closed under the menu)', () => {
     const { wrapper, open } = mountHost(hostOf())
     open()

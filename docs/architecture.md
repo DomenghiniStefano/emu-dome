@@ -698,11 +698,21 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          emu.ts (typed bridge, its types from generated/), generated/ (written by the Rust
                          contract tests, never by hand), nav.ts (controller/keyboard focus navigation),
                          components/<feature>/ one folder per feature: shell (AppShell: the design system's
-                         AppShell and Navigation over four sections (Libreria, Salvataggi, Cloud,
-                         Impostazioni; «Controller e tastiera» a page of Settings, `sections.ts` `Place`),
-                         the top bar with the search field and the bell (in TV the bell at the head's end), outside the game; the Navigation
-                         at the bottom on the phone upright, a rail on the left on its side, lib/phoneLayout.ts
-                         decides, #29; in TV in the head, L / R step it; TvButtonBar, TvGlyph), toasts
+                         AppShell and Navigation over the roots Libreria · Notifiche · Impostazioni on the
+                         phone, Libreria · Impostazioni on the desktop and in TV (`sections.ts`; «Controller e
+                         tastiera», Salvataggi and Cloud are inner places of Settings, `Place`); the red count
+                         on Notifiche; the desktop's top bar with the search field (Ctrl K), the Cloud's state
+                         (CloudStatus, `cloud.ts` `cloudStateOf`) and the bell, the phone's Library bar the
+                         Cloud's state, TV its label beside the controller and no notifications; the
+                         Navigation at the bottom on the phone upright, a column on the camera's side on its
+                         side (lib/phoneLayout.ts decides, #29); in TV in the head, L / R step it. Back only
+                         navigates, `route.ts` `back` (an inner page to its opener or root, a root to the
+                         Library, the Library out of the app). An inner page (a SectionPage with `back`)
+                         tells the frame (design-system app-shell/innerPage.ts), so the phone's bar becomes
+                         its AppBar with no Navigation; a game's details have the «Libreria» pill in the bar.
+                         Pages change as pageMotion.ts says (pure, tested: push / pop / fade through on the
+                         phone, a fade on the desktop and TV), with the `ed-page-*` utilities of
+                         design-system/styles/motion.css; TvButtonBar, TvGlyph), toasts
                          (ToastStack: the design system's SnackbarHost, one at a time, `toasts.ts`
                          `snackbarOf`), tv-mode (TvModeDialog on the design system's Dialog), storage (E13's
                          StorageWarning, phone only; StoragePage «Gestisci lo spazio», its
@@ -858,9 +868,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          useCloudGames reads again whenever no list, read or failure is left, `needsGamesRead`),
                          the G04 queue and G05's question, started by useCloudEvents in App.vue;
                          CloudFlowOverlays G04 / G05 (G05 with «Aspetta», and the «saves not uploaded»
-                         question, #195), CloudSyncSign G14 (the saves going up as a small
-                         sign in the top bar, never over the app; on the phone a tap opens
-                         CloudSyncSheet, the saves' status card in a sheet, #212), CloudPushBars (#195: a closed game's
+                         question, #195), the saves going up shown by the shell's Cloud state
+                         (`sync`, never over the app), CloudPushBars (#195: a closed game's
                          push at the bottom of the shell once it lasts 2 s, «Salvataggi su Drive», or its
                          failure with «Riprova»; pushBar.ts, pure, tested), CloudPull G03 in the starting
                          scene («Controllo…» until the pull tells its total, #197), CloudLaunchWait there too (#195: waiting for another device to close the
@@ -875,10 +884,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          what can be chosen there, search.ts the matching, both pure, tested;
                          useSearchSources the actions, settings and games; the quick menu's side is
                          quick-menu/useMenuSearch.ts),
-                         notifications (X03, #386 mockup A: NotificationBell in the top bar, its panel on
-                         the desktop and TV (a second press closes it, #212); on the phone
-                         NotificationsPage in the sections' room instead (#212, AppShell's `notices`: any
-                         move closes it); both NoticeList: filters Tutte / Da fare / Non lette, «Da fare»
+                         notifications (X03, #386 mockup A: NotificationBell in the desktop's top bar,
+                         its `notices` Popover (a second press closes it, #212); on the phone
+                         NotificationsPage, the Notifiche root of the bottom bar; none in TV); both
+                         NoticeList: filters Tutte / Da fare / Non lette, «Da fare»
                          (open matters and the update) on top, then Oggi / Ieri / Prima, NoticeRow (the
                          game's cover with the type's icon, or the type's tile; unread on a lighter ground
                          with a dot; the cover's colours smeared behind, `notice-smear`; its action in the
@@ -1189,7 +1198,7 @@ before changing it, and keep it current in the same commit.
   leave one to nav.ts. The focus ring (`data-nav` on `<html>`, design-system/styles/focus.css) shows only while moving without the
   mouse.
 - The shell's place is one typed `Route` (`components/shell/route.ts`: section, the game whose details show,
-  the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
+  the arrival a section is opened for, the trail of places left; `back` is the one Back rule), held by App.vue and passed down as props; no module-level «mailbox»
   refs. Toasts and errors reach the user through `provide` / `inject` (`composables/useToasts.ts`:
   `useToasts`, `useErrorSink`), never through `error` / `notice` emits.
 - Streamer mode (`general.streamer`, a per-device switch on the Generale page, off by default): `App.vue` calls

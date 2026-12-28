@@ -84,7 +84,7 @@ onMounted(() => root.value && focusInitial(root.value))
       grow
       :title="t('library.folders.title')"
       :lead="phone ? t('library.folders.leadPhone') : t('library.folders.lead')"
-      :back="t('settings.pages.library.name')"
+      back
       @back="emit('close')"
     >
       <template v-if="!phone" #actions>

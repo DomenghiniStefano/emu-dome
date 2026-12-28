@@ -17,6 +17,8 @@ import { SectionPage } from '@/design-system/components/section-page'
 import { Text, TextTone } from '@/design-system/components/text'
 import { useSay } from '@/i18n/message'
 import { focusInitial, useNavSection } from '@/nav'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { innerSlide } from '@/components/shell/pageMotion'
 import { licenceLine, licenceName } from './licences'
 import { useColumnNav } from './useColumnNav'
 import { useLicences } from './useLicences'
@@ -32,6 +34,8 @@ const name = (l: Licence) => {
 }
 
 const root = ref<HTMLElement | null>(null)
+/** The phone: a licence slides in over the list and back (shell/pageMotion.ts `innerSlide`). */
+const touch = useDeviceLayout().touchDensity
 /** The row last opened: the way back lands on it; the first row before any is opened. */
 const last = ref<string | null>(null)
 async function focusFirst() {
@@ -71,70 +75,72 @@ watch(rows, () => {
 </script>
 
 <template>
-  <div ref="root" class="flex min-w-0 flex-col">
-    <SectionPage
-      v-if="!opened"
-      as="div"
-      grow
-      :title="t('about.licences.title')"
-      :back="t('settings.pages.about.name')"
-      @back="back"
-    >
-      <div class="flex flex-col gap-(--d-block-in)">
-        <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.intro') }}</Text>
-        <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.games') }}</Text>
-        <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{
-          t('about.licences.trademarks')
-        }}</Text>
-      </div>
-      <List>
-        <ListItem
-          v-for="l in rows"
-          :key="l.id"
-          :data-nav-initial="l.id === (last ?? rows[0]?.id) ? '' : undefined"
-          :title="name(l)"
-          :trail="ListItemTrail.Page"
-          @click="show(l)"
-        >
-          <!-- Not the row's `sub`, which is cut to one line: a licence is read whole. -->
-          <template #below>
-            <CardText as="span">{{ say(licenceLine(l)) }}</CardText>
-          </template>
-        </ListItem>
-      </List>
-    </SectionPage>
-
-    <SectionPage
-      v-else
-      as="div"
-      grow
-      :title="name(opened)"
-      :lead="say(licenceLine(opened))"
-      :back="t('about.licences.title')"
-      @back="back"
-    >
-      <CardText :kind="CardTextKind.Path" tabindex="0" data-ring>
-        {{ t('about.licences.source', { url: opened.source }) }}
-      </CardText>
-      <FieldNote v-if="!texts">{{ t('about.reading') }}</FieldNote>
-      <LabelledBlock v-for="x in texts ?? []" :key="x.file" :title="x.file">
-        <Card>
-          <p
-            v-for="(para, i) in x.paragraphs"
-            :key="i"
-            class="m-0 font-mono text-(length:--d-caption-fs) leading-(--d-caption-lh) wrap-anywhere whitespace-pre-wrap"
+  <div ref="root" class="relative flex min-w-0 flex-col overflow-x-clip">
+    <Transition v-bind="innerSlide(touch, !!opened)">
+      <SectionPage
+        v-if="!opened"
+        as="div"
+        grow
+        :title="t('about.licences.title')"
+        back
+        @back="back"
+      >
+        <div class="flex flex-col gap-(--d-block-in)">
+          <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.intro') }}</Text>
+          <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.games') }}</Text>
+          <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{
+            t('about.licences.trademarks')
+          }}</Text>
+        </div>
+        <List>
+          <ListItem
+            v-for="l in rows"
+            :key="l.id"
+            :data-nav-initial="l.id === (last ?? rows[0]?.id) ? '' : undefined"
+            :title="name(l)"
+            :trail="ListItemTrail.Page"
+            @click="show(l)"
           >
-            <span
-              v-for="(step, j) in para"
-              :key="j"
-              tabindex="0"
-              data-ring
-              class="block"
-              v-text="step"
-            />
-          </p>
-        </Card>
-      </LabelledBlock>
-    </SectionPage>
+            <!-- Not the row's `sub`, which is cut to one line: a licence is read whole. -->
+            <template #below>
+              <CardText as="span">{{ say(licenceLine(l)) }}</CardText>
+            </template>
+          </ListItem>
+        </List>
+      </SectionPage>
+
+      <SectionPage
+        v-else
+        as="div"
+        grow
+        :title="name(opened)"
+        :lead="say(licenceLine(opened))"
+        back
+        @back="back"
+      >
+        <CardText :kind="CardTextKind.Path" tabindex="0" data-ring>
+          {{ t('about.licences.source', { url: opened.source }) }}
+        </CardText>
+        <FieldNote v-if="!texts">{{ t('about.reading') }}</FieldNote>
+        <LabelledBlock v-for="x in texts ?? []" :key="x.file" :title="x.file">
+          <Card>
+            <p
+              v-for="(para, i) in x.paragraphs"
+              :key="i"
+              class="m-0 font-mono text-(length:--d-caption-fs) leading-(--d-caption-lh) wrap-anywhere whitespace-pre-wrap"
+            >
+              <span
+                v-for="(step, j) in para"
+                :key="j"
+                tabindex="0"
+                data-ring
+                class="block"
+                v-text="step"
+              />
+            </p>
+          </Card>
+        </LabelledBlock>
+      </SectionPage>
+    </Transition>
   </div>
 </template>

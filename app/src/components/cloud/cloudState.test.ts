@@ -1,5 +1,5 @@
-// The sync as the interface holds it: a failure told once while it lasts, G14's «Copiati» after a
-// push, G04's questions (a newer one for the same game replaces the older), G05 before an open
+// The sync as the interface holds it: a failure told once while it lasts, the transfer running
+// until it is done, G04's questions (a newer one for the same game replaces the older), G05 before an open
 // (asked only while signed in, never blocking on a failed check, an answer for the newest
 // question only), and the newest status answer winning.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,7 +23,6 @@ import {
   inUseToAsk,
   loadGames,
   loadStatus,
-  PUSHED_VISIBLE_MS,
   pushProgress,
   retryPush,
   signInState,
@@ -89,7 +88,6 @@ beforeEach(() => {
   cloud.progress = null
   cloud.transfers = {}
   cloud.pushes = {}
-  cloud.pushed = null
   if (cloud.inUse) answerInUse('cancel')
   answerWait('cancel')
   cloud.pushBars = []
@@ -259,8 +257,7 @@ describe('the sign-in state (#403)', () => {
 })
 
 describe('transfers', () => {
-  it('keeps the transfer running and shows «Copiati» for a moment after a push', () => {
-    vi.useFakeTimers()
+  it('keeps the transfer running until it is done', () => {
     applyProgress({
       phase: 'pushing',
       game: id('01'),
@@ -283,34 +280,7 @@ describe('transfers', () => {
       steps: null,
     })
     expect(cloud.progress).toBeNull()
-    expect(cloud.pushed).toBe(id('01'))
-    vi.advanceTimersByTime(PUSHED_VISIBLE_MS)
-    expect(cloud.pushed).toBeNull()
-    vi.useRealTimers()
-  })
-
-  it('shows nothing after a pull ends', () => {
-    applyProgress({
-      phase: 'pulling',
-      game: id('01'),
-      title: null,
-      cancellable: false,
-      done: 0,
-      total: 0,
-      step: null,
-      steps: null,
-    })
-    applyProgress({
-      phase: 'done',
-      game: id('01'),
-      title: null,
-      cancellable: false,
-      done: 0,
-      total: 0,
-      step: null,
-      steps: null,
-    })
-    expect(cloud.pushed).toBeNull()
+    expect(pushProgress(id('01'))).toBeNull()
   })
 
   it('keeps a game file’s progress through other transfers, until its own end', () => {

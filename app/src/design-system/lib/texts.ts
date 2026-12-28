@@ -154,8 +154,7 @@ export interface DsTexts {
    * {from}»). */
   continueOpen: string
   continueFrom: string
-  /** The details head: the way back («Libreria»), the favourites, «Altre azioni». */
-  heroBack: string
+  /** The details head: the favourites, «Altre azioni». */
   heroFavAdd: string
   heroFavRemove: string
   heroMore: string

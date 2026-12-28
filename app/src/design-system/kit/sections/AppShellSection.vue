@@ -10,7 +10,11 @@ import { InputTrigger } from '@/design-system/components/input'
 import { Kbd, KbdRow, KbdShape } from '@/design-system/components/kbd'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
-import { Navigation, type NavigationItem } from '@/design-system/components/navigation'
+import {
+  Navigation,
+  NavigationEdge,
+  type NavigationItem,
+} from '@/design-system/components/navigation'
 import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import { AppBar, AppShell } from '@/design-system/components/app-shell'
 import { KitDensity, upright, useKit } from '@/design-system/kit/kitState'
@@ -169,6 +173,30 @@ const go = () => {}
         <span :class="cap"
           >Titolo, al massimo un’azione della pagina, la lente e la campanella; la barra nella luce
           del gioco (--game)</span
+        >
+      </div>
+      <div :class="ex">
+        <div :class="stage" :style="size(780, 360)">
+          <AppShell title="Libreria" rail rail-end :class="fill">
+            <template #nav>
+              <Navigation
+                :items="phone"
+                current="library"
+                label="Sezioni"
+                :edge="NavigationEdge.Right"
+              />
+            </template>
+            <SectionPage title="Libreria">
+              <List>
+                <ListItem title="Pocket Quest Advance" sub="GBA · 14 h" />
+                <ListItem title="Dual Screen Tales" sub="DS · 40 h" />
+              </List>
+            </SectionPage>
+          </AppShell>
+        </div>
+        <span :class="cap"
+          >Ridisegno 2 · 05: orizzontale con la fotocamera a destra, la colonna sul suo lato
+          (railEnd, NavigationEdge.Right)</span
         >
       </div>
       <div :class="ex">

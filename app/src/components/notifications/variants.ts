@@ -44,6 +44,8 @@ export const NOTICE_LIST = 'flex-none'
 /** «Elimina le lette» and «Elimina tutte»: Lows in line with the text, as the Popover's foot
  * action, side by side (one under the other where they do not fit). */
 export const NOTICE_CLEAR = '-ml-(--d-pad-x-sm) flex flex-wrap self-start'
+/** Ridisegno 2 · 05: the phone's Notifiche page (`ed-notices`), the Popover's body in a column. */
+export const NOTICE_PAGE = 'flex flex-col gap-4'
 
 /** The arriving ones, placed as X06's floating Banner (frame r13-x06: `container-sm` wide, 12 from
  * the edge, `z-toast`), top right under the desktop's bar; the phone's whole width under the

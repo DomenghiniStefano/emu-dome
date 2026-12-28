@@ -3,6 +3,7 @@
     "sections": "Sections",
     "search": "Search",
     "library": "Library",
+    "notifications": "Notifications",
     "saves": "Saves",
     "controls": "Controller and keyboard",
     "cloud": "Cloud",
@@ -458,7 +459,6 @@
       }
     },
     "status": {
-      "syncing": "Syncing with Google Drive…",
       "conflicts": "{n} game has two versions to choose from | {n} games have two versions to choose from",
       "pending": "{n} game has saves to send | {n} games have saves to send",
       "never": "No saves sent yet",
@@ -589,10 +589,6 @@
     "list": {
       "retry": "Try again"
     },
-    "push": {
-      "busy": "Copying your saves to Google Drive",
-      "done": "Saves copied to Google Drive"
-    },
     "transfer": {
       "checking": "Checking the saves of {title}",
       "pulling": "Downloading the saves of {title}",
@@ -608,10 +604,6 @@
     "sync": {
       "done": "Saves synced with Google Drive",
       "stopped": "Sync stopped: what already went through stays, the rest goes next time"
-    },
-    "sheet": {
-      "title": "Saves on Google Drive",
-      "manage": "Open Cloud"
     }
   },
   "hud": {
@@ -2589,6 +2581,7 @@
   },
   "settingsUi": {
     "title": "Settings",
+    "allSaves": "All saves",
     "searchPlaceholder": "Search the settings",
     "categories": "Settings categories",
     "scope": {
@@ -3268,6 +3261,7 @@
     "timeLeft": "Time before it goes",
     "later": "Later",
     "more": "+{n} in the notification centre",
+    "moreTv": "+{n} more notifications",
     "emptyText": "Saves to upload, updates and connected controllers show up here.",
     "remove": "Delete",
     "clearRead": "Delete the read ones",
@@ -3686,7 +3680,6 @@
       "fileMissing": "The game file is no longer there. Reconnect the drive or add its folder again.",
       "continueOpen": "{name}: open the details",
       "from": "Resumes from: {from}",
-      "back": "Library",
       "favAdd": "Add to favourites",
       "favRemove": "Remove from favourites",
       "more": "More actions",

@@ -2,8 +2,10 @@
 // The head of a game's details (Kit «DetailsHero»), a `section` named by the game's name (`h1`).
 // Drawn only: the screen gives the game (name, colour, picture), the console's full name, the time
 // played («14 h 20 min di gioco · ultima partita: Oggi, 18:18», «Mai giocato») and sets the haze's
-// `--cover-1/2/3` on an ancestor (or on this one, `style`); it does the actions: `back`, `play`,
-// `favourite`, and the Menu «…» (its items in the `menu` slot).
+// `--cover-1/2/3` on an ancestor (or on this one, `style`); it does the actions: `play`,
+// `favourite`, and the Menu «…» (its items in the `menu` slot). Ridisegno 2 · 05: no way back in
+// it; the shell's bar holds it (DS.md §4 «AppShell»: the pill `ed-btn--back` «Libreria», Button
+// `back`).
 //
 // - «Riprendi» (`resume`) or «Gioca», the Scene's High, where the focus starts in TV; the
 //   favourites (`favourite`: the heart full, «Togli dai preferiti») a Medium, «…» a Low icon; all
@@ -18,17 +20,14 @@
 //   Library's head, the «Continua a giocare» row under it).
 // - `actions` slot: other actions in place of the details' own (the Library's head in TV:
 //   «Riprendi» and «Dettagli del gioco», r02 L01 `-t`), in the same row.
-// - No way back in TV: B goes back.
 import { computed, useId } from 'vue'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { GAME_CARD, gameColour } from '@/design-system/components/game-cover/gameCover'
-import { Link, LinkPlacement } from '@/design-system/components/link'
 import { Surface } from '@/design-system/lib/surface'
 import { useDsTexts } from '@/design-system/lib/texts'
 import HeroActions from './HeroActions.vue'
 import {
-  HERO_BACK,
   HERO_CONSOLE,
   HERO_COVER,
   HERO_HAZE,
@@ -66,7 +65,7 @@ const props = withDefaults(
   }>(),
   { form: HeroForm.Plain },
 )
-const emit = defineEmits<{ back: []; play: []; favourite: [] }>()
+const emit = defineEmits<{ play: []; favourite: [] }>()
 const menu = defineModel<boolean>('menu', { default: false })
 defineSlots<{ default?: () => unknown; menu?: () => unknown; actions?: () => unknown }>()
 const texts = useDsTexts()
@@ -90,14 +89,6 @@ const band = computed(() => props.form === HeroForm.Game)
     :style="colours"
   >
     <span :class="HERO_HAZE" aria-hidden="true" />
-    <Link
-      v-if="!center"
-      data-slot="ed-hero__back"
-      :placement="LinkPlacement.Back"
-      :class="HERO_BACK"
-      @click="emit('back')"
-      >{{ texts.heroBack }}</Link
-    >
     <div data-slot="ed-hero__main" :class="HERO_MAIN">
       <GameCover
         :title

@@ -36,7 +36,7 @@ import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-st
 import { FieldNote } from '@/design-system/components/field'
 import { Input, InputType } from '@/design-system/components/input'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
-import { List } from '@/design-system/components/list'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SectionPage } from '@/design-system/components/section-page'
 import { SideNav, type SideNavGroup } from '@/design-system/components/sidenav'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -71,6 +71,7 @@ import {
   type ShownSection,
 } from './settingsPage'
 import { neverReset, rowValue } from './settingRowModel'
+import { innerSlide } from '@/components/shell/pageMotion'
 import { listShown, settingsPane, SettingsPane } from './settingsPane'
 import { tvSettingsKeys } from './tvSettingsKeys'
 import { stepsInPlace, tvStep } from './tvStep'
@@ -90,13 +91,18 @@ const props = defineProps<{
   inControls?: boolean
   /** That place's arrival (Game details › Controlli, a jump to C02), read when its page mounts. */
   controlsArrival?: { game: GameFocus | null; keyboard?: boolean } | null
+  /** Back from Saves or Cloud: the page they were opened from, shown again (read on mount). */
+  startPage?: string | null
 }>()
 const emit = defineEmits<{
   /** «Controller e tastiera» picked: the shell's place becomes `controls`. */
   openControls: []
   /** Another page picked from «Controller e tastiera»: the shell's place is Settings again. */
   leaveControls: []
-  openCloud: []
+  /** The Cloud page opened from a row; `page`: the page the row is on, for Back. */
+  openCloud: [page: string]
+  /** «Tutti i salvataggi» picked: the shell's place becomes `saves` (Ridisegno 2 · 05). */
+  openSaves: [page: string]
   /** The editor or page this section was opened for from another (`editRow`) is closed: the
    * shell goes back to where it came from (#144: C01's «Controlli touch» back to Controls). */
   leave: []
@@ -105,7 +111,7 @@ const { t, te } = useI18n()
 const texts = useDsTexts()
 
 const schema = ref<SettingsSchema | null>(null)
-const page = ref(props.inControls ? PAD : OVERVIEW)
+const page = ref(props.inControls ? PAD : (props.startPage ?? OVERVIEW))
 const intro = computed(() => INTROS.get(page.value))
 const gameFocus = props.game
 const onlyChanged = ref(false)
@@ -177,7 +183,7 @@ const oneColumn = computed(() => layout.touchDensity.value && !uiMode.tv)
 const navHint = computed(() =>
   showNavKeys(layout.touchDensity.value, keyboardSeen.value, uiMode.pad !== null),
 )
-const listOpen = ref(!props.inControls)
+const listOpen = ref(!props.inControls && !props.startPage)
 const pane = computed(() => settingsPane(oneColumn.value, listOpen.value, searching.value))
 const titleId = useId()
 const footId = useId()
@@ -557,7 +563,7 @@ watchEffect(() => {
       <div
         :class="
           oneColumn
-            ? 'flex shrink-0 flex-col gap-(--d-block-gap) *:shrink-0'
+            ? 'relative flex shrink-0 flex-col gap-(--d-block-gap) overflow-x-clip *:shrink-0'
             : 'mx-auto grid h-full min-h-0 w-full max-w-6xl grid-cols-sidenav gap-6 tv:max-w-none tv:grid-cols-sidenav-tv tv:gap-sidenav-gap-tv'
         "
       >
@@ -593,137 +599,155 @@ watchEffect(() => {
           :placeholder="t('settingsUi.searchPlaceholder')"
           :aria-label="t('settingsUi.searchPlaceholder')"
         />
-        <SettingsList
-          v-if="pane === SettingsPane.List"
-          :groups="groups"
-          :page="page"
-          :label="pageLabel"
-          :changed-on="changedOn"
-          @pick="pickFromList"
-        />
-        <div
-          v-else
-          ref="pageColumn"
-          :class="
-            oneColumn
-              ? 'flex flex-col gap-(--d-block-gap)'
-              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) pb-(--d-page-bottom)'
-          "
-        >
-          <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
-          <ControlsView
-            v-else-if="page === PAD && !searching"
-            :key="controlsVisit"
-            :arrival="controlsArrival ?? null"
-            :settings-back="oneColumn ? t('settingsUi.title') : undefined"
-            @leave="emit('leaveControls')"
+        <!-- The phone: a page comes in over the list and goes back the same way (package DS.md
+             «Motion», shell/pageMotion.ts `innerSlide`); Spazio, Licenze, Novità and Cartelle
+             over their page too. -->
+        <Transition v-bind="innerSlide(oneColumn, pane !== SettingsPane.List)">
+          <SettingsList
+            v-if="pane === SettingsPane.List"
+            :groups="groups"
+            :page="page"
+            :label="pageLabel"
+            :changed-on="changedOn"
+            @pick="pickFromList"
           />
-          <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
-          <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
-          <FoldersPage v-else-if="aside === 'folders'" @close="closeAside">
-            <LabelledBlock v-for="sec in folderSections" :key="sec.id" :title="blockTitle(sec)">
-              <List>
-                <SettingRowView
-                  v-for="e in sec.entries"
-                  :key="e.key"
-                  :entry="e"
-                  :row="values[sec.page]?.[e.key]"
-                  :schema="schema"
-                  :level="effective"
-                  :level-name="levelName"
-                  :scoped="scopeBar.scoped.value"
-                  :console="null"
-                  :highlighted="lit === e.key"
-                  @set="v => store.set(e.key, v)"
-                  @reset="store.reset(e.key)"
-                />
-              </List>
-            </LabelledBlock>
-          </FoldersPage>
-          <SectionPage
+          <div
             v-else
-            as="div"
-            grow
-            :title="pageTitle"
-            :lead="pageLead"
-            :back="oneColumn && !searching ? t('settingsUi.title') : undefined"
-            :own-title="searching"
-            @back="showList"
+            ref="pageColumn"
+            :class="
+              oneColumn
+                ? 'relative flex flex-col gap-(--d-block-gap)'
+                : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) pb-(--d-page-bottom)'
+            "
           >
-            <SettingsOverview
-              v-if="page === OVERVIEW && !searching"
-              :schema="schema"
-              :values="values"
-              :recent="store.recent.value"
-              :level-name="levelName"
-              @pick="pick"
-              @open-recent="openRecent"
-              @set="store.set"
-              @reset="store.reset"
-            />
-            <template v-else>
-              <template v-if="!searching">
-                <SettingsScope
-                  ref="scopeRef"
-                  v-model:only-changed="onlyChanged"
-                  :scope-bar="scopeBar"
-                  :game-focus="gameFocus"
-                  :level-notes="oneColumn"
-                  :filter="!NO_FILTER.has(page)"
-                />
-                <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
-                <Banner v-if="intro">{{ t(intro) }}</Banner>
-              </template>
-              <LabelledBlock
-                v-for="sec in sections"
-                :key="`${sec.page}.${sec.id}`"
-                :title="blockTitle(sec)"
-                :aside="blockAside(sec)"
-                :hide-title="ownBlock(sec)"
+            <Transition
+              v-bind="innerSlide(oneColumn, (page === SPACE || aside !== null) && !searching)"
+            >
+              <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
+              <ControlsView
+                v-else-if="page === PAD && !searching"
+                :key="controlsVisit"
+                :arrival="controlsArrival ?? null"
+                :settings-back="oneColumn"
+                @leave="emit('leaveControls')"
+              />
+              <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
+              <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
+              <FoldersPage v-else-if="aside === 'folders'" @close="closeAside">
+                <LabelledBlock v-for="sec in folderSections" :key="sec.id" :title="blockTitle(sec)">
+                  <List>
+                    <SettingRowView
+                      v-for="e in sec.entries"
+                      :key="e.key"
+                      :entry="e"
+                      :row="values[sec.page]?.[e.key]"
+                      :schema="schema"
+                      :level="effective"
+                      :level-name="levelName"
+                      :scoped="scopeBar.scoped.value"
+                      :console="null"
+                      :highlighted="lit === e.key"
+                      @set="v => store.set(e.key, v)"
+                      @reset="store.reset(e.key)"
+                    />
+                  </List>
+                </LabelledBlock>
+              </FoldersPage>
+              <SectionPage
+                v-else
+                as="div"
+                grow
+                :title="pageTitle"
+                :lead="pageLead"
+                :back="oneColumn && !searching"
+                :own-title="searching"
+                @back="showList"
               >
-                <List>
-                  <SettingRowView
-                    v-for="e in sec.entries"
-                    :key="e.key"
-                    :entry="e"
-                    :row="values[sec.page]?.[e.key]"
-                    :image-row="
-                      e.key === 'video.surround'
-                        ? values[sec.page]?.['video.surroundImg']
-                        : undefined
-                    "
-                    :schema="schema"
-                    :level="effective"
-                    :level-name="levelName"
-                    :scoped="scopeBar.scoped.value"
-                    :console="'console' in scope ? scope.console : null"
-                    :highlighted="lit === e.key"
-                    @set="v => store.set(e.key, v)"
-                    @reset="store.reset(e.key)"
-                    @open="pick(PAD)"
-                    @open-cloud="emit('openCloud')"
-                    @choose="choose(e.key)"
-                    @edit="editScreens(e.key)"
-                  />
-                </List>
-              </LabelledBlock>
+                <SettingsOverview
+                  v-if="page === OVERVIEW && !searching"
+                  :schema="schema"
+                  :values="values"
+                  :recent="store.recent.value"
+                  :level-name="levelName"
+                  @pick="pick"
+                  @open-recent="openRecent"
+                  @set="store.set"
+                  @reset="store.reset"
+                />
+                <template v-else>
+                  <template v-if="!searching">
+                    <SettingsScope
+                      ref="scopeRef"
+                      v-model:only-changed="onlyChanged"
+                      :scope-bar="scopeBar"
+                      :game-focus="gameFocus"
+                      :level-notes="oneColumn"
+                      :filter="!NO_FILTER.has(page)"
+                    />
+                    <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
+                    <Banner v-if="intro">{{ t(intro) }}</Banner>
+                    <!-- Ridisegno 2 · 05: Salvataggi is no longer a section; its page («Tutti i
+                     salvataggi») opens from here as an inner page, until card #496 moves it in. -->
+                    <List v-if="page === 'saves'">
+                      <ListItem
+                        :title="t('settingsUi.allSaves')"
+                        :trail="ListItemTrail.Page"
+                        @click="emit('openSaves', page)"
+                      />
+                    </List>
+                  </template>
+                  <LabelledBlock
+                    v-for="sec in sections"
+                    :key="`${sec.page}.${sec.id}`"
+                    :title="blockTitle(sec)"
+                    :aside="blockAside(sec)"
+                    :hide-title="ownBlock(sec)"
+                  >
+                    <List>
+                      <SettingRowView
+                        v-for="e in sec.entries"
+                        :key="e.key"
+                        :entry="e"
+                        :row="values[sec.page]?.[e.key]"
+                        :image-row="
+                          e.key === 'video.surround'
+                            ? values[sec.page]?.['video.surroundImg']
+                            : undefined
+                        "
+                        :schema="schema"
+                        :level="effective"
+                        :level-name="levelName"
+                        :scoped="scopeBar.scoped.value"
+                        :console="'console' in scope ? scope.console : null"
+                        :highlighted="lit === e.key"
+                        @set="v => store.set(e.key, v)"
+                        @reset="store.reset(e.key)"
+                        @open="pick(PAD)"
+                        @open-cloud="emit('openCloud', page)"
+                        @choose="choose(e.key)"
+                        @edit="editScreens(e.key)"
+                      />
+                    </List>
+                  </LabelledBlock>
 
-              <EmptyState
-                v-if="searching && sections.length === 0"
-                :shape="EmptyStateShape.Compact"
-                :title="t('settingsUi.noResults', { query: query.trim() })"
-                :text="t('settingsUi.noResultsText')"
-              />
-              <EmptyState
-                v-else-if="onlyChanged && sections.length === 0"
-                :shape="EmptyStateShape.Compact"
-                :title="t('settingsUi.emptyOnly')"
-              />
-            </template>
-            <!-- The keys' help line, under «In primo piano» too (r11 «Impostazioni» -d). -->
-            <FieldNote v-if="navHint">{{ t('settingsUi.hint') }}</FieldNote>
-          </SectionPage>
-        </div>
+                  <EmptyState
+                    v-if="searching && sections.length === 0"
+                    :shape="EmptyStateShape.Compact"
+                    :title="t('settingsUi.noResults', { query: query.trim() })"
+                    :text="t('settingsUi.noResultsText')"
+                  />
+                  <EmptyState
+                    v-else-if="onlyChanged && sections.length === 0"
+                    :shape="EmptyStateShape.Compact"
+                    :title="t('settingsUi.emptyOnly')"
+                  />
+                </template>
+                <!-- The keys' help line, under «In primo piano» too (r11 «Impostazioni» -d). -->
+                <FieldNote v-if="navHint">{{ t('settingsUi.hint') }}</FieldNote>
+              </SectionPage>
+            </Transition>
+          </div>
+        </Transition>
       </div>
     </main>
     <!-- The phone's fixed action bar of «Spazio»'s sub-pages, under the page and on the

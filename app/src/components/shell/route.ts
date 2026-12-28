@@ -2,8 +2,8 @@
 // comes back here) and passed down as props. It replaces the module-level «mailbox» refs a section
 // used to read and clear in its setup.
 //
-// - `section`: where the shell is, a section or Settings' «Controller e tastiera» page (`Place`);
-//   the Navigation lights its section (`sectionOf`).
+// - `section`: where the shell is, a section's root or an inner page of Settings («Controller e
+//   tastiera», Saves, Cloud: `Place`); the Navigation lights its section (`sectionOf`).
 // - `details`: the game whose details the Library section shows (L04–L10, #34), null = the grid.
 //   Kept while another section is open: Android's back and «Apri la libreria» come back to them,
 //   and so does closing a game opened from them; the rail's (or a tab's) Library is the grid.
@@ -11,13 +11,14 @@
 //   «Salvataggi» on a «Continua a giocare» card, back from the details onto their cover). The
 //   section reads it once, when it mounts; the shell then drops it (`arrived`), so coming back to
 //   the section later (after a game, say) does not repeat it.
-// - `trail`: the sections left for another, the latest last (`moved`): Android's back at the
-//   shell's root goes back along it, then to the Library, then leaves to the background
-//   (`backFrom`, Trello #29). Kept while a game is open, like the rest.
+// - `trail`: the places left for another since the last Navigation pick, the latest last
+//   (`moved`): Back goes along it (`back`). Picking a section in the Navigation starts it again
+//   (package animazioni/ANIMAZIONI.md: the bar's items are roots, the history restarts there).
+//   Kept while a game is open, like the rest.
 // Pure: every move is a function of the route before it.
 import type { GameId, LibraryGame, SettingDevice, SettingKey } from '@/emu'
 import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
-import type { Place, Section } from './sections'
+import { sectionOf, type Place, type Section } from './sections'
 
 /** What a section is opened for, once. */
 export type Arrival =
@@ -27,8 +28,9 @@ export type Arrival =
    */
   | { section: 'library'; cover?: GameId; hidden?: boolean }
   /**
-   * The Saves section on one game; `importing`: its import (V05) for that game, or with no game
-   * (Settings' `saves.import`, #112) the import with the game found from the file's name.
+   * The Saves page (Settings › Salvataggi) on one game; `importing`: its import (V05) for that
+   * game, or with no game (Settings' `saves.import`, #112) the import with the game found from the
+   * file's name.
    */
   | { section: 'saves'; game: GameId | null; importing: boolean }
   /**
@@ -36,7 +38,14 @@ export type Arrival =
    * row lit (`row`: the search everywhere, X01); `edit`: the row's layout editor or page opened at
    * once (C01's «Controlli touch», #112; E13's «Libera spazio», #29).
    */
-  | { section: 'settings'; game: GameFocus | null; row: SettingKey | null; edit?: boolean }
+  | {
+      section: 'settings'
+      game: GameFocus | null
+      row: SettingKey | null
+      edit?: boolean
+      /** Back from an inner page of Settings: the page it was opened from (`settingsPage`). */
+      page?: string
+    }
   /**
    * Button remapping (C02): L07 at «Solo questo gioco» (`game`), or Settings' `pad.dev1` /
    * `pad.dev2` at «Tutti i giochi» (#112) on the first controller or the keyboard (`keyboard`).
@@ -48,6 +57,9 @@ export interface Route {
   details: GameId | null
   arrival: Arrival | null
   trail: readonly Place[]
+  /** The Settings page an inner page of it (Saves, Cloud) was opened from (`fromSettingsPage`):
+   * Back to Settings opens it again (package DS.md §3, the page before «così com'è»). */
+  settingsPage?: string | null
 }
 
 export const START: Route = { section: 'library', details: null, arrival: null, trail: [] }
@@ -66,24 +78,51 @@ export function moved(from: Route, to: Route): Route {
 }
 
 /**
- * Back at the shell's root on the phone (Android's back, B): the section left last, else the
- * Library, else null: nothing left, the app leaves to the background.
+ * Back (package DS.md §3 «Indietro è navigazione»: Android's back and gesture, Esc, B, the app
+ * bar's way back): it only navigates, to the page before as it is now. The place left last (with
+ * the game's details the Library kept); else from a game's details their grid; else from an inner
+ * page of Settings its root; else from a root other than the Library the Library; else null: the
+ * Library is the last step, and the app leaves (the phone) or stays (the caller's choice).
  */
-export function backFrom(r: Route): Route | null {
+export function back(r: Route): Route | null {
   const previous = r.trail.at(-1)
-  if (previous !== undefined) return { ...openSection(r, previous), trail: r.trail.slice(0, -1) }
-  if (r.section !== 'library') return { ...openSection(r, 'library'), trail: [] }
+  if (previous !== undefined)
+    return toPageLeft({ ...openSection(r, previous), trail: r.trail.slice(0, -1) })
+  if (showingDetails(r)) return closeDetails(r)
+  const parent = sectionOf(r.section)
+  // An inner page with nothing behind it but the game's details kept (Saves reached from them,
+  // the trail's Library dropped by `moved`): back to the details.
+  if (parent !== r.section && r.details !== null) return openSection(r, 'library')
+  if (parent !== r.section) return toPageLeft(openSection(r, parent))
+  if (r.section !== 'library') return pickSection(r, 'library')
   return null
 }
 
+/** Back onto Settings: the page an inner page was opened from, as it was (`settingsPage`). */
+function toPageLeft(r: Route): Route {
+  if (r.section !== 'settings' || !r.settingsPage) return r
+  return {
+    ...r,
+    arrival: { section: 'settings', game: null, row: null, page: r.settingsPage },
+    settingsPage: null,
+  }
+}
+
+/** An inner page of Settings (Saves, Cloud) opened from the Settings page `page`. */
+export const fromSettingsPage = (r: Route, place: 'saves' | 'cloud', page: string): Route => ({
+  ...openSection(r, place),
+  settingsPage: page,
+})
+
 /**
- * The bar's way back from a page to its section («‹ Impostazioni» on «Controller e tastiera»): a
- * back, not a move, so the page left never goes onto the trail. The section's own visit comes off
- * the trail when it is the one just left; otherwise the trail stays as it is.
+ * From an inner page to its section's root by the section's own means (Settings' list of pages
+ * picked from «Controller e tastiera»): not a move, so the page left never goes onto the trail.
+ * The section's own visit comes off the trail when it is the one just left; otherwise the trail
+ * stays as it is.
  */
 export function upTo(r: Route, section: Section): Route {
   const trail = r.trail.at(-1) === section ? r.trail.slice(0, -1) : r.trail
-  return { ...pickSection(r, section), trail }
+  return { ...openSection(r, section), trail }
 }
 
 /** The arrival meant for `section`, if the route has one. */
@@ -107,12 +146,15 @@ export const openSection = (r: Route, section: Place): Route => ({
 })
 
 /**
- * The Navigation (the side bar, the phone's tab bar or column, TV's tabs): a section at its root.
- * Its Library is the grid, even when the details were left open behind another section (#127);
- * its Settings the list of pages, «Controller e tastiera» included.
+ * The Navigation (the side bar, the phone's tab bar or column, TV's tabs): a section at its root,
+ * where the history starts again (an empty trail). Its Library is the grid, even when the details
+ * were left open behind another section (#127); its Settings the list of pages.
  */
-export const pickSection = (r: Route, section: Section): Route =>
-  section === 'library' && r.details !== null ? closeDetails(r) : openSection(r, section)
+export const pickSection = (r: Route, section: Section): Route => ({
+  ...(section === 'library' && r.details !== null ? closeDetails(r) : openSection(r, section)),
+  trail: [],
+  settingsPage: null,
+})
 
 /** L04: a game's details, in the Library section. */
 export const openDetails = (r: Route, game: GameId): Route => ({
@@ -130,7 +172,8 @@ export const closeDetails = (r: Route): Route => ({
   arrival: r.details ? { section: 'library', cover: r.details } : null,
 })
 
-/** The Saves section on a game (L01 «Salvataggi», L05 «Mostra i backup»), or its import (L05). */
+/** The Saves page (an inner page of Settings) on a game (L01 «Salvataggi», L05 «Mostra i
+ * backup»), or its import (L05). */
 export const savesFor = (r: Route, game: GameId, importing = false): Route => ({
   ...r,
   section: 'saves',
@@ -169,11 +212,11 @@ export const remapFor = (r: Route, g: Pick<LibraryGame, 'id' | 'console' | 'titl
  * (settings/rowJumps.ts, through useShellJump), and C01's «Controlli touch».
  */
 export type Jump =
-  /** The Cloud section, whose list is «Giochi su Google Drive». */
+  /** The Cloud page (an inner page of Settings), whose list is «Giochi su Google Drive». */
   | 'cloudGames'
   /** The library's grid with the hidden games shown. */
   | 'hiddenGames'
-  /** The Saves section's import (V05), no game chosen yet. */
+  /** The Saves page's import (V05), no game chosen yet. */
   | 'importSave'
   /** C02 on the first controller, at «Tutti i giochi». */
   | 'remapPad'

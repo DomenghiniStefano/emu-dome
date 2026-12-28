@@ -197,7 +197,7 @@ onMounted(async () => {
           <div :class="place === 'tv' && TABS_ROW" :data-nav-row="place === 'tv' ? '' : undefined">
             <TabsList
               :aria-label="t('shell.cloud')"
-              :overflow="touchDensity || place === 'tv' ? TabsOverflow.Scroll : TabsOverflow.Fit"
+              :overflow="TabsOverflow.Scroll"
               :class="tabsClass"
             >
               <TabsTrigger v-for="id in TABS_IDS" :key="id" :value="id">{{

@@ -124,7 +124,6 @@ export const TEST_TEXTS: DsTexts = {
   gameFileMissing: 'The game file is gone.',
   continueOpen: "{name}: open the game's details",
   continueFrom: 'Resumes from: {from}',
-  heroBack: 'Library',
   heroFavAdd: 'Add to favourites',
   heroFavRemove: 'Remove from favourites',
   heroMore: 'More actions',
