@@ -70,20 +70,36 @@ describe('CloseUnsavedDialog', () => {
     await bodyFor('none')
     const foot = [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')]
     expect(foot.map(b => b.textContent?.trim())).toEqual([
-      'Save and close',
-      'Close without saving',
       'Cancel',
+      'Close without saving',
+      'Save and close',
     ])
-    expect(document.activeElement).toBe(foot[0])
+    expect(document.activeElement).toBe(foot[2])
     ;(foot[1] as HTMLElement).click()
     expect(wrapper?.emitted('answer')).toEqual([['discard']])
+  })
+
+  it('stacks them on the phone, «Salva e chiudi» on top', async () => {
+    document.documentElement.dataset.density = 'touch'
+    try {
+      await bodyFor('none')
+      const foot = [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')]
+      expect(foot.map(b => b.textContent?.trim())).toEqual([
+        'Save and close',
+        'Close without saving',
+        'Cancel',
+      ])
+      expect(document.activeElement).toBe(foot[0])
+    } finally {
+      delete document.documentElement.dataset.density
+    }
   })
 
   it('cancels by «Annulla», once', async () => {
     await bodyFor('none')
     const cancel = [
       ...document.querySelectorAll<HTMLElement>('[data-slot="ed-dialog__foot"] button'),
-    ][2]
+    ][0]
     cancel?.click()
     cancel?.click()
     expect(wrapper?.emitted('answer')).toEqual([['cancel']])

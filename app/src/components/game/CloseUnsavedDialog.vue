@@ -2,8 +2,8 @@
 // «Chiudere senza salvare?» (frames a06-031, a06-051; SCHERMATE «G07 · Chiudere il gioco»): the
 // quick menu's «Chiudi il gioco» with progress not in a quick save (closeAsk.ts, useGameEnding).
 // The basic Dialog centred over the menu on every device, with its warning: «Salva e chiudi» (the
-// first focus) closes writing the auto quick save, «Chiudi senza salvare» (DangerInk, it loses the
-// progress) closes leaving it as it is, «Annulla» stays; text actions, in a column on the phone.
+// first focus) closes writing the game's quick slot, «Chiudi senza salvare» (DangerInk, it loses
+// the progress) closes writing no state, «Annulla» stays; text actions, in a column on the phone.
 // The text says which save the next open resumes from. B and Esc are «Annulla» too (Esc is the
 // menu's «back» while it is open, useGameKeys).
 import { computed } from 'vue'
@@ -16,6 +16,7 @@ import {
   DialogTone,
   type DialogAction,
 } from '@/design-system/components/dialog'
+import { onPhone } from '@/design-system/components/overlay'
 import QmDialogHints from '@/components/quick-menu/QmDialogHints.vue'
 import { CloseAnswer, type ResumePoint } from './closeAsk'
 import { saveOnWhenLabel } from '@/i18n/labels'
@@ -42,12 +43,16 @@ function answer(a: CloseAnswer) {
   emit('answer', a)
 }
 
+// On the phone, upright or on its side, a column with «Salva e chiudi» on top (a06-031, a06-032).
+const stack = onPhone(document.body)
+
+// Written in the row's order (a06-051: Annulla · Chiudi senza salvare · Salva e chiudi); the
+// stacked column draws them reversed.
 const actions = computed<DialogAction[]>(() => [
   {
-    label: t('flow.unsaved.save'),
-    icon: Save,
+    label: t('qm.cancel'),
     emphasis: ButtonEmphasis.Low,
-    run: () => answer(CloseAnswer.Save),
+    run: () => answer(CloseAnswer.Cancel),
   },
   {
     label: t('flow.unsaved.discard'),
@@ -58,9 +63,12 @@ const actions = computed<DialogAction[]>(() => [
     run: () => answer(CloseAnswer.Discard),
   },
   {
-    label: t('qm.cancel'),
+    label: t('flow.unsaved.save'),
+    icon: Save,
     emphasis: ButtonEmphasis.Low,
-    run: () => answer(CloseAnswer.Cancel),
+    // The first focus, beside an action that loses something.
+    first: true,
+    run: () => answer(CloseAnswer.Save),
   },
 ])
 </script>
@@ -73,6 +81,7 @@ const actions = computed<DialogAction[]>(() => [
     :form="DialogForm.Basic"
     :tone="DialogTone.Warning"
     :actions="actions"
+    :stack="stack"
     @update:open="open => !open && answer(CloseAnswer.Cancel)"
   />
   <QmDialogHints />
