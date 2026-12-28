@@ -103,7 +103,7 @@ export const dialogVariants = cva(
         [DialogForm.Basic]:
           'w-(--d-dialog-basic-w) min-w-(--d-dialog-basic-min) shadow-lg touch:rounded-(--d-r-sheet) touch:pb-(--d-dialog-pad)',
         [DialogForm.Fullscreen]:
-          'w-4xl tv:h-full touch:h-full touch:max-h-none touch:w-full touch:gap-5 touch:rounded-none touch:px-4 touch:pt-(--d-dialog-full-pt) touch:pb-(--d-dialog-full-pb) touch:shadow-none',
+          'w-4xl tv:h-full touch:h-full touch:max-h-none touch:w-full touch:gap-5 touch:rounded-none touch:pr-(--d-dialog-full-pr) touch:pl-(--d-dialog-full-pl) touch:pt-(--d-dialog-full-pt) touch:pb-(--d-dialog-full-pb) touch:shadow-none',
       },
     },
     defaultVariants: { size: DialogSize.Normal, drag: false, form: DialogForm.Sheet },

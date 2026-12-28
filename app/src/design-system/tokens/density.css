@@ -932,6 +932,9 @@
   --d-dialog-basic-w: 400px;
   --d-dialog-full-pt: calc(var(--spacing-2) + var(--safe-t));
   --d-dialog-full-pb: calc(var(--spacing-4) + var(--safe-b));
+  /* On its side the notch's inset too (brief item 50). */
+  --d-dialog-full-pl: calc(var(--spacing-4) + var(--safe-l));
+  --d-dialog-full-pr: calc(var(--spacing-4) + var(--safe-r));
 }
 [data-layout='tv'] {
   --d-dialog-basic-w: calc(880px * var(--tv-scale));
