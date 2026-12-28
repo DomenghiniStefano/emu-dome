@@ -976,11 +976,12 @@ before changing it, and keep it current in the same commit.
   every way out, writes one automatic save into the rotation only with `saves.autoexit` on, off by default;
   `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `nothing`, the resume
   question's way out «Torna alla libreria» (B, the ×; `useGameLaunch.answerResume`): EmuDome writes no file, not
-  the `.sav` either, whatever `saves.autoexit` says (nothing was played; the core still unloads); and a session
-  started for that question (`Resume::Ask`) is held until its first unpause: no exit, flush or timer writes an
-  automatic save meanwhile, the `.sav` as always (the interface asks it only when the game started without a
-  choice, `components/game/resume.ts`, and otherwise unpauses at once: the core is held paused behind G01's dive
-  until `session.begin`); `closing::close_game` takes
+  the `.sav` either, whatever `saves.autoexit` says (nothing was played; the core still unloads); and every session
+  the app starts is held until its first unpause (`SessionOptions::hold_until_shown`; `Resume::Ask` holds the same
+  way on its own): no exit, flush or timer writes an automatic save meanwhile, the `.sav` as always. The core is
+  held paused behind G01's dive until `session.begin`, so a window closed during the opening scene writes no
+  automatic save of a game nobody saw; `begin` lets it go, or keeps it for the resume question (asked only when
+  the game started without a choice, `components/game/resume.ts`); `closing::close_game` takes
   it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
   2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn
   over `saves.autokeep` files (`AUTO_SLOTS`: `auto.state`, `auto-2.state`… ; `saves::next_auto_slot`, picked by the

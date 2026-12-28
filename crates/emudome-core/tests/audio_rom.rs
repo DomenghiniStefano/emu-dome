@@ -71,6 +71,7 @@ fn the_rom_plays_a_tone_and_clicks_on_a_key_change() {
             autosave_keep: 3,
             quick_slot: 1,
             resume: emudome_core::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
