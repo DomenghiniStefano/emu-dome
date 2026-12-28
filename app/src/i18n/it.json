@@ -916,7 +916,7 @@
     "cloudLinkNotOpened": "Google Drive non si apre. Aprilo tu (drive.google.com o l’app) e cerca lì la cartella.",
     "cloudTimedOut": "Google Drive non risponde da troppo tempo. Controlla la connessione, poi riprova.",
     "cloudCancelled": "Interrotto. Nessun file è rimasto copiato a metà.",
-    "nativeVideoFallback": "EmuDome usa la grafica di riserva. Aggiorna il driver video e riavvia.",
+    "nativeVideoFallback": "EmuDome usa la grafica di riserva. Aggiorna il driver video e riavvia EmuDome.",
     "hwRenderFallback": "I giochi 3DS non possono usare la scheda grafica, quindi usano il renderer software, più lento. Aggiorna il driver grafico e riavvia EmuDome per riprovare.",
     "graphicsApiUnavailable": "Questo sistema non supporta {api}, quindi EmuDome ha scelto un’altra API grafica. Scegline una in Impostazioni › Video e riavvia EmuDome, oppure aggiorna il driver grafico.",
     "videoSurfaceFailed": "Il gioco non si vede sullo schermo. Passa a un’altra app e torna qui, oppure riavvia EmuDome.",
