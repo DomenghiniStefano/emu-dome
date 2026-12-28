@@ -203,6 +203,8 @@ const { openSearch } = useSearchHost({
   },
   setting: key => openSetting(key),
   game: (g, start) => (start ? emit('openGame', g) : go(openDetails(route.value, g.id))),
+  // A game's details have no search in any form (DS.md §4): no Y, no Ctrl + K there.
+  enabled: () => details.value === null,
 })
 /**
  * Back (package DS.md §3 «Indietro è navigazione»: Android's back button or gesture, Esc, B, an

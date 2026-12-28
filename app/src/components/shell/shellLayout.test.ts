@@ -51,9 +51,9 @@ describe('tvHints', () => {
       ['confirm', 'tv.hint.choose'],
       ['search', 'tv.hint.search'],
     ])
+    // A game's details: no search (package DS.md §4, «in TV niente Y Cerca»).
     expect(tvHints('library', true, 'resume').map(h => h.label)).toEqual([
       'tv.hint.choose',
-      'tv.hint.search',
       'tv.hint.back',
     ])
   })
@@ -100,10 +100,9 @@ describe('tvHints', () => {
     expect(tvHints('controls').map(h => h.label)).toEqual(elsewhere)
   })
 
-  it('adds Y search in a game’s details, before B (r03 L04 `-t`)', () => {
+  it('a game’s details: A and B, no Y search (package DS.md §4)', () => {
     expect(tvHints('library', true).map(h => [h.actions.join(' '), h.label])).toEqual([
       ['confirm', 'tv.hint.choose'],
-      ['search', 'tv.hint.search'],
       ['back', 'tv.hint.back'],
     ])
   })
