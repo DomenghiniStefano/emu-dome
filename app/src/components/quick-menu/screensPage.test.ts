@@ -71,15 +71,14 @@ describe('G09 setting tile', () => {
     name: { key: 'settings.video.scale.name' },
     value: { key: 'settings.video.scale.option.fit' },
     sub: { key: 'qm.source.game' },
-    trial: false,
     locked: false,
     prev: null,
     next: vi.fn(),
     ...over,
   })
-  it('steps with its arrows and marks a change in trial', async () => {
+  it('steps with its arrows and says whose value it is', async () => {
     const next = vi.fn()
-    mounted = mount(ScreenCardView, { props: { card: card({ next, trial: true }) }, global })
+    mounted = mount(ScreenCardView, { props: { card: card({ next }) }, global })
     const [prev, nextButton] = mounted.findAll('button')
     expect(prev!.attributes('aria-disabled')).toBe('true')
     await nextButton!.trigger('click')
@@ -87,7 +86,6 @@ describe('G09 setting tile', () => {
     expect(mounted.find('[data-slot="ed-qset__origin"]').text()).toContain(
       i18n.global.t('qm.source.game'),
     )
-    expect(mounted.find('[data-slot="ed-setting__mark"]').exists()).toBe(true)
   })
   it('locked: no arrows, the reason in place of the origin', () => {
     mounted = mount(ScreenCardView, {

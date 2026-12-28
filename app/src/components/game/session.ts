@@ -41,8 +41,8 @@ export function shownSpeed(
   return speedShown(turboHeld, speed) ? hudSpeed(turboHeld ? ffSpeed : speed, stats) : null
 }
 
-/** The open game's settings the shell itself shows or applies (session level, «in prova»
- * included). Fast forward and rewind themselves run in Rust (the keys and the controllers). */
+/** The open game's settings the shell itself shows or applies (read at the session level: the
+ * value in effect). Fast forward and rewind themselves run in Rust (the keys and the controllers). */
 export interface GameSettings {
   /** `speed.ffval`, shown on the HUD while fast forward is held. */
   ffSpeed: Speed

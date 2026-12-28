@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One G09 setting as a quick setting (Kit «QuickSettings», frames r06-g09-schermi-e-immagine-*):
-// its name, ‹ value ›, and where the value comes from; «In prova» marked before that line; locked,
+// its name, ‹ value ›, and where the value comes from; locked,
 // no arrows and the reason instead. What it says is screenCards.ts's.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -26,7 +26,6 @@ const sub = computed(() => {
     :value="card.value ? say(card.value) : ''"
     :origin="card.locked ? undefined : sub"
     :locked="card.locked ? sub : undefined"
-    :trial="card.trial"
     :first="!card.prev"
     :last="!card.next"
     @previous="card.prev?.()"

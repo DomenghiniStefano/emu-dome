@@ -155,7 +155,6 @@ describe('G09 cards', () => {
     expect(card.value).toEqual({ key: 'qm.layoutPhone.value' })
     expect(card.sub).toEqual({ key: 'qm.layoutPhone.where' })
     expect(card.locked).toBe(true)
-    expect(card.trial).toBe(false)
     expect(card.prev).toBe(null)
     expect(card.next).toBe(null)
   })
@@ -176,20 +175,17 @@ describe('G09 cards', () => {
     const card = layoutCard({ status, row: undefined, consoleName: 'Nintendo DS', set })
     expect(card.name).toEqual({ key: 'qm.layout' })
     expect(card.value).toEqual({ key: 'settings.screens.cycle.option.side' })
-    expect(card.trial).toBe(false)
     card.next?.()
     card.prev?.()
     expect(set.mock.calls).toEqual([['big_small'], ['vertical']])
-    // «In prova» once the cycle was changed here.
-    const trial = layoutCard({
+    // The game's own cycle: its line says so.
+    const own = layoutCard({
       status,
-      row: row('screens.cycle', ['side', 'big_small', 'vertical'], 'session'),
+      row: row('screens.cycle', ['side', 'big_small', 'vertical'], 'game'),
       consoleName: 'Nintendo DS',
       set,
     })
-    // The card marks «In prova» itself; its line says whose value it is.
-    expect(trial.trial).toBe(true)
-    expect(trial.sub).toEqual({ key: 'qm.source.game' })
+    expect(own.sub).toEqual({ key: 'qm.source.game' })
     // A layout shown from outside the cycle (the editor's custom) steps into it.
     const outside = layoutCard({
       status: { ...status, layout: 'custom' },
