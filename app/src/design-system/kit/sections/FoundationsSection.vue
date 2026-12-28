@@ -61,6 +61,9 @@ const ANIMATIONS = [
   'ed-enter-search',
   'ed-enter-search__back',
   'ed-exit-search',
+  // A class through a variant (the sample is its box's first child, so `first:` always holds): its
+  // reduced fade must follow it, as `touch:ed-enter-sheet` in a component.
+  'first:ed-enter-dialog',
 ]
 const STAGGERS = ['ed-stagger', 'ed-enter-search__results ed-stagger']
 const TRANSITIONS = ['ed-sheet-settle', 'ed-qm-game']
