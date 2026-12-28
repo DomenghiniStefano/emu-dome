@@ -33,7 +33,8 @@ vi.mock('./useGameSettings', () => ({
     concerns: ref(null),
   }),
 }))
-vi.mock('./useGameEvents', () => ({ useGameEvents: () => ({ reset: () => {} }) }))
+const eventsReset = vi.hoisted(() => vi.fn())
+vi.mock('./useGameEvents', () => ({ useGameEvents: () => ({ reset: eventsReset }) }))
 vi.mock('./useGameEnding', () => ({ useGameEnding: () => ({}) }))
 
 const game = (id: string, quickSlot: number) => ({ id, title: id, quickSlot }) as GameInfo
@@ -197,6 +198,7 @@ describe('the quick menu over «Riprendere da dove eri?»', () => {
   it('does not open while the question is asked, and opens once it is answered', async () => {
     const { session } = setup()
     await session.begin(game('gba:01', 1), null)
+    bridge.setPaused.mockClear()
     flow.resumeAsk = true
     try {
       await session.toggleMenu()
@@ -209,5 +211,54 @@ describe('the quick menu over «Riprendere da dove eri?»', () => {
     await session.toggleMenu()
     expect(session.menuOpen.value).toBe(true)
     expect(bridge.setPaused).toHaveBeenCalledWith(true)
+  })
+})
+
+describe('the start once the opening scene has dived', () => {
+  beforeEach(() => {
+    bridge.setPaused.mockReset().mockResolvedValue(undefined)
+    bridge.setMenuOpen.mockReset().mockResolvedValue(undefined)
+    eventsReset.mockClear()
+  })
+
+  it("keeps the start's resume line Rust sent during the scene (#257): the reset came before", async () => {
+    const { session } = setup()
+    session.prepare()
+    expect(eventsReset).toHaveBeenCalledOnce()
+    // `stateLoaded` with `resumed`, handled while the scene played.
+    session.undoLoadSlot.value = 3
+    await session.begin({ ...game('gba:01', 1), resumable: false }, null, 3)
+    expect(session.undoLoadSlot.value).toBe(3)
+    expect(eventsReset).toHaveBeenCalledOnce()
+  })
+
+  it('lets the held game play, or keeps it held for the resume question', async () => {
+    const { session } = setup()
+    await session.begin({ ...game('gba:01', 1), resumable: false }, null)
+    expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
+    // The controllers, the interface's during the scene, go back to the game.
+    expect(bridge.setMenuOpen).toHaveBeenCalledWith(false)
+    expect(flow.resumeAsk).toBe(false)
+    await session.begin({ ...game('gba:01', 1), resumable: true, newestSave: 103 }, null)
+    expect(bridge.setPaused).toHaveBeenLastCalledWith(true)
+    expect(flow.resumeAsk).toBe(true)
+    flow.resumeAsk = false
+  })
+
+  it('never asks after a choice of where to start («Gioca», a slot): the game plays', async () => {
+    const { session } = setup()
+    for (const by of ['play', 3] as const) {
+      await session.begin({ ...game('gba:01', 1), resumable: true, newestSave: 103 }, null, by)
+      expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
+      expect(flow.resumeAsk).toBe(false)
+    }
+  })
+
+  it('asks too when the newest save is a slot of the user’s own: the game stays held', async () => {
+    const { session } = setup()
+    await session.begin({ ...game('gba:01', 1), resumable: true, newestSave: 2 }, null)
+    expect(bridge.setPaused).toHaveBeenLastCalledWith(true)
+    expect(flow.resumeAsk).toBe(true)
+    flow.resumeAsk = false
   })
 })

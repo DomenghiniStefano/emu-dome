@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { GameInfo, Stats } from '@/emu'
+import { CLOSE_DONE_MS } from '@/design-system/components/game-open'
 import { SLOW_MS, flow, gameStarted } from './gameFlow'
 import { createGameState } from './gameState'
 import { useGameEnding } from './useGameEnding'
@@ -182,7 +183,7 @@ describe('the game ending', () => {
     const { state, ending, wrapper } = setup(true)
     state.menuOpen.value = true
     const closing = ending.close()
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'auto' })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'auto', game: null })
     expect(bridge.closeGame).toHaveBeenCalledWith('setting')
     expect(state.menuOpen.value).toBe(false)
     // The core's `stopped` while closing on purpose is expected: not E11.
@@ -198,11 +199,31 @@ describe('the game ending', () => {
     wrapper.unmount()
   })
 
+  it('after «Salvato» G14 stays for its whole party, though Rust ends the close sooner', async () => {
+    let done!: () => void
+    bridge.closeGame.mockImplementation(() => new Promise<void>(r => (done = r)))
+    const { state, ending, wrapper } = setup(true)
+    const closing = ending.close()
+    await vi.advanceTimersByTimeAsync(1000)
+    // useClosing's part: `saved` arrives, the party starts.
+    flow.closePhase = 'saved'
+    flow.savedAt = Date.now()
+    await vi.advanceTimersByTimeAsync(600)
+    done()
+    await vi.advanceTimersByTimeAsync(CLOSE_DONE_MS - 600 - 1)
+    expect(flow.closing).not.toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    await closing
+    expect(flow.closing).toBeNull()
+    expect(state.game.value).toBeNull()
+    wrapper.unmount()
+  })
+
   it('«Torna alla libreria» writes nothing, so the closing does not wait to be read', async () => {
     bridge.closeGame.mockResolvedValue(undefined)
     const { state, ending, wrapper } = setup(true)
     const closing = ending.close('nothing')
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'nothing' })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'nothing', game: null })
     expect(bridge.closeGame).toHaveBeenCalledWith('nothing')
     await vi.advanceTimersByTimeAsync(0)
     await closing
@@ -287,7 +308,7 @@ describe('the game ending', () => {
     ending.answerClose('discard')
     await vi.advanceTimersByTimeAsync(0)
     // G14 lists no state: none is written.
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: null })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: null, game: null })
     await vi.advanceTimersByTimeAsync(400)
     expect(await closing).toBe(true)
     expect(bridge.closeGame).toHaveBeenCalledOnce()
@@ -308,7 +329,7 @@ describe('the game ending', () => {
     await vi.advanceTimersByTimeAsync(0)
     // Rust's close writes it, with the in-game save: no quick save asked for first.
     expect(bridge.saveState).not.toHaveBeenCalled()
-    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'quick' })
+    expect(flow.closing).toEqual({ title: 'MINISH', saved: 'quick', game: null })
     await vi.advanceTimersByTimeAsync(400)
     expect(await closing).toBe(true)
     expect(bridge.closeGame).toHaveBeenCalledOnce()

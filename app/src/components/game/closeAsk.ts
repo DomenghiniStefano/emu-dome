@@ -32,15 +32,17 @@ export function exitSaveOf(answer: CloseAnswer): ExitSave | null {
 }
 
 /** The state a close with `exit` writes (G14 lists the step; Rust's `ExitSave`): an automatic save
- * as `saves.autoexit` says, the quick slot for «Salva e chiudi», else none; `nothing`: not the
- * in-game save either («Torna alla libreria» from the resume question). */
+ * as `saves.autoexit` says, unless Rust holds the game (`held`: the resume question still up, or
+ * the opening scene, `SessionOptions::hold_until_shown`), the quick slot for «Salva e chiudi», else
+ * none; `nothing`: not the in-game save either («Torna alla libreria» from the resume question). */
 export function savedOnClose(
   exit: ExitSave,
   autoexit: boolean,
+  held = false,
 ): 'auto' | 'quick' | 'nothing' | null {
   switch (exit) {
     case 'setting':
-      return autoexit ? 'auto' : null
+      return autoexit && !held ? 'auto' : null
     case 'quickSlot':
       return 'quick'
     case 'skip':

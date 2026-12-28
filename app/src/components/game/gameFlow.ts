@@ -1,8 +1,8 @@
 // The game flow around the emulator (step 4, boards «Stati» G01 G02 G06 G13 G14 and «Errori»
 // E11 E12): what is on screen while a game starts, fails, runs, closes, stops or runs slow.
 // App.vue drives it (open / close / stats / events); GameFlowOverlays.vue draws it.
-import { reactive } from 'vue'
-import type { ConsoleId, Stats } from '@/emu'
+import { reactive, watch } from 'vue'
+import type { ClosingPhase, ConsoleId, LibraryGame, Stats } from '@/emu'
 import type { ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
 
@@ -26,8 +26,15 @@ const HINT_GAMES = 3
 const HINT_KEY = 'emudome.menuHintShown'
 
 export const flow = reactive({
-  /** G01: the game is starting (cover colour, title). */
-  launching: null as null | { title: string; colour: string | null },
+  /** G01: the game is starting (title, cover colour, the library game whose cover the scene
+   * builds: none for a file). `ready`: the core loaded, the scene dives into the cover (`is-ready`)
+   * and the game shows once it has (`sceneDived`). */
+  launching: null as null | {
+    title: string
+    colour: string | null
+    game: LibraryGame | null
+    ready?: boolean
+  },
   /** G02: the game could not start: why, and the file or folder it is about. */
   startError: null as null | ({ title: string } & StartProblem),
   /** E04: the in-game save could not be read and was set aside; `backupAt` = newest backup.
@@ -44,11 +51,22 @@ export const flow = reactive({
   menuAction: null as null | 'load' | 'undoLoad' | 'restart',
   /** G06: «Esc o Home per il menu rapido», fades after 4 s. */
   hint: false,
-  /** «Riprendi» asked at start (`saves.resume` = ask, an auto quick save exists). */
+  /** «Riprendere da dove eri?» asked at start (`saves.resume` = ask, a save exists, the game
+   * started without a choice: resume.ts). */
   resumeAsk: false,
   /** G14: closing (the state the close writes: an automatic save, the quick slot or none; the
-   * in-game save, unless `nothing`: the files are left as they were). */
-  closing: null as null | { title: string; saved: 'auto' | 'quick' | 'nothing' | null },
+   * in-game save, unless `nothing`: the files are left as they were; the library game whose cover
+   * the scene takes back, none for a file). */
+  closing: null as null | {
+    title: string
+    saved: 'auto' | 'quick' | 'nothing' | null
+    game: LibraryGame | null
+  },
+  /** The close flow's phase (`emu://closing`, useClosing), `closed` keeping the one before it: G14's
+   * scene state. */
+  closePhase: null as Exclude<ClosingPhase, 'closed'> | null,
+  /** When that phase became `saved` (ms): G14's party runs from there, `CLOSE_DONE_MS` long. */
+  savedAt: null as number | null,
   /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the auto quick save the next open
    * resumes from, which the text names. */
   closeAsk: null as null | { resume: ResumePoint },
@@ -59,6 +77,46 @@ export const flow = reactive({
   /** E12: slower than normal. */
   slow: null as null | { fps: number; target: number },
 })
+
+// ---- G01: the opening scene's dive ----
+/** The longest the dive can take once the game is ready: GameOpen's gate (2.1 s from the scene's
+ * start) and its dive (1.15 s), with room. Past it the game shows all the same, so a scene that
+ * never reports its dive cannot keep every next launch out. */
+const DIVE_LIMIT_MS = 4000
+let diveEnded: (() => void) | null = null
+
+/** GameOpen's `dived`: the scene has become the game's screen. */
+export function sceneDived() {
+  const ended = diveEnded
+  diveEnded = null
+  ended?.()
+}
+
+/** Waits for the opening scene's dive (`sceneDived`), at most `DIVE_LIMIT_MS`. */
+export function untilDived(): Promise<void> {
+  return new Promise(resolve => {
+    const limit = window.setTimeout(sceneDived, DIVE_LIMIT_MS)
+    diveEnded = () => {
+      window.clearTimeout(limit)
+      resolve()
+    }
+  })
+}
+
+/** Resolves once the close flow is over (`flow.ending` false again); at once when none runs. */
+export function untilClosed(): Promise<void> {
+  if (!flow.ending) return Promise.resolve()
+  return new Promise(resolve => {
+    const stop = watch(
+      () => flow.ending,
+      ending => {
+        if (ending) return
+        stop()
+        resolve()
+      },
+    )
+  })
+}
 
 // ---- Watchdogs, fed by the stats poll ----
 let lastFrames = -1

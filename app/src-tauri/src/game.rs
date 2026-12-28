@@ -674,6 +674,9 @@ fn open_path(
             autosave_on_exit: flow.autosave_on_exit,
             quick_slot,
             resume,
+            // The interface pauses it behind its opening scene and lets it go once on screen
+            // (`useGameLaunch`, `useGameSession.begin`): never seen, never an automatic save.
+            hold_until_shown: true,
             app_version: app.package_info().version.to_string(),
             core_options: core_options(core, renderer, &flow),
             rewind_seconds: flow.rewind_seconds,

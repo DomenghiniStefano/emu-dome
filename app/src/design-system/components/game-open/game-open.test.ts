@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import GameClose from './GameClose.vue'
 import GameOpen from './GameOpen.vue'
-import { CloseState, DIVE_MS, OpenState, READY_AFTER_MS } from './variants'
+import { CLOSE_DONE_MS, CloseState, DIVE_MS, OpenState, READY_AFTER_MS } from './variants'
 
 const scene = (w: { element: Element }) => w.element.querySelector('.ed-open')!
 
@@ -94,5 +97,33 @@ describe('GameClose', () => {
       expect(root.className).toBe(`ed-close is-${s} is-still`)
     }
     w.unmount()
+  })
+
+  it('the party lasts what Rust holds «Saved» for (CLOSE_DONE_MS, from the contract)', () => {
+    const css = readFileSync(
+      resolve(cwd(), 'src/design-system/components/game-open/game-open.css'),
+      'utf8',
+    )
+    const ms = (t: string) =>
+      t.endsWith('ms') ? Number(t.slice(0, -2)) : Number(t.slice(0, -1)) * 1000
+    // Every animation of the party that plays once ends by then...
+    let last = 0
+    for (const rule of css.matchAll(/\.ed-close\.is-done[^{,]*\{animation:([^}]*)\}/g)) {
+      for (const part of (rule[1] ?? '').split(',')) {
+        if (part.includes('infinite') || part.includes('calc(')) continue
+        const times = part.match(/\d+(?:\.\d+)?m?s\b/g) ?? []
+        last = Math.max(last, ms(times[0] ?? '0s') + ms(times[1] ?? '0s'))
+      }
+    }
+    // ...and the last one, the second ring's burst (its own delay rule), ends exactly then.
+    const delay =
+      /\.ed-close\.is-done \.ed-close__ring \+ \.ed-close__ring\{animation-delay:(\d+ms)\}/.exec(
+        css,
+      )
+    const burst = /\.ed-close\.is-done \.ed-close__ring\{animation:ed-close-burst (\d+ms)/.exec(css)
+    expect(delay && burst).toBeTruthy()
+    const ring = ms(delay?.[1] ?? '0ms') + ms(burst?.[1] ?? '0ms')
+    expect(ring).toBe(CLOSE_DONE_MS)
+    expect(last).toBeLessThanOrEqual(CLOSE_DONE_MS)
   })
 })

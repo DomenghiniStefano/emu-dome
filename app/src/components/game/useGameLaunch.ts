@@ -4,10 +4,13 @@
 import { onUnmounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
-import { report } from '@/lib/errors'
+import { report, reportError } from '@/lib/errors'
+import { readSetting } from '@/lib/settingsModel'
 import { clearToLaunch } from '@/components/cloud/cloudState'
-import { flow, ResumeAnswer } from './gameFlow'
+import { flow, ResumeAnswer, untilClosed, untilDived } from './gameFlow'
+import { inFront, untilInFront } from './inFront'
 import { launchFailure, startProblem, type Launch, type Opened } from './launch'
+import type { StartedBy } from './resume'
 import type { GameSession } from './useGameSession'
 import type { Toasts } from '@/composables/useToasts'
 
@@ -33,11 +36,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
 
   /** Opens the game; resolves whether it runs. `before`: a question first (G05), inside the one
    * launch at a time and under G01; false opens nothing. */
-  async function start(
-    launch: Launch,
-    resumeNewest = false,
-    before?: () => Promise<boolean>,
-  ): Promise<boolean> {
+  async function start(launch: Launch, before?: () => Promise<boolean>): Promise<boolean> {
     if (starting) return false
     starting = true
     try {
@@ -48,7 +47,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
       // The game runs from here: what fails now (the auto quick save, the pause for the resume
       // question) is told over it, never as G02 «could not start».
       try {
-        await session.begin(info, opened.kind === 'library' ? opened.game : null, resumeNewest)
+        await session.begin(info, opened.kind === 'library' ? opened.game : null, launch.by)
       } catch (e) {
         toasts.failWith(e)
       }
@@ -64,14 +63,59 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
    * back where the user was.
    */
   async function load(launch: Launch, before?: () => Promise<boolean>): Promise<GameInfo | null> {
-    const { title, colour } = launch
-    flow.launching = { title, colour }
+    const { title, colour, opened } = launch
+    flow.launching = { title, colour, game: opened.kind === 'library' ? opened.game : null }
     try {
       if (before && !(await before())) return null
-      return await openCore(launch)
+      session.prepare()
+      const info = await openCore(launch)
+      if (!info) return null
+      if (!flow.ending) await showReady()
+      if (!flow.ending) await whenInFront()
+      // The window closed or the app quit during the scene: nothing begins. G01 stays under G14
+      // (named by it) until the close is over; Rust writes the in-game save only.
+      if (flow.ending) {
+        await untilClosed()
+        return null
+      }
+      return info
     } finally {
       flow.launching = null
     }
+  }
+
+  /** G01 «Pronto»: the scene dives into the cover (never before 2.1 s from its start, GameOpen's
+   * gate) and the game shows once it has; until then the core is held still, so nothing is
+   * played unseen. `session.begin` lets it go (or keeps it for the resume question). */
+  async function showReady() {
+    try {
+      await emu.setPaused(true)
+      // The interface has the controllers meanwhile, as in the quick menu: no button reaches the
+      // game, and the pause shortcut (L3 + A, Rust's) does not let it go before the dive ends.
+      await emu.setMenuOpen(true)
+    } catch (e) {
+      toasts.failWith(e)
+    }
+    if (flow.launching) flow.launching.ready = true
+    await untilDived()
+  }
+
+  /**
+   * `general.bgpause` (Rust pauses a running game while EmuDome is not in front): a game ready
+   * while EmuDome is in the background (another window, Android's Home) stays held behind the
+   * scene until it is back, then begins. Rust cannot do it here: the game is already paused (the
+   * scene's hold), so its background pause sees nothing to pause and `begin` would let it run.
+   */
+  async function whenInFront() {
+    if (inFront()) return
+    let pauses = true
+    try {
+      pauses = (await readSetting('general.bgpause'))?.value !== false
+    } catch (e) {
+      // Not known: held as with the setting on (its default), and said.
+      reportError(e)
+    }
+    if (pauses) await untilInFront()
   }
 
   /** The core loads the game; a failure is G02, or E04 for an unreadable save. */
@@ -97,7 +141,12 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   async function openFile(given?: string) {
     const path = given ?? (await pickFile())
     if (typeof path !== 'string') return
-    await start({ opened: { kind: 'path', path }, title: await titleOf(path), colour: null })
+    await start({
+      opened: { kind: 'path', path },
+      title: await titleOf(path),
+      colour: null,
+      by: 'none',
+    })
   }
 
   /** Rust picks (the desktop's dialog, Android's document picker) and checks the extension. */
@@ -125,13 +174,18 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
    * A game from the library (L01). With a slot (V03 «Apri il gioco e carica») the game starts from
    * that quick save: the session loads it as its start's load, so the resume question is not asked
    * and its line in the quick menu shows once (#257). With `newest` (the library's «Riprendi») it
-   * resumes from its newest save, read after the Drive pull; with none, the game's own rules.
+   * resumes from its newest save, read after the Drive pull; with none («Gioca», a search result)
+   * from where the game starts, never asking where to resume: the user chose.
    */
   async function openLibraryGame(g: LibraryGame, at?: StartAt) {
-    const slot = typeof at === 'number' ? at : undefined
+    await openFromLibrary(g, at ?? 'play')
+  }
+
+  /** A library game, started as `by` says (the resume question only without a choice). */
+  async function openFromLibrary(g: LibraryGame, by: StartedBy) {
+    const slot = typeof by === 'number' ? by : undefined
     await start(
-      { opened: { kind: 'library', game: g, slot }, title: g.title, colour: g.colour },
-      at === 'newest',
+      { opened: { kind: 'library', game: g, slot }, title: g.title, colour: g.colour, by },
       // G05 (#31): open on another device → asked first; «Annulla» opens nothing.
       () => clearToLaunch(g),
     )
@@ -145,7 +199,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
    */
   async function switchToLibraryGame(g: LibraryGame) {
     if (!(await session.requestClose())) return
-    await openLibraryGame(g)
+    await openFromLibrary(g, 'none')
   }
 
   /** The game given on the command line, if any; else, with `general.start` = «last game», the
@@ -154,7 +208,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     const path = await emu.startupGame()
     if (path) return openFile(path)
     const last = await emu.startupLastGame()
-    if (last) await openLibraryGame(last)
+    if (last) await openFromLibrary(last, 'none')
   }
 
   // The newest game that reached the running app and is waiting for the open game to close.
@@ -283,7 +337,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     if (!again) return
     const opened: Opened =
       again.opened.kind === 'library' ? { kind: 'library', game: again.opened.game } : again.opened
-    await start({ ...again, opened, title }, true)
+    await start({ ...again, opened, title, by: 'newest' })
   }
   async function crashCopy() {
     try {

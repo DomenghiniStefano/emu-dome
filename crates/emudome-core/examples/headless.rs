@@ -560,6 +560,8 @@ pub fn run(gpu: GpuSetup<'_>) -> anyhow::Result<()> {
             autosave_keep: 3,
             quick_slot: 1,
             resume: emudome_core::Resume::Off,
+            // No interface to let it go: the game plays from its first frame.
+            hold_until_shown: false,
             app_version: env!("CARGO_PKG_VERSION").into(),
             core_options,
             rewind_seconds: args.rewind,

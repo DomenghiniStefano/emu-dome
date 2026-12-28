@@ -26,8 +26,23 @@ use ts_rs::TS;
 
 use crate::ErrorCode;
 
-/// How long «Saved» stays on screen before the app exits (or the game goes), so it is read.
+/// How long «Saved» stays on screen before the game goes, so it is read. The interface keeps its
+/// closing scene up longer by itself, for its party (`CLOSE_DONE_MS`, game-open's `variants.ts`).
 pub const SAVED_VISIBLE: Duration = Duration::from_millis(600);
+
+/// How long «Saved» stays before the app exits: the closing scene's whole party (`is-done`), since
+/// the window is gone after it and nothing else can keep the scene up. The one source of that
+/// length: the contract writes it (`close-flow.json`, `savedPartyMs`), the design system reads it
+/// as `CLOSE_DONE_MS`, and its test holds it against game-open.css (the second ring's burst).
+pub const SAVED_PARTY: Duration = Duration::from_millis(3950);
+
+/// How long «Saved» stays for a close for `purpose` ([`Action::HoldSaved`]).
+pub fn saved_hold(purpose: Purpose) -> Duration {
+    match purpose {
+        Purpose::Game => SAVED_VISIBLE,
+        Purpose::Quit => SAVED_PARTY,
+    }
+}
 
 /// How long quitting waits, its window already hidden, for a closed game's saves still going up
 /// to Google Drive (#195): a push of a few quick saves takes seconds; past this the app exits
@@ -91,7 +106,7 @@ pub enum Input {
     Failed(ErrorCode),
     /// The thread is still writing after [`crate::CLOSE_TIMEOUT`].
     TimedOut,
-    /// «Saved» has been on screen for [`SAVED_VISIBLE`].
+    /// «Saved» has been on screen for its [`saved_hold`].
     SavedShown,
     /// The user chose «Wait».
     Wait,
@@ -110,8 +125,8 @@ pub enum Action {
     StartClose,
     /// Wait up to [`crate::CLOSE_TIMEOUT`] again before the next [`Input::TimedOut`].
     WaitAgain,
-    /// Feed [`Input::SavedShown`] after [`SAVED_VISIBLE`].
-    HoldSaved,
+    /// Feed [`Input::SavedShown`] after [`saved_hold`] of this purpose.
+    HoldSaved(Purpose),
     /// Let the session's thread go: it writes nothing more, its core is refused until restart.
     Abandon,
     /// The close is over: [`Purpose::Quit`] exits the app, [`Purpose::Game`] lets the commands
@@ -256,7 +271,10 @@ fn transition(state: State, input: Input) -> (State, Vec<Action>) {
         // The thread ended (late, from Stuck, too).
         (State::Saving(purpose) | State::Stuck(purpose), Input::Written) => (
             State::Saved(purpose),
-            vec![show(Phase::Saved, purpose, None), Action::HoldSaved],
+            vec![
+                show(Phase::Saved, purpose, None),
+                Action::HoldSaved(purpose),
+            ],
         ),
         (State::Saving(purpose) | State::Stuck(purpose), Input::Failed(error)) => (
             State::Failed(purpose, error.clone()),
@@ -290,7 +308,10 @@ fn transition(state: State, input: Input) -> (State, Vec<Action>) {
 mod tests {
     use std::time::Duration;
 
-    use super::{wait_for_pushes, Action, CloseFlow, Input, Phase, Progress, Purpose, PUSH_GRACE};
+    use super::{
+        saved_hold, wait_for_pushes, Action, CloseFlow, Input, Phase, Progress, Purpose,
+        PUSH_GRACE, SAVED_PARTY, SAVED_VISIBLE,
+    };
     use crate::ErrorCode;
 
     fn shown(phase: Phase, purpose: Purpose) -> Action {
@@ -342,7 +363,10 @@ mod tests {
         assert!(flow.busy());
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
         assert_eq!(
             flow.step(Input::SavedShown),
@@ -365,7 +389,10 @@ mod tests {
         // Still the one close: its end goes on as before.
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
         assert_eq!(flow.step(request(Purpose::Quit)), Vec::new());
     }
@@ -385,7 +412,10 @@ mod tests {
         );
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
     }
 
@@ -410,7 +440,10 @@ mod tests {
         flow.step(Input::TimedOut);
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
         // The question is gone: a late «Close anyway» does not let anything go.
         assert_eq!(flow.step(Input::CloseAnyway), Vec::new());
@@ -437,6 +470,23 @@ mod tests {
                 Action::Finish(Purpose::Quit)
             ]
         );
+    }
+
+    #[test]
+    fn saved_holds_for_the_party_only_when_the_app_quits() {
+        // The window goes after a quit's hold: the whole party plays first. A game closing to the
+        // library keeps its scene up in the interface, so its hold stays short.
+        let mut game = saving(Purpose::Game);
+        assert_eq!(
+            game.step(Input::Written),
+            vec![
+                shown(Phase::Saved, Purpose::Game),
+                Action::HoldSaved(Purpose::Game)
+            ]
+        );
+        assert_eq!(saved_hold(Purpose::Game), SAVED_VISIBLE);
+        assert_eq!(saved_hold(Purpose::Quit), SAVED_PARTY);
+        assert!(SAVED_PARTY > SAVED_VISIBLE);
     }
 
     #[test]

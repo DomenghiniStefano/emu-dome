@@ -8,7 +8,9 @@
    same rules under `[data-motion="reduce"]` (the app's choice); the cover inside `ed-open__art` is
    found by GameCover's parts (`[data-slot="ed-cover"]`, its picture the `img` child), not by the
    package's `ed-cover` classes; the foot's Progress likewise by its parts
-   (`[data-slot="ed-progress…"]`, the fill's `data-state="indeterminate"`).
+   (`[data-slot="ed-progress…"]`, the fill's `data-state="indeterminate"`), also when a wait
+   (G03's pull, the wait for another device) holds it with its buttons in one nav scope
+   (`[data-launch-wait]`, the package's foot one level down).
    Domì's colours are in components/domi/domi.css; the closing mascot (`ed-close__mascot`, its
    error pose too) is still one coloured SVG of the package's, so it keeps EmuDome's amber.
    Not Prettier-formatted. */
@@ -28,8 +30,8 @@
 .ed-launch__foot{display:flex;flex-direction:column;align-items:center;gap:var(--spacing-4);width:min(100%,280px);margin-top:var(--spacing-4)}
 .ed-launch__foot:not([data-density="touch"] *,[data-layout="tv"] *){width:320px}
 [data-layout="tv"] .ed-launch__foot{width:640px;margin-top:var(--spacing-6)}
-.ed-launch__foot > [data-slot="ed-progress"]{width:100%}
-.ed-launch__foot > [data-slot="ed-progress"] [data-slot="ed-progress__head"]{justify-content:center;text-align:center}
+.ed-launch__foot > [data-slot="ed-progress"],.ed-launch__foot > [data-launch-wait] > [data-slot="ed-progress"]{width:100%}
+.ed-launch__foot > [data-slot="ed-progress"] [data-slot="ed-progress__head"],.ed-launch__foot > [data-launch-wait] > [data-slot="ed-progress"] [data-slot="ed-progress__head"]{justify-content:center;text-align:center}
 @keyframes ed-launch-led{50%{opacity:.35;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 12%,transparent),0 0 4px var(--accent)}}
 .ed-launch.is-still *,.ed-launch.is-still{animation-play-state:paused!important}
 .ed-launch--domi{container:ed-open / size;justify-content:flex-start;gap:0;padding-block:0;--ed-open-k:197.6px;--ed-open-w:288px;--ed-open-zoom:7.4}

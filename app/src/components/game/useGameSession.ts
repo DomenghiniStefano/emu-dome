@@ -10,6 +10,7 @@ import { loadKeymap } from '@/lib/keymap'
 import { afterRefusal, effectivePlacement, phoneSend, type PhoneView } from './placement'
 import { insetShares, NO_INSET, sameInset, type InsetPx } from './inset'
 import { createGameState } from './gameState'
+import { asksResume, type StartedBy } from './resume'
 import { useGameEnding } from './useGameEnding'
 import { useGameEvents } from './useGameEvents'
 import { useGameSettings } from './useGameSettings'
@@ -102,8 +103,17 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     )
   }
 
-  /** The core runs `info`: a fresh session, then its newest save or the resume question. */
-  async function begin(info: GameInfo, from: LibraryGame | null, resumeNewest = false) {
+  /** A new game is about to open: what the last one left (its load's undo, a load pending) goes
+   * now, before the core runs, so the new session's own first events (the start's resume,
+   * `stateLoaded` with `resumed`, sent while the opening scene still plays) are kept for it. */
+  function prepare() {
+    undoLoadSlot.value = null
+    events.reset()
+  }
+
+  /** The core runs `info` (`prepare` came before its open): a fresh session, then its newest save
+   * (`by` = `newest`) or the resume question (no choice made, `by` = `none`). */
+  async function begin(info: GameInfo, from: LibraryGame | null, by: StartedBy = 'none') {
     // The new Rust session holds no placement: forget what was sent and what it came from, so a
     // late `setPlacement` of the old game's layer or editor sends nothing of the old game's.
     layerPlacement = []
@@ -118,10 +128,8 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     menuOpen.value = false
     overlayOpen.value = false
     paused.value = false
-    undoLoadSlot.value = null
     // The game's own quick slot (#110), already current in Rust.
     comboSlot.value = info.quickSlot
-    events.reset()
     muted.value = false
     gameStarted(info.stallMs)
     // `video.fps` sets the counter at the start; F9 / L3 + X then change it for this session only.
@@ -129,12 +137,18 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     void loadSettings().then(s => {
       if (s) state.showFps.value = s.fpsCounter
     })
-    if (resumeNewest && info.newestSave !== null) {
-      await events.resumeFromSave(info.newestSave)
-    } else if (info.resumable) {
-      // `saves.resume` = ask: hold the game until the answer.
-      await emu.setPaused(true)
-      flow.resumeAsk = true
+    // «Riprendere da dove eri?» only without a choice, with a newest save (resume.ts): the game
+    // stays held until the answer.
+    const ask = asksResume(info, by)
+    try {
+      if (by === 'newest' && info.newestSave !== null) await events.resumeFromSave(info.newestSave)
+    } finally {
+      // Held still behind the opening scene (useGameLaunch): played from here, or kept for the
+      // question. The first unpause also ends Rust's hold on automatic saves (`Resume::Ask`,
+      // `hold_until_shown`). The controllers, the interface's during the scene, are the game's.
+      report(emu.setMenuOpen(false))
+      await emu.setPaused(ask)
+      flow.resumeAsk = ask
     }
   }
 
@@ -273,6 +287,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     loadSettings,
     settingsConcern,
     loadDeviceState,
+    prepare,
     begin,
     end: ending.end,
     close: ending.close,

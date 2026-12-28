@@ -351,6 +351,12 @@ pub struct SessionOptions {
     pub quick_slot: u8,
     /// What the session loads right after the game starts ([`Resume`]).
     pub resume: Resume,
+    /// Held until the first unpause, whatever [`SessionOptions::resume`] says: the shell keeps the
+    /// game paused behind its opening scene and lets it go once the game is on screen. Until then
+    /// no exit, flush or timer writes an automatic save (the game was never seen, and one would
+    /// become the newest save over the user's progress); the in-game save is written as always.
+    /// [`Resume::Ask`] holds the same way on its own.
+    pub hold_until_shown: bool,
     /// EmuDome's version, recorded beside every quick save with the core's
     /// ([`crate::saves::SlotMeta`]).
     pub app_version: String,
@@ -1469,6 +1475,7 @@ mod tests {
                 autosave_keep: 3,
                 quick_slot: 1,
                 resume: crate::session::Resume::Off,
+                hold_until_shown: false,
                 app_version: "test".into(),
                 core_options: Vec::new(),
                 rewind_seconds: None,
@@ -1503,6 +1510,7 @@ mod tests {
             autosave_keep: 3,
             quick_slot: 1,
             resume: crate::session::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -1550,6 +1558,7 @@ mod tests {
             autosave_keep: 3,
             quick_slot: 1,
             resume: crate::session::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,

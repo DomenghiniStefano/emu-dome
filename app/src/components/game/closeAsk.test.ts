@@ -55,6 +55,11 @@ describe('savedOnClose', () => {
     expect(savedOnClose('skip', false)).toBeNull()
   })
 
+  it('no automatic save while Rust holds the game (the resume question, the opening scene)', () => {
+    expect(savedOnClose('setting', true, true)).toBeNull()
+    expect(savedOnClose('quickSlot', true, true)).toBe('quick')
+  })
+
   it('writes nothing at all, the in-game save included, for the way out of the resume question', () => {
     expect(savedOnClose('nothing', true)).toBe('nothing')
     expect(savedOnClose('nothing', false)).toBe('nothing')

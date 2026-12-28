@@ -1,5 +1,6 @@
 // What the close flow shows (Trello #86), from the last `emu://closing` event. The flow itself
-// lives in Rust (`emudome_core::close_flow`); this only maps its progress to a view.
+// lives in Rust (`emudome_core::close_flow`); this only maps its progress to a view. G14's scene
+// (GameFlowOverlays) draws the steps, for the app's close too.
 import type { ClosingProgress, ErrorCode } from '@/emu'
 
 /** The question asked when saving does not end well. */
@@ -9,31 +10,28 @@ export type ClosingAsk =
   /** A save could not be written (`error`): «Close anyway». */
   | { kind: 'failed'; error: ErrorCode | null }
 
-/** What is on screen while a game closes. */
+/** What is on screen while a game closes, besides G14. */
 export interface ClosingView {
-  /**
-   * The app closing: «Saving, don't turn off the device» (also with a question), then «Saved».
-   * Null otherwise: a game closing to the library shows G14 «Chiusura» instead.
-   */
-  status: 'saving' | 'saved' | null
+  /** The app is quitting (the window's X, a quit) and has not closed yet: the shield takes the
+   * clicks. A game closing to the library is G14's alone. */
+  quitting: boolean
   ask: ClosingAsk | null
   /** The answer sent to the question and not answered yet (set by useClosing): its button turns. */
   answering?: 'wait' | 'closeAnyway' | null
 }
 
-const NOTHING: ClosingView = { status: null, ask: null }
+const NOTHING: ClosingView = { quitting: false, ask: null }
 
 export function closingView(progress: ClosingProgress | null): ClosingView {
   if (!progress || progress.phase === 'closed') return NOTHING
-  const quit = progress.purpose === 'quit'
+  const quitting = progress.purpose === 'quit'
   switch (progress.phase) {
     case 'saving':
-      return { status: quit ? 'saving' : null, ask: null }
     case 'saved':
-      return { status: quit ? 'saved' : null, ask: null }
+      return { quitting, ask: null }
     case 'timeout':
-      return { status: quit ? 'saving' : null, ask: { kind: 'timeout' } }
+      return { quitting, ask: { kind: 'timeout' } }
     case 'failed':
-      return { status: quit ? 'saving' : null, ask: { kind: 'failed', error: progress.error } }
+      return { quitting, ask: { kind: 'failed', error: progress.error } }
   }
 }

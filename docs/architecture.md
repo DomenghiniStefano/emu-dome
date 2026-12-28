@@ -972,9 +972,14 @@ before changing it, and keep it current in the same commit.
   every way out, writes one automatic save into the rotation only with `saves.autoexit` on, off by default;
   `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `nothing`, the resume
   question's way out «Torna alla libreria» (B, the ×; `useGameLaunch.answerResume`): EmuDome writes no file, not
-  the `.sav` either, whatever `saves.autoexit` says (nothing was played; the core still unloads); and a session
-  started for that question (`Resume::Ask`) is held until its first unpause: no exit, flush or timer writes an
-  automatic save meanwhile, the `.sav` as always; `closing::close_game` takes
+  the `.sav` either, whatever `saves.autoexit` says (nothing was played; the core still unloads); and every session
+  the app starts is held until its first unpause (`SessionOptions::hold_until_shown`; `Resume::Ask` holds the same
+  way on its own): no exit, flush or timer writes an automatic save meanwhile, the `.sav` as always. The core is
+  held paused behind G01's dive until `session.begin`, so a window closed during the opening scene writes no
+  automatic save of a game nobody saw (and nothing begins, `useGameLaunch.load`); with `general.bgpause` a game
+  ready while EmuDome is not in front stays held there until it is back (`components/game/inFront.ts`: Rust's
+  background pause sees an already paused game); `begin` lets it go, or keeps it for the resume question (asked only when
+  the game started without a choice and has a newest save, automatic or a slot of the user's, which «Riprendi» loads, `components/game/resume.ts`); `closing::close_game` takes
   it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
   2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn
   over `saves.autokeep` files (`AUTO_SLOTS`: `auto.state`, `auto-2.state`… ; `saves::next_auto_slot`, picked by the
@@ -1314,7 +1319,10 @@ before changing it, and keep it current in the same commit.
   `app/src-tauri/src/closing.rs` carries it out: `CloseRequested` / `ExitRequested` are prevented while a game is
   open, a worker waits for the session's thread (`Session::stop` / `Session::wait`, which never lets it go by
   itself), `emu://closing` reports `phase` (`saving` / `saved` / `timeout` / `failed` / `closed`) and `purpose`
-  (`game` / `quit`), «Saved» stays `SAVED_VISIBLE` (600 ms), then the app exits (with the exit code asked for).
+  (`game` / `quit`), «Saved» stays `saved_hold(purpose)`: for a quit `SAVED_PARTY` (3950 ms, G14's whole `is-done`
+  party; written into the contract as `close-flow.json`, read by the design system as `CLOSE_DONE_MS` and held
+  against game-open.css by its test), then the app exits (with the exit code asked for); for a game
+  `SAVED_VISIBLE` (600 ms), the interface keeping G14 up until its party ended (`useGameEnding`, `flow.savedAt`).
   `RunEvent::Exit`, which cannot be prevented, closes what is left in place (`Session::close`, also a dropped
   `Session`): it waits while a save write is in progress (`Shared::writing`, counted by a `Writing` guard around
   each `Writer` write, the slot record and each I/O worker job; the core's own unload is not counted), and lets the
@@ -1323,8 +1331,10 @@ before changing it, and keep it current in the same commit.
   one still in the flow). The
   commands that wait or read files (`open_game`, `library_open`, `close_game`, the `saves_*` that touch files) run
   on a blocking thread of the async runtime (`blocking()` in `lib.rs`), never on the event loop.
-  Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`; `ClosingStrip.vue` the bottom strip
-  while saving / saved, `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places them).
+  Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`, which also gives the phase to
+  `flow.closePhase`; `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places it over a
+  click shield). G14's scene (`components/game/GameScene.vue`, the DS `GameClose`, state from
+  `sceneState.ts`'s `closeStateOf`) shows every close with a game open, the app's too.
 - «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (its top; «Chiudi» in the phone's sheet) and the search's other game ask first when the game moved since the user's last quick save or quick
   load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every
   frame run (rewinding too), a reset and an undone save or load, cleared by the user's quick save or load; the auto

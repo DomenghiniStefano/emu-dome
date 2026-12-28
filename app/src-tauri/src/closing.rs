@@ -15,7 +15,7 @@
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
-use emudome_core::close_flow::{wait_for_pushes, Action, CloseFlow, Input, Purpose, SAVED_VISIBLE};
+use emudome_core::close_flow::{saved_hold, wait_for_pushes, Action, CloseFlow, Input, Purpose};
 use emudome_core::{Closed, ErrorCode, ExitSave, CLOSE_TIMEOUT};
 use parking_lot::{Condvar, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
@@ -210,7 +210,7 @@ fn feed(app: &AppHandle, state: &AppState, input: Input, exit: ExitSave) -> bool
             }
             Action::StartClose => start(app, state, exit),
             Action::WaitAgain => *closer.wait_from.lock() = Instant::now(),
-            Action::HoldSaved => after(app, SAVED_VISIBLE, Input::SavedShown),
+            Action::HoldSaved(purpose) => after(app, saved_hold(purpose), Input::SavedShown),
             Action::Abandon => abandon(app, state),
             Action::Finish(purpose) => {
                 closer.finished.notify_all();

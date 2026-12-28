@@ -79,6 +79,7 @@ fn a_ds_screenshot_is_the_picture_as_shown() {
             autosave_keep: 3,
             quick_slot: 1,
             resume: emudome_core::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options,
             rewind_seconds: None,

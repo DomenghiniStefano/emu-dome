@@ -110,8 +110,9 @@ pub(super) struct EmuLoop<C: Core> {
     /// How many automatic saves are kept in turn (`saves.autokeep`).
     autosave_keep: u8,
     autosave_on_exit: bool,
-    /// Held for «Riprendere da dove eri?» ([`Resume::Ask`]) until the first unpause: no automatic
-    /// save is written meanwhile, by an exit, a flush or the timer.
+    /// Held until the first unpause, for «Riprendere da dove eri?» ([`Resume::Ask`]) or behind the
+    /// shell's opening scene ([`SessionOptions::hold_until_shown`]): no automatic save is written
+    /// meanwhile, by an exit, a flush or the timer.
     held: bool,
     /// The game's quick slot: what «Salva e chiudi» writes ([`ExitSave::QuickSlot`]).
     quick_slot: u8,
@@ -223,7 +224,7 @@ impl<C: Core> EmuLoop<C> {
             autosave_every: opts.autosave_every,
             autosave_keep: opts.autosave_keep,
             autosave_on_exit: opts.autosave_on_exit,
-            held: opts.resume == Resume::Ask,
+            held: opts.hold_until_shown || opts.resume == Resume::Ask,
             cheats: Vec::new(),
             quick_slot: crate::quick_slot::clamp(opts.quick_slot),
             exit_save: ExitSave::Setting,
@@ -434,7 +435,7 @@ impl<C: Core> EmuLoop<C> {
             // No frame runs while paused, so no check either: a change not written yet goes now.
             self.write_sram_if_changed(now, true);
         } else {
-            // The resume question answered: the game is the user's from here.
+            // On screen, the resume question answered: the game is the user's from here.
             self.held = false;
         }
         self.paused = paused;
@@ -1259,6 +1260,7 @@ mod tests {
             autosave_keep: 3,
             quick_slot: 1,
             resume: crate::session::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -2132,6 +2134,38 @@ mod tests {
     fn after_the_first_unpause_a_held_session_saves_as_before() {
         let mut r = rig_with("loop-held-answered", |opts, _| {
             opts.resume = crate::session::Resume::Ask;
+        });
+        r.frames(2);
+        r.cmd(Command::SetPaused(true));
+        r.cmd(Command::SetPaused(false));
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.on_disk(&r.files.slot(AUTO_SLOT)), Some(5));
+    }
+
+    #[test]
+    fn held_behind_the_opening_scene_a_close_writes_no_automatic_save() {
+        // The shell's opening scene (`hold_until_shown`): paused, never seen, then the window
+        // closed. `saves.autoexit` is on in the rig.
+        let mut r = rig_with("loop-held-scene", |opts, _| {
+            opts.hold_until_shown = true;
+        });
+        std::fs::write(r.files.slot(AUTO_SLOT), b"the user's progress").unwrap();
+        let before = auto_files(&r.files);
+        r.frames(2);
+        r.cmd(Command::SetPaused(true));
+        r.cmd(Command::Flush(None));
+        assert_eq!(auto_files(&r.files), before);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        assert_eq!(auto_files(&files), before);
+        // The in-game save is written as always.
+        assert!(files.sram.is_file());
+    }
+
+    #[test]
+    fn once_the_shell_lets_the_shown_game_go_it_saves_as_before() {
+        let mut r = rig_with("loop-held-shown", |opts, _| {
+            opts.hold_until_shown = true;
         });
         r.frames(2);
         r.cmd(Command::SetPaused(true));

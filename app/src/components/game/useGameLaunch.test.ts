@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, watch } from 'vue'
 import type { GameInfo, LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
 import { causeText, errorText } from '@/i18n/labels'
-import { flow, ResumeAnswer } from './gameFlow'
+import { flow, ResumeAnswer, sceneDived } from './gameFlow'
 import { launchFailure, startProblem } from './launch'
 import { useGameLaunch } from './useGameLaunch'
 import type { GameSession } from './useGameSession'
@@ -17,6 +17,7 @@ const bridge = vi.hoisted(() => ({
   startupLastGame: vi.fn(),
   onOpenGame: vi.fn(),
   setPaused: vi.fn(),
+  setMenuOpen: vi.fn(),
   loadState: vi.fn(),
   abandonGame: vi.fn(),
   restoreLatest: vi.fn(),
@@ -24,7 +25,10 @@ const bridge = vi.hoisted(() => ({
   pick: vi.fn(),
   title: vi.fn(),
   clearToLaunch: vi.fn(),
+  readSetting: vi.fn(),
 }))
+// `general.bgpause`, read when a game is ready while EmuDome is not in front.
+vi.mock('@/lib/settingsModel', () => ({ readSetting: bridge.readSetting }))
 // G05 (#31): the cloud's question before a library game opens.
 vi.mock('@/components/cloud/cloudState', () => ({ clearToLaunch: bridge.clearToLaunch }))
 vi.mock('@/emu', () => ({
@@ -39,6 +43,7 @@ vi.mock('@/emu', () => ({
     pickGameFile: bridge.pick,
     gameFileTitle: bridge.title,
     setPaused: bridge.setPaused,
+    setMenuOpen: bridge.setMenuOpen,
     loadState: bridge.loadState,
     abandonGame: bridge.abandonGame,
     saves: { restoreLatest: bridge.restoreLatest, openFolder: bridge.openSavesFolder },
@@ -67,6 +72,7 @@ const noFile = { file: null, path: null }
 
 function setup() {
   const session = {
+    prepare: vi.fn(),
     begin: vi.fn(async () => {}),
     resumeFromSave: vi.fn((slot: number) => bridge.loadState(slot)),
     close: vi.fn(async () => {}),
@@ -80,6 +86,13 @@ function setup() {
     defineComponent({
       setup() {
         launch = useGameLaunch(session as unknown as GameSession, toasts as unknown as Toasts)
+        // GameOpen's part: the scene dives as soon as the game is ready.
+        watch(
+          () => flow.launching?.ready,
+          ready => {
+            if (ready) sceneDived()
+          },
+        )
         return () => h('div')
       },
     }),
@@ -97,6 +110,7 @@ beforeEach(() => {
     saveBroken: null,
     resumeAsk: false,
     crashed: null,
+    ending: false,
   })
   bridge.openGame.mockResolvedValue(info('MINISH'))
   bridge.libraryOpen.mockResolvedValue(info('MINISH'))
@@ -105,8 +119,12 @@ beforeEach(() => {
     (path.split('/').pop() ?? path).replace(/\.[^.]+$/, ''),
   )
   bridge.clearToLaunch.mockResolvedValue(true)
+  bridge.readSetting.mockResolvedValue({ key: 'general.bgpause', value: true })
+  // EmuDome in front, unless a test says otherwise.
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   for (const f of [
     bridge.setPaused,
+    bridge.setMenuOpen,
     bridge.loadState,
     bridge.abandonGame,
     bridge.restoreLatest,
@@ -167,9 +185,10 @@ describe('useGameLaunch', () => {
     })
     await launch.openFile('C:/roms/Minish Cap.gba')
     expect(bridge.pick).not.toHaveBeenCalled()
-    expect(shownWhileLoading).toEqual({ title: 'Minish Cap', colour: null })
+    expect(shownWhileLoading).toEqual({ title: 'Minish Cap', colour: null, game: null })
     expect(flow.launching).toBeNull()
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), null, false)
+    // A file: no choice of where to start (the resume question may be asked).
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), null, 'none')
   })
 
   it('opens another library game only once the open one has closed (#32, the quick menu search)', async () => {
@@ -186,7 +205,8 @@ describe('useGameLaunch', () => {
     await launch.switchToLibraryGame(minish)
     expect(order).toEqual(['close', 'open'])
     expect(bridge.libraryOpen).toHaveBeenCalledWith('gba:01', undefined)
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+    // Opened from the search while another runs: no choice of where to start.
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, 'none')
   })
 
   it('opens nothing when the open game stays («Chiudere senza salvare?» answered «Annulla»)', async () => {
@@ -265,7 +285,7 @@ describe('useGameLaunch', () => {
     expect(session.requestClose).not.toHaveBeenCalled()
     expect(bridge.openGame).toHaveBeenCalledWith(uri)
     expect(bridge.title).toHaveBeenCalledWith(uri)
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), null, false)
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), null, 'none')
   })
 
   it('an arriving game closes the open one first, and opens nothing if it stays open', async () => {
@@ -326,7 +346,8 @@ describe('useGameLaunch', () => {
     bridge.startupLastGame.mockResolvedValueOnce(minish)
     await launch.openStartupGame()
     expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, undefined)
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+    // «All'avvio EmuDome apre: L'ultimo gioco»: no choice of where to start.
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, 'none')
     // A game given at startup wins: the last game is not even asked for.
     bridge.startupLastGame.mockClear()
     bridge.startupGame.mockResolvedValueOnce('C:/roms/kirby.gba')
@@ -338,7 +359,8 @@ describe('useGameLaunch', () => {
     const { launch, session } = setup()
     await launch.openLibraryGame(minish)
     expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, undefined)
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+    // «Gioca»: the user chose, never asked where to resume.
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, 'play')
     expect(bridge.loadState).not.toHaveBeenCalled()
   })
 
@@ -348,10 +370,11 @@ describe('useGameLaunch', () => {
     // Rust loads it as the start's one load (`stateLoaded` resumed): the shell loads nothing
     // after the start and asks nothing (Rust answers `resumable` false).
     expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, 3)
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, 3)
     expect(bridge.loadState).not.toHaveBeenCalled()
     expect(session.resumeFromSave).not.toHaveBeenCalled()
-    expect(bridge.setPaused).not.toHaveBeenCalled()
+    // Only held still behind the opening scene's dive; the session lets it go.
+    expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
   })
 
   it('the library’s «Riprendi»: no slot chosen before the open, the newest after the pull', async () => {
@@ -360,7 +383,7 @@ describe('useGameLaunch', () => {
     // The slot is Rust's `newestSave`, read once the game opened (after the Drive pull): the
     // interface names none.
     expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, undefined)
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, true)
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, 'newest')
   })
 
   it('a game that cannot start shows G02 with the reason, and loads no quick save', async () => {
@@ -407,12 +430,12 @@ describe('useGameLaunch', () => {
     )
     const opening = launch.openLibraryGame(minish)
     // Nothing awaited yet: the scene is already there, over the game's colour.
-    expect(flow.launching).toEqual({ title: minish.title, colour: minish.colour })
+    expect(flow.launching).toEqual({ title: minish.title, colour: minish.colour, game: minish })
     expect(bridge.libraryOpen).not.toHaveBeenCalled()
     release(true)
     await opening
     expect(flow.launching).toBeNull()
-    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, 'play')
 
     // «Annulla» on G05: the scene goes, back where the user was.
     bridge.clearToLaunch.mockImplementationOnce(
@@ -424,6 +447,91 @@ describe('useGameLaunch', () => {
     await refused
     expect(flow.launching).toBeNull()
     expect(bridge.libraryOpen).toHaveBeenCalledOnce()
+  })
+
+  it('«Pronto»: the game is held still behind the scene and begins only once it has dived', async () => {
+    const { launch, session } = setup()
+    let atBegin: unknown = 'not begun'
+    session.begin.mockImplementationOnce(async () => {
+      atBegin = flow.launching
+    })
+    let readyWhilePausing: boolean | undefined
+    bridge.setPaused.mockImplementationOnce(async () => {
+      readyWhilePausing = flow.launching?.ready
+    })
+    await launch.openLibraryGame(minish)
+    // Held before «Pronto» shows, so nothing is played unseen during the dive.
+    expect(readyWhilePausing).toBeUndefined()
+    expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
+    // The scene gone (dived) when the session begins.
+    expect(atBegin).toBeNull()
+  })
+
+  it('the controllers are the interface’s during the dive: the pause shortcut cannot let it go', async () => {
+    const { launch, session } = setup()
+    let menuAtBegin: unknown[] | undefined
+    session.begin.mockImplementationOnce(async () => {
+      menuAtBegin = bridge.setMenuOpen.mock.calls.map(c => c[0])
+    })
+    await launch.openLibraryGame(minish)
+    // Given to the interface before the dive (`begin` gives them back to the game).
+    expect(menuAtBegin).toEqual([true])
+  })
+
+  it("the last game's leftovers go before the core opens, not after its first events", async () => {
+    const { launch, session } = setup()
+    const order: string[] = []
+    session.prepare.mockImplementation(() => order.push('prepare'))
+    bridge.libraryOpen.mockImplementation(async () => {
+      order.push('open')
+      return info('MINISH')
+    })
+    session.begin.mockImplementation(async () => {
+      order.push('begin')
+    })
+    await launch.openLibraryGame(minish)
+    expect(order).toEqual(['prepare', 'open', 'begin'])
+  })
+
+  it('the window closed during the scene: nothing begins, G01 stays under G14 until the close ends', async () => {
+    const { launch, session } = setup()
+    // The quit arrives while the scene holds the game for its dive.
+    bridge.setPaused.mockImplementationOnce(async () => {
+      flow.ending = true
+    })
+    let ran: boolean | undefined
+    const opening = launch.openLibraryGame(minish).then(() => (ran = true))
+    await vi.waitFor(() => expect(bridge.setPaused).toHaveBeenCalled())
+    await new Promise(r => setTimeout(r, 0))
+    expect(ran).toBeUndefined()
+    expect(flow.launching?.title).toBe(minish.title)
+    flow.ending = false
+    await opening
+    expect(session.begin).not.toHaveBeenCalled()
+    expect(flow.launching).toBeNull()
+  })
+
+  it('ready while EmuDome is in the background (bgpause on): held until it is back, then begins', async () => {
+    const { launch, session } = setup()
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    const opening = launch.openLibraryGame(minish)
+    await vi.waitFor(() => expect(bridge.readSetting).toHaveBeenCalledWith('general.bgpause'))
+    await new Promise(r => setTimeout(r, 0))
+    expect(session.begin).not.toHaveBeenCalled()
+    // Held still all the while: the scene's pause, nothing let go.
+    expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
+    focus.mockReturnValue(true)
+    window.dispatchEvent(new Event('focus'))
+    await opening
+    expect(session.begin).toHaveBeenCalledOnce()
+  })
+
+  it('with bgpause off, a game ready in the background begins at once', async () => {
+    const { launch, session } = setup()
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    bridge.readSetting.mockResolvedValue({ key: 'general.bgpause', value: false })
+    await launch.openLibraryGame(minish)
+    expect(session.begin).toHaveBeenCalledOnce()
   })
 
   it('a second launch while one is opening is dropped', async () => {
@@ -454,6 +562,15 @@ describe('useGameLaunch', () => {
     expect(bridge.loadState).not.toHaveBeenCalled()
     expect(bridge.setPaused).toHaveBeenCalledWith(false)
     expect(session.close).not.toHaveBeenCalled()
+  })
+
+  it('«Riprendi» from a newest save that is one of the user’s slots loads that slot', async () => {
+    const { launch, session } = setup()
+    session.game.value = { newestSave: 2 } as GameInfo
+    flow.resumeAsk = true
+    await launch.answerResume(ResumeAnswer.Resume)
+    expect(bridge.loadState).toHaveBeenCalledWith(2)
+    expect(bridge.setPaused).toHaveBeenCalledWith(false)
   })
 
   it('«Torna alla libreria» closes the game writing nothing, loading nothing, never playing', async () => {
@@ -502,7 +619,8 @@ describe('useGameLaunch', () => {
       await launch.useLatestBackup()
       expect(flow.saveBroken).toBeNull()
       expect(bridge.restoreLatest).toHaveBeenCalledWith(minish.id)
-      expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+      // Opened again as it was started («Gioca»).
+      expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, 'play')
     })
 
     it('a backup that cannot be restored shows G02 and opens nothing', async () => {
@@ -589,7 +707,7 @@ describe('useGameLaunch', () => {
       expect(bridge.abandonGame).toHaveBeenCalledOnce()
       expect(session.end).toHaveBeenCalledOnce()
       expect(titleWhileLoading).toBe('MINISH')
-      expect(session.begin).toHaveBeenLastCalledWith(info('MINISH'), minish, true)
+      expect(session.begin).toHaveBeenLastCalledWith(info('MINISH'), minish, 'newest')
     })
 
     it('«Riprendi» after a launch from a slot opens from the newest save, not that slot', async () => {
@@ -599,7 +717,7 @@ describe('useGameLaunch', () => {
       flow.crashed = { console: 'gba', at: 1, detail: '' }
       await launch.crashResume()
       expect(bridge.libraryOpen).toHaveBeenLastCalledWith(minish.id, undefined)
-      expect(session.begin).toHaveBeenLastCalledWith(info('MINISH'), minish, true)
+      expect(session.begin).toHaveBeenLastCalledWith(info('MINISH'), minish, 'newest')
     })
 
     it('«Riprendi» with no game opened yet only abandons', async () => {

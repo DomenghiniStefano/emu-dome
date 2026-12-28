@@ -740,13 +740,6 @@
   --d-start-w: calc(720px * var(--tv-scale));
   --d-start-bar-w: calc(720px * var(--tv-scale));
 }
-/* The closing strip's place: the Snackbar over the game (16 from the top and the sides) clear of
-   the system's bars and the notch, which come back once the game ends on a phone (#161). */
-:root {
-  --closing-top: calc(var(--spacing-4) + var(--safe-t));
-  --closing-left: calc(var(--spacing-4) + var(--safe-l));
-  --closing-right: calc(var(--spacing-4) + var(--safe-r));
-}
 /* Ridisegno 25e: «Novità»'s bulleted lines (not Kit names: no Kit part draws a bulleted list), the
    bullets' indent 20 and a line's padding 4 above and below, drawn for TV at 1920 × 1080 and
    scaled by `--tv-scale` there. */

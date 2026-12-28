@@ -33,7 +33,8 @@ import {
 const props = withDefaults(
   defineProps<{
     title: string
-    consoleName: string
+    /** None while it is not known (a file, before the core names its console): no console line. */
+    consoleName?: string
     state?: OpenState
     src?: string
     still?: boolean
@@ -95,7 +96,7 @@ onBeforeUnmount(() => {
         <i v-for="(s, i) in OPEN_TWINKLES" :key="'t' + i" class="ed-open__tw" :style="s"></i>
       </span>
     </div>
-    <p :class="ED_LAUNCH_CONSOLE">
+    <p v-if="consoleName" :class="ED_LAUNCH_CONSOLE">
       <span :class="ED_LAUNCH_LED" aria-hidden="true"></span>{{ consoleName }}
     </p>
     <h1 :id="id" :class="ED_LAUNCH_TITLE">{{ title }}</h1>
