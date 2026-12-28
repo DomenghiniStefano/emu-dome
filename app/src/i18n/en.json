@@ -3679,7 +3679,6 @@
       "fileMissing": "The game file is no longer there. Reconnect the drive or add its folder again.",
       "continueOpen": "{name}: open the details",
       "from": "Resumes from: {from}",
-      "back": "Library",
       "favAdd": "Add to favourites",
       "favRemove": "Remove from favourites",
       "more": "More actions",

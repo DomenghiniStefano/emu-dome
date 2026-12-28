@@ -98,7 +98,6 @@ export const dsTexts = (): DsTexts => ({
   gameFileMissing: t('ds.game.fileMissing'),
   continueOpen: t('ds.game.continueOpen', { name: '{name}' }),
   continueFrom: t('ds.game.from', { from: '{from}' }),
-  heroBack: t('ds.game.back'),
   heroFavAdd: t('ds.game.favAdd'),
   heroFavRemove: t('ds.game.favRemove'),
   heroMore: t('ds.game.more'),
