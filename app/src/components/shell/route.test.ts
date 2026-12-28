@@ -207,6 +207,17 @@ describe('the shell route', () => {
       expect(back(back(details)!)).toMatchObject({ section: 'settings', trail: [] })
     })
 
+    it('details › backups › «Dettagli» › Back › Back lands on the details', () => {
+      const details = moved(START, openDetails(START, id))
+      const saves = moved(details, savesFor(details, id))
+      const again = moved(saves, openDetails(saves, id))
+      const one = back(again)!
+      expect(one.section).toBe('saves')
+      const two = back(one)!
+      expect(showingDetails(two)).toBe(true)
+      expect(two.details).toBe(id)
+    })
+
     it('Saves and Cloud go back to the Settings page they were opened from', () => {
       // Settings › Salvataggi › «Tutti i salvataggi»; Settings › Cloud's row to the Cloud page.
       const settings = pickSection(START, 'settings')

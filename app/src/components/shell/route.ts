@@ -90,6 +90,9 @@ export function back(r: Route): Route | null {
     return toPageLeft({ ...openSection(r, previous), trail: r.trail.slice(0, -1) })
   if (showingDetails(r)) return closeDetails(r)
   const parent = sectionOf(r.section)
+  // An inner page with nothing behind it but the game's details kept (Saves reached from them,
+  // the trail's Library dropped by `moved`): back to the details.
+  if (parent !== r.section && r.details !== null) return openSection(r, 'library')
   if (parent !== r.section) return toPageLeft(openSection(r, parent))
   if (r.section !== 'library') return pickSection(r, 'library')
   return null
