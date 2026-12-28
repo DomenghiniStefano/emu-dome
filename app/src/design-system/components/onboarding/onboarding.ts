@@ -49,7 +49,7 @@ export const SETUP_SCENE_H: Partial<Record<SetupScene, number>> = {
 }
 
 /** The scene's `--ed-onb-h`: the one given, else on the phone's setup the package's per scene. */
-export function sceneHeight(form: OnbForm, scene: OnbScene, given?: number): number | undefined {
+export function onbSceneHeight(form: OnbForm, scene: OnbScene, given?: number): number | undefined {
   if (given !== undefined) return given
   if (form !== OnbForm.Phone || isShow(scene)) return undefined
   return SETUP_SCENE_H[scene]

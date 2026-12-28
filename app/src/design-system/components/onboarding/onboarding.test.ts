@@ -4,7 +4,7 @@ import { h } from 'vue'
 import OnboardingLayout from './OnboardingLayout.vue'
 import Splash from './Splash.vue'
 import { SETUP_SCENES, SHOW_SCENES } from './onbScenes'
-import { fillScene, marks, onbClass, sceneHeight } from './onboarding'
+import { fillScene, marks, onbClass, onbSceneHeight } from './onboarding'
 import { OnbForm, SPLASH_MS, SetupScene, ShowScene, SplashForm } from './variants'
 
 const kids = (el: Element) => [...el.children].map(e => e.getAttribute('data-slot') ?? e.className)
@@ -37,13 +37,13 @@ describe('the first run, pure parts', () => {
   })
 
   it("the phone's setup scene takes the package's height per scene, a given one wins", () => {
-    expect(sceneHeight(OnbForm.Phone, SetupScene.Empty)).toBe(472)
-    expect(sceneHeight(OnbForm.Phone, SetupScene.Found)).toBe(248)
-    expect(sceneHeight(OnbForm.Phone, SetupScene.ReadyNoGames)).toBe(462)
-    expect(sceneHeight(OnbForm.Phone, SetupScene.Saves)).toBeUndefined()
-    expect(sceneHeight(OnbForm.Phone, ShowScene.Find)).toBeUndefined()
-    expect(sceneHeight(OnbForm.Desktop, SetupScene.Empty)).toBeUndefined()
-    expect(sceneHeight(OnbForm.Phone, SetupScene.Empty, 300)).toBe(300)
+    expect(onbSceneHeight(OnbForm.Phone, SetupScene.Empty)).toBe(472)
+    expect(onbSceneHeight(OnbForm.Phone, SetupScene.Found)).toBe(248)
+    expect(onbSceneHeight(OnbForm.Phone, SetupScene.ReadyNoGames)).toBe(462)
+    expect(onbSceneHeight(OnbForm.Phone, SetupScene.Saves)).toBeUndefined()
+    expect(onbSceneHeight(OnbForm.Phone, ShowScene.Find)).toBeUndefined()
+    expect(onbSceneHeight(OnbForm.Desktop, SetupScene.Empty)).toBeUndefined()
+    expect(onbSceneHeight(OnbForm.Phone, SetupScene.Empty, 300)).toBe(300)
   })
 
   it('the root names its act and its setup page', () => {

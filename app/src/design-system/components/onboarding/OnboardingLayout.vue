@@ -20,7 +20,7 @@ import './onboarding.css'
 import { computed } from 'vue'
 import OnboardingBar from './OnboardingBar.vue'
 import OnboardingScene from './OnboardingScene.vue'
-import { isShow, marks, onbClass, sceneHeight } from './onboarding'
+import { isShow, marks, onbClass, onbSceneHeight } from './onboarding'
 import {
   ED_ONB_ACTS,
   ED_ONB_BODY,
@@ -53,7 +53,7 @@ const props = withDefaults(
 const show = computed(() => isShow(props.scene))
 const count = computed(() => props.steps ?? (show.value ? 4 : 3))
 const progress = computed(() => marks(show.value, props.step, count.value))
-const height = computed(() => sceneHeight(props.form, props.scene, props.sceneHeight))
+const height = computed(() => onbSceneHeight(props.form, props.scene, props.sceneHeight))
 const sceneProps = computed(() => ({
   scene: props.scene,
   form: props.form,
