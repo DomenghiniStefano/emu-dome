@@ -9,6 +9,7 @@ import type { MessageKey } from '@/i18n/typed'
 import { library } from '@/lib/library'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { provideShellJump } from '@/components/shell/useShellJump'
+import { closedFolders } from './closedBanners'
 import GameUnavailableDialog from './GameUnavailableDialog.vue'
 import type { ShowKey } from './librarySort'
 import LibraryBanners from './LibraryBanners.vue'
@@ -160,6 +161,31 @@ describe('LibraryBanners', () => {
     const w = mountBanners([folder('permissionLost')])
     await settle()
     expect(w.text()).not.toContain(hint())
+  })
+
+  it('a folder’s × closes it for the run; the focus goes to the next Banner', async () => {
+    try {
+      const folders = [folder('unreachable'), folder('blocked')]
+      const w = mountBanners(folders)
+      await settle()
+      const banner = (key: string) => document.querySelector(`[data-banner-key="${key}"]`)
+      const close = banner('C:/unreachable')!.querySelector<HTMLElement>(
+        '[data-slot="ed-banner__close"]',
+      )!
+      close.focus()
+      close.click()
+      await settle()
+      expect(banner('C:/unreachable')).toBeNull()
+      expect(banner('C:/blocked')!.contains(document.activeElement)).toBe(true)
+      // Back to the Library: still closed.
+      w.unmount()
+      mountBanners(folders)
+      await settle()
+      expect(banner('C:/unreachable')).toBeNull()
+      expect(banner('C:/blocked')).not.toBeNull()
+    } finally {
+      closedFolders.clear()
+    }
   })
 })
 

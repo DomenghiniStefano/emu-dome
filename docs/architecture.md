@@ -731,8 +731,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          Snackbar's `gone` releasing the folder; the catalogue's section `library/search`
                          drawn there only, and not counted by Libreria's «Solo le modificate»; «Cerca di
                          nuovo i giochi» in composables/useRescan.ts: the scan's own count,
-                         `library.lastScan`, said by a toast on the page only, L11's Banner says it in the
-                         library), controls,
+                         `library.lastScan`, said by a toast on the page only, the Library's Snackbar
+                         (useScanSnackbar) says it in the library), controls,
                          quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
                          tall as the window at its right edge, the game beside it, not dimmed: the game's name, «Torna
                          indietro» (ScrubBar), Gioco / Immagine / Audio / Controlli / Salvataggi, the foot «Chiudi il

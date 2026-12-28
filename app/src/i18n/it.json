@@ -47,8 +47,8 @@
   },
   "library": {
     "emptyTitle": "Aggiungi i tuoi giochi",
-    "emptyLead": "Scegli la cartella dove li tieni, oppure trascinali qui.",
-    "emptyLeadTouch": "Scegli la cartella dove li tieni.",
+    "emptyLead": "EmuDome legge i giochi da una cartella. Puoi anche trascinare qui i file.",
+    "emptyLeadTouch": "EmuDome legge i giochi da una cartella.",
     "emptyFoot": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
     "chooseFolder": "Scegli una cartella…",
     "chooseFiles": "Apri un file…",
@@ -84,7 +84,7 @@
     "all": "Tutti",
     "neverPlayed": "Mai giocato",
     "meta": "{time} · {when}",
-    "noneShown": "Nessun gioco corrisponde a questi filtri",
+    "noneShown": "Nessun gioco con questi filtri",
     "drop": "Rilascia giochi o cartelle per aggiungerli",
     "time": {
       "hours": "{h} h",
@@ -124,6 +124,7 @@
     },
     "scan": {
       "title": "Ricerca dei giochi in corso",
+      "scene": "Ricerca in corso",
       "found": "Ancora nessun gioco trovato | 1 gioco trovato | {found} giochi trovati"
     },
     "added": {

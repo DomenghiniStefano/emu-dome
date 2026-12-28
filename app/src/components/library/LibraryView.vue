@@ -1,12 +1,13 @@
 <script setup lang="ts">
-// The Library section (r02 L01, L02, L03, L11; Kit «SectionPage»): «Libreria» with «Aggiungi
-// giochi» in its head (on the phone in the top bar, AppShell), the page states (LibraryBanners: the
-// scan, what it added, the folders not reachable), «Continua a giocare» (ContinuePlaying, up to four
-// games, whatever the filters), then «I tuoi giochi»: «Ordina e filtra» in its head
-// (LibrarySortButton), the chips under it (LibraryToolbar), the games as covers (CoverGrid) or as
-// a list (GameList), as `library.view` says for this device (the list on a phone, the covers
-// elsewhere). No games at all: L02 (LibraryEmpty);
-// none left by the filters: «Nessun gioco corrisponde a questi filtri» and «Togli i filtri».
+// The Library section (package SCHERMATE.md 02, L01 L02 L03 L11; Kit «SectionPage»): «Libreria»
+// with «Aggiungi giochi…» in its head (on the phone the bar's +, AppShell), the page states
+// (LibraryBanners: a search running, the files it skipped, the folders not reachable), «Continua a
+// giocare» (ContinuePlaying, up to four games, whatever the filters), then «I tuoi giochi»:
+// «Ordina e filtra» in its head (LibrarySortButton), the chips under it (LibraryToolbar), the games
+// as covers (CoverGrid) or as a list (GameList), as `library.view` says for this device (the list
+// on a phone, the covers elsewhere). No games at all: L02 (LibraryEmpty), or the search's scene
+// while one runs (LibraryScan); none left by the filters: «Nessun gioco con questi filtri»
+// (`ed-illo--filters`) and «Togli i filtri». What a search added: a Snackbar (useScanSnackbar).
 //
 // A game opens its details (L04, #34); back from them, its cover takes the focus again
 // (`returnTo`, from the shell's route). A game that cannot start says why and offers the way back
@@ -20,11 +21,11 @@
 //
 // L11 says every scan since it was closed (lib/library.ts `mergeSummary`) and is seen once: it
 // closes when this view goes (another section, a game's details, a game; #127).
-import { computed, markRaw, onBeforeUnmount, useTemplateRef } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { FunnelX } from '@lucide/vue'
 import { Button, ButtonSize } from '@/design-system/components/button'
-import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import { EmptyState, EmptyStateShape, IlloScene } from '@/design-system/components/empty-state'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { SectionPage } from '@/design-system/components/section-page'
 import { cn } from '@/design-system/lib/cn'
@@ -35,16 +36,18 @@ import { useAddGames } from '@/composables/useAddGames'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import { useSeparateGame } from '@/composables/useSeparateGame'
-import { useErrorSink } from '@/composables/useToasts'
+import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { uiMode } from '@/composables/useUiMode'
 import type { GameId, LibraryGame } from '@/emu'
 import { library } from '@/lib/library'
+import { focusInitial } from '@/nav'
 import AddGamesMenu from './AddGamesMenu.vue'
 import ContinuePlaying from './ContinuePlaying.vue'
 import CoverGrid from './CoverGrid.vue'
 import GameList from './GameList.vue'
 import LibraryBanners from './LibraryBanners.vue'
 import LibraryEmpty from './LibraryEmpty.vue'
+import LibraryScan from './LibraryScan.vue'
 import LibrarySortButton from './LibrarySortButton.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
 import { recentlyPlayed, unreachableFolders } from './libraryView'
@@ -55,6 +58,7 @@ import { useLibraryFilters } from './useLibraryFilters'
 import { useLibraryFocus } from './useLibraryFocus'
 import { useLibrarySort } from './useLibrarySort'
 import { resumeSlotOf, useResumePoints } from './useResumePoints'
+import { useScanSnackbar } from './useScanSnackbar'
 import { LIVE, PAGE_SIDE, PAGE_SIDE_GAMES, PAGE_SIDE_WIDE } from './variants'
 
 const props = defineProps<{
@@ -135,6 +139,15 @@ usePageAction(() => (phone.value && library.loaded && !empty.value ? addGamesMen
 
 // L11 seen: leaving the view closes it, as its close button does.
 onBeforeUnmount(() => (library.summary = null))
+// a02-016: what a search added, a Snackbar once it ends.
+useScanSnackbar(useToasts().notify)
+
+/** «Togli i filtri»: the games come back and the button goes; the page's first focus takes it. */
+async function clearAll() {
+  clearFilters()
+  await nextTick()
+  if (root.value) focusInitial(root.value)
+}
 
 /** TV mode with games: the shelves. */
 const shelves = computed(
@@ -174,8 +187,10 @@ const side = computed(() => !empty.value && recent.value.length > 0)
       :class="PAGE_SIDE_WIDE"
       @close="library.summary = null"
     />
+    <!-- a02-015 / a02-023: the search in an empty library is the scene, in place of L02. -->
+    <LibraryScan v-if="empty && library.scanning" :phone="phone" />
     <LibraryEmpty
-      v-if="empty"
+      v-else-if="empty"
       :error="library.error"
       :phone="phone"
       :choosing="busy?.kind === 'folder'"
@@ -241,12 +256,19 @@ const side = computed(() => !empty.value && recent.value.length > 0)
         <!-- Always there, so «Nessun gioco corrisponde…» is announced when the filters empty the
              list (a region inserted with its text is not). -->
         <p role="status" :class="LIVE">{{ games.length === 0 ? t('library.noneShown') : '' }}</p>
-        <template v-if="games.length === 0">
-          <EmptyState :shape="EmptyStateShape.Compact" :title="t('library.noneShown')" />
-          <Button v-if="filtering" :size="ButtonSize.Small" :icon="FunnelX" @click="clearFilters">{{
-            t('library.clearFilters')
-          }}</Button>
-        </template>
+        <!-- a02-010: `ed-illo--filters` in the compact empty state, «Togli i filtri» its action. -->
+        <EmptyState
+          v-if="games.length === 0"
+          :shape="EmptyStateShape.Compact"
+          :illo="IlloScene.Filters"
+          :title="t('library.noneShown')"
+        >
+          <template v-if="filtering" #actions>
+            <Button :size="ButtonSize.Small" :icon="FunnelX" @click="clearAll">{{
+              t('library.clearFilters')
+            }}</Button>
+          </template>
+        </EmptyState>
       </LabelledBlock>
     </template>
   </SectionPage>

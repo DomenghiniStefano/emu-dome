@@ -1,0 +1,30 @@
+<script setup lang="ts">
+// The games search in an empty library (package SCHERMATE.md 02 «L11 · Ricerca dei giochi»,
+// a02-015 phone, a02-023 computer): the scene `ed-scan` with Domì in place of the empty state and
+// of the progress Banner, «Ricerca in corso» and the games found so far, counted by its
+// indeterminate Progress. On the desktop framed (`--framed`, 560 wide in the page's middle). It goes
+// by itself when the search ends; a Snackbar then says what it added (useScanSnackbar). «Riduci le
+// animazioni» holds its still pose (Scan's own). The frames' «Nella cartella <b>Giochi</b>» is not
+// drawn: the scan's events do not name the folder they read.
+import { computed } from 'vue'
+import { useI18n } from '@/i18n/typed'
+import { Progress, ProgressForm } from '@/design-system/components/progress'
+import { Scan } from '@/design-system/components/scan'
+import { uiMode } from '@/composables/useUiMode'
+import { library } from '@/lib/library'
+import { EMPTY } from './variants'
+
+const props = defineProps<{ phone: boolean }>()
+const { t } = useI18n()
+const found = computed(() => library.progress?.found ?? 0)
+</script>
+
+<template>
+  <Scan :title="t('library.scan.scene')" :framed="!props.phone && !uiMode.tv" :class="EMPTY">
+    <Progress
+      :form="ProgressForm.Count"
+      :label="t('library.scan.title')"
+      :detail="t('library.scan.found', { found }, found)"
+    />
+  </Scan>
+</template>
