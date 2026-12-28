@@ -101,7 +101,8 @@ export type ChoiceCardVariants = VariantProps<typeof choiceCardVariants>
 const FADES = 'group-disabled/choice:opacity-disabled'
 
 // In the desktop's quick menu the preview is 72 wide at the card's start.
-const MEDIA_IN_DRAWER = 'qm-drawer-desk:w-18 qm-drawer-desk:flex-none qm-drawer-desk:mb-0'
+const MEDIA_IN_DRAWER =
+  'qm-drawer-desk:w-(--size-choice-row-media) qm-drawer-desk:flex-none qm-drawer-desk:mb-0'
 export const CHOICE_MEDIA = `${MEDIA_IN_DRAWER} block aspect-video mb-1 overflow-hidden rounded-(--d-choice-media-r) bg-tonal ${FADES}`
 // Ridisegno 2 · 03 (`img.ed-card__media--shot`): the effect's real preview, 3:2, filling with its
 // pixels kept sharp, the nested radius, `letterbox` behind; `--soft` blurs it (the smoothing).

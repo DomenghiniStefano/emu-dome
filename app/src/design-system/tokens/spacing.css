@@ -55,6 +55,9 @@
   --size-icon-lg: 24px;
   --size-icon-xl: 32px;
   --size-icon-stroke: 1.75;
+  /* A choice card laid as a row in the desktop's quick menu: its preview's width (bundle.css
+     2801). */
+  --size-choice-row-media: 72px;
   /* The page: its margin (TV: the safe area, 96 at the sides, 60 above and below) and the room
      between cards and columns. */
   --layout-margin: 32px;
