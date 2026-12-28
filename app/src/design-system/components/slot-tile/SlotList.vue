@@ -15,18 +15,16 @@
 // - `compact`: the rows of the phone's quick menu sheet and drawer (64 · 56; the game's list on
 //   the phone is always so).
 import type { HTMLAttributes } from 'vue'
-import { computed, nextTick, onBeforeUnmount, provide, ref, toRef, useId, watch } from 'vue'
+import { computed, nextTick, provide, ref, toRef, useId } from 'vue'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { cn } from '@/design-system/lib/cn'
-import { pageZoom } from '@/design-system/lib/zoomed'
 import { useDsTexts } from '@/design-system/lib/texts'
-import { SLOT_LIST_FORM, flipFrom, slotHidden, slotsMore } from './slotList'
+import { SLOT_LIST_FORM, slotHidden, slotsMore } from './slotList'
+import { useSlotFlip } from './useSlotFlip'
 import {
   SLOT_LIST_BLOCK,
   SLOT_LIST_MORE,
-  SLOT_MOVE,
-  SLOT_MOVE_MS,
   SLOTS_SHOWN,
   SlotListForm,
   slotListVariants,
@@ -66,34 +64,8 @@ async function toggle() {
   first?.querySelector<HTMLElement>('[data-slot=ed-slotrow__hit]')?.focus()
 }
 
-// FLIP: the rows' places before the new order is drawn, then each moved row starts from there.
-const reordering = ref(false)
-let still: ReturnType<typeof setTimeout> | undefined
-watch(
-  () => props.items.map(props.itemKey),
-  (now, before) => {
-    if (!list.value || before === undefined || now.join() === before.join()) return
-    const rows = [...list.value.children] as HTMLElement[]
-    const was = new Map(rows.map(r => [r, r.getBoundingClientRect()]))
-    void nextTick(() => {
-      for (const row of [...(list.value?.children ?? [])] as HTMLElement[]) {
-        const from = flipFrom(was.get(row), row.getBoundingClientRect(), pageZoom())
-        if (!from) continue
-        row.style.setProperty('--slot-from-x', `${from.x}px`)
-        row.style.setProperty('--slot-from-y', `${from.y}px`)
-        row.classList.remove(SLOT_MOVE)
-        void row.offsetWidth // a new animation even if one was running
-        row.classList.add(SLOT_MOVE)
-        row.addEventListener('animationend', () => row.classList.remove(SLOT_MOVE), { once: true })
-      }
-      reordering.value = true
-      clearTimeout(still)
-      still = setTimeout(() => (reordering.value = false), SLOT_MOVE_MS)
-    })
-  },
-  { flush: 'pre' },
-)
-onBeforeUnmount(() => clearTimeout(still))
+// FLIP: each row that changes place moves there (useSlotFlip.ts).
+const reordering = useSlotFlip(list, () => props.items.map(props.itemKey))
 
 const listClass = computed(() =>
   cn(slotListVariants({ reordering: reordering.value }), !game.value && props.class),

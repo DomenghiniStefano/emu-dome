@@ -92,6 +92,9 @@ describe('the queue', () => {
     // Fix round: in TV too, 4 s, 8 s with «Annulla» (its key).
     expect(snackbarDuration({ text: 't' }, { tv: true })).toBe(4000)
     expect(snackbarDuration({ text: 't', action: undo }, { tv: true })).toBe(8000)
+    // Its «Annulla» elsewhere (the menu, a key): the same 8 s with no button.
+    expect(snackbarDuration({ text: 't', undoable: true }, { tv: true })).toBe(8000)
+    expect(snackbarDuration({ text: 't', undoable: true })).toBe(8000)
   })
 })
 

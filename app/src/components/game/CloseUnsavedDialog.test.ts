@@ -66,20 +66,26 @@ describe('CloseUnsavedDialog', () => {
     expect(await bodyFor('none')).toBe('Non hai salvataggi: il gioco si avvia dall’inizio.')
   })
 
-  it('answers with its two actions, the High taking the first focus', async () => {
+  it('is the basic Dialog with its three actions, «Salva e chiudi» taking the first focus', async () => {
     await bodyFor('none')
     const foot = [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')]
-    expect(foot.map(b => b.textContent?.trim())).toEqual(['Close without saving', 'Save and close'])
-    expect(document.activeElement).toBe(foot[1])
-    ;(foot[0] as HTMLElement).click()
+    expect(foot.map(b => b.textContent?.trim())).toEqual([
+      'Save and close',
+      'Close without saving',
+      'Cancel',
+    ])
+    expect(document.activeElement).toBe(foot[0])
+    ;(foot[1] as HTMLElement).click()
     expect(wrapper?.emitted('answer')).toEqual([['discard']])
   })
 
-  it('cancels by its ×, once', async () => {
+  it('cancels by «Annulla», once', async () => {
     await bodyFor('none')
-    const close = document.querySelector<HTMLElement>('[data-slot="ed-dialog__close"]')
-    close?.click()
-    close?.click()
+    const cancel = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="ed-dialog__foot"] button'),
+    ][2]
+    cancel?.click()
+    cancel?.click()
     expect(wrapper?.emitted('answer')).toEqual([['cancel']])
   })
 

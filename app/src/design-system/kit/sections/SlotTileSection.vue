@@ -19,9 +19,7 @@ import { ChoiceGroup } from '@/design-system/components/card'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { Link, LinkPlacement } from '@/design-system/components/link'
 import {
-  QuickMenu,
   QuickMenuActions,
-  QuickMenuSection,
   QuickMenuShort,
   QuickMenuStatus,
 } from '@/design-system/components/quick-menu'
@@ -39,6 +37,7 @@ import {
   SlotTileUse,
 } from '@/design-system/components/slot-tile'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
+import KitMenuSample from '@/design-system/kit/KitMenuSample.vue'
 import { art } from './gameSamples'
 
 const kit = useKit()
@@ -304,46 +303,39 @@ const did = (what: string) => (slotDid.value = what)
         <div :class="stage" :style="[game, is(KitDensity.Touch) ? w(360) : {}]">
           <div :class="scrim" />
           <div :class="over">
-            <QuickMenu :style="is(KitDensity.Desktop) ? w(600) : {}">
-              <QuickMenuSection title="Salvataggi rapidi">
-                <ChoiceGroup v-model="chosen" aria-label="Salvataggi rapidi" as-child>
-                  <SlotTiles :form="SlotTilesForm.Strip">
-                    <RadioGroupItem
-                      v-for="(s, i) in strip"
-                      :key="s.value"
-                      :value="s.value"
-                      as-child
+            <KitMenuSample title="Salvataggi rapidi" :style="is(KitDensity.Desktop) ? w(600) : {}">
+              <ChoiceGroup v-model="chosen" aria-label="Salvataggi rapidi" as-child>
+                <SlotTiles :form="SlotTilesForm.Strip">
+                  <RadioGroupItem v-for="(s, i) in strip" :key="s.value" :value="s.value" as-child>
+                    <SlotTile
+                      :use="SlotTileUse.Choice"
+                      :name="s.name"
+                      :when="s.when"
+                      :empty="s.empty"
+                      :warning="s.warning"
                     >
-                      <SlotTile
-                        :use="SlotTileUse.Choice"
-                        :name="s.name"
-                        :when="s.when"
-                        :empty="s.empty"
-                        :warning="s.warning"
-                      >
-                        <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                      </SlotTile>
-                    </RadioGroupItem>
-                  </SlotTiles>
-                </ChoiceGroup>
-                <QuickMenuActions>
-                  <Button :icon="History"
-                    ><span>Carica <QuickMenuShort>dallo slot 2</QuickMenuShort></span></Button
-                  >
-                  <Button :icon="Save"
-                    ><span>Salva <QuickMenuShort>nello slot 2</QuickMenuShort></span></Button
-                  >
-                </QuickMenuActions>
-                <QuickMenuStatus text="Salvato nello slot 2">
-                  <Button :emphasis="ButtonEmphasis.Low" :size="ButtonSize.Small" :icon="Undo2"
-                    >Annulla il salvataggio</Button
-                  >
-                </QuickMenuStatus>
-                <template #link>
-                  <Link :placement="LinkPlacement.Standalone">Tutti gli slot</Link>
-                </template>
-              </QuickMenuSection>
-            </QuickMenu>
+                      <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
+                    </SlotTile>
+                  </RadioGroupItem>
+                </SlotTiles>
+              </ChoiceGroup>
+              <QuickMenuActions>
+                <Button :icon="History"
+                  ><span>Carica <QuickMenuShort>dallo slot 2</QuickMenuShort></span></Button
+                >
+                <Button :icon="Save"
+                  ><span>Salva <QuickMenuShort>nello slot 2</QuickMenuShort></span></Button
+                >
+              </QuickMenuActions>
+              <QuickMenuStatus text="Salvato nello slot 2">
+                <Button :emphasis="ButtonEmphasis.Low" :size="ButtonSize.Small" :icon="Undo2"
+                  >Annulla il salvataggio</Button
+                >
+              </QuickMenuStatus>
+              <template #link>
+                <Link :placement="LinkPlacement.Standalone">Tutti gli slot</Link>
+              </template>
+            </KitMenuSample>
           </div>
         </div>
         <span :class="cap"
@@ -355,37 +347,29 @@ const did = (what: string) => (slotDid.value = what)
         <div :class="stage" :style="game">
           <div :class="scrim" />
           <div :class="over">
-            <QuickMenu :style="w(600)">
-              <QuickMenuSection v-slot="{ titleId }" title="Salvataggi rapidi">
-                <ChoiceGroup v-model="auto" :aria-labelledby="titleId" as-child>
-                  <SlotTiles :form="SlotTilesForm.Strip">
-                    <RadioGroupItem
-                      v-for="(s, i) in strip"
-                      :key="s.value"
-                      :value="s.value"
-                      as-child
+            <KitMenuSample v-slot="{ titleId }" title="Salvataggi rapidi" :style="w(600)">
+              <ChoiceGroup v-model="auto" :aria-labelledby="titleId" as-child>
+                <SlotTiles :form="SlotTilesForm.Strip">
+                  <RadioGroupItem v-for="(s, i) in strip" :key="s.value" :value="s.value" as-child>
+                    <SlotTile
+                      :use="SlotTileUse.Choice"
+                      :name="s.name"
+                      :when="s.when"
+                      :empty="s.empty"
+                      :warning="s.warning"
                     >
-                      <SlotTile
-                        :use="SlotTileUse.Choice"
-                        :name="s.name"
-                        :when="s.when"
-                        :empty="s.empty"
-                        :warning="s.warning"
-                      >
-                        <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                      </SlotTile>
-                    </RadioGroupItem>
-                  </SlotTiles>
-                </ChoiceGroup>
-                <QuickMenuActions>
-                  <Button class="col-span-full">Carica dallo slot automatico</Button>
-                </QuickMenuActions>
-                <FieldNote
-                  >Lo slot automatico si aggiorna da solo: si salva lì solo in
-                  automatico.</FieldNote
-                >
-              </QuickMenuSection>
-            </QuickMenu>
+                      <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
+                    </SlotTile>
+                  </RadioGroupItem>
+                </SlotTiles>
+              </ChoiceGroup>
+              <QuickMenuActions>
+                <Button class="col-span-full">Carica dallo slot automatico</Button>
+              </QuickMenuActions>
+              <FieldNote
+                >Lo slot automatico si aggiorna da solo: si salva lì solo in automatico.</FieldNote
+              >
+            </KitMenuSample>
           </div>
         </div>
         <span :class="cap">Automatico scelto: solo «Carica», a tutta larghezza, e la nota</span>
@@ -395,34 +379,27 @@ const did = (what: string) => (slotDid.value = what)
         <div :class="stage" :style="game">
           <div :class="scrim" />
           <div :class="over">
-            <QuickMenu :style="w(600)">
-              <QuickMenuSection v-slot="{ titleId }" title="Salvataggi rapidi">
-                <ChoiceGroup v-model="empty" :aria-labelledby="titleId" as-child>
-                  <SlotTiles :form="SlotTilesForm.Strip">
-                    <RadioGroupItem
-                      v-for="(s, i) in strip"
-                      :key="s.value"
-                      :value="s.value"
-                      as-child
+            <KitMenuSample v-slot="{ titleId }" title="Salvataggi rapidi" :style="w(600)">
+              <ChoiceGroup v-model="empty" :aria-labelledby="titleId" as-child>
+                <SlotTiles :form="SlotTilesForm.Strip">
+                  <RadioGroupItem v-for="(s, i) in strip" :key="s.value" :value="s.value" as-child>
+                    <SlotTile
+                      :use="SlotTileUse.Choice"
+                      :name="s.name"
+                      :when="s.when"
+                      :empty="s.empty"
+                      :warning="s.warning"
                     >
-                      <SlotTile
-                        :use="SlotTileUse.Choice"
-                        :name="s.name"
-                        :when="s.when"
-                        :empty="s.empty"
-                        :warning="s.warning"
-                      >
-                        <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                      </SlotTile>
-                    </RadioGroupItem>
-                  </SlotTiles>
-                </ChoiceGroup>
-                <QuickMenuActions>
-                  <Button disabled>Slot 3 vuoto</Button>
-                  <Button>Salva nello slot 3</Button>
-                </QuickMenuActions>
-              </QuickMenuSection>
-            </QuickMenu>
+                      <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
+                    </SlotTile>
+                  </RadioGroupItem>
+                </SlotTiles>
+              </ChoiceGroup>
+              <QuickMenuActions>
+                <Button disabled>Slot 3 vuoto</Button>
+                <Button>Salva nello slot 3</Button>
+              </QuickMenuActions>
+            </KitMenuSample>
           </div>
         </div>
         <span :class="cap"
@@ -434,38 +411,31 @@ const did = (what: string) => (slotDid.value = what)
         <div :class="stage" :style="game">
           <div :class="scrim" />
           <div :class="over">
-            <QuickMenu :style="w(600)">
-              <QuickMenuSection v-slot="{ titleId }" title="Salvataggi rapidi">
-                <ChoiceGroup v-model="blocked" :aria-labelledby="titleId" as-child>
-                  <SlotTiles :form="SlotTilesForm.Strip">
-                    <RadioGroupItem
-                      v-for="(s, i) in strip"
-                      :key="s.value"
-                      :value="s.value"
-                      as-child
+            <KitMenuSample v-slot="{ titleId }" title="Salvataggi rapidi" :style="w(600)">
+              <ChoiceGroup v-model="blocked" :aria-labelledby="titleId" as-child>
+                <SlotTiles :form="SlotTilesForm.Strip">
+                  <RadioGroupItem v-for="(s, i) in strip" :key="s.value" :value="s.value" as-child>
+                    <SlotTile
+                      :use="SlotTileUse.Choice"
+                      :name="s.name"
+                      :when="s.when"
+                      :empty="s.empty"
+                      :warning="s.warning"
                     >
-                      <SlotTile
-                        :use="SlotTileUse.Choice"
-                        :name="s.name"
-                        :when="s.when"
-                        :empty="s.empty"
-                        :warning="s.warning"
-                      >
-                        <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                      </SlotTile>
-                    </RadioGroupItem>
-                  </SlotTiles>
-                </ChoiceGroup>
-                <QuickMenuActions>
-                  <Button disabled aria-describedby="kit-slot-blocked">Carica dallo slot 2</Button>
-                  <Button>Salva nello slot 2</Button>
-                </QuickMenuActions>
-                <FieldNote id="kit-slot-blocked" :tone="NoteTone.Warning"
-                  >Il caricamento è disattivato per questo gioco: con Vulkan l’emulatore 3DS si
-                  blocca quando carica lo stato di un homebrew. Puoi comunque salvare.</FieldNote
-                >
-              </QuickMenuSection>
-            </QuickMenu>
+                      <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
+                    </SlotTile>
+                  </RadioGroupItem>
+                </SlotTiles>
+              </ChoiceGroup>
+              <QuickMenuActions>
+                <Button disabled aria-describedby="kit-slot-blocked">Carica dallo slot 2</Button>
+                <Button>Salva nello slot 2</Button>
+              </QuickMenuActions>
+              <FieldNote id="kit-slot-blocked" :tone="NoteTone.Warning"
+                >Il caricamento è disattivato per questo gioco: con Vulkan l’emulatore 3DS si blocca
+                quando carica lo stato di un homebrew. Puoi comunque salvare.</FieldNote
+              >
+            </KitMenuSample>
           </div>
         </div>
         <span :class="cap"
@@ -477,29 +447,31 @@ const did = (what: string) => (slotDid.value = what)
         <div :class="stage" :style="game">
           <div :class="scrim" />
           <div :class="over">
-            <QuickMenu :style="is(KitDensity.Desktop) ? w(600) : {}">
-              <QuickMenuSection v-slot="{ titleId }" title="Tutti gli slot">
-                <ChoiceGroup v-model="panel" :aria-labelledby="titleId" as-child>
-                  <SlotTiles :form="SlotTilesForm.Panel">
-                    <RadioGroupItem v-for="(s, i) in all" :key="s.value" :value="s.value" as-child>
-                      <SlotTile
-                        :use="SlotTileUse.Choice"
-                        :name="s.name"
-                        :when="s.when"
-                        :empty="s.empty"
-                        :warning="s.warning"
-                      >
-                        <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
-                      </SlotTile>
-                    </RadioGroupItem>
-                  </SlotTiles>
-                </ChoiceGroup>
-                <QuickMenuActions>
-                  <Button>Carica dallo slot 2</Button>
-                  <Button>Salva nello slot 2</Button>
-                </QuickMenuActions>
-              </QuickMenuSection>
-            </QuickMenu>
+            <KitMenuSample
+              v-slot="{ titleId }"
+              title="Tutti gli slot"
+              :style="is(KitDensity.Desktop) ? w(600) : {}"
+            >
+              <ChoiceGroup v-model="panel" :aria-labelledby="titleId" as-child>
+                <SlotTiles :form="SlotTilesForm.Panel">
+                  <RadioGroupItem v-for="(s, i) in all" :key="s.value" :value="s.value" as-child>
+                    <SlotTile
+                      :use="SlotTileUse.Choice"
+                      :name="s.name"
+                      :when="s.when"
+                      :empty="s.empty"
+                      :warning="s.warning"
+                    >
+                      <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
+                    </SlotTile>
+                  </RadioGroupItem>
+                </SlotTiles>
+              </ChoiceGroup>
+              <QuickMenuActions>
+                <Button>Carica dallo slot 2</Button>
+                <Button>Salva nello slot 2</Button>
+              </QuickMenuActions>
+            </KitMenuSample>
           </div>
         </div>
         <span :class="cap"

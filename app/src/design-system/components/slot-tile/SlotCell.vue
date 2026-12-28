@@ -28,12 +28,16 @@ const props = defineProps<{
   more?: boolean
   /** The picture's top kept (a DS game's upper screen). */
   shotTop?: boolean
+  /** Ridisegno 2 · 10: the words of the SlotTag in `tag` («Rapido»), said after the name. */
+  tags?: string
   class?: HTMLAttributes['class']
 }>()
 const emit = defineEmits<{ open: [] }>()
 const texts = useDsTexts()
 const spoken = computed(() =>
-  [props.name, props.empty ? texts.value.slotFree : props.when].filter(Boolean).join(', '),
+  [props.name, props.tags, props.empty ? texts.value.slotFree : props.when]
+    .filter(Boolean)
+    .join(', '),
 )
 </script>
 

@@ -2753,11 +2753,17 @@
   },
   "qm": {
     "picks": {
-      "label": "Scelte rapide",
+      "label": "Preset",
       "sharp": "Pixel netti",
       "soft": "Morbido",
-      "lcd": "Schermo LCD",
-      "crt": "TV a tubo catodico"
+      "lcd": "LCD morbido",
+      "crt": "CRT morbido",
+      "text": {
+        "sharp": "Senza effetti, pixel nitidi",
+        "soft": "Senza effetti, pixel sfumati",
+        "lcd": "Con l’effetto Schermo LCD",
+        "crt": "Con l’effetto TV a tubo catodico"
+      }
     },
     "auto": "Automatico",
     "slot": "Slot {slot}",
@@ -2840,7 +2846,7 @@
       "where": "Si cambia in «Modifica la disposizione»."
     },
     "restartTitle": "Riavviare il gioco?",
-    "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
+    "restartText": "Il gioco riparte dall’inizio. Perdi i progressi dall’ultimo salvataggio.",
     "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
     "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
@@ -2882,7 +2888,45 @@
       "now": "Ora",
       "back": "−{s} s"
     },
-    "slowApply": "Applica «{preset}»"
+    "slowApply": "Applica «{preset}»",
+    "slotsLabel": "Slot",
+    "loadNote": "{name} · {when}",
+    "saveOn": "Sullo slot {slot}",
+    "slotFree": "Slot libero",
+    "slotAuto": "Slot automatico",
+    "undoShort": "Annulla",
+    "undoLoadNote": "Il caricamento",
+    "undoLoadName": "Annulla il caricamento dello slot {slot}",
+    "undoLoadNameAuto": "Annulla il caricamento dello slot automatico",
+    "tool": {
+      "restart": "Riavvia",
+      "capture": "Cattura",
+      "captureName": "Cattura schermata",
+      "fullscreen": "Schermo intero",
+      "muted": "Audio spento",
+      "swap": "Scambia",
+      "lid": "Coperchio"
+    },
+    "pages": "Pagine",
+    "closeShort": "Chiudi",
+    "cheatsTitle": "Trucchi",
+    "cheatsOn": "{n} attivo | {n} attivi",
+    "touchControls": "Controlli touch",
+    "touchControlsName": "Controlli touch: modifica la disposizione",
+    "cheatsWarn": "Un trucco può rovinare il salvataggio. Prima di attivarlo, fai un salvataggio rapido.",
+    "cheatLines": "1 riga | {n} righe",
+    "cheatsWhere": "Aggiungi o modifica i codici dalla scheda del gioco.",
+    "cheatsNone": "Nessun codice per questo gioco",
+    "cheatsNoneText": "Aggiungi i codici dalla scheda del gioco.",
+    "screensNote": "Le modifiche valgono solo per questo gioco. Per tutti i giochi, vai in Impostazioni.",
+    "thisGame": "Questo gioco",
+    "appliedGame": "{name} applicato a questo gioco",
+    "changedGame": "Salvato per questo gioco: {name}",
+    "undoChange": "Annulla la modifica",
+    "speedMax": "Massima",
+    "loadedTv": "{text}. Puoi annullare dal menu rapido",
+    "undoTvNote": "Annulla con {key}",
+    "levelName": "Menu rapido: {title}"
   },
   "controls": {
     "keyboard": "Tastiera",
@@ -3735,7 +3779,12 @@
     },
     "qm": {
       "resume": "Riprendi",
-      "resumeName": "Riprendi il gioco"
+      "resumeName": "Riprendi il gioco",
+      "expand": "Allarga il menu",
+      "collapse": "Riduci il menu",
+      "pullUp": "Tira su per vedere tutto",
+      "moreBelow": "Altre voci sotto",
+      "open": "Apri il menu rapido"
     },
     "game": {
       "play": "Gioca",

@@ -2753,11 +2753,17 @@
   },
   "qm": {
     "picks": {
-      "label": "Quick picks",
+      "label": "Presets",
       "sharp": "Sharp pixels",
       "soft": "Soft",
-      "lcd": "LCD screen",
-      "crt": "CRT TV"
+      "lcd": "Soft LCD",
+      "crt": "Soft CRT",
+      "text": {
+        "sharp": "No effect, sharp pixels",
+        "soft": "No effect, blurred pixels",
+        "lcd": "With the LCD screen effect",
+        "crt": "With the CRT TV effect"
+      }
     },
     "auto": "Automatic",
     "slot": "Slot {slot}",
@@ -2840,7 +2846,7 @@
       "where": "You change it in “Edit the layout”."
     },
     "restartTitle": "Restart the game?",
-    "restartText": "The game starts over. Your saves stay, progress since your last save is lost.",
+    "restartText": "The game starts over. Progress since the last save is lost.",
     "restartAfterLoad": "A load is still running. Restart once it’s done.",
     "restarting": "The game is starting over…",
     "cancel": "Cancel",
@@ -2882,7 +2888,45 @@
       "now": "Now",
       "back": "−{s} s"
     },
-    "slowApply": "Apply “{preset}”"
+    "slowApply": "Apply “{preset}”",
+    "slotsLabel": "Slots",
+    "loadNote": "{name} · {when}",
+    "saveOn": "On slot {slot}",
+    "slotFree": "Free slot",
+    "slotAuto": "Automatic slot",
+    "undoShort": "Undo",
+    "undoLoadNote": "The load",
+    "undoLoadName": "Undo the load of slot {slot}",
+    "undoLoadNameAuto": "Undo the load of the automatic slot",
+    "tool": {
+      "restart": "Restart",
+      "capture": "Capture",
+      "captureName": "Capture a screenshot",
+      "fullscreen": "Full screen",
+      "muted": "Sound off",
+      "swap": "Swap",
+      "lid": "Lid"
+    },
+    "pages": "Pages",
+    "closeShort": "Close",
+    "cheatsTitle": "Cheats",
+    "cheatsOn": "{n} on | {n} on",
+    "touchControls": "Touch controls",
+    "touchControlsName": "Touch controls: edit the layout",
+    "cheatsWarn": "A cheat can spoil the save. Before turning one on, make a quick save.",
+    "cheatLines": "1 line | {n} lines",
+    "cheatsWhere": "Add or change the codes from the game’s details.",
+    "cheatsNone": "No codes for this game",
+    "cheatsNoneText": "Add the codes from the game’s details.",
+    "screensNote": "Changes apply to this game only. For every game, go to Settings.",
+    "thisGame": "This game",
+    "appliedGame": "{name} applied to this game",
+    "changedGame": "Saved for this game: {name}",
+    "undoChange": "Undo the change",
+    "speedMax": "Maximum",
+    "loadedTv": "{text}. You can undo it from the quick menu",
+    "undoTvNote": "Undo with {key}",
+    "levelName": "Quick menu: {title}"
   },
   "controls": {
     "keyboard": "Keyboard",
@@ -3735,7 +3779,12 @@
     },
     "qm": {
       "resume": "Resume",
-      "resumeName": "Resume the game"
+      "resumeName": "Resume the game",
+      "expand": "Expand the menu",
+      "collapse": "Shrink the menu",
+      "pullUp": "Pull up to see everything",
+      "moreBelow": "More below",
+      "open": "Open the quick menu"
     },
     "game": {
       "play": "Play",

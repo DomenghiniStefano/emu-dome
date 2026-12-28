@@ -2,7 +2,7 @@
 // data some rows show in a neutral form), why it is locked at this level, its button's text and the
 // options this device offers. The state itself is settingRowModel.ts's.
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
-import { backendKey, useI18n } from '@/i18n/typed'
+import { backendKey, useI18n, type MessageKey } from '@/i18n/typed'
 import {
   backgroundThumbUrl,
   emu,
@@ -66,22 +66,26 @@ export interface SettingRowInput {
   scoped: boolean
   /** The console of the scope being edited: a row its emulator cannot honour is locked. */
   console?: ConsoleId | null
+  /** Held by something outside the settings (the quick menu: `video.scale` while the touch layout
+   * places the screens): locked with this reason whatever the level. */
+  held?: MessageKey | null
 }
 
 export function useSettingRow(props: SettingRowInput) {
   const { t, te } = useI18n()
   const key = computed(() => props.entry.key)
   const value = computed(() => rowValue(props.entry, props.row))
-  const state: ComputedRef<RowState> = computed(() =>
-    rowState(
+  const state: ComputedRef<RowState> = computed(() => {
+    const s = rowState(
       props.entry,
       props.row,
       props.schema,
       props.level,
       props.scoped,
       props.console ?? null,
-    ),
-  )
+    )
+    return props.held ? { ...s, reason: props.held, disabled: true } : s
+  })
 
   // A `bios.*` row with a picker: its status follows its value (the row reset, another file).
   // Unknown (no backend, as in tests): the row keeps saying «built-in».

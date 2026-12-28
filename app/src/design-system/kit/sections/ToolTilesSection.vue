@@ -5,7 +5,7 @@
 // cannot be drawn at rest; the focus with `?nav` and `data-nav-focus`.
 import { reactive } from 'vue'
 import { ArrowDownUp, Camera, Maximize, Laptop, RefreshCw, VolumeX } from '@lucide/vue'
-import { QuickMenu, QuickMenuSection } from '@/design-system/components/quick-menu'
+import KitMenuSample from '@/design-system/kit/KitMenuSample.vue'
 import { ToolTile, ToolTiles, ToolTilesColumns } from '@/design-system/components/tool-tiles'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
@@ -37,26 +37,24 @@ const lid = 'L’emulatore di questo gioco non può chiudere il coperchio.'
         <div :class="stage" :style="[game, w(680)]">
           <div :class="scrim" />
           <div :class="over">
-            <QuickMenu :style="w(600)">
-              <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-                <ToolTiles :columns="ToolTilesColumns.Four" :aria-labelledby="titleId">
-                  <ToolTile :icon="Camera" label="Cattura schermata" />
-                  <ToolTile
-                    :icon="VolumeX"
-                    label="Muto"
-                    :pressed="gba.mute"
-                    @click="gba.mute = !gba.mute"
-                  />
-                  <ToolTile
-                    :icon="Maximize"
-                    label="A schermo intero"
-                    :pressed="gba.full"
-                    @click="gba.full = !gba.full"
-                  />
-                  <ToolTile :icon="RefreshCw" label="Riavvia il gioco" />
-                </ToolTiles>
-              </QuickMenuSection>
-            </QuickMenu>
+            <KitMenuSample v-slot="{ titleId }" title="Strumenti" :style="w(600)">
+              <ToolTiles :columns="ToolTilesColumns.Four" :aria-labelledby="titleId">
+                <ToolTile :icon="Camera" label="Cattura schermata" />
+                <ToolTile
+                  :icon="VolumeX"
+                  label="Muto"
+                  :pressed="gba.mute"
+                  @click="gba.mute = !gba.mute"
+                />
+                <ToolTile
+                  :icon="Maximize"
+                  label="A schermo intero"
+                  :pressed="gba.full"
+                  @click="gba.full = !gba.full"
+                />
+                <ToolTile :icon="RefreshCw" label="Riavvia il gioco" />
+              </ToolTiles>
+            </KitMenuSample>
           </div>
         </div>
         <span :class="cap">Game Boy Advance: quattro colonne, Muto acceso</span>
@@ -65,33 +63,31 @@ const lid = 'L’emulatore di questo gioco non può chiudere il coperchio.'
         <div :class="stage" :style="[game, w(680)]">
           <div :class="scrim" />
           <div :class="over">
-            <QuickMenu :style="w(600)">
-              <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-                <ToolTiles :columns="ToolTilesColumns.Three" :aria-labelledby="titleId" :note="lid">
-                  <ToolTile :icon="Camera" label="Cattura schermata" />
-                  <ToolTile
-                    :icon="VolumeX"
-                    label="Muto"
-                    :pressed="ds.mute"
-                    @click="ds.mute = !ds.mute"
-                  />
-                  <ToolTile
-                    :icon="Maximize"
-                    label="A schermo intero"
-                    :pressed="ds.full"
-                    @click="ds.full = !ds.full"
-                  />
-                  <ToolTile
-                    :icon="ArrowDownUp"
-                    label="Scambia gli schermi"
-                    :pressed="ds.swap"
-                    @click="ds.swap = !ds.swap"
-                  />
-                  <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" disabled />
-                  <ToolTile :icon="RefreshCw" label="Riavvia il gioco" />
-                </ToolTiles>
-              </QuickMenuSection>
-            </QuickMenu>
+            <KitMenuSample v-slot="{ titleId }" title="Strumenti" :style="w(600)">
+              <ToolTiles :columns="ToolTilesColumns.Three" :aria-labelledby="titleId" :note="lid">
+                <ToolTile :icon="Camera" label="Cattura schermata" />
+                <ToolTile
+                  :icon="VolumeX"
+                  label="Muto"
+                  :pressed="ds.mute"
+                  @click="ds.mute = !ds.mute"
+                />
+                <ToolTile
+                  :icon="Maximize"
+                  label="A schermo intero"
+                  :pressed="ds.full"
+                  @click="ds.full = !ds.full"
+                />
+                <ToolTile
+                  :icon="ArrowDownUp"
+                  label="Scambia gli schermi"
+                  :pressed="ds.swap"
+                  @click="ds.swap = !ds.swap"
+                />
+                <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" disabled />
+                <ToolTile :icon="RefreshCw" label="Riavvia il gioco" />
+              </ToolTiles>
+            </KitMenuSample>
           </div>
         </div>
         <span :class="cap"
@@ -105,21 +101,19 @@ const lid = 'L’emulatore di questo gioco non può chiudere il coperchio.'
   <section v-if="is(KitDensity.Touch)" :class="block">
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="ex">
-      <QuickMenu :style="w(360)">
-        <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-          <ToolTiles :columns="ToolTilesColumns.Four" :aria-labelledby="titleId" :note="lid">
-            <ToolTile :icon="Camera" label="Cattura schermata" />
-            <ToolTile :icon="VolumeX" label="Muto" :pressed="ds.mute" @click="ds.mute = !ds.mute" />
-            <ToolTile
-              :icon="ArrowDownUp"
-              label="Scambia gli schermi"
-              :pressed="ds.swap"
-              @click="ds.swap = !ds.swap"
-            />
-            <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" disabled />
-          </ToolTiles>
-        </QuickMenuSection>
-      </QuickMenu>
+      <KitMenuSample v-slot="{ titleId }" title="Strumenti" :style="w(360)">
+        <ToolTiles :columns="ToolTilesColumns.Four" :aria-labelledby="titleId" :note="lid">
+          <ToolTile :icon="Camera" label="Cattura schermata" />
+          <ToolTile :icon="VolumeX" label="Muto" :pressed="ds.mute" @click="ds.mute = !ds.mute" />
+          <ToolTile
+            :icon="ArrowDownUp"
+            label="Scambia gli schermi"
+            :pressed="ds.swap"
+            @click="ds.swap = !ds.swap"
+          />
+          <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" disabled />
+        </ToolTiles>
+      </KitMenuSample>
       <span :class="cap"
         >Alti 72; sul telefono «A schermo intero» non c’è e le altre si ricompongono</span
       >
@@ -130,39 +124,30 @@ const lid = 'L’emulatore di questo gioco non può chiudere il coperchio.'
     <h3 :class="head">TV · data-layout="tv"</h3>
     <div :class="row">
       <div :class="ex">
-        <QuickMenu>
-          <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-            <ToolTiles :columns="ToolTilesColumns.Four" :aria-labelledby="titleId" :note="lid">
-              <ToolTile :icon="Camera" label="Cattura schermata" data-nav-focus />
-              <ToolTile
-                :icon="VolumeX"
-                label="Muto"
-                :pressed="ds.mute"
-                @click="ds.mute = !ds.mute"
-              />
-              <ToolTile
-                :icon="ArrowDownUp"
-                label="Scambia gli schermi"
-                :pressed="ds.swap"
-                @click="ds.swap = !ds.swap"
-              />
-              <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" disabled />
-            </ToolTiles>
-          </QuickMenuSection>
-        </QuickMenu>
+        <KitMenuSample v-slot="{ titleId }" title="Strumenti">
+          <ToolTiles :columns="ToolTilesColumns.Four" :aria-labelledby="titleId" :note="lid">
+            <ToolTile :icon="Camera" label="Cattura schermata" data-nav-focus />
+            <ToolTile :icon="VolumeX" label="Muto" :pressed="ds.mute" @click="ds.mute = !ds.mute" />
+            <ToolTile
+              :icon="ArrowDownUp"
+              label="Scambia gli schermi"
+              :pressed="ds.swap"
+              @click="ds.swap = !ds.swap"
+            />
+            <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" disabled />
+          </ToolTiles>
+        </KitMenuSample>
         <span :class="cap">Alti 120; anello sul tasto col focus</span>
       </div>
       <div :class="ex">
-        <QuickMenu>
-          <QuickMenuSection v-slot="{ titleId }" title="Strumenti">
-            <ToolTiles :columns="ToolTilesColumns.Four" low :aria-labelledby="titleId">
-              <ToolTile :icon="Camera" label="Cattura schermata" />
-              <ToolTile :icon="VolumeX" label="Muto" pressed data-nav-focus />
-              <ToolTile :icon="ArrowDownUp" label="Scambia gli schermi" :pressed="false" />
-              <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" />
-            </ToolTiles>
-          </QuickMenuSection>
-        </QuickMenu>
+        <KitMenuSample v-slot="{ titleId }" title="Strumenti">
+          <ToolTiles :columns="ToolTilesColumns.Four" low :aria-labelledby="titleId">
+            <ToolTile :icon="Camera" label="Cattura schermata" />
+            <ToolTile :icon="VolumeX" label="Muto" pressed data-nav-focus />
+            <ToolTile :icon="ArrowDownUp" label="Scambia gli schermi" :pressed="false" />
+            <ToolTile :icon="Laptop" label="Chiudi il coperchio" :pressed="false" />
+          </ToolTiles>
+        </KitMenuSample>
         <span :class="cap">Forma bassa: alte 80 invece di 120, icona a sinistra del nome</span>
       </div>
     </div>

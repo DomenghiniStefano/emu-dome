@@ -1,5 +1,5 @@
-// G09 quick picks (design on #43, from #38): each sets image size, smoothing and the screen
-// effect together, «in prova» like every other change in the quick menu.
+// «Preset» in «Schermi e immagine» (frame a06-019): each sets image size, smoothing and the screen
+// effect together, for the open game.
 import type { MessageKey } from '@/i18n/typed'
 import type { SettingKey, SettingValue } from '@/emu'
 
@@ -23,6 +23,8 @@ export interface ScreenPick {
   id: ScreenPickId
   /** i18n key of its label. */
   label: MessageKey
+  /** i18n key of its description («Senza effetti, pixel nitidi»). */
+  text: MessageKey
   /** Every value it sets is the current one. */
   on: boolean
   /**
@@ -30,12 +32,14 @@ export interface ScreenPick {
    * change, so only a pick that keeps the effect as it is can be used (its card says why).
    */
   available: boolean
+  /** Why it is unavailable: the lock of the first setting it would change. */
+  why: MessageKey | null
 }
 
 export interface ScreenPickInput {
   value: (key: SettingKey) => SettingValue | null
-  /** The setting cannot change at the Session level (`lockReason` is not null). */
-  locked: (key: SettingKey) => boolean
+  /** Why the setting cannot change here (`lockReason`, or held), null when it can. */
+  locked: (key: SettingKey) => MessageKey | null
 }
 
 /** The picks as the bar shows them. */
@@ -45,11 +49,14 @@ export function screenPicks(c: ScreenPickInput): ScreenPick[] {
       key,
       same: c.value(key) === v,
     }))
+    const why = same.map(s => (s.same ? null : c.locked(s.key))).find(r => r !== null) ?? null
     return {
       id,
       label: `qm.picks.${id}`,
+      text: `qm.picks.text.${id}`,
       on: same.every(s => s.same),
-      available: same.every(s => s.same || !c.locked(s.key)),
+      available: why === null,
+      why,
     }
   })
 }

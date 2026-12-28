@@ -25,7 +25,8 @@ import { useToasts } from '@/composables/useToasts'
 import { uiMode } from '@/composables/useUiMode'
 import { keyboardSeen } from '@/lib/inputMode'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
-import { GameHud } from '@/design-system/components/game-hud'
+import { GameHud, MenuButton } from '@/design-system/components/game-hud'
+import { Kbd } from '@/design-system/components/kbd'
 import { flow } from './gameFlow'
 import type { InsetPx } from './inset'
 import { quickMenuHintKeys } from './quickMenuHint'
@@ -45,6 +46,8 @@ const props = defineProps<{
   stats: Pick<Stats, 'emuFps' | 'targetFps'> | null
   /** The quick menu is open: no hint. */
   menuOpen: boolean
+  /** The resume question or the close is on screen: the menu's button would do nothing there. */
+  menuAway?: boolean
   mode: VideoMode
   /** The edges the quick menu or the touch controls keep clear of the game. */
   inset: InsetPx
@@ -58,6 +61,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** E12's preset confirmation opens (the game pauses, the interface takes the input) or goes. */
   overlay: [open: boolean]
+  /** «☰ Menu rapido Esc» pressed: open the quick menu, as Esc. */
+  menu: []
 }>()
 const { t, te, n } = useI18n()
 const toasts = useToasts()
@@ -172,6 +177,18 @@ const hint = computed(() => {
       <Badge v-if="rewinding" :tone="BadgeTone.Cover">{{ t('hud.rewinding') }}</Badge>
       <Badge v-if="slowText" :tone="BadgeTone.Cover">{{ slowText }}</Badge>
     </GameHud>
+    <!-- Ridisegno 2 · 10: the quick menu's button (computer) or its label (TV); none on the phone,
+         nor with the menu open, the resume question or the close on screen. -->
+    <MenuButton
+      v-if="!menuOpen && !menuAway && !touchDensity"
+      :tv="uiMode.tv"
+      :shortcut="t('flow.hintEsc')"
+      @open="emit('menu')"
+    >
+      <template #key
+        ><Kbd>{{ t('flow.hintHome') }}</Kbd></template
+      >
+    </MenuButton>
   </div>
   <PresetConfirmDialog
     v-if="slowConfirm"

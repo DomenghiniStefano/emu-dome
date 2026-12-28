@@ -31,7 +31,7 @@ import { createCoverRequest } from '@/components/cover/useCoverRequest'
 import CoverCropDialog from '@/components/cover/CoverCropDialog.vue'
 import { report, setErrorSink, settle } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
-import { gamepadName, speedLabel } from '@/i18n/labels'
+import { speedLabel } from '@/i18n/labels'
 import { shownSpeed } from '@/components/game/session'
 import { useVideoMode } from '@/components/game/useVideoMode'
 import AppShell from '@/components/shell/AppShell.vue'
@@ -66,7 +66,7 @@ setErrorSink(toast.failWith)
 // The phone's shell reports the room its sections get; the Drive pushes sit in it (#142).
 provideShellArea()
 const { firstRun, decide: decideFirstRun, finish: finishFirstRun } = useFirstRun(toast)
-const { videoMode, nativeAvailable, load: loadVideoMode, setVideoMode } = useVideoMode(toast)
+const { videoMode, load: loadVideoMode } = useVideoMode(toast)
 // «Usa come copertina» on the screenshot toast (#85): kept until the quick menu is open or the
 // game has closed, so «Adatta la copertina» never covers the game being played.
 const coverRequest = createCoverRequest()
@@ -202,12 +202,14 @@ onMounted(async () => {
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"
       :menu-open="menuOpen"
+      :menu-away="flow.resumeAsk || flow.ending"
       :mode="videoMode"
       :inset="videoInset"
       :touch-controls="touchControls"
       :game-size="session.gameSize.value"
       :game-id="game.id"
       @overlay="open => report(session.setOverlay(open))"
+      @menu="report(session.setMenu(true))"
     />
     <LidClosedDialog
       v-if="screens.shown.value?.lidClosed && !menuOpen && !flow.ending"
@@ -252,8 +254,9 @@ onMounted(async () => {
       :key-table="keyTable"
       :input-display="inputDisplay"
     />
-    <!-- The quick menu opens rising while it fades in, and closes the same way, quicker
-         (lib/motion.ts); while it leaves it takes no press and no focus. -->
+    <!-- The quick menu comes in from its edge (the sheet from the bottom, the side panel from the
+         right) and leaves the same way, quicker (lib/motion.ts); while it leaves it takes no press
+         and no focus. -->
     <Transition
       :enter-active-class="PANEL_ENTER"
       :leave-active-class="PANEL_LEAVE"
@@ -265,19 +268,13 @@ onMounted(async () => {
         v-if="menuOpen && !flow.ending"
         :game="game"
         :speed="speed"
-        :video-mode="videoMode"
-        :native-available="nativeAvailable"
-        :controller="uiMode.pad ? gamepadName(uiMode.pad) : null"
         :current-slot="session.comboSlot.value"
         :undo-load-slot="settings.undoAllowed ? session.undoLoadSlot.value : null"
-        :undo-load-resumed="session.undoLoadResumed.value"
         :load-line-seen="session.loadLineSeen.value"
         :muted="session.muted.value"
         :fullscreen="session.fullscreen.value"
         :screens="screens.shown.value"
         :rewind-seconds="stats?.rewindSeconds ?? 0"
-        :play-inset="videoInset"
-        @video-mode="setVideoMode"
         @resume="session.setMenu(false)"
         @speed="session.setSpeed"
         @save="session.save"
@@ -296,9 +293,6 @@ onMounted(async () => {
         @swap-screens="screens.swap"
         @toggle-lid="screens.toggleLid"
         @layout="screens.setLayout"
-        @fps="session.toggleFps"
-        @next-layout="screens.nextLayout"
-        @open-game="launch.switchToLibraryGame"
       />
     </Transition>
   </template>

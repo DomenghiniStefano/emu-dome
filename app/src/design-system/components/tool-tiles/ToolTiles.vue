@@ -31,6 +31,7 @@ provide(TOOL_NOTE_ID, () => (props.note ? noteId : undefined))
     role="group"
     data-slot="ed-tools"
     :data-low="low ? '' : undefined"
+    :data-row="columns === ToolTilesColumns.Row ? '' : undefined"
     :class="cn(toolTilesVariants({ columns }), props.class)"
   >
     <slot />
