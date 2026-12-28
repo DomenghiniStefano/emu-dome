@@ -42,3 +42,26 @@ export function steppedSlot(slots: readonly number[], chosen: number, forward: b
   if (i < 0) return (forward ? numbered[0] : numbered[n - 1]) ?? chosen
   return numbered[(i + (forward ? 1 : n - 1)) % n] ?? chosen
 }
+
+/**
+ * «Tutti gli slot» (Ridisegno 2 · 10, frames a06-0xx): the full slots from the newest to the
+ * oldest, the automatic one among them, then one free slot, the first numbered one empty; never
+ * more than one «Slot libero». The order follows the last save, so a slot just saved climbs to the
+ * top (SlotList moves it, FLIP 280).
+ */
+export function slotsByNewest(slots: readonly SlotInfo[]): SlotInfo[] {
+  const full = slots
+    .filter(s => s.savedAt !== null)
+    .sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))
+  const free = slots.find(s => s.savedAt === null && !isAutoSlot(s.slot))
+  return free ? [...full, free] : full
+}
+
+/** The strip's cells on the computer and in TV: the first `count` of `ordered`, the chosen slot
+ * always among them (in the last cell when it is older). */
+export function stripSlots(ordered: readonly SlotInfo[], chosen: number, count = 3): SlotInfo[] {
+  const head = ordered.slice(0, count)
+  if (head.some(s => s.slot === chosen)) return head
+  const picked = ordered.find(s => s.slot === chosen)
+  return picked ? [...head.slice(0, count - 1), picked] : head
+}

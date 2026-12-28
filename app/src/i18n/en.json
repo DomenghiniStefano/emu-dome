@@ -2847,7 +2847,16 @@
       "now": "Now",
       "back": "−{s} s"
     },
-    "slowApply": "Apply “{preset}”"
+    "slowApply": "Apply “{preset}”",
+    "slotsLabel": "Slots",
+    "loadNote": "{name} · {when}",
+    "saveOn": "On slot {slot}",
+    "slotFree": "Free slot",
+    "slotAuto": "Automatic slot",
+    "undoShort": "Undo",
+    "undoLoadNote": "The load",
+    "undoLoadName": "Undo the load of slot {slot}",
+    "undoLoadNameAuto": "Undo the load of the automatic slot"
   },
   "controls": {
     "keyboard": "Keyboard",

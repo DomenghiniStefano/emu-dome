@@ -2847,7 +2847,16 @@
       "now": "Ora",
       "back": "−{s} s"
     },
-    "slowApply": "Applica «{preset}»"
+    "slowApply": "Applica «{preset}»",
+    "slotsLabel": "Slot",
+    "loadNote": "{name} · {when}",
+    "saveOn": "Sullo slot {slot}",
+    "slotFree": "Slot libero",
+    "slotAuto": "Slot automatico",
+    "undoShort": "Annulla",
+    "undoLoadNote": "Il caricamento",
+    "undoLoadName": "Annulla il caricamento dello slot {slot}",
+    "undoLoadNameAuto": "Annulla il caricamento dello slot automatico"
   },
   "controls": {
     "keyboard": "Tastiera",
