@@ -7,8 +7,9 @@
   --opacity-muted: 0.6;
 }
 
-/* The cover haze (styles/utilities.css `haze`): 0.5 in Scuro, fainter in Chiaro, none in Nero, and
-   none with «Riduci la trasparenza». */
+/* The cover haze (styles/utilities.css `haze`, `haze-hero`): 0.5 in Scuro, none in Nero, none in
+   Chiaro (Ridisegno 2 · 01, DS.md «Chiaro»: niente nebbia, bundle.css 2410), and none with «Riduci la
+   trasparenza». */
 :root,
 [data-theme] {
   --haze-opacity: 0.5;
@@ -17,7 +18,7 @@
   --haze-opacity: 0;
 }
 [data-theme='light'] {
-  --haze-opacity: 0.12;
+  --haze-opacity: 0;
 }
 :root[data-transp='reduce'],
 :root[data-transp='reduce'] [data-theme] {

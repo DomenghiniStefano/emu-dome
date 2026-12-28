@@ -822,3 +822,29 @@
   );
   --d-qm-foot-ground: calc(var(--d-qm-side-room) - var(--d-qm-pad-b));
 }
+
+/* Ridisegno 2 · 01: the package's density values (DS.md §1 «Variabili CSS»).
+   - `--d-target`: the smallest touch area, 24 · 48 · 48 (bundle.css 2456-2458; the phone's is
+     `size-target-touch`); small controls and `ed-hit` extend to it with an `::after`, the look
+     unchanged.
+   - `--qm-pad` / `--qm-gap`: the quick menu's padding and gap between its blocks, 20 · 16 on the
+     desktop, 16 · 12 on the phone (upright and on its side), 48 · 20 in TV (bundle.css 2474-2477,
+     where the package sets them on `.ed-qm--sheet` / `.ed-qm--drawer`: only the quick menu reads
+     them). The package's names, without `--d-`. TV values drawn for 1920 x 1080, scaled. */
+:root,
+[data-density],
+[data-layout] {
+  --d-target: 24px;
+  --qm-pad: var(--spacing-5);
+  --qm-gap: var(--spacing-4);
+}
+[data-density='touch'] {
+  --d-target: var(--size-target-touch);
+  --qm-pad: var(--spacing-4);
+  --qm-gap: var(--spacing-3);
+}
+[data-layout='tv'] {
+  --d-target: calc(48px * var(--tv-scale));
+  --qm-pad: calc(48px * var(--tv-scale));
+  --qm-gap: calc(20px * var(--tv-scale));
+}
