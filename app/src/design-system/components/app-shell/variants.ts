@@ -5,6 +5,10 @@ import { cva } from 'class-variance-authority'
 // 1884-1885): the app's frame outside the game. It does not scroll: the page does. The bars
 // carry no edge and no ground of their own (v2): they lie on the shell's `bg`.
 
+/** Which side of the phone on its side the frame keeps clear of the notch itself (no column). */
+export const ShellNotch = { None: 'none', Start: 'start', End: 'end' } as const
+export type ShellNotch = (typeof ShellNotch)[keyof typeof ShellNotch]
+
 // The frame: on the desktop the side bar down the whole height beside the top bar (52) and the
 // page; on the phone the bar, the page and the section bar in rows (on its side `rail`: the
 // section column on the left beside the bar and the page); in TV the head, the page and the keys'
@@ -21,8 +25,15 @@ export const appShellVariants = cva(
       // Ridisegno 2 · 05: on its side with the camera on the right, the column at the end (the
       // package's left column mirrored). Only with `rail`.
       end: { true: 'touch:grid-cols-shell-end', false: '' },
+      // Ridisegno 2 · 05: on its side with no column drawn (an inner page, a game's details), the
+      // notch's side kept clear by the frame, the column's inset (`safe-*-touch`).
+      notch: {
+        [ShellNotch.None]: '',
+        [ShellNotch.Start]: 'touch:pl-safe-left-touch',
+        [ShellNotch.End]: 'touch:pr-safe-right-touch',
+      },
     },
-    defaultVariants: { rail: false, end: false },
+    defaultVariants: { rail: false, end: false, notch: ShellNotch.None },
   },
 )
 export type AppShellVariants = VariantProps<typeof appShellVariants>

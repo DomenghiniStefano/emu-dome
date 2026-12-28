@@ -47,6 +47,7 @@ import {
   SHELL_HAZE,
   SHELL_HINTS,
   SHELL_TITLE,
+  ShellNotch,
   appShellVariants,
   shellBarVariants,
   shellMainVariants,
@@ -86,25 +87,32 @@ function goBack() {
   if (inner.value) inner.value.back()
   else emit('back')
 }
-const hasNav = computed(() => !!slots.nav && !appbar.value)
+// Plain functions read at render, not computeds: `useSlots()` is not reactive, so a computed over
+// a slot keeps its first answer when the caller adds or drops the slot (a phone's details drop
+// the Navigation and get it back).
+const hasNav = () => !!slots.nav && !appbar.value
 const navClass = computed(() => shellNavVariants({ rail: props.rail, end: railEnd.value }))
-const barClass = computed(() =>
-  cn(shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value })),
-)
-const mainClass = computed(() => shellMainVariants({ bare: !hasNav.value }))
+// On its side with no column (an inner page, a game's details), the frame keeps the notch's
+// side clear itself: the column held that inset.
+const frameClass = () =>
+  appShellVariants({
+    rail: !!props.rail && hasNav(),
+    end: railEnd.value && hasNav(),
+    notch:
+      !props.rail || hasNav() ? ShellNotch.None : railEnd.value ? ShellNotch.End : ShellNotch.Start,
+  })
+const barClass = () =>
+  cn(shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value }))
+const mainClass = () => shellMainVariants({ bare: !hasNav() })
 </script>
 
 <template>
   <!-- On its side with no Navigation the frame is one column (bundle.css 1949-1950). -->
-  <div
-    ref="root"
-    data-slot="ed-shell"
-    :class="appShellVariants({ rail: rail && hasNav, end: railEnd && hasNav })"
-  >
-    <div v-if="navFirst && hasNav" data-slot="ed-shell__nav" :class="navClass">
+  <div ref="root" data-slot="ed-shell" :class="frameClass()">
+    <div v-if="navFirst && hasNav()" data-slot="ed-shell__nav" :class="navClass">
       <slot name="nav" />
     </div>
-    <div data-slot="ed-shell__bar" :class="barClass">
+    <div data-slot="ed-shell__bar" :class="barClass()">
       <template v-if="appbar">
         <AppBarBack @back="goBack" />
         <h1 v-if="barTitle" data-slot="ed-appbar__title" :class="APPBAR_TITLE">{{ barTitle }}</h1>
@@ -114,7 +122,7 @@ const mainClass = computed(() => shellMainVariants({ bare: !hasNav.value }))
       </template>
       <template v-else>
         <h1 v-if="title" data-slot="ed-page__title" :class="SHELL_TITLE">{{ title }}</h1>
-        <div v-if="navInBar && hasNav" data-slot="ed-shell__nav" :class="navClass">
+        <div v-if="navInBar && hasNav()" data-slot="ed-shell__nav" :class="navClass">
           <slot name="nav" />
         </div>
         <slot name="bar" :inner="appbar" />
@@ -128,11 +136,11 @@ const mainClass = computed(() => shellMainVariants({ bare: !hasNav.value }))
         </span>
       </span>
     </div>
-    <div data-slot="ed-shell__main" :class="mainClass">
+    <div data-slot="ed-shell__main" :class="mainClass()">
       <div data-slot="ed-haze" aria-hidden="true" :class="SHELL_HAZE" />
       <slot />
     </div>
-    <div v-if="navLast && hasNav" data-slot="ed-shell__nav" :class="navClass">
+    <div v-if="navLast && hasNav()" data-slot="ed-shell__nav" :class="navClass">
       <slot name="nav" />
     </div>
     <div v-if="slots.hints" :class="SHELL_HINTS"><slot name="hints" /></div>
