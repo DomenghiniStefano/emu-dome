@@ -20,6 +20,8 @@ export function useSaveImport(
   const targetChosen = ref(false)
   const targetFound = ref(false)
   const targetSaves = ref<GameSaves | null>(null)
+  /** The target's saves could not be read: what the import would replace is not known. */
+  const targetFailed = ref(false)
   const choosingGame = ref(false)
   const importing = ref(false)
 
@@ -35,10 +37,12 @@ export function useSaveImport(
     target.value = g
     // The game chosen before may still be read: its saves are not this one's.
     targetSaves.value = null
+    targetFailed.value = false
     try {
       const saves = await loadGameSaves(g, slotCount.value)
       if (target.value?.id === g.id) targetSaves.value = saves
     } catch (e) {
+      if (target.value?.id === g.id) targetFailed.value = true
       fail(e)
     }
   }
@@ -100,6 +104,7 @@ export function useSaveImport(
     target,
     targetFound,
     targetSaves,
+    targetFailed,
     choosingGame,
     importing,
     picking,

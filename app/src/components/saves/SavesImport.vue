@@ -28,6 +28,8 @@ const props = defineProps<{
   /** The game was found from the file name, not chosen. */
   targetFound: boolean
   targetSaves: GameSaves | null
+  /** The target's saves could not be read. */
+  targetFailed?: boolean
   importing: boolean
   /** The file picker is open: its button turns. */
   picking?: boolean
@@ -64,7 +66,10 @@ const why = computed(() =>
     ? t('saves.importer.whyFile')
     : !props.target
       ? t('saves.importer.whyGame')
-      : null,
+      : // Until they are read, what the import would replace cannot be said.
+        !props.targetSaves
+        ? t(props.targetFailed ? 'saves.importer.whySavesFailed' : 'saves.importer.whySaves')
+        : null,
 )
 // The phone upright stacks; on its side (r08-v05-l) the rows keep their button on the right and the
 // actions sit at the right end, «Annulla» before «Importa».

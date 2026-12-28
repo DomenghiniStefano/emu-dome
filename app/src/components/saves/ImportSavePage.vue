@@ -28,7 +28,8 @@ const importer = useSaveImport(settings.slotCount, fail, async () => {
   toasts.notify(t('saves.imported'))
   emit('close')
 })
-const { candidate, target, targetFound, targetSaves, choosingGame, importing, picking } = importer
+const { candidate, target, targetFound, targetSaves, targetFailed } = importer
+const { choosingGame, importing, picking } = importer
 const games = computed(() => sortByTitle(library.games))
 
 const layout = useDeviceLayout()
@@ -53,6 +54,7 @@ onMounted(async () => {
       :target="target"
       :target-found="targetFound"
       :target-saves="targetSaves"
+      :target-failed="targetFailed"
       :importing="importing"
       :picking="picking"
       :form="form"

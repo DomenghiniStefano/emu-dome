@@ -98,6 +98,17 @@ describe('useSaveImport', () => {
     expect(importer.target.value).toEqual(zelda)
   })
 
+  it('says when the game’s saves cannot be read, until another read', async () => {
+    const { importer, fail } = setup()
+    bridge.game.mockRejectedValueOnce({ code: 'io' })
+    await importer.chooseTarget(zelda)
+    expect(fail).toHaveBeenCalledWith({ code: 'io' })
+    expect(importer.targetFailed.value).toBe(true)
+    await importer.chooseTarget(zelda)
+    expect(importer.targetFailed.value).toBe(false)
+    expect(importer.targetSaves.value).toEqual(saves)
+  })
+
   it('a picker cancelled changes nothing', async () => {
     const { importer } = setup()
     bridge.importPick.mockResolvedValueOnce(null)

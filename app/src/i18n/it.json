@@ -3161,6 +3161,8 @@
       "gameNone": "Nessun gioco scelto.",
       "whyFile": "Prima scegli il file.",
       "whyGame": "Prima scegli il gioco.",
+      "whySaves": "EmuDome sta leggendo i salvataggi del gioco.",
+      "whySavesFailed": "I salvataggi del gioco non si leggono. Scegli di nuovo il gioco.",
       "chooseGame": "Scegli il gioco…",
       "otherGame": "Scegli un altro gioco…",
       "replaceWarn": "Il salvataggio attuale ({when}) va tra i backup.",

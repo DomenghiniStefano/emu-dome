@@ -3161,6 +3161,8 @@
       "gameNone": "No game chosen yet.",
       "whyFile": "Choose the file first.",
       "whyGame": "Choose the game first.",
+      "whySaves": "EmuDome is reading the game’s saves.",
+      "whySavesFailed": "The game’s saves can’t be read. Choose the game again.",
       "chooseGame": "Choose the game…",
       "otherGame": "Choose another game…",
       "replaceWarn": "The current save ({when}) goes to the backups.",
