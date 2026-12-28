@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { added, cheatTitle, hasCode, normalizedCode, removed, switched } from './cheatList'
+import {
+  added,
+  cheatTitle,
+  codeLines,
+  edited,
+  hasCode,
+  normalizedCode,
+  removed,
+  switched,
+} from './cheatList'
 
 const a = { name: 'Soldi', code: '02000000 00000063', enabled: false }
 const b = { name: '', code: '82005274\n1F00FFFF', enabled: true }
@@ -24,6 +33,18 @@ describe('cheat list', () => {
       '82000130 0000\n82000132 0001',
     )
     expect(added([], '', '1234\n5678')).toEqual([{ name: '', code: '1234\n5678', enabled: true }])
+  })
+
+  it('edits one cheat’s name and code, its switch and the others kept', () => {
+    expect(edited([a, b], 1, ' Vite ', ' 1111 \n\n 2222 ')).toEqual([
+      a,
+      { name: 'Vite', code: '1111\n2222', enabled: true },
+    ])
+  })
+
+  it('counts a code’s lines, blank ones left out', () => {
+    expect(codeLines(b.code)).toBe(2)
+    expect(codeLines('1234\n\n')).toBe(1)
   })
 
   it('a code of blanks is no code', () => {

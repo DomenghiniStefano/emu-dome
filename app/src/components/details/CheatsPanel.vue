@@ -1,58 +1,62 @@
 <script setup lang="ts">
-// A game's cheats (L08, #287): the game details' «Cheat» tab and the quick menu's «Cheat» page.
-// No frame (Ridisegno 16): composed like the details' other tabs. A LabelledBlock («Cheat», its
-// title shown only in the details: the quick menu's page names it already; the lead as its note)
-// with the game's cheats as SettingRows, a Switch each and «Rimuovi» (icon and words, #104), then
-// the data Card «Aggiungi un cheat» (name, code one per line) and «Importa un file .cht». Every
-// change saves the whole list (the backend sends the enabled codes to the game at once if it is
-// open) and shows what was saved. On a console whose emulator takes no cheats (the 3DS) the
-// block says why and offers nothing.
+// A game's cheats (#287): the game details' «Trucchi» tab (`titled`; package SCHERMATE.md «D12 ·
+// Scheda Trucchi», a03-101 … a03-109, a03-201) and the quick menu's page (G18, «Trucchi in
+// gioco»). Every change saves the whole list (the backend sends the enabled codes to the game at
+// once if it is open) and shows what was saved. On a console whose emulator takes no cheats (the
+// 3DS) the panel says why and offers nothing.
+// - The tab: a LabelledBlock «Codici trucco» with no title shown, its sentence on top; the warning
+//   (`ed-note--warning`); one CheatItem per code (its name, «N righe», the Switch, «…»: Modifica ·
+//   Elimina, Start in TV); «Aggiungi un codice» under the list, and «Importa un file .cht» beside
+//   it (not in the frames, kept). None: the compact EmptyState `ed-illo--cheats` with «Aggiungi un
+//   codice». «Aggiungi un codice» and «Modifica» open the same Dialog: on the phone full screen
+//   (× «Annulla», «Aggiungi» / «Salva» in its head), elsewhere the window (TV the panel) with
+//   «Annulla» · «Aggiungi»; fields Nome, Codice (multi-line, monospace), Formato (only «Automatico»
+//   for now, disabled with its reason); the confirmation unavailable until there is a code.
+// - In game: the warning, the codes with their Switch only (no «…», no add), a line saying where
+//   they are added; none: the small EmptyState.
 //
-// Controller / keyboard: the shell's nav scope; the switches take A, the fields type. «Rimuovi»
-// leaves the focus on the row now in its place (the previous one at the end; with none left,
-// «Aggiungi un cheat»'s name field).
+// Controller / keyboard: the shell's (or the quick menu's) nav scope; the switches take A, the
+// Menu and the Dialog their own scope. A deleted code leaves the focus on the code now in its
+// place (the previous one at the end; with none left, «Aggiungi un codice»).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { FileUp, Plus, Trash2 } from '@lucide/vue'
+import { Ellipsis, FileUp, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type Cheat, type GameId } from '@/emu'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
+import { library } from '@/lib/library'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
-import { Card, CardTitle, CardTitleKind } from '@/design-system/components/card'
-import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import { Dialog, DialogForm } from '@/design-system/components/dialog'
+import {
+  EmptyState,
+  EmptyStateShape,
+  IlloScene,
+  IlloSize,
+} from '@/design-system/components/empty-state'
 import { Field } from '@/design-system/components/field'
 import { Input, TextArea } from '@/design-system/components/input'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
-import { List } from '@/design-system/components/list'
-import { SettingLayout, SettingRow } from '@/design-system/components/setting-row'
-import { Switch } from '@/design-system/components/switch'
+import { LabelledBlock, Note } from '@/design-system/components/labelled-block'
+import { CheatItem, List } from '@/design-system/components/list'
+import { Menu, MenuItem, MenuItemTone } from '@/design-system/components/menu'
+import { Select } from '@/design-system/components/select'
 import { Text, TextTone } from '@/design-system/components/text'
-import { added, cheatTitle, hasCode, removed, switched } from './cheatList'
+import { added, cheatTitle, codeLines, edited, hasCode, removed, switched } from './cheatList'
 
 const props = defineProps<{
   gameId: GameId
-  /** The block's title shown (the details); the quick menu's page has its own. */
+  /** The game details' tab; without it, the quick menu's page (switches only). */
   titled?: boolean
 }>()
 
 const { t } = useI18n()
 const failWith = useErrorSink()
 const toasts = useToasts()
-// «Rimuovi» and the Switch beside the name; on the phone under it (Card 19: beside, in the
-// quick menu's narrow sheet and side panel they overran the row and the codes broke on every
-// word).
 const { touchDensity } = useDeviceLayout()
-const rowLayout = computed(() => (touchDensity.value ? SettingLayout.Under : SettingLayout.Keep))
 
 const supported = ref(true)
-const lead = computed(() =>
-  t(supported.value ? 'details.cheats.lead' : 'details.cheats.unsupported'),
-)
 const list = ref<Cheat[] | null>(null)
 /** The action under way: its button shows it is working. */
-const busy = ref<'add' | 'import' | null>(null)
-const name = ref('')
-const code = ref('')
+const busy = ref<'save' | 'import' | null>(null)
 
 async function load() {
   const id = props.gameId
@@ -100,10 +104,15 @@ async function save(next: Cheat[]): Promise<boolean> {
   }
 }
 
+const lines = (c: Cheat) => {
+  const n = codeLines(c.code)
+  return t('details.cheats.lines', { n }, n)
+}
+
 // `save` reports its own failure (`failWith`): what it resolves is not needed here.
 const toggle = (index: number, on: boolean) =>
   list.value && void save(switched(list.value, index, on))
-/** Removes a cheat and says so once it is saved (a failure says itself through `save`). */
+/** «Elimina»: deletes a code and says so once it is saved (a failure says itself through `save`). */
 async function remove(index: number) {
   if (!list.value) return
   const saved = save(removed(list.value, index))
@@ -112,30 +121,92 @@ async function remove(index: number) {
 }
 
 const root = ref<HTMLElement | null>(null)
-/** A focus the removed row took with it goes to the row now in its place (the previous one at the
- * end); with none left, to «Aggiungi un cheat»'s first field. */
+/** A focus the deleted code took with it goes to the code now in its place (the previous one at
+ * the end); with none left, to «Aggiungi un codice». */
 function keepFocus(index: number) {
   const at = document.activeElement
   if (at && at !== document.body && at.isConnected) return
-  const rows = root.value?.querySelectorAll<HTMLElement>('[data-slot="ed-setting"]') ?? []
+  const rows = root.value?.querySelectorAll<HTMLElement>('[data-item="cheat"]') ?? []
   const row = rows[Math.min(index, rows.length - 1)]
   ;(
-    row?.querySelector<HTMLElement>('button') ??
+    row?.querySelector<HTMLElement>('[role="switch"]') ??
     root.value?.querySelector<HTMLElement>('[data-cheat-add]')
   )?.focus()
 }
 
-const canAdd = computed(() => hasCode(code.value) && busy.value === null)
-async function add() {
-  if (!list.value || !canAdd.value) return
-  busy.value = 'add'
-  if (await save(added(list.value, name.value, code.value))) {
-    name.value = ''
-    code.value = ''
-    toasts.notify(t('details.cheats.addedToast'))
+// ---- «…» (Start in TV) ----
+const menuAt = ref<number | null>(null)
+function openMenu(e: Event, index: number) {
+  if (!props.titled) return
+  e.preventDefault()
+  menuAt.value = index
+}
+
+// ---- «Aggiungi un codice» / «Modifica il codice» ----
+/** The code being edited, `new` for a new one, null while the Dialog is closed. */
+const editing = ref<number | 'new' | null>(null)
+const name = ref('')
+const code = ref('')
+const dialogOpen = computed({
+  get: () => editing.value !== null,
+  set: open => {
+    if (!open) editing.value = null
+  },
+})
+function openAdd() {
+  name.value = ''
+  code.value = ''
+  editing.value = 'new'
+}
+function openEdit(index: number) {
+  const c = list.value?.[index]
+  if (!c) return
+  name.value = c.name
+  code.value = c.code
+  editing.value = index
+}
+
+const canSave = computed(() => hasCode(code.value) && busy.value === null)
+async function submit() {
+  const at = editing.value
+  if (!list.value || at === null || !canSave.value) return
+  busy.value = 'save'
+  const next =
+    at === 'new'
+      ? added(list.value, name.value, code.value)
+      : edited(list.value, at, name.value, code.value)
+  if (await save(next)) {
+    editing.value = null
+    toasts.notify(t(at === 'new' ? 'details.cheats.addedToast' : 'details.cheats.editedToast'))
   }
   busy.value = null
 }
+
+const game = computed(() => library.games.find(g => g.id === props.gameId))
+const dialogMeta = computed(() =>
+  game.value
+    ? t('details.cheats.dialogMeta', {
+        title: game.value.title,
+        console: t(`console.${game.value.console}`),
+      })
+    : undefined,
+)
+const dialogActions = computed(() => [
+  {
+    label: t('details.cheats.cancel'),
+    emphasis: ButtonEmphasis.Medium,
+    run: () => (editing.value = null),
+  },
+  {
+    label: t(editing.value === 'new' ? 'details.cheats.add' : 'details.cheats.save'),
+    emphasis: ButtonEmphasis.High,
+    disabled: !hasCode(code.value),
+    busy: busy.value === 'save',
+    run: () => void submit(),
+  },
+])
+const FORMAT_AUTO = 'auto'
+const formats = computed(() => [{ value: FORMAT_AUTO, label: t('details.cheats.formatAuto') }])
 
 async function importFile() {
   const id = props.gameId
@@ -158,75 +229,79 @@ async function importFile() {
 
 <template>
   <div ref="root" class="flex flex-col gap-(--d-block-gap)">
-    <!-- The quick menu's page names it already: the lead alone, the block's head hidden (its
-         title stays for the screen reader). -->
-    <Text v-if="!titled" :tone="TextTone.Muted">{{ lead }}</Text>
-    <LabelledBlock
-      v-if="titled || (supported && list)"
-      :title="t('details.tabs.cheats')"
-      :hide-title="!titled"
-      :note="titled ? lead : undefined"
-    >
-      <template v-if="supported && list">
-        <List v-if="list.length">
-          <SettingRow
+    <Text v-if="!supported" :tone="TextTone.Muted">{{ t('details.cheats.unsupported') }}</Text>
+    <template v-else-if="list">
+      <LabelledBlock
+        v-if="list.length"
+        :title="t('details.cheats.blockTitle')"
+        hide-title
+        :note="titled ? t('details.cheats.lead') : undefined"
+      >
+        <Note warning>{{ t('details.cheats.warning') }}</Note>
+        <List>
+          <CheatItem
             v-for="(c, i) in list"
             :key="i"
             :title="cheatTitle(c)"
-            :desc="c.name ? c.code : undefined"
-            :layout="rowLayout"
+            :sub="lines(c)"
+            :model-value="c.enabled"
+            :no-more="!titled"
+            @update:model-value="(on: boolean) => toggle(i, on)"
+            @contextmenu="(e: Event) => openMenu(e, i)"
           >
-            <template #default="{ labelledby, describedby }">
-              <!-- «Rimuovi» could be misread as an icon alone (#104): icon and words. -->
-              <Button
-                :emphasis="ButtonEmphasis.Low"
-                :size="ButtonSize.Small"
-                :icon="Trash2"
-                @click="remove(i)"
+            <template #more="{ label }">
+              <Menu
+                :open="menuAt === i"
+                :label="t('details.cheats.menu', { name: cheatTitle(c) })"
+                :title="cheatTitle(c)"
+                :meta="lines(c)"
+                @update:open="(open: boolean) => (menuAt = open ? i : null)"
               >
-                {{ t('details.cheats.remove') }}
-              </Button>
-              <Switch
-                :model-value="c.enabled"
-                :labelledby="labelledby"
-                :describedby="describedby"
-                @update:model-value="(on: boolean) => toggle(i, on)"
-              />
+                <template #trigger>
+                  <!-- no-action: the Menu's trigger, it opens the Menu on its click -->
+                  <Button
+                    :emphasis="ButtonEmphasis.Low"
+                    :size="ButtonSize.Small"
+                    :icon="Ellipsis"
+                    :label="label"
+                  />
+                </template>
+                <MenuItem :icon="Pencil" @select="openEdit(i)">{{
+                  t('details.cheats.edit')
+                }}</MenuItem>
+                <MenuItem :icon="Trash2" :tone="MenuItemTone.Danger" @select="remove(i)">{{
+                  t('details.cheats.delete')
+                }}</MenuItem>
+              </Menu>
             </template>
-          </SettingRow>
+          </CheatItem>
         </List>
-        <EmptyState
-          v-else
-          :shape="EmptyStateShape.Compact"
-          :title="t('details.cheats.emptyTitle')"
-          :text="t('details.cheats.empty')"
-        />
-      </template>
-    </LabelledBlock>
-
-    <Card v-if="supported && list" as="section">
-      <CardTitle :kind="CardTitleKind.Overline" as="h3">{{
-        t('details.cheats.addTitle')
-      }}</CardTitle>
-      <Field v-slot="{ id }" :label="t('details.cheats.name')">
-        <Input :id="id" v-model="name" data-cheat-add />
-      </Field>
-      <Field
-        v-slot="{ id, describedby }"
-        :label="t('details.cheats.codeLabel')"
-        :help="t('details.cheats.codeHelp')"
+        <Text v-if="!titled" :tone="TextTone.Muted">{{ t('details.cheats.inGameFoot') }}</Text>
+      </LabelledBlock>
+      <EmptyState
+        v-else
+        :shape="EmptyStateShape.Compact"
+        :illo="IlloScene.Cheats"
+        :illo-size="titled ? undefined : IlloSize.Small"
+        :title="t(titled ? 'details.cheats.emptyTitle' : 'details.cheats.inGameEmpty')"
+        :text="titled ? t('details.cheats.lead') : undefined"
       >
-        <TextArea :id="id" v-model="code" class="font-mono" :aria-describedby="describedby" />
-      </Field>
-      <div class="flex flex-wrap gap-2">
+        <template v-if="titled" #actions>
+          <Button :icon="Plus" aria-haspopup="dialog" data-cheat-add @click="openAdd">
+            {{ t('details.cheats.addCode') }}
+          </Button>
+        </template>
+      </EmptyState>
+
+      <div v-if="titled && list.length" class="flex flex-wrap gap-2">
         <Button
           :size="ButtonSize.Small"
           :icon="Plus"
-          :disabled="!canAdd"
-          :busy="busy === 'add'"
-          @click="add"
+          aria-haspopup="dialog"
+          data-cheat-add
+          @click="openAdd"
         >
-          {{ t('details.cheats.add') }}
+          {{ t('details.cheats.addCode') }}
         </Button>
         <Button
           :size="ButtonSize.Small"
@@ -238,6 +313,43 @@ async function importFile() {
           {{ t('details.cheats.import') }}
         </Button>
       </div>
-    </Card>
+    </template>
+
+    <Dialog
+      v-if="titled"
+      v-model:open="dialogOpen"
+      :title="t(editing === 'new' ? 'details.cheats.addCode' : 'details.cheats.editTitle')"
+      :meta="dialogMeta"
+      :form="touchDensity ? DialogForm.Fullscreen : DialogForm.Sheet"
+      :actions="dialogActions"
+      :note="hasCode(code) ? undefined : t('details.cheats.whyNoCode')"
+    >
+      <Field v-slot="{ id }" :label="t('details.cheats.name')">
+        <Input :id="id" v-model="name" :placeholder="t('details.cheats.namePlaceholder')" />
+      </Field>
+      <Field
+        v-slot="{ id, describedby }"
+        :label="t('details.cheats.codeLabel')"
+        :help="t('details.cheats.codeHelp')"
+      >
+        <TextArea
+          :id="id"
+          v-model="code"
+          code
+          :rows="4"
+          :placeholder="t('details.cheats.codePlaceholder')"
+          spellcheck="false"
+          autocapitalize="characters"
+          :aria-describedby="describedby"
+        />
+      </Field>
+      <Field
+        v-slot="{ labelId }"
+        :label="t('details.cheats.format')"
+        :help="t('details.cheats.formatWhy')"
+      >
+        <Select :model-value="FORMAT_AUTO" :options="formats" :labelledby="labelId" disabled />
+      </Field>
+    </Dialog>
   </div>
 </template>

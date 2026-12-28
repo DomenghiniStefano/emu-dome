@@ -107,6 +107,21 @@ const howto = [
         </div>
         <span :class="cap">Senza testata: il titolo resta per il lettore di schermo</span>
       </div>
+      <!-- Ridisegno 2 · 08: no title shown, its note kept (the game details' «Trucchi»). -->
+      <div :class="ex">
+        <div :style="size(340)">
+          <LabelledBlock
+            title="Codici trucco"
+            hide-title
+            note="Qui aggiungi e modifichi i codici. Mentre giochi puoi solo attivarli o disattivarli."
+          >
+            <List>
+              <ListItem title="Monete infinite" sub="2 righe" :trail="ListItemTrail.Page" />
+            </List>
+          </LabelledBlock>
+        </div>
+        <span :class="cap">Senza titolo, con la frase in testa</span>
+      </div>
       <div :class="ex">
         <div :style="size(260)">
           <LabelledBlock
