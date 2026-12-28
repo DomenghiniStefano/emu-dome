@@ -360,6 +360,15 @@ function whenFocusLost(then: () => void) {
     if (lost || at?.hasAttribute(FocusMark.Back)) then()
   })
 }
+/** A page's list came: the focus goes to its first control, from where it waited for it (the back
+ * arrow, or «Riprendi»: TV draws no arrow, a06-104). */
+function pageLoaded() {
+  void nextTick(() => {
+    const at = document.activeElement
+    const waiting = at?.hasAttribute(FocusMark.Back) || at?.hasAttribute(FocusMark.Resume)
+    if (waiting || !at || at === document.body || !root.value?.contains(at)) focusPage()
+  })
+}
 const focusMarked = (mark: string) => () =>
   root.value?.querySelector<HTMLElement>(`[${mark}]`)?.focus()
 // «Annulla» of a load gives its place back to Carica; «Rendi rapido» goes once the slot is quick.
@@ -545,7 +554,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           v-else-if="view === QuickMenuView.Cheats"
           :game-id="game.id"
           @count="n => (cheatsOn = n)"
-          @loaded="whenFocusLost(focusPage)"
+          @loaded="pageLoaded"
         />
 
         <ScrubBar
