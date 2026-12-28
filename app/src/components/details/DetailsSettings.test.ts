@@ -3,12 +3,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
+import { nextMillisecond } from '@/design-system/components/navHarness'
 import type { LibraryGame, SettingKey } from '@/emu'
 import DetailsSettings from './DetailsSettings.vue'
 import type { OverrideRow } from './gameOverrides'
 
 // The panel calls nothing itself: its parent writes the settings.
 vi.mock('@/emu', () => ({ emu: {} }))
+const { touch, jump } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { touch: ref(false), jump: vi.fn() }
+})
+vi.mock('@/composables/useDeviceLayout', () => ({
+  coarsePointer: () => false,
+  useDeviceLayout: () => ({ touchDensity: touch }),
+}))
+vi.mock('@/components/shell/useShellJump', () => ({ useShellJump: () => jump }))
 
 const row = (key: string, name: string): OverrideRow => ({
   key: key as SettingKey,
@@ -16,6 +26,7 @@ const row = (key: string, name: string): OverrideRow => ({
   value: 'On',
   level: 'Game Boy Advance',
   origin: 'For every Game Boy Advance game: Off',
+  page: 'Video',
 })
 const rows = [row('video.filter', 'Filter'), row('audio.lat', 'Latency'), row('speed.ff', 'Fast')]
 const game = { id: 'gba:abc', title: 'Pocket Quest', console: 'gba' } as unknown as LibraryGame
@@ -27,6 +38,8 @@ function show(list: OverrideRow[]) {
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
   })
 }
+const buttonNamed = (text: string) =>
+  [...document.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.includes(text))!
 type Shown = ReturnType<typeof show>
 
 const resetOf = (name: string) =>
@@ -44,12 +57,44 @@ async function resetRow(w: Shown, name: string) {
 
 beforeEach(() => {
   i18n.global.locale.value = 'en'
+  touch.value = false
+  jump.mockReset()
 })
 afterEach(() => {
   document.body.innerHTML = ''
 })
 
 describe('DetailsSettings', () => {
+  it('a row opens its own page at the game’s level; the link opens them all', async () => {
+    const w = show(rows)
+    await flushPromises()
+    nextMillisecond()
+    document
+      .querySelector<HTMLElement>('[data-setting="audio.lat"] [data-slot="ed-setting__go"]')!
+      .click()
+    document.querySelector<HTMLElement>('[data-slot="ed-link"]')!.click()
+    await flushPromises()
+    expect(w.emitted('open')).toEqual([['audio.lat'], []])
+    w.unmount()
+  })
+
+  it('«Controls»: remap on every device, touch controls only on the phone, no turbo', async () => {
+    const w = show([])
+    await flushPromises()
+    nextMillisecond()
+    buttonNamed('Remap').click()
+    expect(w.emitted('remap')).toHaveLength(1)
+    expect(document.body.textContent).not.toContain('Touch controls')
+    expect(document.body.textContent).not.toContain('turbo')
+    touch.value = true
+    await flushPromises()
+    // Vue drops a click in the millisecond its handler was attached.
+    nextMillisecond()
+    buttonNamed('Touch controls').click()
+    expect(jump).toHaveBeenCalledWith('touchEditor')
+    w.unmount()
+  })
+
   it('a row reset: the focus goes to the next row’s reset, the previous one’s at the end', async () => {
     const w = show(rows)
     await flushPromises()

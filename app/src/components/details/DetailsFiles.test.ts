@@ -4,10 +4,12 @@ import { h, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
+import { nextMillisecond } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import DetailsFiles from './DetailsFiles.vue'
 
-const bridge = vi.hoisted(() => ({ setName: vi.fn(), failWith: vi.fn() }))
+const bridge = vi.hoisted(() => ({ setName: vi.fn(), failWith: vi.fn(), separate: vi.fn() }))
+vi.mock('@/composables/useSeparateGame', () => ({ useSeparateGame: () => bridge.separate }))
 vi.mock('@/emu', () => ({
   emu: { library: { setName: bridge.setName, setFlags: vi.fn() }, gameFileTitle: vi.fn() },
 }))
@@ -130,6 +132,41 @@ describe('DetailsFiles › the shown name', () => {
     await flushPromises()
     expect(bridge.setName).toHaveBeenCalledWith('gba:a', '')
     expect(w.get<HTMLInputElement>('input').element.value).toBe('My Quest (ROM)')
+    w.unmount()
+  })
+})
+
+describe('DetailsFiles › the grouping (the hero’s «…» is gone)', () => {
+  const regroup = (w: ReturnType<typeof show>) =>
+    w.findAll('button').find(b => b.text() === 'Restore automatic grouping')
+  it('a game the user separated offers to group it again; one alone, nothing', async () => {
+    const alone = show(game('gba:a', 'Pocket Quest'))
+    expect(regroup(alone)).toBeUndefined()
+    alone.unmount()
+
+    const g = { ...game('gba:a', 'Pocket Quest'), separated: true } as LibraryGame
+    const w = show(g)
+    nextMillisecond()
+    await regroup(w)!.trigger('click')
+    expect(bridge.separate).toHaveBeenCalledWith(g, false)
+    w.unmount()
+  })
+
+  it('regrouped into no family: the button goes, «Choose the cover…» takes the focus', async () => {
+    const g = { ...game('gba:a', 'Pocket Quest'), separated: true } as LibraryGame
+    const w = show(g)
+    // The library's news arrives: the game is in no family any more, so the button goes.
+    bridge.separate.mockImplementation(async () => {
+      await w.setProps({ game: { ...g, separated: false } })
+      return true
+    })
+    const button = regroup(w)!
+    button.element.focus()
+    nextMillisecond()
+    await button.trigger('click')
+    await flushPromises()
+    expect(regroup(w)).toBeUndefined()
+    expect(document.activeElement).toBe(w.get('[data-cover-choose]').element)
     w.unmount()
   })
 })

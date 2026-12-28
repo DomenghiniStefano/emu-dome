@@ -30,6 +30,19 @@ export function added(list: readonly Cheat[], name: string, code: string): Cheat
   return [...list, { name: name.trim(), code: normalizedCode(code), enabled: true }]
 }
 
+/** `list` with the cheat at `index` given a new name and code («Modifica il codice»); on or off
+ * as it was. */
+export function edited(list: readonly Cheat[], index: number, name: string, code: string): Cheat[] {
+  return list.map((c, i) =>
+    i === index ? { ...c, name: name.trim(), code: normalizedCode(code) } : c,
+  )
+}
+
+/** How many lines a cheat's code has («2 righe» under its name). */
+export function codeLines(code: string): number {
+  return normalizedCode(code).split('\n').filter(Boolean).length
+}
+
 /** Whether a typed code has anything in it (the backend refuses one without). */
 export function hasCode(code: string): boolean {
   return code.trim() !== ''

@@ -70,6 +70,10 @@ describe('the shell route', () => {
       title: 'Test',
     })
     expect(arrivalFor(settings, 'settings')?.row).toBeNull()
+    // A row of the details' «Impostazioni»: the game's level and that row, together.
+    const onRow = arrivalFor(settingsFor(d, game, 'video.filter'), 'settings')
+    expect(onRow?.row).toBe('video.filter')
+    expect(onRow?.game?.scope.level).toBe('game')
     expect(arrivalFor(settings, 'controls')).toBeNull()
     expect(arrivalFor(remapFor(d, game), 'controls')?.game?.title).toBe('Test')
     // The details stay remembered behind every jump.

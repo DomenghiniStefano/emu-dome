@@ -719,12 +719,19 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          StorageWarning, phone only; StoragePage «Gestisci lo spazio», its
                          SpaceCard, StorageGameRow, QuickSavesChooser, ScreenshotsGallery,
                          StorageConfirm; storage.ts the pure decisions, tested), library,
-                         details (#120: the hero and four tabs, tabs.ts; «Impostazioni · n» only while the
-                         game has settings of its own, useGameOverrides, each row «Senza: …» from Rust's
-                         `GameOverride.without`; «Cheat» (#287) CheatsPanel, a placeholder for L08 shared with the
-                         quick menu's «Cheat» page: a switch per code, add, import, saves queued, cheatList.ts pure; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
-                         useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
-                         sticky, a change of tab keeps the page, `keptScroll`), saves, settings (with
+                         details (#120, #493: the hero with no «…», then the pill tabs Salvataggi · Trucchi ·
+                         Impostazioni · File, tabs.ts, opening on Salvataggi; «Salvataggi» DetailsSaves: GameCloudRow
+                         (cloudSavesRow.ts, useGameCloudSaves), the quick saves as SlotList's game list of
+                         SaveSlot rows (newest first, gameSaves.ts `newestQuick`), the in-game save, «Importa un
+                         salvataggio…» to V05, the backups always open; «Trucchi» CheatsPanel (#287), shared with
+                         the quick menu's page: the tab adds, edits and deletes codes (a Dialog; «Annulla» on the
+                         delete's Snackbar), the quick menu's page only switches them, saves queued, cheatList.ts
+                         pure; «Impostazioni» DetailsSettings: the game's own settings (useGameOverrides, each row
+                         opening its page at the game's level, `settingsFor(route, game, key)`), then the
+                         controls block (remap, touch controls on the phone); «File» DetailsFiles: name, cover,
+                         hide, the grouping action, the file's facts, GameDriveFile; the tab row sticky, in TV
+                         a compact head above it once the hero has scrolled away, a change of tab keeps the
+                         page, `keptScroll`), saves, settings (with
                          FoldersPage «Cartelle dei giochi», #471: a page of Settings › Libreria opened in its
                          place like «Novità», from its summary row SettingFolders, E01's and «Aggiungi giochi»'s
                          «Gestisci cartelle» through the shell's jump `manageFolders`; FolderList the rows,

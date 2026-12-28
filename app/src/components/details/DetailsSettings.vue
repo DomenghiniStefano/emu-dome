@@ -1,17 +1,19 @@
 <script setup lang="ts">
-// Game details › «Impostazioni» (#120; Screens r03 L06 / L07). Two LabelledBlocks:
-// - «Impostazioni del gioco» («Solo ciò che per questo gioco è diverso dai giochi {console}.»,
-//   the Link «Apri tutte le impostazioni di questo gioco»: the Settings section at «Solo questo
-//   gioco»): one SettingRow per setting the game has a value of its own for (the rows come from
-//   GameDetails' useGameOverrides): its name, the game's value, the level above's («Per tutti i
-//   giochi Game Boy Advance: Leggera») and the icon «Usa il valore di «…»» that resets it. None:
-//   the compact EmptyState. «Ripristina tutte» stays under the rows (not in the frame), asked
-//   first (Dialog, danger).
-// - «Controlli»: «Rimappa i pulsanti» (a row that jumps to Settings, C02 at «Solo questo gioco»;
-//   under it «Come in «{console}»», or the game's own when it has one), for a DS or 3DS game
-//   «Tocco sullo schermo inferiore» with the value it gets (UX item 48, as L06 / L07 draw it; a
-//   game with a value of its own has it in the list above instead, shown once), and
-//   «Pressione ripetuta (turbo)», not there yet («Prossimamente»).
+// Game details › «Impostazioni» (#120; package SCHERMATE.md «L06 / L07 · Scheda Impostazioni»,
+// a03-003 … a03-007). Two LabelledBlocks:
+// - «Impostazioni di questo gioco» (its note, the Link «Apri tutte le impostazioni di questo
+//   gioco»: the Settings section at the game's level): one SettingRow per setting the game has a
+//   value of its own for (the rows come from GameDetails' useGameOverrides), named as in Settings:
+//   the game's value, the level above's («Per tutti i giochi GBA: Leggera») and «Usa il valore di
+//   «…»» that resets it. The whole row opens the setting's page at the game's level (`go`,
+//   `ed-setting--go`, › at the top right). None: the compact EmptyState with `ed-illo--settings`
+//   small. «Ripristina tutte» stays under the rows (not in the frames, kept), asked first.
+// - «Controlli» at the end (the old «Controlli» tab, its turbo row gone): «Rimappa i pulsanti» ›
+//   (C02 at the game's level; under it «Come gli altri giochi {console}», or the game's own), on
+//   the phone «Controlli touch» › (Settings › Controlli touch with its editor, the console chosen
+//   there: the touch layouts are the console's, «Uguali per tutti i giochi {console}»), and for a
+//   DS or 3DS game «Tocco sullo schermo inferiore» with the value it gets. The phone names the
+//   console short («GBA»), the desktop and TV in full.
 //
 // Controller / keyboard: the shell's nav scope; the Dialog has its own while open (B cancels).
 // A row reset goes once the settings are read again: the focus then goes to the next row's
@@ -22,13 +24,20 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronRight, Undo2 } from '@lucide/vue'
 import type { LibraryGame, SettingKey } from '@/emu'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { Dialog, DialogTone } from '@/design-system/components/dialog'
-import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import {
+  EmptyState,
+  EmptyStateShape,
+  IlloScene,
+  IlloSize,
+} from '@/design-system/components/empty-state'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { Link, LinkPlacement } from '@/design-system/components/link'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SettingRow } from '@/design-system/components/setting-row'
+import { useShellJump } from '@/components/shell/useShellJump'
 import type { OverrideRow } from './gameOverrides'
 
 const props = defineProps<{
@@ -42,14 +51,18 @@ const emit = defineEmits<{
   reset: [key: SettingKey]
   /** «Ripristina tutte», confirmed. */
   resetAll: []
-  /** «Apri tutte le impostazioni di questo gioco». */
-  open: []
+  /** «Apri tutte le impostazioni di questo gioco» (no key), or one row's page (its key). */
+  open: [key?: SettingKey]
   /** «Rimappa i pulsanti». */
   remap: []
 }>()
 
 const { t } = useI18n()
-const consoleName = computed(() => t(`console.${props.game.console}`))
+const { touchDensity } = useDeviceLayout()
+const jump = useShellJump()
+const consoleName = computed(() =>
+  t(touchDensity.value ? `consoleShort.${props.game.console}` : `console.${props.game.console}`),
+)
 const remapRow = computed(() => props.rows.find(r => r.key === 'pad.remap'))
 
 const root = ref<HTMLElement | null>(null)
@@ -107,10 +120,7 @@ const askActions = computed(() => [
 
 <template>
   <div ref="root" class="flex flex-col gap-(--d-block-gap)">
-    <LabelledBlock
-      :title="t('details.settings.title')"
-      :note="t('details.settings.note', { console: consoleName })"
-    >
+    <LabelledBlock :title="t('details.settings.title')" :note="t('details.settings.note')">
       <template #link>
         <Link :placement="LinkPlacement.Standalone" :icon="ChevronRight" @click="emit('open')">
           {{ t('details.settings.openAll') }}
@@ -126,7 +136,9 @@ const askActions = computed(() => [
             :value="r.value"
             :origin="r.origin"
             :reset-to="r.level"
+            :go="r.page"
             @reset="reset(r.key)"
+            @go="emit('open', r.key)"
           />
         </List>
         <Button
@@ -142,8 +154,10 @@ const askActions = computed(() => [
       <EmptyState
         v-else
         :shape="EmptyStateShape.Compact"
+        :illo="IlloScene.Settings"
+        :illo-size="IlloSize.Small"
         :title="t('details.settings.emptyTitle')"
-        :text="t('details.settings.emptyText')"
+        :text="t('details.settings.emptyText', { console: consoleName })"
       />
     </LabelledBlock>
 
@@ -151,13 +165,19 @@ const askActions = computed(() => [
       <List>
         <ListItem
           :title="t('controls.overview.remap')"
-          :sub="remapRow?.value ?? t('settingsUi.sameAs', { level: consoleName })"
-          :trail="ListItemTrail.Jump"
-          :section="t('shell.settings')"
+          :sub="remapRow?.value ?? t('details.controls.remapSame', { console: consoleName })"
+          :trail="ListItemTrail.Page"
           @click="emit('remap')"
         />
+        <ListItem
+          v-if="touchDensity"
+          :title="t('details.controls.touch')"
+          :sub="t('details.controls.touchSame', { console: consoleName })"
+          :trail="ListItemTrail.Page"
+          :disabled="!jump"
+          @click="jump?.('touchEditor')"
+        />
         <SettingRow v-if="pointer" :title="pointer.name" :value="pointer.value" />
-        <SettingRow :title="t('details.controls.turbo')" soon />
       </List>
     </LabelledBlock>
 

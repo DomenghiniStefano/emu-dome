@@ -10,7 +10,11 @@
 //   screen reader.
 // - Ridisegno 2 · 03: the `actions` slot (`ed-block__actions`): buttons at the head's end («Ordina e
 //   filtra», a row's ‹ ›), the head's parts then centred.
-import { computed } from 'vue'
+// - Ridisegno 2 · 08: `hideTitle` with a `note` or `actions` keeps the head for them, the title
+//   for the screen reader only (the game details' «Trucchi»: its sentence on top, no title).
+// - Ridisegno 2 · 08: the default slot gets the title's id (`titleId`), for a list inside that the
+//   title names (the game details' SlotList, `aria-labelledby`).
+import { computed, useId } from 'vue'
 import { cn } from '@/design-system/lib/cn'
 import {
   BLOCK,
@@ -36,20 +40,28 @@ const props = withDefaults(
   { level: 2 },
 )
 const heading = computed(() => `h${props.level}`)
+const titleId = useId()
 </script>
 
 <template>
   <section data-slot="ed-block" :class="BLOCK">
-    <component :is="heading" v-if="hideTitle" :class="BLOCK_SR_TITLE">{{ title }}</component>
+    <component :is="heading" v-if="hideTitle" :id="titleId" :class="BLOCK_SR_TITLE">{{
+      title
+    }}</component>
     <div
-      v-else
+      v-if="!hideTitle || note || $slots.actions"
       data-slot="ed-block__head"
       :class="cn(BLOCK_HEAD, $slots.actions && BLOCK_HEAD_ACTIONS)"
     >
       <div data-slot="ed-block__titles" :class="BLOCK_TITLES">
-        <component :is="heading" data-slot="ed-block__title" :class="BLOCK_TITLE">{{
-          title
-        }}</component>
+        <component
+          :is="heading"
+          v-if="!hideTitle"
+          :id="titleId"
+          data-slot="ed-block__title"
+          :class="BLOCK_TITLE"
+          >{{ title }}</component
+        >
         <p v-if="note" data-slot="ed-block__note" :class="BLOCK_NOTE">{{ note }}</p>
       </div>
       <span v-if="$slots.link" :class="BLOCK_LINK"><slot name="link" /></span>
@@ -58,6 +70,6 @@ const heading = computed(() => `h${props.level}`)
         <slot name="actions" />
       </div>
     </div>
-    <slot />
+    <slot :title-id="titleId" />
   </section>
 </template>

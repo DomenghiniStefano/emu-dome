@@ -25,6 +25,11 @@ vi.mock('@/composables/useDeviceLayout', () => ({
   coarsePointer: () => false,
   useDeviceLayout: () => ({ device: ref('desktop'), touchDensity: ref(false) }),
 }))
+const { mode } = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
+  return { mode: reactive({ tv: false }) }
+})
+vi.mock('@/composables/useUiMode', () => ({ uiMode: mode }))
 vi.mock('./useResumePoint', () => ({
   useResumePoint: () => ({ resume: ref(null), reload: vi.fn(async () => {}) }),
 }))
@@ -73,7 +78,6 @@ function show(g: LibraryGame) {
         DetailsSettings: SettingsPanel,
         CheatsPanel: stub,
         DetailsFiles: stub,
-        DetailsMenu: stub,
         DetailsVersions: stub,
         CoverPicker: stub,
       },
@@ -142,6 +146,24 @@ describe('GameDetails', () => {
     await flushPromises()
     expect(tab(w, 'Settings').attributes('aria-selected')).toBe('true')
     expect(document.activeElement).toBe(button.element)
+    w.unmount()
+  })
+
+  it('TV: once the hero has scrolled away, the compact head names the game above the tabs', async () => {
+    mode.tv = true
+    const w = show(game)
+    await flushPromises()
+    const page = w.element as HTMLElement
+    const hero = page.querySelector<HTMLElement>('[data-slot="ed-hero"]')!
+    Object.defineProperty(hero, 'offsetHeight', { configurable: true, value: 300 })
+    const head = () => w.find('[data-slot="ed-page__head"]')
+    page.scrollTop = 100
+    await w.trigger('scroll')
+    expect(head().exists()).toBe(false)
+    page.scrollTop = 320
+    await w.trigger('scroll')
+    expect(head().text()).toContain('Pocket Quest')
+    mode.tv = false
     w.unmount()
   })
 })

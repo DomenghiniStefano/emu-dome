@@ -24,6 +24,8 @@ export interface OverrideRow {
   level: string
   /** That level and its value: «Per tutti i giochi Game Boy Advance: Leggera». */
   origin: string
+  /** The name of the Settings page the setting is on («Schermi e immagine»): the row opens it. */
+  page: string
 }
 
 /** A value as the settings pages name it. */
@@ -133,6 +135,7 @@ export function overrideRows(
       {
         key: o.key,
         name: i18n.t(msg.name(o.key)),
+        page: i18n.t(msg.page(e.page)),
         value: settingValueText(e, o.value, i18n),
         ...levelOf(o.withoutLevel, consoleName, withoutValue(e, o, i18n), i18n),
       },

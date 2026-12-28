@@ -227,7 +227,7 @@
     }
   },
   "details": {
-    "tabsLabel": "Game details sections",
+    "tabsLabel": "Game tabs",
     "meta": "{time} played · last played: {when}",
     "versions": {
       "title": "Versions",
@@ -260,32 +260,63 @@
       "files": "Files"
     },
     "cheats": {
-      "lead": "Cheats change this game while you play. Turn one on or off any time: an open game gets it at once.",
+      "blockTitle": "Cheat codes",
+      "lead": "Add and edit codes here. While you play you can only turn them on or off.",
+      "warning": "A cheat can spoil the save. Before turning one on, make a quick save.",
       "unsupported": "This console’s emulator doesn’t support cheats.",
-      "emptyTitle": "No cheats yet",
-      "empty": "Add a code, or import a RetroArch .cht file.",
-      "remove": "Remove",
-      "addTitle": "Add a cheat",
+      "emptyTitle": "No cheat codes",
+      "inGameEmpty": "No codes for this game",
+      "inGameFoot": "Add or edit codes from the game’s details.",
+      "lines": "{n} line | {n} lines",
+      "menu": "Actions for {name}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "addCode": "Add a code",
+      "editTitle": "Edit the code",
+      "dialogMeta": "{title} · {console}",
       "name": "Name",
+      "namePlaceholder": "For example: Infinite coins",
       "codeLabel": "Code",
-      "codeHelp": "One code per line, for example 02000000 00000063.",
+      "codePlaceholder": "One code per line",
+      "codeHelp": "Paste the code as it is, on several lines too.",
+      "format": "Format",
+      "formatAuto": "Automatic",
+      "formatWhy": "EmuDome passes the code to the emulator as it is: the emulator recognises its format.",
+      "whyNoCode": "Write the code first.",
+      "cancel": "Cancel",
       "add": "Add",
+      "save": "Save",
       "import": "Import a .cht file",
-      "imported": "No cheats imported | One cheat imported | {n} cheats imported",
-      "addedToast": "Cheat added",
-      "removedToast": "Cheat removed"
+      "imported": "No codes imported | One code imported | {n} codes imported",
+      "addedToast": "Code added",
+      "editedToast": "Code edited",
+      "removedToast": "Code deleted",
+      "undo": "Undo",
+      "undoName": "Put back the code {name}",
+      "restoredToast": "Code put back"
     },
     "saves": {
       "noQuickTitle": "No quick saves yet",
-      "noQuickText": "You make them from the quick menu, while you play.",
-      "showBackups": "Show backups"
+      "noQuickText": "While you play, you can save from the quick menu.",
+      "moreName": "Show one more quick save | Show {n} more quick saves",
+      "lessName": "Show fewer quick saves",
+      "inGameNote": "The progress you save from the game’s own menu, as on the console.",
+      "inGameSub": "Last change · {size}",
+      "exportName": "Export the in-game save",
+      "noInGame": "You haven’t saved from the game’s menu yet.",
+      "importSub": "From a file or another emulator",
+      "backupsTitle": "Backups",
+      "backupNote": "EmuDome makes a backup when you open the game and before every import, if the save has changed.",
+      "noBackups": "No backups yet. EmuDome makes a backup when you open the game and before every import.",
+      "brokenNote": "The in-game save couldn’t be read. EmuDome set the file aside ({file}). Restore a backup below.",
+      "brokenNoBackup": "The in-game save couldn’t be read. EmuDome set the file aside ({file})."
     },
     "settings": {
-      "title": "Game settings",
-      "note": "Only what is different for this game from the {console} games.",
+      "title": "Settings of this game",
+      "note": "The settings you changed only for this game, from the quick menu too.",
       "openAll": "Open all the settings of this game",
-      "emptyTitle": "No settings of its own",
-      "emptyText": "To change one only for this game, open its settings.",
+      "emptyTitle": "No different settings",
+      "emptyText": "This game uses the same settings as the other {console} games.",
       "origin": {
         "console": "For all {console} games: {value}",
         "global": "For all games: {value}",
@@ -301,7 +332,9 @@
     },
     "controls": {
       "title": "Controls",
-      "turbo": "Rapid fire (turbo)"
+      "remapSame": "Like the other {console} games",
+      "touch": "Touch controls",
+      "touchSame": "The same for all {console} games"
     },
     "cloud": {
       "synced": "Saves on Google Drive",

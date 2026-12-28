@@ -185,11 +185,16 @@ const focusOf = (g: Pick<LibraryGame, 'id' | 'console' | 'title'>): GameFocus =>
   title: g.title,
 })
 
-/** L06: the Settings section at «Solo questo gioco». */
-export const settingsFor = (r: Route, g: Pick<LibraryGame, 'id' | 'console' | 'title'>): Route => ({
+/** L06: the Settings section at «Solo questo gioco»; with `row`, on that setting's page, its row
+ * lit (the game details' «Impostazioni» rows). */
+export const settingsFor = (
+  r: Route,
+  g: Pick<LibraryGame, 'id' | 'console' | 'title'>,
+  row: SettingKey | null = null,
+): Route => ({
   ...r,
   section: 'settings',
-  arrival: { section: 'settings', game: focusOf(g), row: null },
+  arrival: { section: 'settings', game: focusOf(g), row },
 })
 
 /** X01: the Settings section on `key`'s page, its row lit («Tutti i giochi»). */

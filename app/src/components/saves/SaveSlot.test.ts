@@ -5,6 +5,7 @@ import { dispatchNav } from '@/nav'
 import type { LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import SaveSlot from './SaveSlot.vue'
 
 const bridge = vi.hoisted(() => ({
@@ -50,6 +51,21 @@ async function slot(outdated = false) {
   ])
   const more = document.querySelector<HTMLElement>('button[aria-haspopup="menu"]')!
   return { onDeleted, more }
+}
+
+/** The slot as a row of the game details' list (SlotList's `Game` form). */
+async function rowSlot(onPlay: (slot: number) => void) {
+  i18n.global.locale.value = 'en'
+  await scope(() => [
+    h(
+      SlotList<typeof quick>,
+      { items: [quick], itemKey: (q: typeof quick) => q.slot, form: SlotListForm.Game },
+      {
+        row: ({ item }: { item: typeof quick }) =>
+          h(SaveSlot, { game, quick: item, device: 'desk', row: true, onPlay }),
+      },
+    ),
+  ])
 }
 
 /** Opens the «…» Menu and chooses its item `n` (0 = Export, 1 = Delete). */
@@ -103,6 +119,29 @@ describe('SaveSlot', () => {
     expect(note?.textContent?.trim()).toBe(
       'Made with an older version of the emulator: it might not load.',
     )
+  })
+
+  it('as a row of the game details: the row opens the slot’s details', async () => {
+    const onPlay = vi.fn()
+    await rowSlot(onPlay)
+    document.querySelector<HTMLElement>('[data-slot="ed-slotrow__hit"]')!.click()
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Slot 2')
+    const play = [...dialog.querySelectorAll<HTMLElement>('button')].find(b =>
+      b.textContent?.includes('Play from here'),
+    )!
+    play.click()
+    await settle()
+    expect(onPlay).toHaveBeenCalledWith(2)
+  })
+
+  it('as a row: Start (nav.ts’s `more`) on it opens its «…» Menu', async () => {
+    await rowSlot(vi.fn())
+    document.querySelector<HTMLElement>('[data-slot="ed-slotrow__hit"]')!.focus()
+    dispatchNav('more')
+    await settle()
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
   })
 
   it('a slot that loads has no note in its menu', async () => {

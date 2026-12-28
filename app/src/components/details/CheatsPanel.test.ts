@@ -1,8 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h, nextTick, ref } from 'vue'
+import { config } from '@vue/test-utils'
+import { dispatchNav } from '@/nav'
 import { i18n } from '@/i18n'
-import { dsTexts } from '@/i18n/dsTexts'
-import { DS_TEXTS } from '@/design-system/lib/texts'
+import { scope, useNavHarness } from '@/design-system/components/navHarness'
 import CheatsPanel from './CheatsPanel.vue'
 
 const bridge = vi.hoisted(() => ({
@@ -19,114 +20,227 @@ vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({ notify: bridge.notify }),
   useErrorSink: () => bridge.failWith,
 }))
+const { touch } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { touch: ref(false) }
+})
+vi.mock('@/composables/useDeviceLayout', () => ({
+  coarsePointer: () => false,
+  useDeviceLayout: () => ({ touchDensity: touch, portrait: touch }),
+}))
+
+useNavHarness()
+beforeAll(() => {
+  config.global.plugins = [...(config.global.plugins ?? []), i18n]
+})
+afterAll(() => {
+  config.global.plugins = (config.global.plugins ?? []).filter(p => p !== i18n)
+})
 
 const one = { name: 'Infinite lives', code: '02000000 00000063', enabled: true }
+const two = { name: 'Max money', code: '02000004 0000FFFF\n02000008 0000FFFF', enabled: false }
 
-function show() {
-  return mount(CheatsPanel, {
-    props: { gameId: 'gba:abc' as never },
-    global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
-  })
+const settle = async () => {
+  for (let i = 0; i < 6; i++) await nextTick()
+  await new Promise(r => setTimeout(r, 0))
+}
+/** False: the panel is taken away (the tab or the details closed). */
+const visible = ref(true)
+async function show(titled = true) {
+  const root = await scope(() =>
+    visible.value ? [h(CheatsPanel, { gameId: 'gba:abc' as never, titled })] : [],
+  )
+  await settle()
+  return root
+}
+const buttons = (within: ParentNode, text: string) =>
+  [...within.querySelectorAll<HTMLElement>('button')].filter(b => b.textContent?.trim() === text)
+const rows = () => [...document.querySelectorAll<HTMLElement>('[data-item="cheat"]')]
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')
+
+/** Opens a row's «…» with Start (nav.ts's `more`) and chooses its item `n` (0 Edit, 1 Delete). */
+async function choose(row: HTMLElement, n: number) {
+  row.querySelector<HTMLElement>('[role="switch"]')!.focus()
+  dispatchNav('more')
+  await settle()
+  document.querySelectorAll<HTMLElement>('[role="menuitem"]')[n]!.focus()
+  dispatchNav('confirm')
+  await settle()
+}
+/** Types into a field of the open Dialog, the way the keyboard does. */
+function type(el: HTMLInputElement | HTMLTextAreaElement, text: string) {
+  el.value = text
+  el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  visible.value = true
+  touch.value = false
   i18n.global.locale.value = 'en'
-  bridge.get.mockResolvedValue({ supported: true, cheats: [one] })
+  bridge.get.mockResolvedValue({ supported: true, cheats: [one, two] })
   bridge.set.mockImplementation(async (_id: string, list: unknown[]) => list)
 })
 
-describe('CheatsPanel', () => {
-  it('keeps the lead whenever the console takes cheats, the last cheat removed included', async () => {
-    const w = show()
-    await flushPromises()
-    const lead = 'Cheats change this game while you play.'
-    expect(w.text()).toContain(lead)
-    await w
-      .findAll('button')
-      .find(b => b.text() === 'Remove')!
-      .trigger('click')
-    await flushPromises()
-    expect(w.text()).toContain(lead)
-    expect(w.text()).toContain('No cheats yet')
+describe('CheatsPanel, the details’ tab', () => {
+  it('the sentence, the warning, a row per code with its lines', async () => {
+    const root = await show()
+    expect(root.textContent).toContain('Add and edit codes here.')
+    expect(root.querySelector('[data-slot="ed-note"]')?.textContent).toContain('A cheat can spoil')
+    expect(rows().map(r => r.textContent)).toEqual([
+      expect.stringContaining('1 line'),
+      expect.stringContaining('2 lines'),
+    ])
+    // On the desktop «Add a code» is at the block head's end (a03-104).
+    expect(root.querySelector('[data-slot="ed-block__head"] [data-cheat-add]')).not.toBeNull()
+    // Each switch is named by its row.
+    const sw = rows()[0]!.querySelector('[role="switch"]')!
+    expect(document.getElementById(sw.getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'Infinite lives',
+    )
   })
 
-  it('says a cheat was removed, and added, once saved', async () => {
-    const w = show()
-    await flushPromises()
-    await w
-      .findAll('button')
-      .find(b => b.text() === 'Remove')!
-      .trigger('click')
-    await flushPromises()
-    expect(bridge.notify).toHaveBeenLastCalledWith('Cheat removed')
-
-    await w.get('textarea').setValue('0200 0001')
-    await w
-      .findAll('button')
-      .find(b => b.text() === 'Add')!
-      .trigger('click')
-    await flushPromises()
-    expect(bridge.notify).toHaveBeenLastCalledWith('Cheat added')
+  it('«Add a code»: unavailable until there is a code, then saved on, and said', async () => {
+    await show()
+    buttons(document, 'Add a code')[0]!.click()
+    await settle()
+    const d = dialog()!
+    const add = () => buttons(d, 'Add')[0]!
+    expect(add().getAttribute('aria-disabled')).toBe('true')
+    add().click()
+    await settle()
+    expect(bridge.set).not.toHaveBeenCalled()
+    expect(d.textContent).toContain('Write the code first.')
+    type(d.querySelector('input')!, ' Coins ')
+    type(d.querySelector('textarea')!, '1111\n\n2222')
+    await settle()
+    add().click()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [
+      one,
+      two,
+      { name: 'Coins', code: '1111\n2222', enabled: true },
+    ])
+    expect(bridge.notify).toHaveBeenLastCalledWith('Code added')
+    expect(dialog()).toBeNull()
   })
 
-  it('says nothing when the save failed (the error says itself)', async () => {
-    const w = show()
-    await flushPromises()
+  it('«…» › Edit: the Dialog holds the code, «Save» keeps its switch', async () => {
+    await show()
+    await choose(rows()[1]!, 0)
+    const d = dialog()!
+    expect(d.textContent).toContain('Edit the code')
+    expect(d.querySelector('textarea')!.value).toBe(two.code)
+    type(d.querySelector('input')!, 'Money')
+    await settle()
+    buttons(d, 'Save')[0]!.click()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, { ...two, name: 'Money' }])
+    expect(bridge.notify).toHaveBeenLastCalledWith('Code edited')
+  })
+
+  it('«…» › Delete: gone, said, the focus on the code now in its place', async () => {
+    await show()
+    await choose(rows()[1]!, 1)
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one])
+    expect(bridge.notify.mock.lastCall?.[0]).toBe('Code deleted')
+    expect(rows()).toHaveLength(1)
+    expect(document.activeElement).toBe(rows()[0]!.querySelector('[role="switch"]'))
+  })
+
+  it('«Undo» on the Snackbar puts the deleted code back, here or once the panel is gone', async () => {
+    await show()
+    await choose(rows()[0]!, 1)
+    const [, options] = bridge.notify.mock.lastCall!
+    expect(options.action.name).toBe('Put back the code Infinite lives')
+    options.action.run()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, two])
+    expect(rows()).toHaveLength(2)
+    expect(bridge.notify).toHaveBeenLastCalledWith('Code put back')
+
+    // The tab closed meanwhile: the backend gets the list itself.
+    await choose(rows()[1]!, 1)
+    const [, later] = bridge.notify.mock.lastCall!
+    visible.value = false
+    await settle()
+    expect(rows()).toHaveLength(0)
+    later.action.run()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, two])
+    expect(bridge.notify).toHaveBeenLastCalledWith('Code put back')
+  })
+
+  it('the codes cannot be read: the error says so, the tab keeps its sentence', async () => {
+    bridge.get.mockRejectedValue({ code: 'cheatsReadFailed' })
+    const root = await show()
+    expect(bridge.failWith).toHaveBeenCalled()
+    expect(root.textContent).toContain('Add and edit codes here.')
+  })
+
+  it('a delete that fails says nothing (the error says itself)', async () => {
+    await show()
     bridge.set.mockRejectedValueOnce({ code: 'cheatsWriteFailed' })
-    await w
-      .findAll('button')
-      .find(b => b.text() === 'Remove')!
-      .trigger('click')
-    await flushPromises()
+    await choose(rows()[0]!, 1)
     expect(bridge.notify).not.toHaveBeenCalled()
     expect(bridge.failWith).toHaveBeenCalled()
   })
 
-  it('names the name and code fields by their labels; the code takes several lines', async () => {
-    const w = show()
-    await flushPromises()
-    const name = w.get('input[type="text"]')
-    const code = w.get('textarea')
-    expect(w.get(`label[for="${name.attributes('id')}"]`).text()).toBe('Name')
-    expect(w.get(`label[for="${code.attributes('id')}"]`).text()).toBe('Code')
-    // Each cheat's switch is named by its row.
-    const sw = w.get('input[role="switch"]')
-    expect(w.get(`#${sw.attributes('aria-labelledby')}`).text()).toBe('Infinite lives')
+  it('no code: the empty state with «Add a code»', async () => {
+    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    const root = await show()
+    expect(root.querySelector('[data-slot="ed-empty"]')?.textContent).toContain('No cheat codes')
+    expect(buttons(root, 'Add a code')).toHaveLength(1)
   })
 
-  describe('the focus after «Remove»', () => {
-    const two = { name: 'Max money', code: '02000004 0000FFFF', enabled: false }
-    const removeButtons = (w: ReturnType<typeof show>) =>
-      w.findAll<HTMLElement>('button').filter(b => b.text() === 'Remove')
-    const attached = () =>
-      mount(CheatsPanel, {
-        props: { gameId: 'gba:abc' as never },
-        attachTo: document.body,
-        global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
-      })
+  it('the first code added from the empty state: its switch takes the focus', async () => {
+    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    await show()
+    buttons(document, 'Add a code')[0]!.click()
+    await settle()
+    const d = dialog()!
+    type(d.querySelector('textarea')!, '1111')
+    await settle()
+    buttons(d, 'Add')[0]!.click()
+    await settle()
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(rows()[0]!.querySelector('[role="switch"]'))
+  })
 
-    it('the last row removed: the focus goes to the row before it', async () => {
-      bridge.get.mockResolvedValue({ supported: true, cheats: [one, two] })
-      const w = attached()
-      await flushPromises()
-      const last = removeButtons(w)[1]!
-      last.element.focus()
-      await last.trigger('click')
-      await flushPromises()
-      expect(document.activeElement).toBe(removeButtons(w)[0]!.element)
-      w.unmount()
-    })
+  it('the first codes imported from the empty state: the first one takes the focus', async () => {
+    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    bridge.importFile.mockResolvedValue([one, two])
+    await show()
+    const imp = buttons(document, 'Import a .cht file')[0]!
+    imp.focus()
+    imp.click()
+    await settle()
+    expect(document.activeElement).toBe(rows()[0]!.querySelector('[role="switch"]'))
+  })
 
-    it('the only cheat removed: the focus goes to «Add a cheat»’s name field', async () => {
-      const w = attached()
-      await flushPromises()
-      const only = removeButtons(w)[0]!
-      only.element.focus()
-      await only.trigger('click')
-      await flushPromises()
-      expect(document.activeElement).toBe(w.get('input[type="text"]').element)
-      w.unmount()
-    })
+  it('on the phone the Dialog takes the whole screen: «Add» in its head, no foot', async () => {
+    touch.value = true
+    const root = await show()
+    // On the phone «Add a code» is under the list (a03-101).
+    expect(root.querySelector('[data-slot="ed-block__head"] [data-cheat-add]')).toBeNull()
+    buttons(document, 'Add a code')[0]!.click()
+    await settle()
+    const head = dialog()!.querySelector<HTMLElement>('[data-slot="ed-dialog__head"]')!
+    expect(buttons(head, 'Add')).toHaveLength(1)
+    expect(dialog()!.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+  })
+})
+
+describe('CheatsPanel, the quick menu’s page', () => {
+  it('switches only: no «…», no add, the line saying where codes are added', async () => {
+    const root = await show(false)
+    expect(rows()).toHaveLength(2)
+    expect(root.querySelector('[aria-haspopup="menu"]')).toBeNull()
+    expect(buttons(root, 'Add a code')).toHaveLength(0)
+    expect(root.textContent).toContain('Add or edit codes from the game’s details.')
+    rows()[1]!.querySelector<HTMLElement>('[role="switch"]')!.click()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, { ...two, enabled: true }])
   })
 })
