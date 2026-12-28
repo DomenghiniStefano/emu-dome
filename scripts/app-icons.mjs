@@ -3,7 +3,8 @@
 // Chrome rasterizes each SVG at its own size, the ICO container is written here.
 //
 // Usage (from the repo root): node scripts/app-icons.mjs <cdpPort>
-// Chrome must already run headless with --remote-debugging-port=<cdpPort>.
+// Chrome must already run with --headless=new --disable-gpu --remote-debugging-port=<cdpPort>
+// --user-data-dir=<a scratch folder>.
 //
 // Sizes 16 · 20 · 24 · 32 · 40 are the versions redrawn on the pixel grid; larger ones are the
 // glowing mark, which is not square: it is centred, with its margin. The Android icons are not
