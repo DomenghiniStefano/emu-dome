@@ -61,9 +61,9 @@ export const shellBarVariants = cva(
 )
 
 // The phone's title of the page (`ed-page__title` in the bar): the page's `title`, cut with dots
-// when it does not fit; shown on the phone only.
+// when it does not fit, 8 short of the first icon after it (bundle.css 1943); shown on the phone only.
 export const SHELL_TITLE =
-  'm-0 hidden min-w-0 flex-1 truncate text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title touch:block'
+  'm-0 hidden min-w-0 flex-1 truncate touch:mr-2 text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title touch:block'
 // The bell and what goes with it (the Cloud's state first), at the far right, 4 apart (bundle.css
 // 2313); in TV the Cloud's label then the controller's name, 24 apart (`ed-shell__status`, 2314).
 export const SHELL_END = 'col-start-3 flex items-center justify-self-end gap-(--d-shell-end-gap)'
