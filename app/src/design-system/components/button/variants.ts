@@ -154,10 +154,13 @@ export const buttonVariants = cva(
         class: 'in-shell-bar:h-(--d-bar-icon)',
       },
       // Ridisegno 2 · 02: a High that cannot act is drawn as a Medium that cannot act (bundle.css
-      // 2246): the tonal veil, `ink`, the unavailable opacity; never the faded accent.
+      // 2246): the tonal veil, `ink`, the unavailable opacity; never the faded accent. On a raised
+      // panel (Dialog, Popover, quick menu: `data-surface` overlay) the ink veil, as a Medium's
+      // there (2247).
       {
         emphasis: ButtonEmphasis.High,
-        class: 'aria-disabled:bg-tonal aria-disabled:text-ink',
+        class:
+          'aria-disabled:bg-tonal aria-disabled:text-ink in-data-[surface=overlay]:aria-disabled:bg-veil',
       },
       // Ridisegno 09: a Medium in the game's details head goes back to `surface-raised` on the
       // phone and in Nero (bundle.css 942, `[data-density="touch"] .ed-hero .ed-btn--medium,
