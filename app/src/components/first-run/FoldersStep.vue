@@ -8,7 +8,7 @@
 // - none: the folder with no game EmuDome knows; the foot picks another one.
 // Empty and none also offer «Scegli dei file…», quiet: on Android the picker refuses some folders
 // (Download), whose games can still be picked one by one.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { FilePlus, Folder, FolderPlus, X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
@@ -66,6 +66,21 @@ const title = computed(() => {
   } as const
   return t(KEYS[props.state])
 })
+/** Said when a search ends (the Progress that counted aloud goes with the search block): the new
+ * title, «N giochi trovati» or «Nessun gioco trovato». Empty until then: nothing at the mount. */
+const ended = ref('')
+watch(
+  () => props.state,
+  (now, before) => {
+    if (before === 'search' && (now === 'found' || now === 'none')) ended.value = title.value
+  },
+)
+/** A folder with only encrypted 3DS games is not «files EmuDome does not know»: the scan tells
+ * them apart (`skipped.encrypted`). */
+const encrypted = computed(() => {
+  const s = library.summary?.skipped
+  return !!s && s.encrypted > 0 && s.unrecognised === 0 && s.unavailable === 0
+})
 // The add button: the touch Medium on the phone, Small on a computer (a01-124, a01-125).
 const addSize = computed(() => (props.touch ? ButtonSize.Medium : ButtonSize.Small))
 </script>
@@ -84,7 +99,11 @@ const addSize = computed(() => (props.touch ? ButtonSize.Medium : ButtonSize.Sma
     </i18n-t>
     <template v-else-if="state === 'found'">{{ t('firstRun.games.foundLead') }}</template>
     <template v-else-if="state === 'none'">
-      {{ t('firstRun.games.noneLead', { folder: lastFolder ?? '' }) }}
+      {{
+        t(encrypted ? 'firstRun.games.noneEncrypted' : 'firstRun.games.noneLead', {
+          folder: lastFolder ?? '',
+        })
+      }}
     </template>
     <template v-else-if="state === 'empty'">{{ t('firstRun.games.lead') }}</template>
   </OnbHead>
@@ -154,4 +173,5 @@ const addSize = computed(() => (props.touch ? ButtonSize.Medium : ButtonSize.Sma
       {{ t('firstRun.games.add') }}
     </Button>
   </div>
+  <p role="status" class="sr-only">{{ ended }}</p>
 </template>

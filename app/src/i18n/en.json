@@ -3247,6 +3247,7 @@
       "foundLead": "EmuDome looks for games only in these folders.",
       "noneTitle": "No games found",
       "noneLead": "The folder “{folder}” holds no files EmuDome knows.",
+      "noneEncrypted": "The folder “{folder}” holds only encrypted 3DS games. EmuDome starts only decrypted games: decrypt them with your console.",
       "folders": "Game folders",
       "count": "No games | 1 game | {n} games",
       "removeFolder": "Remove: {path}",

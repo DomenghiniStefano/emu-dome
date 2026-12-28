@@ -3247,6 +3247,7 @@
       "foundLead": "EmuDome cerca i giochi solo in queste cartelle.",
       "noneTitle": "Nessun gioco trovato",
       "noneLead": "Nella cartella «{folder}» non ci sono file che EmuDome riconosce.",
+      "noneEncrypted": "Nella cartella «{folder}» ci sono solo giochi 3DS criptati. EmuDome avvia solo giochi decriptati: decriptali con la tua console.",
       "folders": "Cartelle dei giochi",
       "count": "Nessun gioco | 1 gioco | {n} giochi",
       "removeFolder": "Togli: {path}",
