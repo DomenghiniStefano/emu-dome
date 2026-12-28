@@ -6,12 +6,13 @@
 // 3DS) the panel says why and offers nothing.
 // - The tab: a LabelledBlock «Codici trucco» with no title shown, its sentence on top; the warning
 //   (`ed-note--warning`); one CheatItem per code (its name, «N righe», the Switch, «…»: Modifica ·
-//   Elimina, Start in TV); «Aggiungi un codice» under the list, and «Importa un file .cht» beside
-//   it (not in the frames, kept). None: the compact EmptyState `ed-illo--cheats` with «Aggiungi un
-//   codice». «Aggiungi un codice» and «Modifica» open the same Dialog: on the phone full screen
-//   (× «Annulla», «Aggiungi» / «Salva» in its head), elsewhere the window (TV the panel) with
-//   «Annulla» · «Aggiungi»; fields Nome, Codice (multi-line, monospace), Formato (only «Automatico»
-//   for now, disabled with its reason); the confirmation unavailable until there is a code.
+//   Elimina, Start in TV); «Aggiungi un codice» at the head's end on the desktop, under the list
+//   on the phone and in TV; «Importa un file .cht» under the list (not in the frames, kept). None:
+//   the compact EmptyState `ed-illo--cheats` with «Aggiungi un codice» (and the import, Low).
+//   «Aggiungi un codice» and «Modifica» open the same Dialog: on the phone full screen
+//   (× «Annulla», «Aggiungi» / «Salva» in its head), elsewhere the window with «Annulla» ·
+//   «Aggiungi»; fields Nome, Codice (multi-line, monospace), Formato (only «Automatico» for now,
+//   disabled with its reason); the confirmation unavailable until there is a code.
 // - In game: the warning, the codes with their Switch only (no «…», no add), a line saying where
 //   they are added; none: the small EmptyState.
 //
@@ -23,6 +24,7 @@ import { Ellipsis, FileUp, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type Cheat, type GameId } from '@/emu'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { library } from '@/lib/library'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -52,6 +54,9 @@ const { t } = useI18n()
 const failWith = useErrorSink()
 const toasts = useToasts()
 const { touchDensity } = useDeviceLayout()
+/** «Aggiungi un codice» at the block head's end on the desktop (a03-104), under the list on the
+ * phone and in TV (a03-101, a03-107). */
+const addInHead = computed(() => !touchDensity.value && !uiMode.tv)
 
 const supported = ref(true)
 const list = ref<Cheat[] | null>(null)
@@ -277,6 +282,17 @@ async function importFile() {
           </CheatItem>
         </List>
         <Text v-if="!titled" :tone="TextTone.Muted">{{ t('details.cheats.inGameFoot') }}</Text>
+        <template v-if="titled && addInHead" #actions>
+          <Button
+            :size="ButtonSize.Small"
+            :icon="Plus"
+            aria-haspopup="dialog"
+            data-cheat-add
+            @click="openAdd"
+          >
+            {{ t('details.cheats.addCode') }}
+          </Button>
+        </template>
       </LabelledBlock>
       <EmptyState
         v-else
@@ -290,11 +306,21 @@ async function importFile() {
           <Button :icon="Plus" aria-haspopup="dialog" data-cheat-add @click="openAdd">
             {{ t('details.cheats.addCode') }}
           </Button>
+          <Button
+            :emphasis="ButtonEmphasis.Low"
+            :icon="FileUp"
+            :disabled="busy !== null"
+            :busy="busy === 'import'"
+            @click="importFile"
+          >
+            {{ t('details.cheats.import') }}
+          </Button>
         </template>
       </EmptyState>
 
       <div v-if="titled && list.length" class="flex flex-wrap gap-2">
         <Button
+          v-if="!addInHead"
           :size="ButtonSize.Small"
           :icon="Plus"
           aria-haspopup="dialog"
@@ -304,6 +330,7 @@ async function importFile() {
           {{ t('details.cheats.addCode') }}
         </Button>
         <Button
+          :emphasis="addInHead ? ButtonEmphasis.Medium : ButtonEmphasis.Low"
           :size="ButtonSize.Small"
           :icon="FileUp"
           :disabled="busy !== null"

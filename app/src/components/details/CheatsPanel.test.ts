@@ -86,6 +86,8 @@ describe('CheatsPanel, the details’ tab', () => {
       expect.stringContaining('1 line'),
       expect.stringContaining('2 lines'),
     ])
+    // On the desktop «Add a code» is at the block head's end (a03-104).
+    expect(root.querySelector('[data-slot="ed-block__head"] [data-cheat-add]')).not.toBeNull()
     // Each switch is named by its row.
     const sw = rows()[0]!.querySelector('[role="switch"]')!
     expect(document.getElementById(sw.getAttribute('aria-labelledby')!)?.textContent).toBe(
@@ -158,7 +160,9 @@ describe('CheatsPanel, the details’ tab', () => {
 
   it('on the phone the Dialog takes the whole screen: «Add» in its head, no foot', async () => {
     touch.value = true
-    await show()
+    const root = await show()
+    // On the phone «Add a code» is under the list (a03-101).
+    expect(root.querySelector('[data-slot="ed-block__head"] [data-cheat-add]')).toBeNull()
     buttons(document, 'Add a code')[0]!.click()
     await settle()
     const head = dialog()!.querySelector<HTMLElement>('[data-slot="ed-dialog__head"]')!
