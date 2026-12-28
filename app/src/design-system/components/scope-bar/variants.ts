@@ -97,5 +97,7 @@ export const BAR_NOTE =
   'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted empty:sr-only'
 // The computer's and TV's picker (`ed-scope__menu`): under the voice, 8 below (TV 12), at least
 // the voice wide, from its left edge (from its right edge on the last voice); the Select's list.
+// A long list (every game of the library) scrolls inside it, no taller than a window's dialog:
+// in TV the bar sticks at the top, and a taller list would run past the screen's bottom edge.
 export const BAR_MENU =
-  'absolute top-(--d-scope-menu-top) left-0 z-menu box-border flex min-w-full flex-col gap-0.5 rounded-lg border border-outline-variant p-1 text-left font-sans glass-list in-[[data-slot=ed-scope__opt]:last-child]:right-0 in-[[data-slot=ed-scope__opt]:last-child]:left-auto'
+  'absolute top-(--d-scope-menu-top) left-0 z-menu box-border flex max-h-(--d-dialog-basic-max-h) min-w-full flex-col overflow-y-auto overscroll-contain gap-0.5 rounded-lg border border-outline-variant p-1 text-left font-sans glass-list in-[[data-slot=ed-scope__opt]:last-child]:right-0 in-[[data-slot=ed-scope__opt]:last-child]:left-auto'
