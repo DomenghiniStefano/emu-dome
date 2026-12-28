@@ -236,6 +236,8 @@ describe('the start once the opening scene has dived', () => {
     const { session } = setup()
     await session.begin({ ...game('gba:01', 1), resumable: false }, null)
     expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
+    // The controllers, the interface's during the scene, go back to the game.
+    expect(bridge.setMenuOpen).toHaveBeenCalledWith(false)
     expect(flow.resumeAsk).toBe(false)
     await session.begin({ ...game('gba:01', 1), resumable: true }, null)
     expect(bridge.setPaused).toHaveBeenLastCalledWith(true)

@@ -17,6 +17,7 @@ const bridge = vi.hoisted(() => ({
   startupLastGame: vi.fn(),
   onOpenGame: vi.fn(),
   setPaused: vi.fn(),
+  setMenuOpen: vi.fn(),
   loadState: vi.fn(),
   abandonGame: vi.fn(),
   restoreLatest: vi.fn(),
@@ -42,6 +43,7 @@ vi.mock('@/emu', () => ({
     pickGameFile: bridge.pick,
     gameFileTitle: bridge.title,
     setPaused: bridge.setPaused,
+    setMenuOpen: bridge.setMenuOpen,
     loadState: bridge.loadState,
     abandonGame: bridge.abandonGame,
     saves: { restoreLatest: bridge.restoreLatest, openFolder: bridge.openSavesFolder },
@@ -122,6 +124,7 @@ beforeEach(() => {
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   for (const f of [
     bridge.setPaused,
+    bridge.setMenuOpen,
     bridge.loadState,
     bridge.abandonGame,
     bridge.restoreLatest,
@@ -462,6 +465,17 @@ describe('useGameLaunch', () => {
     expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
     // The scene gone (dived) when the session begins.
     expect(atBegin).toBeNull()
+  })
+
+  it('the controllers are the interface’s during the dive: the pause shortcut cannot let it go', async () => {
+    const { launch, session } = setup()
+    let menuAtBegin: unknown[] | undefined
+    session.begin.mockImplementationOnce(async () => {
+      menuAtBegin = bridge.setMenuOpen.mock.calls.map(c => c[0])
+    })
+    await launch.openLibraryGame(minish)
+    // Given to the interface before the dive (`begin` gives them back to the game).
+    expect(menuAtBegin).toEqual([true])
   })
 
   it("the last game's leftovers go before the core opens, not after its first events", async () => {

@@ -90,6 +90,9 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   async function showReady() {
     try {
       await emu.setPaused(true)
+      // The interface has the controllers meanwhile, as in the quick menu: no button reaches the
+      // game, and the pause shortcut (L3 + A, Rust's) does not let it go before the dive ends.
+      await emu.setMenuOpen(true)
     } catch (e) {
       toasts.failWith(e)
     }

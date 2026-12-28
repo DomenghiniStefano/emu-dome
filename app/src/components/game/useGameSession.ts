@@ -144,7 +144,9 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
       if (by === 'newest' && info.newestSave !== null) await events.resumeFromSave(info.newestSave)
     } finally {
       // Held still behind the opening scene (useGameLaunch): played from here, or kept for the
-      // question. The first unpause also ends Rust's hold on automatic saves (`Resume::Ask`).
+      // question. The first unpause also ends Rust's hold on automatic saves (`Resume::Ask`,
+      // `hold_until_shown`). The controllers, the interface's during the scene, are the game's.
+      report(emu.setMenuOpen(false))
       await emu.setPaused(ask)
       flow.resumeAsk = ask
     }
