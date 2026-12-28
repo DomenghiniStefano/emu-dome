@@ -978,7 +978,9 @@ before changing it, and keep it current in the same commit.
   question's way out «Torna alla libreria» (B, the ×; `useGameLaunch.answerResume`): EmuDome writes no file, not
   the `.sav` either, whatever `saves.autoexit` says (nothing was played; the core still unloads); and a session
   started for that question (`Resume::Ask`) is held until its first unpause: no exit, flush or timer writes an
-  automatic save meanwhile, the `.sav` as always; `closing::close_game` takes
+  automatic save meanwhile, the `.sav` as always (the interface asks it only when the game started without a
+  choice, `components/game/resume.ts`, and otherwise unpauses at once: the core is held paused behind G01's dive
+  until `session.begin`); `closing::close_game` takes
   it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
   2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn
   over `saves.autokeep` files (`AUTO_SLOTS`: `auto.state`, `auto-2.state`… ; `saves::next_auto_slot`, picked by the
@@ -1328,8 +1330,10 @@ before changing it, and keep it current in the same commit.
   one still in the flow). The
   commands that wait or read files (`open_game`, `library_open`, `close_game`, the `saves_*` that touch files) run
   on a blocking thread of the async runtime (`blocking()` in `lib.rs`), never on the event loop.
-  Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`; `ClosingStrip.vue` the bottom strip
-  while saving / saved, `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places them).
+  Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`, which also gives the phase to
+  `flow.closePhase`; `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places it over a
+  click shield). G14's scene (`components/game/GameScene.vue`, the DS `GameClose`, state from
+  `sceneState.ts`'s `closeStateOf`) shows every close with a game open, the app's too.
 - «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (the desktop's and TV's footer, the phone's strip
   «Chiudi») and the search's other game ask first when the game moved since the user's last quick save or quick
   load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every

@@ -57,7 +57,7 @@ describe('saveOfWhenLabel', () => {
     expect(saveOfWhenLabel(at(2026, 11, 18, 22, 5), NOW)).toBe('di ieri alle 22:05')
     expect(saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW)).toBe('del 12 nov alle 19:02')
     expect(t('flow.crashSaved', { when: saveOfWhenLabel(at(2026, 11, 12, 19, 2), NOW) })).toBe(
-      'Il salvataggio automatico del 12 nov alle 19:02 è al sicuro.',
+      'L’ultimo salvataggio automatico è del 12 nov alle 19:02.',
     )
   })
 
