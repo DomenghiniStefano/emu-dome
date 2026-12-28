@@ -5,7 +5,8 @@ import { dispatchNav } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import EmptyState from './EmptyState.vue'
-import { EmptyStateShape } from './variants'
+import { ILLO_SCENES } from './illoScenes'
+import { EmptyStateShape, IlloScene, IlloSize } from './variants'
 
 useNavHarness()
 
@@ -26,7 +27,7 @@ describe('EmptyState', () => {
     expect(choose).toHaveBeenCalledTimes(1)
   })
 
-  it('compact: title and text only', async () => {
+  it('compact: no icon, but its actions stay (DS.md §4: a03-102)', async () => {
     const root = await scope(() => [
       h(
         EmptyState,
@@ -40,6 +41,51 @@ describe('EmptyState', () => {
       ),
     ])
     expect(root.querySelector('svg')).toBeNull()
-    expect(root.querySelector('button')).toBeNull()
+    expect(root.querySelector('button')).not.toBeNull()
+    expect(root.querySelector('.ed-empty')?.classList.contains('ed-empty--compact')).toBe(true)
+  })
+
+  it('an illustration in place of the icon: the scene, its size, still, hidden from readers', async () => {
+    const root = await scope(() => [
+      h(EmptyState, {
+        title: 'Nessun salvataggio',
+        illo: IlloScene.Saves,
+        illoSize: IlloSize.Xl,
+        icon: FolderOpen,
+        still: true,
+        shape: EmptyStateShape.Framed,
+        dropping: true,
+      }),
+    ])
+    const illo = root.querySelector('[data-slot=ed-illo]')!
+    expect([...illo.classList]).toEqual([
+      'ed-illo',
+      'ed-illo--saves',
+      'is-live',
+      'ed-illo--xl',
+      'is-still',
+    ])
+    expect(illo.getAttribute('aria-hidden')).toBe('true')
+    expect(illo.querySelector('.ed-domi')).not.toBeNull()
+    expect(root.querySelector('[data-slot=ed-empty__icon]')).toBeNull()
+    expect(root.querySelector('.ed-empty')?.classList.contains('is-drop')).toBe(true)
+  })
+
+  it('every scene has its markup, with Domì in it', () => {
+    for (const scene of Object.values(IlloScene)) expect(ILLO_SCENES[scene]).toContain('ed-domi')
+  })
+
+  it('the list sits before the actions', async () => {
+    const root = await scope(() => [
+      h(
+        EmptyState,
+        { title: 'Nessun gioco su Drive' },
+        { list: () => h('ul', 'list'), actions: () => h(Button, () => 'Scegli') },
+      ),
+    ])
+    const order = [...root.querySelector('.ed-empty')!.children].map(e =>
+      e.getAttribute('data-slot'),
+    )
+    expect(order).toEqual(['ed-empty__title', 'ed-empty__list', 'ed-empty__actions'])
   })
 })
