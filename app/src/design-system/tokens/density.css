@@ -894,15 +894,14 @@
   --d-preview-shot-r: calc(var(--d-r-field) - var(--spacing-1));
   /* TV spacings drawn for 1080p (bundle.css `[data-layout="tv"]` rules), scaled with the TV:
      `--d-choices-gap` (`.ed-choices` 8, TV 16), `--d-chips-pad` (`.ed-chips` room for the ring 6,
-     TV 8), `--d-block-sub-mt` (`.ed-block__sub` 12, TV 20), `--d-tabs-mb` (`.ed-seg--tabs`,
-     `.ed-tabrail` 16 under, TV 24), `--d-tab-px` (`.ed-seg--tabs .ed-seg__opt` 16, TV 24, the
-     phone's block 8), `--d-speed-gap` (`.ed-speed` 2, TV 4), `--d-scope-py` (`.ed-scope` sticky in
-     TV, 8 above and under), `--d-scope-track-pad` (`.ed-scope__opts` 4, TV 6), `--d-scope-opt-px` /
-     `-py` (`.ed-scope__opt` 12 × 6, TV 32 × 8, the phone 0 above and under). */
+     TV 8), `--d-block-sub-mt` (`.ed-block__sub` 12, TV 20), `--d-tab-px` (`.ed-seg--tabs
+     .ed-seg__opt` 16, TV 24, the phone's block 8), `--d-speed-gap` (`.ed-speed` 2, TV 4),
+     `--d-scope-py` (`.ed-scope` sticky in TV, 8 above and under), `--d-scope-track-pad`
+     (`.ed-scope__opts` 4, TV 6), `--d-scope-opt-px` / `-py` (`.ed-scope__opt` 12 × 6, TV 32 × 8,
+     the phone 0 above and under). */
   --d-choices-gap: var(--spacing-2);
   --d-chips-pad: var(--spacing-1\.5);
   --d-block-sub-mt: var(--spacing-3);
-  --d-tabs-mb: var(--spacing-4);
   --d-tab-px: var(--spacing-4);
   --d-speed-gap: var(--spacing-0\.5);
   --d-scope-py: 0px;
@@ -932,7 +931,6 @@
   --d-choices-gap: calc(16px * var(--tv-scale));
   --d-chips-pad: calc(8px * var(--tv-scale));
   --d-block-sub-mt: calc(20px * var(--tv-scale));
-  --d-tabs-mb: calc(24px * var(--tv-scale));
   --d-tab-px: calc(24px * var(--tv-scale));
   --d-speed-gap: calc(4px * var(--tv-scale));
   --d-scope-py: calc(8px * var(--tv-scale));

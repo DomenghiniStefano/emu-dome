@@ -4,7 +4,8 @@ import { cva } from 'class-variance-authority'
 // Kit «Tabs» (Ridisegno 2 · 03, DS.md «Tabs»): the tabs of a page, views of one object (the game's
 // details, Controller e tastiera, the Cloud), drawn as the Segmented's pills (`ed-seg ed-seg--tabs`):
 // the open tab is the `selected` veil alone (a white cursor with a shadow in Chiaro), no tick, no ink
-// bar; never the dots nor two lines. 16 under the band (24 in TV).
+// bar; never the dots nor two lines. The 16 (TV 24) between a hero band and the tabs is the screen's
+// under the band (bundle.css `.ed-hero + .ed-page > .ed-seg--tabs:first-child`), not the tabs'.
 
 // What the row does when its tabs do not fit.
 export const TabsOverflow = {
@@ -19,7 +20,7 @@ export type TabsOverflow = (typeof TabsOverflow)[keyof typeof TabsOverflow]
 
 // The rail (`ed-tabrail`): the still track, `tonal`, a pill; the whole width on the phone.
 export const TAB_RAIL =
-  'mb-(--d-tabs-mb) flex max-w-full min-w-0 flex-none self-start rounded-full bg-tonal p-0 touch:w-full touch:self-stretch'
+  'flex w-fit max-w-full min-w-0 flex-none self-start rounded-full bg-tonal p-0 touch:w-full touch:self-stretch'
 
 // The row (`ed-seg ed-seg--tabs`): the Segmented's track, 4 in, 2 between the pills, as tall as a
 // control (32 · 48 · 72), scrolling sideways with no scrollbar.
@@ -29,7 +30,7 @@ export const tabsListVariants = cva(
     variants: {
       overflow: {
         [TabsOverflow.Fit]:
-          'mb-(--d-tabs-mb) w-auto self-start overflow-x-auto bg-tonal scrollbar-none touch:w-full touch:self-stretch',
+          'w-fit self-start overflow-x-auto bg-tonal scrollbar-none touch:w-full touch:self-stretch',
         [TabsOverflow.Scroll]: 'min-w-0 flex-1 chip-fade scroll-px-6',
       },
     },
