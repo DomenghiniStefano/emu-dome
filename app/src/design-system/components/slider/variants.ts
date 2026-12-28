@@ -31,7 +31,9 @@ export const SLIDER_VALUE =
 // Ridisegno 2 · 03: SpeedSlider (`ed-speed`, DS.md «SpeedSlider», bundle.css additions `.ed-speed*`).
 export const SPEED = 'flex min-w-0 flex-col gap-0.5 font-sans text-ink tv:gap-1'
 // The head on one line: «Velocità · 1× Normale»; the range's «Lento 0,5×» and «Veloce 4×».
-export const SPEED_HEAD = 'flex min-w-0 items-baseline justify-between gap-3'
+// With large text (`data-text="large"` on an ancestor) the head wraps.
+export const SPEED_HEAD =
+  'flex min-w-0 items-baseline justify-between gap-3 in-data-[text=large]:flex-wrap'
 export const SPEED_NOW = 'flex min-w-0 items-baseline gap-2 tabular-nums'
 export const SPEED_LABEL =
   'mr-1 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink-muted'
@@ -55,9 +57,10 @@ export const SPEED_TICK =
 // The knob: `knob`, raised (in Chiaro with its edge), moving with the standard curve; the ring
 // around it.
 export const SPEED_THUMB =
-  'absolute top-1/2 size-(--d-speed-thumb) -translate-1/2 cursor-grab rounded-full bg-knob shadow-knob motion-ok:transition-[left] motion-ok:duration-(--dur-1) motion-ok:ease-standard'
+  'absolute top-1/2 size-(--d-speed-thumb) -translate-1/2 cursor-grab rounded-full bg-knob shadow-speed-knob motion-ok:transition-[left] motion-ok:duration-(--dur-1) motion-ok:ease-standard'
 // The scale under the band: each stop's name under its mark, the ends flush with the knob's
-// edge, 1× and the chosen ones in `ink` (the chosen at 600).
+// edge, 1× and the chosen ones in `ink` (the chosen at 600); with large text only the ends and 1×
+// (`data-keep`).
 export const SPEED_SCALE = 'relative mx-(--d-speed-inset) h-(--d-caption-lh)'
 export const SPEED_STOP =
-  'absolute top-0 -translate-x-1/2 text-(length:--d-caption-fs) leading-(--d-caption-lh) whitespace-nowrap text-ink-muted tabular-nums first:left-[calc(var(--d-speed-inset)*-1)] first:translate-x-0 last:right-[calc(var(--d-speed-inset)*-1)] last:left-auto last:translate-x-0 data-one:text-ink data-on:font-semibold data-on:text-ink'
+  'absolute top-0 -translate-x-1/2 text-(length:--d-caption-fs) leading-(--d-caption-lh) whitespace-nowrap text-ink-muted tabular-nums first:left-[calc(var(--d-speed-inset)*-1)] first:translate-x-0 last:right-[calc(var(--d-speed-inset)*-1)] last:left-auto last:translate-x-0 data-one:text-ink data-on:font-semibold data-on:text-ink in-data-[text=large]:not-data-keep:hidden'

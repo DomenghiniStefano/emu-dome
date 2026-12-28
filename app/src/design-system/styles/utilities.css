@@ -421,3 +421,13 @@
 @utility align-caret {
   vertical-align: -0.05em;
 }
+/* Ridisegno 2 · 03: SpeedSlider's knob (`.ed-speed__thumb`): raised; in Chiaro an inner edge in
+   `line-strong` too (the Slider's knob has it outside, `shadow-knob`). */
+@utility shadow-speed-knob {
+  box-shadow: var(--shadow-md);
+  &:where([data-theme='light'] *) {
+    box-shadow:
+      var(--shadow-md),
+      inset 0 0 0 var(--border-width) var(--line-strong);
+  }
+}

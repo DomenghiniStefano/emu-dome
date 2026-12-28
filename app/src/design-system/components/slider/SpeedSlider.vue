@@ -252,6 +252,7 @@ const knobText = (k: Knob) =>
         :key="s.value"
         :data-one="i === one ? '' : undefined"
         :data-on="chosen(i) ? '' : undefined"
+        :data-keep="i === 0 || i === one || i === last ? '' : undefined"
         :style="i === 0 || i === last ? undefined : { left: `${pos(i)}%` }"
         :class="SPEED_STOP"
         >{{ s.short ?? s.label }}</span
