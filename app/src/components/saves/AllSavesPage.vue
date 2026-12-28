@@ -1,6 +1,13 @@
 <script lang="ts">
 /** The game whose details a row opened: the page, mounted again on the way back, focuses its row. */
 let opened: GameId | null = null
+
+/** The remembered game, forgotten once read: the next mount starts from the first row. */
+function takeOpened(): GameId | null {
+  const id = opened
+  opened = null
+  return id
+}
 </script>
 
 <script setup lang="ts">
@@ -57,8 +64,7 @@ const { loaded, withSaves, load, rowOf, isBroken } = useSavesOverview(settings.s
 const query = ref('')
 const rows = computed(() => filterByTitle(withSaves.value, query.value))
 
-const back = opened
-opened = null
+const back = takeOpened()
 const firstRow = computed(() => (rows.value.some(g => g.id === back) ? back : rows.value[0]?.id))
 function openGame(game: LibraryGame) {
   opened = game.id

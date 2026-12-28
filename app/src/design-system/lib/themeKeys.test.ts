@@ -65,6 +65,8 @@ describe('themeKeys', () => {
       ...roles,
       ...roles.map(r => `${r}-touch`),
       ...roles.map(r => `${r}-tv`),
+      // Ridisegno 2 · 10: the quick menu page card's title.
+      'qm-page',
       // Ridisegno 08: the touch controls' letters, the same in every density.
       'pad-face',
       'pad-shoulder',
