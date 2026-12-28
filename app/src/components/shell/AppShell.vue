@@ -97,6 +97,7 @@ import {
   settingsFor,
   showingDetails,
   upTo,
+  upToSettingsPage,
   type Route,
 } from './route'
 import {
@@ -306,6 +307,12 @@ function up(section: Section) {
   forgetResults()
   route.value = upTo(route.value, section)
 }
+/** «Controller e tastiera» left: on the page picked in the SideNav (Settings mounts again, as its
+ * place changes), else back to Settings' root (the phone's list). */
+function leaveControls(page: string | null) {
+  if (page) route.value = upToSettingsPage(route.value, page)
+  else up('settings')
+}
 
 /** Mounts of the place shown by picking it again: it starts again at its root. */
 const visits = ref(0)
@@ -498,7 +505,7 @@ const hints = computed(() =>
                 :controls-arrival="arrivalFor(route, 'controls')"
                 :start-page="arrivalFor(route, 'settings')?.page ?? null"
                 @open-controls="go(openSection(route, 'controls'))"
-                @leave-controls="up('settings')"
+                @leave-controls="leaveControls"
                 @open-cloud="p => go(fromSettingsPage(route, 'cloud', p))"
                 @open-saves="p => go(fromSettingsPage(route, 'saves', p))"
                 @leave="backToOpener"
@@ -518,8 +525,9 @@ const hints = computed(() =>
     <UpdateReadyCard />
     <!-- #195: a closed game's saves going up to Drive, at the bottom, inside the nav scope. -->
     <CloudPushBars />
-    <!-- #386: a notification arriving, with its action (the shell's jumps reach it here). -->
-    <NoticeBanners />
+    <!-- #386: a notification arriving, with its action (the shell's jumps reach it here). TV has
+         no notifications (no bell, no centre): no banner over its head either. -->
+    <NoticeBanners v-if="!uiMode.tv" />
     <GameUnavailableDialog
       v-if="unavailable.game.value"
       :game="unavailable.game.value"

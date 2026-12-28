@@ -233,6 +233,51 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('on the phone, back from a page the list is where it was, on that page’s row', async () => {
+    const w = show()
+    await flushPromises()
+    // jsdom keeps no scroll: the phone's scrolling column remembers what it is given.
+    const main = document.querySelector<HTMLElement>('main')!
+    let top = 0
+    Object.defineProperty(main, 'scrollTop', {
+      get: () => top,
+      set: (v: number) => (top = v),
+      configurable: true,
+    })
+    main.scrollTo = (o?: ScrollToOptions | number) => {
+      if (typeof o === 'object') top = o.top ?? top
+    }
+    top = 340
+    const audio = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')].find(el =>
+        el.textContent?.includes(i18n.global.t('settings.pages.audio.name')),
+      )
+    audio()!.click()
+    await flushPromises()
+    await nextTick()
+    expect(top).toBe(0)
+    // The page column leaves as the pop's `absolute` element: no position of its own beats it.
+    const column = main.firstElementChild!.lastElementChild!
+    expect(column.querySelector('h2')).not.toBeNull()
+    expect(column.classList.contains('relative')).toBe(false)
+    dispatchNav('back')
+    await flushPromises()
+    await nextTick()
+    expect(top).toBe(340)
+    expect(document.activeElement).toBe(audio())
+    w.unmount()
+  })
+
+  it('on the phone, Settings opens with no field focused: the list’s current row has it', async () => {
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    expect(document.activeElement?.tagName).not.toBe('INPUT')
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-item')
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+    w.unmount()
+  })
+
   it('on the phone, Controls’ way back and B both return to the Settings list', async () => {
     const w = show({ inControls: true })
     await flushPromises()
@@ -262,6 +307,39 @@ describe('SettingsView', () => {
     all.click()
     expect(w.findComponent(SettingsView).emitted('openSaves')).toEqual([['saves']])
     w.unmount()
+  })
+
+  it('desk: a category picked from Controls names its page, for Settings to open on it', async () => {
+    layout.phone = false
+    const w = show({ inControls: true })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.audio.name')))!
+      .click()
+    expect(w.findComponent(SettingsView).emitted('leaveControls')).toEqual([['audio']])
+    w.unmount()
+    // Mounted again on it (the shell's place changed), the page shown is that one.
+    const again = show({ startPage: 'audio' })
+    await flushPromises()
+    expect(
+      document.querySelector('[data-slot="ed-sidenav__item"][aria-current]')?.textContent,
+    ).toContain(i18n.global.t('settings.pages.audio.name'))
+    again.unmount()
+  })
+
+  it('TV and desk: back on a page, the focus is on its category, not the first one', async () => {
+    for (const tv of [true, false]) {
+      layout.phone = false
+      layout.tv = tv
+      const w = show({ startPage: 'saves' })
+      await flushPromises()
+      await nextTick()
+      const active = document.activeElement
+      expect(active?.getAttribute('data-slot')).toBe('ed-sidenav__item')
+      expect(active?.getAttribute('aria-current')).not.toBeNull()
+      expect(active?.textContent).toContain(i18n.global.t('settings.pages.saves.name'))
+      w.unmount()
+    }
   })
 
   it('desk and TV: Controls draws no way back of its own', async () => {

@@ -99,8 +99,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** «Controller e tastiera» picked: the shell's place becomes `controls`. */
   openControls: []
-  /** Another page picked from «Controller e tastiera»: the shell's place is Settings again. */
-  leaveControls: []
+  /** «Controller e tastiera» left: the shell's place is Settings again, on `page` when one was
+   * picked (the SideNav: Settings mounts again, so it opens there), else on the phone's list. */
+  leaveControls: [page: string | null]
   /** The Cloud page opened from a row; `page`: the page the row is on, for Back. */
   openCloud: [page: string]
   /** «Tutti i salvataggi» picked: the shell's place becomes `saves` (Ridisegno 2 · 05). */
@@ -230,12 +231,15 @@ function pick(p: string) {
   lit.value = null
   aside.value = null
   if (p === PAD && !props.inControls) emit('openControls')
-  else if (p !== PAD && props.inControls) emit('leaveControls')
+  else if (p !== PAD && props.inControls) emit('leaveControls', p)
   void nextTick(() => (oneColumn.value ? mainBox.value : pageColumn.value)?.scrollTo({ top: 0 }))
 }
+/** Where the phone's list was scrolled when a page opened over it: it comes back there. */
+let listScroll = 0
 /** The phone's list: the page opens over it and the focus goes into it (its way back on top), as
  * the list's row that had it is gone. */
 function pickFromList(p: string) {
+  listScroll = mainBox.value?.scrollTop ?? 0
   if (p === SPACE) return choose('saves.space')
   pickPage(p)
   void nextTick(() => pageColumn.value && focusInitial(pageColumn.value))
@@ -245,13 +249,17 @@ function pickFromList(p: string) {
 function backFromPage() {
   if (!reopenResults()) showList()
 }
-/** The phone, from a page: back to the list, on that page's row. */
+/** The phone, from a page: back to the list where it was, on that page's row, in view. */
 function showList() {
   listOpen.value = true
-  if (props.inControls) emit('leaveControls')
-  void nextTick(() =>
-    root.value?.querySelector<HTMLElement>('[data-slot="ed-item"][aria-current="page"]')?.focus(),
-  )
+  if (props.inControls) emit('leaveControls', null)
+  void nextTick(() => {
+    if (mainBox.value) mainBox.value.scrollTop = listScroll
+    const row = root.value?.querySelector<HTMLElement>('[data-slot="ed-item"][aria-current="page"]')
+    if (!row) return
+    row.focus({ preventScroll: true })
+    row.scrollIntoView({ block: 'nearest' })
+  })
 }
 /** The current category in the SideNav (TV's B from the page, «Spazio» closed on the desk). */
 function focusCategory() {
@@ -508,9 +516,15 @@ onMounted(async () => {
     if (first) pick(first)
   }
   await store.loadRecent()
-  // An editor or page opened for the row (`editRow`) takes the focus itself.
+  // An editor or page opened for the row (`editRow`) takes the focus itself. Back on a page (from
+  // Saves or Cloud, or picked from «Controller e tastiera»), the desk's and TV's focus is on its
+  // category, where it was: the ring follows the page shown, never the column's first item.
   if (!lighted && !(litRow && editRow))
-    void nextTick(() => root.value && focusInitial(root.value, { unlessMoved: true }))
+    void nextTick(() => {
+      if (props.startPage && !oneColumn.value) {
+        if (!root.value?.contains(document.activeElement)) focusCategory()
+      } else if (root.value) focusInitial(root.value, { unlessMoved: true })
+    })
 })
 useSettingsChanged(EVERY_SETTING, store.onChanged)
 
@@ -616,7 +630,9 @@ watchEffect(() => {
         />
         <!-- The phone: a page comes in over the list and goes back the same way (package DS.md
              «Motion», shell/pageMotion.ts `innerSlide`); Spazio, Licenze, Novità and Cartelle
-             over their page too. -->
+             over their page too. The page column takes no `relative`: leaving, it is the
+             `absolute` element of `ed-page-pop-leave`, placed in the container above, which is
+             also where the inner pages' leaving one is placed. -->
         <Transition v-bind="innerSlide(oneColumn, pane !== SettingsPane.List)">
           <SettingsList
             v-if="pane === SettingsPane.List"
@@ -631,7 +647,7 @@ watchEffect(() => {
             ref="pageColumn"
             :class="
               oneColumn
-                ? 'relative flex flex-col gap-(--d-block-gap)'
+                ? 'flex flex-col gap-(--d-block-gap)'
                 : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) pb-(--d-page-bottom)'
             "
           >
@@ -644,7 +660,7 @@ watchEffect(() => {
                 :key="controlsVisit"
                 :arrival="controlsArrival ?? null"
                 :settings-back="oneColumn"
-                @leave="emit('leaveControls')"
+                @leave="emit('leaveControls', null)"
               />
               <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
               <NewsPage v-else-if="aside === 'news'" @close="closeAside" />

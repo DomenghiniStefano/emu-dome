@@ -125,6 +125,13 @@ export function upTo(r: Route, section: Section): Route {
   return { ...openSection(r, section), trail }
 }
 
+/** Settings' page `page` picked from «Controller e tastiera» (the desk's and TV's SideNav): Settings
+ * as `upTo` gives it, opened on that page. */
+export const upToSettingsPage = (r: Route, page: string): Route => ({
+  ...upTo(r, 'settings'),
+  arrival: { section: 'settings', game: null, row: null, page },
+})
+
 /** The arrival meant for `section`, if the route has one. */
 export function arrivalFor<S extends Arrival['section']>(
   r: Route,

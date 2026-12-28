@@ -105,6 +105,15 @@ async function openSettings(w: ReturnType<typeof show>) {
 }
 
 describe('GameDetails', () => {
+  it('its tabs and panel are the Kit’s `ed-page`, which takes the bare phone shell’s end room', async () => {
+    const w = show(game)
+    await flushPromises()
+    const page = w.find('[data-slot="ed-page"]')
+    expect(page.exists()).toBe(true)
+    expect(page.find('[role="tablist"]').exists()).toBe(true)
+    w.unmount()
+  })
+
   it('a game that cannot start: the hero says why, and «Play» asks the way back', async () => {
     const gone = { ...game, available: false }
     const w = show(gone)

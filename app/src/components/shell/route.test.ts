@@ -19,6 +19,7 @@ import {
   settingsFor,
   showingDetails,
   upTo,
+  upToSettingsPage,
   type Route,
 } from './route'
 import { SECTIONS, leavesNotifications, navSections, sectionOf } from './sections'
@@ -198,6 +199,12 @@ describe('the shell route', () => {
     // Reached by a jump (no Settings visit on the trail): the trail stays.
     const jumped = moved(START, jumpTo(START, 'remapPad'))
     expect(upTo(jumped, 'settings').trail).toEqual(['library'])
+    // A page picked there (the SideNav): Settings opens on it, the trail as `upTo` leaves it.
+    expect(upToSettingsPage(controls, 'audio')).toMatchObject({
+      section: 'settings',
+      trail: [],
+      arrival: { section: 'settings', page: 'audio' },
+    })
   })
 
   it('a Navigation pick is a root: the history starts again there', () => {
