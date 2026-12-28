@@ -63,4 +63,9 @@ wired: boolean,
  * its «All … options» row (`crate::core_profile::row_count`). Absent elsewhere, and while
  * not measured.
  */
-count?: number, };
+count?: number,
+/**
+ * Read when a game starts: the row says «Vale dal prossimo avvio di un gioco.». Absent
+ * elsewhere.
+ */
+nextGame?: boolean, };

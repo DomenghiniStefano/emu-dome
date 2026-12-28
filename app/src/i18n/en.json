@@ -1289,7 +1289,7 @@
       },
       "api": {
         "name": "Graphics API",
-        "desc": "Change it only if you see image problems. Applies the next time EmuDome starts.",
+        "desc": "Takes effect the next time a game starts.",
         "option": {
           "auto": "Automatic",
           "vulkan": "Vulkan",
@@ -1472,7 +1472,7 @@
     "speed": {
       "spstart": {
         "name": "Speed at start",
-        "desc": "The speed every game starts at.",
+        "desc": "Takes effect the next time a game starts.",
         "option": {
           "1": "1×",
           "2": "2×",
@@ -1565,7 +1565,7 @@
       },
       "resume": {
         "name": "When a game starts",
-        "desc": "When you open a game you have played before. “Resume” starts from the latest save, quick or automatic.",
+        "desc": "Takes effect the next time a game starts.",
         "option": {
           "ask": "Ask",
           "always": "Resume",
@@ -2607,6 +2607,7 @@
   "settingsUi": {
     "title": "Settings",
     "allSaves": "All saves",
+    "nextGameShort": "takes effect the next time a game starts",
     "searchPlaceholder": "Search the settings",
     "categories": "Settings categories",
     "scope": {

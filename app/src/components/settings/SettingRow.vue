@@ -225,6 +225,14 @@ const sheet = computed(
     kind.value.type === 'choice' &&
     kind.value.style === 'list',
 )
+/** The phone row's line under the name (a11-007, a11-037): the chosen option alone, the
+ * description left out, «· vale dal prossimo avvio di un gioco» after it on a row read when a game
+ * starts (`nextGame`). */
+const chosenLine = computed(() =>
+  [optionText(value.value), props.entry.nextGame ? t('settingsUi.nextGameShort') : '']
+    .filter(Boolean)
+    .join(' · '),
+)
 const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
 )
@@ -284,8 +292,10 @@ function setSwatch(id: string) {
     :as="kind.type === 'toggle' || sheet ? 'label' : 'div'"
     :layout="sheet ? SettingLayout.Keep : layout"
     :title="name"
-    :chosen="sheet ? optionText(value) : undefined"
-    :desc="sub ?? (version ? undefined : [desc, note].filter(Boolean).join(' · ') || undefined)"
+    :chosen="sheet ? chosenLine : undefined"
+    :desc="
+      sub ?? (version || sheet ? undefined : [desc, note].filter(Boolean).join(' · ') || undefined)
+    "
     :modified="state.changedHere && !compact"
     :no-reset="state.noReset"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"

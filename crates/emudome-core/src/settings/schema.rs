@@ -412,6 +412,9 @@ pub struct Entry {
     /// The consoles whose games the entry is about (the DS / 3DS screens: the two-screen ones);
     /// empty: every console. A page's console level offers only the consoles of its entries.
     pub consoles: &'static [super::ConsoleId],
+    /// Read when a game starts, not while it runs: the row says «Vale dal prossimo avvio di un
+    /// gioco.» (DS.md §3, class C).
+    pub next_game: bool,
 }
 
 impl Entry {
@@ -685,6 +688,11 @@ pub struct EntryDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub count: Option<u32>,
+    /// Read when a game starts: the row says «Vale dal prossimo avvio di un gioco.». Absent
+    /// elsewhere.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub next_game: Option<bool>,
 }
 
 /// An option of a choice that the games of `consoles` cannot use. TypeScript: `SettingOptionConsoles`
@@ -771,6 +779,7 @@ pub fn schema(device: Device) -> SchemaDto {
                 wired: e.wired,
                 unavailable_options: Some(unavailable_options(e.key)).filter(|u| !u.is_empty()),
                 count: crate::core_profile::row_count(e.key),
+                next_game: e.next_game.then_some(true),
             })
             .collect(),
     }

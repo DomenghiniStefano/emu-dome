@@ -1289,7 +1289,7 @@
       },
       "api": {
         "name": "API grafica",
-        "desc": "Cambiala solo se vedi problemi di immagine. Si applica al prossimo avvio di EmuDome.",
+        "desc": "Vale dal prossimo avvio di un gioco.",
         "option": {
           "auto": "Automatica",
           "vulkan": "Vulkan",
@@ -1472,7 +1472,7 @@
     "speed": {
       "spstart": {
         "name": "Velocità all’avvio",
-        "desc": "La velocità con cui parte ogni gioco.",
+        "desc": "Vale dal prossimo avvio di un gioco.",
         "option": {
           "1": "1×",
           "2": "2×",
@@ -1565,7 +1565,7 @@
       },
       "resume": {
         "name": "All’avvio del gioco",
-        "desc": "Quando apri un gioco già giocato. «Riprendi» parte dall’ultimo salvataggio, rapido o automatico.",
+        "desc": "Vale dal prossimo avvio di un gioco.",
         "option": {
           "ask": "Chiedi",
           "always": "Riprendi",
@@ -2607,6 +2607,7 @@
   "settingsUi": {
     "title": "Impostazioni",
     "allSaves": "Tutti i salvataggi",
+    "nextGameShort": "vale dal prossimo avvio di un gioco",
     "searchPlaceholder": "Cerca nelle impostazioni",
     "categories": "Categorie delle impostazioni",
     "scope": {

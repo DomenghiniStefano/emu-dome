@@ -1085,7 +1085,9 @@ before changing it, and keep it current in the same commit.
 - Screen effects (`fx.*`): librashader 0.12 (its wgpu must stay our wgpu version) renders the game texture
   (`Rgba8Unorm`, the core's sRGB bytes as they are: the whole frame, every screen) into a texture of the frame's
   size times the largest screen's scale; our pass cuts each screen out of it like the plain image and mixes it
-  over the plain image (`fx.fxint`, `fx.fxbright`). Rows with `needs_native_video` are disabled on Compatible (X05).
+  over the plain image (`fx.fxint`, `fx.fxbright`). Rows with `needs_native_video` are disabled on Compatible (X05). Rows with `next_game` (`video.api`,
+  `speed.spstart`, `saves.resume`: read when a game starts) say «Vale dal prossimo avvio di un gioco.»; every row saves
+  at once and shows «Modificato · Ripristina» at the level it was changed.
   GPU check without a window: `cargo test -p emudome --lib gpu_tests -- --ignored` (`EMUDOME_FX_DUMP=<dir>` for PNGs).
 - Audio: a lock-free SPSC ring (`emudome_core::audio::AudioRing`, rtrb) from the emulation thread to the cpal
   callback, linear resampling to the device's rate, ±0.5% correction on the ring's fill level towards the queue

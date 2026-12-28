@@ -93,6 +93,7 @@ const fn e(key: &'static str, kind: Kind, default: DefaultValue, levels: Levels)
         needs_native_video: false,
         wired: true,
         consoles: &[],
+        next_game: false,
     }
 }
 
@@ -327,6 +328,14 @@ impl Entry {
     /// About the games of these consoles only: a page's console level offers only them.
     const fn for_consoles(self, consoles: &'static [ConsoleId]) -> Self {
         Self { consoles, ..self }
+    }
+
+    /// Read when a game starts: the row says «Vale dal prossimo avvio di un gioco.».
+    const fn next_game(self) -> Self {
+        Self {
+            next_game: true,
+            ..self
+        }
     }
 
     /// Shown on `page` instead of its key's prefix (the keys never change).
@@ -628,7 +637,8 @@ pub static ENTRIES: &[Entry] = &[
     )
     .device()
     // Direct3D 12 is a Windows API: never on a phone (on Linux it falls back, with the reason).
-    .options_on(&[("d3d12", Platform::Desktop)]),
+    .options_on(&[("d3d12", Platform::Desktop)])
+    .next_game(),
     // 3DS only (Azahar, `core_values/azahar.rs`); the other cores list them as unsupported.
     sel("video.res3d", &["1x", "2x", "3x", "4x"], "1x", ALL).phase(2),
     sel(
@@ -653,7 +663,9 @@ pub static ENTRIES: &[Entry] = &[
     marks("speed.ffval", &["2", "3", "4", "max"], "4", GG).most_used(),
     marks("speed.slow", &["0.25", "0.5", "0.75"], "0.5", G),
     seg("audio.ff", &["mute", "pitch_up", "same_pitch"], "mute", GG).on_page("speed"),
-    seg("speed.spstart", &["0.5", "1", "2"], "1", GG).most_used(),
+    seg("speed.spstart", &["0.5", "1", "2"], "1", GG)
+        .most_used()
+        .next_game(),
     // The keyboard's Tab (`keyboard::KeyRouter`): not on a phone's schema (#118).
     seg("speed.ffmode", &["hold", "toggle"], "hold", G).keyboard(),
     // On by default for GB, GBC, GBA and NDS on a computer; off on a phone (memory, battery) and
@@ -706,7 +718,7 @@ pub static ENTRIES: &[Entry] = &[
         GM,
     )
     .show_if("saves.rtc", &["fixed"]),
-    sel("saves.resume", &["ask", "always", "ingame"], "always", ALL),
+    sel("saves.resume", &["ask", "always", "ingame"], "always", ALL).next_game(),
     act("saves.savedir", G).device(),
     // «Spazio» (#29): the page of what EmuDome's files weigh, in the page's place.
     link("saves.space", G).carried_out(),

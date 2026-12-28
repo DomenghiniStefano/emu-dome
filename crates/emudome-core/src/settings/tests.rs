@@ -1729,6 +1729,27 @@ fn the_tree_is_the_packages() {
 }
 
 #[test]
+fn the_rows_read_at_a_games_start_say_so() {
+    // DS.md §3, class C (frames a11-008, a11-038, a11-050): «Vale dal prossimo avvio di un
+    // gioco.»; the schema carries it only where it holds.
+    let next: Vec<&str> = ENTRIES
+        .iter()
+        .filter(|e| e.next_game)
+        .map(|e| e.key)
+        .collect();
+    assert_eq!(next, ["video.api", "speed.spstart", "saves.resume"]);
+    let json = serde_json::to_value(super::schema(Device::Desktop)).expect("schema serializes");
+    let rows = json["entries"].as_array().expect("entries");
+    let flag = |key: &str| {
+        rows.iter()
+            .find(|r| r["key"] == key)
+            .map(|r| r.get("nextGame").cloned())
+    };
+    assert_eq!(flag("video.api"), Some(Some(json!(true))));
+    assert_eq!(flag("video.fps"), Some(None));
+}
+
+#[test]
 fn screens_and_picture_is_one_page_in_the_quick_menus_order() {
     // «Schermi e immagine» in place of Video › Immagine, Effetti schermo and Schermi di DS e 3DS.
     let sections = |page: &str| -> Vec<(&str, Vec<&str>)> {

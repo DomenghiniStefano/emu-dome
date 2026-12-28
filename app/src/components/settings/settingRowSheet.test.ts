@@ -34,6 +34,7 @@ const entry = {
   wired: true,
   unsupportedConsoles: [],
   consoles: ['gb', 'gbc', 'gba', 'nds', '3ds'],
+  nextGame: true,
 } as unknown as SettingEntry
 const schemaOf = (device: 'phone' | 'desktop') =>
   ({
@@ -129,17 +130,17 @@ describe('a list row on the phone', () => {
     expect(document.activeElement).toBe(field)
   })
 
-  it('the Kit phone row: the name, the chosen option under it, the chevron at the right', async () => {
+  it('the Kit phone row: the name, the chosen option under it (with «vale dal prossimo avvio»), the chevron at the right', async () => {
     const field = await show()
     const row = field.closest<HTMLElement>('[data-slot="ed-setting"]')!
     expect(row.tagName).toBe('LABEL')
     const chosen = row.querySelector<HTMLElement>('[data-slot="ed-setting__chosen"]')!
-    // The option's words, the ones its radio in the sheet has.
-    expect(chosen.textContent?.trim()).toBe('Ask')
-    // Under the name, before the description.
+    // The option's words (its radio's in the sheet), then the line of a row read when a game starts (a11-037); no
+    // description: the phone's list row is the name and its value (a11-007, a11-009).
+    expect(chosen.textContent?.trim()).toBe('Ask · takes effect the next time a game starts')
     const title = row.querySelector('[data-slot="ed-setting__title"]')!
     expect(title.compareDocumentPosition(chosen) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(row.querySelector('[data-slot="ed-setting__desc"]')).not.toBeNull()
+    expect(row.querySelector('[data-slot="ed-setting__desc"]')).toBeNull()
     expect(field.textContent).toBe('')
     expect(field.querySelector('svg')).not.toBeNull()
     expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(chosen.id)
@@ -168,7 +169,9 @@ describe('a list row on the phone', () => {
   it('a value outside the options is shown as it is', async () => {
     const field = await show('phone', {}, false, 'gone')
     const row = field.closest<HTMLElement>('[data-slot="ed-setting"]')!
-    expect(row.querySelector('[data-slot="ed-setting__chosen"]')?.textContent?.trim()).toBe('gone')
+    expect(row.querySelector('[data-slot="ed-setting__chosen"]')?.textContent?.trim()).toBe(
+      'gone · takes effect the next time a game starts',
+    )
   })
 
   it('locked: it does not open, the reason stays on the row', async () => {
