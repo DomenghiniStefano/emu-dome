@@ -137,7 +137,6 @@ export type { ChoiceStyle } from '@/generated/ChoiceStyle'
 export type { ClosingPhase } from '@/generated/ClosingPhase'
 export type { ClosingProgress } from '@/generated/ClosingProgress'
 export type { ClosingPurpose } from '@/generated/ClosingPurpose'
-export type { CommitTarget } from '@/generated/CommitTarget'
 export type { ConsoleId } from '@/generated/ConsoleId'
 export type { CoverKind } from '@/generated/CoverKind'
 export type { CoverView } from '@/generated/CoverView'
@@ -483,10 +482,6 @@ export const emu = {
       invoke<void>('settings_set', { key, scope, value }),
     reset: (key: SettingKey, scope: SettingsScope) =>
       invoke<void>('settings_reset', { key, scope }),
-    /** Saves the changes «in prova» for this game, or for every game of its console and this one too. */
-    commitSession: (target: 'game' | 'console') =>
-      invoke<void>('settings_session_commit', { target }),
-    discardSession: () => invoke<void>('settings_session_discard'),
     /** «Scegli un’immagine…» of `video.surroundImg`: an image picker, the image copied into the
      * app's backgrounds and stored at `scope`. Resolves false if the picker was cancelled. */
     chooseBackground: (scope: SettingsScope) =>
