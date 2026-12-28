@@ -12,6 +12,15 @@ export function sourceUses(rows: RemapRow[]): Map<string, number> {
 export const isUsedTwice = (row: RemapRow, uses: Map<string, number>): boolean =>
   !!row.source && (uses.get(row.source) ?? 0) > 1
 
+/** «Mostra solo le modificate»: the rows shown. */
+export const shownRows = (rows: RemapRow[], changedOnly: boolean): RemapRow[] =>
+  changedOnly ? rows.filter(r => r.changed) : rows
+
+/** After the row at `at` left a list now `count` long: the index the focus goes to (the next row,
+ * which took its place, else the one before), null when none is left. */
+export const neighbourAt = (at: number, count: number): number | null =>
+  count === 0 ? null : Math.min(at, count - 1)
+
 // ---- Capturing a source for a row (C02's buttons, C03's shortcuts) ----
 //
 // Both tables bind an id (a game button, a shortcut) to a source (a position or a key). A source

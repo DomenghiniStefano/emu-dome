@@ -4,8 +4,9 @@ import { mount } from '@vue/test-utils'
 import type { ComboRow, LibraryGame, PadInfo, PadState, RemapRow } from '@/emu'
 import { i18n } from '@/i18n'
 import { captureDeviceOf, connectionText, deviceInUse, familyOf, menuBackPos } from './devices'
-import { RemapLevel, lastPlayedConsole, levelScope, remapLevels } from './levels'
-import { isUsedTwice, sourceUses } from './remapTable'
+import { ScopeKind } from '@/design-system/components/scope-bar'
+import { lastPlayedConsole, levelScope } from './levels'
+import { isUsedTwice, neighbourAt, shownRows, sourceUses } from './remapTable'
 import { keyboardRememberLines, padRememberLines } from './shortcutLines'
 import { axisUnit, deadZoneDiameter, stickDot } from './stick'
 import { ControlsPage, hasPage } from './pages'
@@ -95,24 +96,15 @@ describe('tester', () => {
 describe('remap levels', () => {
   const game = { level: 'game', console: 'gba', game: 'gba:01' } as const
 
-  it('offers the console and the game only with their context', () => {
-    expect(remapLevels(null, null)).toEqual([RemapLevel.Global])
-    expect(remapLevels('gba', null)).toEqual([RemapLevel.Global, RemapLevel.Console])
-    expect(remapLevels('gba', game)).toEqual([
-      RemapLevel.Global,
-      RemapLevel.Console,
-      RemapLevel.Game,
-    ])
-  })
-
-  it('maps a level to its scope, all games without context', () => {
-    expect(levelScope(RemapLevel.Game, 'gba', game)).toBe(game)
-    expect(levelScope(RemapLevel.Console, 'nds', null)).toEqual({
+  it('maps a voice to its scope, all games without context', () => {
+    expect(levelScope(ScopeKind.Game, 'gba', game)).toBe(game)
+    expect(levelScope(ScopeKind.Console, 'nds', null)).toEqual({
       level: 'console',
       console: 'nds',
     })
-    expect(levelScope(RemapLevel.Console, null, null)).toEqual({ level: 'global' })
-    expect(levelScope(RemapLevel.Game, null, null)).toEqual({ level: 'global' })
+    expect(levelScope(ScopeKind.All, 'nds', game)).toEqual({ level: 'global' })
+    expect(levelScope(ScopeKind.Console, null, null)).toEqual({ level: 'global' })
+    expect(levelScope(ScopeKind.Game, null, null)).toEqual({ level: 'global' })
   })
 
   it('takes the console of the last game played', () => {
@@ -131,6 +123,18 @@ describe('remap table', () => {
     expect(isUsedTwice(rows[1]!, uses)).toBe(true)
     expect(isUsedTwice(rows[0]!, uses)).toBe(false)
     expect(isUsedTwice(rows[3]!, uses)).toBe(false)
+  })
+
+  it('shows only the changed rows when asked', () => {
+    const rows = [row('a', 'east', true), row('b', 'south'), row('x', 'north', true)]
+    expect(shownRows(rows, false)).toBe(rows)
+    expect(shownRows(rows, true).map(r => r.button)).toEqual(['a', 'x'])
+  })
+
+  it('moves the focus to the row that took the place, else the one before, else none', () => {
+    expect(neighbourAt(1, 3)).toBe(1)
+    expect(neighbourAt(2, 2)).toBe(1)
+    expect(neighbourAt(0, 0)).toBeNull()
   })
 })
 

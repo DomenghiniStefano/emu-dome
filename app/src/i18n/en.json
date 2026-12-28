@@ -2877,6 +2877,7 @@
     "turbo": "Rapid fire (turbo)…",
     "soon": "Coming soon.",
     "remapTitle": "Button remapping",
+    "noneChanged": "No button remapped here.",
     "gameKeys": "Game buttons",
     "padShortcuts": "Controller shortcuts",
     "usedAlso": "{button} uses {key} too.",

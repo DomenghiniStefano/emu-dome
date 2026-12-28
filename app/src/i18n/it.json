@@ -2874,6 +2874,7 @@
     "otherActions": "Altre azioni",
     "soon": "Prossimamente.",
     "remapTitle": "Rimappatura dei pulsanti",
+    "noneChanged": "Nessun pulsante rimappato qui.",
     "gameKeys": "Tasti del gioco",
     "padShortcuts": "Scorciatoie del controller",
     "usedAlso": "{key} lo usa anche {button}.",

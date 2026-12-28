@@ -1,58 +1,84 @@
-// C02's table at the level being edited: «Tutti i giochi», «Giochi <console>» or «Solo questo
-// gioco» (the game opened from its details, else the one open, else the last played console),
-// the rows resolved there (`emu.controls.bindings`), and `pad.remap` as stored or inherited
-// there, the list every change starts from. Read again when the level or a `pad.*` setting
-// changes.
+// C02's table at the voice of «Valgono per» being edited (the package's ScopeBar): «Tutti i
+// giochi», a console (the one in context: the game's, else the one open, else the last played,
+// else the first with games) or «Un gioco» (the game opened from its details, else the one open,
+// else the one chosen in the bar's picker), the rows resolved there (`emu.controls.bindings`), and
+// `pad.remap` as stored or inherited there, the list every change starts from. Read again when
+// the voice or a `pad.*` setting changes.
 import { computed, onMounted, ref, watch } from 'vue'
-import { emu, type ConsoleId, type PadFamily, type RemapRow, type SettingsScope } from '@/emu'
+import {
+  emu,
+  type ConsoleId,
+  type LibraryGame,
+  type PadFamily,
+  type RemapRow,
+  type SettingsScope,
+} from '@/emu'
 import { remapList, remapWithout } from '@/lib/controls'
-import type { GameFocus } from '@/lib/gameDetails'
+import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
 import type { ErrorSink } from '@/i18n/labels'
 import { library } from '@/lib/library'
 import { scopeConsoles } from '@/components/settings/settingsPage'
 import { readSetting } from '@/lib/settingsModel'
 import { settingsUnder, useSettingsChanged } from '@/composables/useSettingsChanged'
-import {
-  RemapLevel,
-  lastPlayedConsole,
-  levelScope,
-  remapLevels,
-  type RemapLevel as Level,
-} from './levels'
+import { ScopeKind } from '@/design-system/components/scope-bar'
+import { lastPlayedConsole, levelScope } from './levels'
 import type { BindingChanges } from './remapTable'
 
 export function useRemapLevel(options: {
   family: () => PadFamily
-  /** Opened from a game's details (L07): its «Solo questo gioco», chosen on arrival. */
+  /** Opened from a game's details (L07): its «Un gioco», chosen on arrival. */
   game: () => GameFocus | null | undefined
   onError: ErrorSink
 }) {
-  const level = ref<Level>(RemapLevel.Global)
+  const level = ref<ScopeKind>(ScopeKind.All)
   const contextConsole = ref<ConsoleId | null>(null)
   const gameScope = ref<SettingsScope | null>(null)
+  /** The game's name on «Un gioco»; none until a game is known. */
+  const gameTitle = ref<string | undefined>(undefined)
 
+  function setGame(scope: SettingsScope & { level: 'game' }, title: string) {
+    gameScope.value = scope
+    gameTitle.value = title
+    contextConsole.value = scope.console
+  }
   async function findContext() {
     const game = options.game()
     if (game) {
-      gameScope.value = game.scope
-      contextConsole.value = game.scope.console
-      level.value = RemapLevel.Game
+      setGame(game.scope, game.title)
+      level.value = ScopeKind.Game
       return
     }
-    gameScope.value = await emu.settings.gameScope().catch(() => null)
-    const open = gameScope.value
-    contextConsole.value =
-      open && open.level === 'game' ? open.console : lastPlayedConsole(library.games)
+    const open = await emu.settings.gameScope().catch(() => null)
+    const openGame =
+      open && open.level === 'game' ? library.games.find(g => g.id === open.game) : undefined
+    if (open && open.level === 'game' && openGame) setGame(open, openGame.title)
+    else contextConsole.value = lastPlayedConsole(library.games)
   }
-  const levels = computed(() => remapLevels(contextConsole.value, gameScope.value))
-  /** The ScopeBar's consoles (Ridisegno 22): those with games, and the one in context. */
+  /** The bar's consoles: those with games, and the one in context. */
   const consoles = computed(() => scopeConsoles(library.games, [contextConsole.value]))
-  /** A console chosen in the ScopeBar: its level too. */
+  /** The bar's voices: a console with one to show, a game with games to choose from. */
+  const kinds = computed(() => [
+    ScopeKind.All,
+    ...(consoles.value.length > 0 ? [ScopeKind.Console] : []),
+    ...(library.games.length > 0 || gameTitle.value !== undefined ? [ScopeKind.Game] : []),
+  ])
+  /** A voice chosen in the bar; the console's needs one in context. */
+  function setLevel(k: ScopeKind) {
+    if (k === ScopeKind.Console && !contextConsole.value)
+      contextConsole.value = consoles.value[0] ?? null
+    level.value = k
+  }
+  /** A console chosen in the bar's picker: its voice too. */
   function pickConsole(id: string) {
     const c = consoles.value.find(x => x === id)
     if (!c) return
     contextConsole.value = c
-    level.value = RemapLevel.Console
+    level.value = ScopeKind.Console
+  }
+  /** A game chosen in the bar's picker: its voice too. */
+  function pickGame(g: LibraryGame) {
+    setGame(gameScopeOf(g), g.title)
+    level.value = ScopeKind.Game
   }
   const scope = computed(() => levelScope(level.value, contextConsole.value, gameScope.value))
 
@@ -84,7 +110,7 @@ export function useRemapLevel(options: {
 
   async function write(list: string[]) {
     try {
-      if (list.length === 0 && level.value === RemapLevel.Global && storedHere.value)
+      if (list.length === 0 && level.value === ScopeKind.All && storedHere.value)
         await emu.settings.reset('pad.remap', scope.value)
       else await emu.settings.set('pad.remap', scope.value, list)
     } catch (e) {
@@ -100,10 +126,13 @@ export function useRemapLevel(options: {
 
   return {
     level,
+    setLevel,
     contextConsole,
     consoles,
+    kinds,
+    gameTitle,
     pickConsole,
-    levels,
+    pickGame,
     rows,
     change,
     restoreDefaults,
