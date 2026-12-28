@@ -84,19 +84,36 @@ describe('OnboardingLayout', () => {
     w.unmount()
   })
 
-  it('landscape: the scene beside the column; computer: the haze, the column, the scene, no back', () => {
+  it('landscape: the corner, the scene beside the column; computer: the haze, the corner, the column, the scene, Indietro first in the foot', () => {
+    const corner = () => h('button', 'Lingua')
+    const p = mount(OnboardingLayout, {
+      props: { scene: ShowScene.Welcome, step: 1 },
+      slots: { ...slots, corner },
+    })
+    expect(p.element.querySelector('.ed-onb__bar > .ed-onb__corner')?.textContent).toBe('Lingua')
+    p.unmount()
     const l = mount(OnboardingLayout, {
       props: { form: OnbForm.Landscape, scene: ShowScene.Play, step: 4 },
-      slots,
+      slots: { ...slots, corner },
     })
-    expect(kids(l.element)).toEqual(['ed-onb__bar', 'ed-onb__scene', 'ed-onb__col'])
+    expect(kids(l.element)).toEqual([
+      'ed-onb__corner',
+      'ed-onb__bar',
+      'ed-onb__scene',
+      'ed-onb__col',
+    ])
+    expect(l.element.querySelector('.ed-onb__bar .ed-onb__corner')).toBeNull()
     l.unmount()
     const d = mount(OnboardingLayout, {
       props: { form: OnbForm.Desktop, scene: SetupScene.Empty, step: 1 },
-      slots,
+      slots: { ...slots, corner },
     })
-    expect(kids(d.element)).toEqual(['ed-haze', 'ed-onb__col', 'ed-onb__scene'])
+    expect(kids(d.element)).toEqual(['ed-haze', 'ed-onb__corner', 'ed-onb__col', 'ed-onb__scene'])
     expect(d.element.querySelector('.ed-onb__bar button')).toBeNull()
+    // a01-121: Indietro first in the foot, the other actions together at its end.
+    const foot = d.element.querySelector('.ed-onb__foot')!
+    expect([...foot.children].map(e => e.textContent)).toEqual(['Indietro', 'Continua'])
+    expect(foot.lastElementChild!.className).toBe('ed-onb__acts')
     expect(d.element.querySelector('.ed-onb__segs')?.getAttribute('aria-hidden')).toBe('true')
     d.unmount()
   })

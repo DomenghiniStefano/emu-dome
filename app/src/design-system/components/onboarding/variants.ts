@@ -81,6 +81,7 @@ export const ED_ONB_MAIN = 'ed-onb__main'
 export const ED_ONB_BODY = 'ed-onb__body ed-enter-page'
 export const ED_ONB_COL = 'ed-onb__col'
 export const ED_ONB_FOOT = 'ed-onb__foot'
+export const ED_ONB_ACTS = 'ed-onb__acts'
 export const ED_SPLASH = 'ed-splash'
 export const ED_SCAN_IN_ONB = 'cs-scan'
 // The computer's haze behind the first run (`ed-haze`, recoloured by onboarding.css).

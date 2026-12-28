@@ -3,7 +3,8 @@
 // in the layout picked (phone, its side, computer), the words put in as the screen will. One scene
 // moves at a time; the Kit's own buttons pick it.
 import { ref } from 'vue'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { ChevronLeft, Globe } from '@lucide/vue'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import {
   OnbForm,
   OnboardingLayout,
@@ -60,6 +61,8 @@ const STEP: Record<OnbScene, number> = {
   readyNoGames: 4,
 }
 const splashRun = ref(0)
+// Indietro steps back through the list (none on the first scene).
+const back = () => (scene.value = scenes[Math.max(0, scenes.indexOf(scene.value) - 1)]!)
 </script>
 
 <template>
@@ -103,11 +106,27 @@ const splashRun = ref(0)
         :words="words"
       >
         <h1 id="kit-onb-title" class="m-0 text-title">{{ scene }}</h1>
+        <template v-if="scene !== ShowScene.Welcome" #back>
+          <Button :emphasis="ButtonEmphasis.Low" :icon="ChevronLeft" @click="back">Indietro</Button>
+        </template>
+        <template v-if="scene === ShowScene.Welcome" #corner>
+          <Button
+            :emphasis="ButtonEmphasis.Low"
+            :size="ButtonSize.Small"
+            :icon="Globe"
+            @click="() => {}"
+            >Italiano</Button
+          >
+        </template>
         <template #foot>
+          <Button :emphasis="ButtonEmphasis.Low" @click="() => {}">Salta</Button>
           <Button :emphasis="ButtonEmphasis.High" @click="() => {}">Continua</Button>
         </template>
       </OnboardingLayout>
     </div>
-    <span :class="cap">Copertine non date: le cartucce restano del loro colore</span>
+    <span :class="cap"
+      >Copertine non date: le cartucce restano del loro colore. Sul computer Indietro apre il piede
+      (a01-121), la lingua sta nell’angolo in alto a destra</span
+    >
   </section>
 </template>
