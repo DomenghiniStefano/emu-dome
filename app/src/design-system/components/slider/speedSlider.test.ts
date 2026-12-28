@@ -90,6 +90,96 @@ describe('SpeedSlider (Ridisegno 2 · 03)', () => {
     }
   })
 
+  it('the range: a step on each knob within the wait writes both, each 600 ms after its own', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const slow = ref('0.5')
+      const fast = ref('2')
+      const root = await scope(() => [
+        h(SpeedSlider, {
+          ...stops,
+          range: true,
+          slow: slow.value,
+          fast: fast.value,
+          'onUpdate:slow': (x: string) => (slow.value = x),
+          'onUpdate:fast': (x: string) => (fast.value = x),
+        }),
+      ])
+      const [lo, hi] = [...root.querySelectorAll<HTMLElement>('[role="slider"]')]
+      press(lo!, 'ArrowLeft')
+      vi.advanceTimersByTime(300)
+      press(hi!, 'ArrowRight')
+      vi.advanceTimersByTime(300)
+      expect(slow.value).toBe('0.25')
+      expect(fast.value).toBe('2')
+      vi.advanceTimersByTime(300)
+      expect(fast.value).toBe('3')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a step still waiting is written when the knob loses the focus, or when the slider goes away', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const v = ref('1')
+      const shown = ref(true)
+      const root = await scope(() => [
+        shown.value
+          ? h(SpeedSlider, {
+              ...stops,
+              modelValue: v.value,
+              'onUpdate:modelValue': (x: string) => (v.value = x),
+            })
+          : null,
+      ])
+      let thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+      thumb.focus()
+      press(thumb, 'ArrowRight')
+      thumb.blur()
+      expect(v.value).toBe('2')
+      thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+      press(thumb, 'ArrowRight')
+      shown.value = false
+      await nextTick()
+      expect(root.querySelector('[role="slider"]')).toBeNull()
+      expect(v.value).toBe('3')
+      vi.advanceTimersByTime(600)
+      expect(v.value).toBe('3')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a press on the band: the main button only, the browser’s default kept off, the knob focused', async () => {
+    const v = ref('1')
+    const root = await scope(() => [
+      h(SpeedSlider, {
+        ...stops,
+        modelValue: v.value,
+        'onUpdate:modelValue': (x: string) => (v.value = x),
+      }),
+    ])
+    const track = root.querySelector<HTMLElement>('[data-slot="ed-speed__track"]')!
+    const thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+    track.getBoundingClientRect = () => new DOMRect(0, 0, 200, 28)
+    const right = new PointerEvent('pointerdown', {
+      clientX: 190,
+      button: 2,
+      bubbles: true,
+      cancelable: true,
+    })
+    track.dispatchEvent(right)
+    track.dispatchEvent(new PointerEvent('pointerup', { clientX: 190, bubbles: true }))
+    await nextTick()
+    expect(right.defaultPrevented).toBe(false)
+    expect(v.value).toBe('1')
+    const main = new PointerEvent('pointerdown', { clientX: 120, bubbles: true, cancelable: true })
+    track.dispatchEvent(main)
+    expect(main.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(thumb)
+  })
+
   it('at the last stop → leaves for what is beside it, ← still steps (controller and keyboard)', async () => {
     const v = ref('max')
     const root = await scope(() => [

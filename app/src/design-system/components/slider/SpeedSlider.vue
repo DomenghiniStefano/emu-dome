@@ -57,6 +57,7 @@ const indexOf = (value: string, fallback: number) => {
 }
 
 type Knob = 'one' | 'slow' | 'fast'
+const KNOBS: readonly Knob[] = ['one', 'slow', 'fast']
 // The knobs' stops while they move; written to the models at the commit.
 const at = ref({ one: 0, slow: 0, fast: 0 })
 watch(
@@ -115,8 +116,13 @@ function place(k: Knob, pct: number) {
   }
 }
 function down(e: PointerEvent) {
+  // The main button only; no text selection and no focus by the browser (the knob takes it).
+  if (e.button !== 0) return
+  e.preventDefault()
   const pct = pctOf(e)
   dragging = knobFor(pct)
+  // The release writes this knob: a step of the keys still waiting is dropped for it.
+  cancel(dragging)
   place(dragging, pct)
   track.value?.setPointerCapture?.(e.pointerId)
   thumbs.value[dragging]?.focus()
@@ -135,7 +141,26 @@ const thumbs = ref<Partial<Record<Knob, HTMLElement>>>({})
 const keep = (k: Knob) => (el: unknown) => {
   if (el instanceof HTMLElement) thumbs.value[k] = el
 }
-let timer: ReturnType<typeof setTimeout> | undefined
+// One wait per knob (the range's two never drop each other's step); a knob losing the focus, or
+// the slider going away, writes its step at once instead of dropping it.
+const timers: Partial<Record<Knob, ReturnType<typeof setTimeout>>> = {}
+function cancel(k: Knob): boolean {
+  const t = timers[k]
+  if (t === undefined) return false
+  clearTimeout(t)
+  delete timers[k]
+  return true
+}
+function flush(k: Knob) {
+  if (cancel(k)) commit(k)
+}
+function later(k: Knob) {
+  cancel(k)
+  timers[k] = setTimeout(() => {
+    delete timers[k]
+    commit(k)
+  }, SPEED_KEY_DELAY_MS)
+}
 function keys(e: KeyboardEvent, k: Knob) {
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
     const action = keyToNav(e)
@@ -151,10 +176,9 @@ function keys(e: KeyboardEvent, k: Knob) {
   if (next === null || next === at.value[k]) return
   e.preventDefault()
   at.value = { ...at.value, [k]: next }
-  clearTimeout(timer)
-  timer = setTimeout(() => commit(k), SPEED_KEY_DELAY_MS)
+  later(k)
 }
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => KNOBS.forEach(flush))
 
 const knobs = computed<Knob[]>(() => (props.range ? ['slow', 'fast'] : ['one']))
 const chosen = (i: number) => knobs.value.some(k => at.value[k] === i)
@@ -249,6 +273,7 @@ const knobText = (k: Knob) =>
         :style="{ left: `var(--${k === 'one' ? 'pos' : k})` }"
         :class="SPEED_THUMB"
         @keydown="keys($event, k)"
+        @blur="flush(k)"
       />
     </div>
     <div
