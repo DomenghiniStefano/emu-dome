@@ -3191,6 +3191,7 @@
   },
   "firstRun": {
     "stepOf": "Step {n} of {total}",
+    "stepOptional": "Step {n} of {total} · Optional",
     "showOf": "Introduction, {n} of {total}",
     "back": "Back",
     "next": "Continue",
@@ -3218,52 +3219,59 @@
       "leadKeyboard": "From the quick menu you change the speed and the screen effect. You can play with the keyboard or a controller."
     },
     "saves": {
-      "title": "Do you have saves from another emulator?"
+      "title": "Do you have saves from another emulator?",
+      "lead": "EmuDome matches the saves to the games by their file names.",
+      "doneTitle": "Saves imported",
+      "doneLead": "EmuDome matched the saves to your games.",
+      "desmume": "DeSmuME",
+      "desmumeHint": "The saves are usually in “Battery”.",
+      "other": "Another emulator",
+      "otherHint": ".sav, .dsv or Action Replay (.duc) files.",
+      "pickFor": "{action}: {name}",
+      "imported": "No saves imported | 1 save imported | {n} saves imported",
+      "importedIn": "{name}: {what}",
+      "drive": "Google Drive",
+      "driveDesc": "EmuDome syncs saves and settings with your other devices.",
+      "android": "On Android EmuDome cannot open other apps’ folders. Copy the saves to a folder of yours first."
     },
     "games": {
       "title": "Where do you keep your games?",
       "pickOther": "Choose another folder…",
-      "lead": "Choose one or more folders. EmuDome reads the games from there, without moving or copying them.",
+      "lead": "EmuDome reads the games from the folder you choose, without moving or copying them.",
+      "searchTitle": "Searching",
+      "searchIn": "In the folder {folder}",
+      "searchLabel": "Searching for games",
+      "searchOn": "If you go ahead, EmuDome keeps searching.",
+      "foundTitle": "No games found | 1 game found | {n} games found",
+      "foundLead": "EmuDome looks for games only in these folders.",
+      "noneTitle": "No games found",
+      "noneLead": "The folder “{folder}” holds no files EmuDome knows.",
       "folders": "Game folders",
       "count": "No games | 1 game | {n} games",
       "removeFolder": "Remove: {path}",
       "add": "Add a folder…",
-      "addFiles": "Choose files…",
-      "done": "Search finished",
-      "gbAndColor": "GB and GBC",
-      "background": "You can go ahead: the search goes on in the background."
+      "gbAndColor": "GB and GBC"
     },
     "controller": {
-      "title": "Set up the controller",
-      "lead": "{name} connected. How do you want the A and B buttons?",
+      "waitTitle": "Do you have a controller?",
+      "waitLead": "Connect the controller with its cable or over Bluetooth.",
+      "waitTouch": "Without a controller you can play with the touch controls.",
+      "waitKeyboard": "Without a controller you can play with the keyboard.",
+      "title": "Where do you want A and B?",
+      "lead": "{name} connected.",
       "layouts": "A and B buttons",
       "option": {
         "nintendo": "A on the right",
         "printed": "A at the bottom"
       },
       "nintendo": "As on the original consoles. Recommended.",
-      "printed": "Where the letter A is printed on the controller."
+      "printed": "As the letters printed on the controller."
     },
     "ready": {
       "title": "All set",
-      "count": "No games in the library | 1 game in the library | {n} games in the library",
-      "optional": "Optional",
-      "desmume": "DeSmuME",
-      "desmumeHint": "Import its saves: they are usually in the Battery folder.",
-      "found": "No saves in {folder} | Found 1 save in {folder} | Found {n} saves in {folder}",
-      "matched": "none matched to a game | 1 matched to a game | {n} matched to a game",
-      "import": "Import the save | Import the save | Import the {n} saves",
-      "imported": "No saves imported | 1 save imported | {n} saves imported",
-      "pickFolder": "Choose a folder…: {name}",
-      "drive": "Google Drive",
-      "driveDesc": "Copy saves and settings to all your devices.",
-      "driveSignIn": "Sign in with Google",
-      "driveDone": "Signed in",
-      "other": "Another folder or another emulator",
-      "otherShort": "another emulator",
-      "otherDesc": "Saves in .sav, .dsv or Action Replay (.duc).",
-      "hintDesktop": "In game, press {esc} or the controller’s {home} to open the quick menu.",
-      "hintPhone": "In game, tap {menu}, or press Back, to open the quick menu."
+      "count": "No games in the Library. You can add games whenever you like. | 1 game in the Library. | {n} games in the Library.",
+      "hintDesktop": "To open the quick menu in game, press {esc} or {home} on the controller.",
+      "hintPhone": "To open the quick menu in game, tap {menu} or press Back."
     }
   },
   "notifications": {

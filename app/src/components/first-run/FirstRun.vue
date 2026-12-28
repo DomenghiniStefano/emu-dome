@@ -12,12 +12,16 @@
 // Controller: one nav scope; B and Esc go back (not on the controller step, where B is a button to
 // try), the first focus on the step's High.
 import type { Component } from 'vue'
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ArrowRight, ChevronLeft, FolderOpen, Library, SkipForward } from '@lucide/vue'
 import { useI18n, type MessageKey } from '@/i18n/typed'
+import { emu, type PadInfo } from '@/emu'
+import { report } from '@/lib/errors'
 import { useErrorSink } from '@/composables/useToasts'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useAddGames } from '@/composables/useAddGames'
+import { useListeners } from '@/composables/useListeners'
+import { onSettingsChanged } from '@/composables/useSettingsChanged'
 import { uiMode } from '@/composables/useUiMode'
 import { focusInitial, useNavScope } from '@/nav'
 import { library } from '@/lib/library'
@@ -31,8 +35,11 @@ import {
   SplashForm,
   type OnbWords,
 } from '@/design-system/components/onboarding'
+import ControllerStep from './ControllerStep.vue'
+import FoldersStep from './FoldersStep.vue'
 import LanguageMenu from './LanguageMenu.vue'
 import OnbHead from './OnbHead.vue'
+import SavesStep from './SavesStep.vue'
 import ShowStep from './ShowStep.vue'
 import { readyCovers } from './library'
 import {
@@ -43,11 +50,12 @@ import {
   stepNumber,
   stepScene,
   type FootAction,
-  type SetupStep,
   type StepContext,
 } from './steps'
+import { useFirstRunImports } from './useFirstRunImports'
 import { useFirstRunSteps } from './useFirstRunSteps'
 import { useLanguageChoice } from './useLanguageChoice'
+import { usePadTester } from './usePadTester'
 
 const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
@@ -69,6 +77,10 @@ const { step, next, back, skipShow, finish } = useFirstRunSteps(() => games.valu
 const language = useLanguageChoice(failWith)
 const languageOpen = ref(false)
 const adding = useAddGames()
+const addingFolder = computed(() => adding.busy.value?.kind === 'folder')
+const pads = ref<PadInfo[]>([])
+const tester = usePadTester(pads, () => step.value === Step.Controller, failWith)
+const imports = useFirstRunImports(failWith)
 
 // ---- The splash ----
 const splash = ref(true)
@@ -81,9 +93,9 @@ function splashDone() {
 // ---- The step and its state ----
 const context = computed<StepContext>(() => ({
   folders: foldersState(library),
-  pad: false,
-  tried: false,
-  imported: false,
+  pad: tester.pad.value !== null,
+  tried: tester.last.value !== undefined,
+  imported: imports.any.value,
   games: games.value,
 }))
 const scene = computed(() => stepScene(step.value, context.value))
@@ -91,12 +103,6 @@ const number = computed(() => stepNumber(step.value))
 const progressLabel = computed(() =>
   isShowStep(step.value) ? t('firstRun.showOf', { n: number.value, total: 4 }) : undefined,
 )
-const SETUP_TITLE: Record<SetupStep, MessageKey> = {
-  folders: 'firstRun.games.title',
-  controller: 'firstRun.controller.title',
-  saves: 'firstRun.saves.title',
-  ready: 'firstRun.ready.title',
-}
 
 /** The interface's words the presentation's scenes show: the library's, the resume card's, the
  * quick menu's. */
@@ -114,7 +120,7 @@ const words = computed<OnbWords>(() => ({
   fast: t('ds.speed.fast'),
 }))
 /** The library's covers on the scene's cartridges (none: they keep their colour). */
-const covers = computed(() => readyCovers(library.games, 5).map(g => coverOf(g).src ?? ''))
+const covers = computed(() => readyCovers(library.games).map(g => coverOf(g).src ?? ''))
 
 // ---- The foot ----
 const ACTIONS: Record<FootAction, { key: MessageKey; icon: Component }> = {
@@ -146,8 +152,7 @@ const foot = computed(() => {
   const rest = low ? [{ action: low, emphasis: ButtonEmphasis.Low, ...ACTIONS[low] }] : []
   return form.value === OnbForm.Desktop ? [...rest, high] : [high, ...rest]
 })
-const picking = (a: FootAction) =>
-  (a === 'pick' || a === 'pickOther') && adding.busy.value?.kind === 'folder'
+const picking = (a: FootAction) => (a === 'pick' || a === 'pickOther') && addingFolder.value
 
 // ---- Navigation ----
 const root = ref<HTMLElement | null>(null)
@@ -158,13 +163,56 @@ useNavScope(root, {
     if (step.value !== Step.Controller) back()
   },
 })
-/** Each step (and the first one after the splash) focuses its High. */
+/** Each step (and the first one after the splash) focuses its first element: the High, or the
+ * chosen A/B card. */
 watch([splash, step], async () => {
   await nextTick()
   if (root.value) focusInitial(root.value)
 })
+/** Step 1 changed state (a folder removed, the search over) and took the focused element with it:
+ * the focus goes to the step's first element. */
+watch(
+  () => context.value.folders,
+  async () => {
+    await nextTick()
+    if (root.value && document.activeElement === document.body) focusInitial(root.value)
+  },
+  { flush: 'post' },
+)
+// The button test listens while the controller step is on screen (Rust sends the pad states only
+// then).
+watch(step, s => tester.listen(s === Step.Controller))
+// A controller connected while the step is on: its remap read, so the test names what each key does.
+watch(
+  () => tester.pad.value?.id,
+  () => {
+    if (step.value === Step.Controller) void tester.load()
+  },
+)
 
-language.load().catch(failWith)
+// ---- Lifecycle ----
+const listeners = useListeners()
+onMounted(async () => {
+  try {
+    await language.load()
+    pads.value = await emu.controls.pads()
+  } catch (e) {
+    failWith(e)
+  }
+  await listeners.add(
+    emu.onGamepadConnected(p => {
+      if (!pads.value.some(x => x.id === p.id)) pads.value = [...pads.value, p]
+    }),
+    emu.onGamepadDisconnected(p => {
+      pads.value = pads.value.filter(x => x.id !== p.id)
+    }),
+    emu.controls.onPadState(tester.onPadState),
+    onSettingsChanged(['pad.ab', 'pad.remap'], () => void tester.load()),
+  )
+})
+onBeforeUnmount(() => {
+  if (step.value === Step.Controller) report(emu.controls.watch(false))
+})
 </script>
 
 <template>
@@ -200,7 +248,35 @@ language.load().catch(failWith)
         </template>
 
         <ShowStep v-if="isShowStep(step)" :step :title-id="titleId" :touch />
-        <OnbHead v-else :title-id="titleId" :title="t(SETUP_TITLE[step])" />
+        <FoldersStep
+          v-else-if="step === Step.Folders"
+          :title-id="titleId"
+          :state="context.folders"
+          :touch
+          :adding="addingFolder"
+          @add="adding.addFolder"
+        />
+        <ControllerStep
+          v-else-if="step === Step.Controller"
+          :title-id="titleId"
+          :touch
+          :pad="tester.pad.value"
+          :ab="tester.ab.value"
+          :held="tester.held.value"
+          :last="tester.last.value"
+          @ab="tester.setAb"
+        />
+        <SavesStep
+          v-else-if="step === Step.Saves"
+          :title-id="titleId"
+          :touch
+          :imported="imports.imported.value"
+          :running="imports.running.value"
+          :last="imports.last.value"
+          :done="imports.any.value"
+          @pick="imports.pick"
+        />
+        <OnbHead v-else :title-id="titleId" :title="t('firstRun.ready.title')" />
 
         <template #foot>
           <Button

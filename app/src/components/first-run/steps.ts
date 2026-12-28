@@ -52,13 +52,6 @@ export function stepNumber(s: Step): number {
   return isShowStep(s) ? SHOW.indexOf(s) + 1 : ORDER.indexOf(s) - SHOW.length + 1
 }
 
-/** A step of the setup (folders, controller, saves, «Tutto pronto»). */
-export type SetupStep = Exclude<Step, ShowStep>
-/** A setup step's head: «Passo N di 3» (with «Facoltativo» on the saves; none on «Tutto pronto»). */
-export function setupConsole(s: SetupStep): { n: number; optional: boolean } | null {
-  return s === Step.Ready ? null : { n: stepNumber(s), optional: s === Step.Saves }
-}
-
 /** Step 1's state, from the library: no folder yet, the search running, games found, or folders
  * with no game in them. */
 export type FoldersState = 'empty' | 'search' | 'found' | 'none'

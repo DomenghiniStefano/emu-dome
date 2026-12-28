@@ -1,28 +1,33 @@
-// First run S06: the optional imports of saves (DeSmuME's folder, any other folder). A row picks
-// a folder, then imports the saves that match library games.
+// First run, step 3 (S05): the saves of another emulator (DeSmuME's folder, any other folder). A
+// row's «Scegli una cartella…» looks at the folder picked and imports at once the saves that match
+// library games (a01-140 → a01-142); the row then says how many.
 import { computed, ref } from 'vue'
 import { emu, type FolderImport } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
-import type { ImportState } from './imports'
 import { library } from '@/lib/library'
 
-/** The two actions a row starts: looking at a picked folder, importing its matches. */
-export type ImportAction = 'pick' | 'import'
-
 export function useFirstRunImports(onError: ErrorSink) {
-  const imports = ref<Record<FolderImport, ImportState>>({
-    desmume: { found: null, imported: null },
-    any: { found: null, imported: null },
-  })
-  /** The action running (its row's button turns); the other rows wait meanwhile. */
-  const running = ref<{ what: FolderImport; kind: ImportAction } | null>(null)
-  const busy = computed(() => running.value !== null)
+  /** Saves imported per row; null: no folder picked yet. */
+  const imported = ref<Record<FolderImport, number | null>>({ desmume: null, any: null })
+  /** The row whose folder is being read and imported (its button turns); the other waits. */
+  const running = ref<FolderImport | null>(null)
+  /** The last import done, for the live region: its row and how many. */
+  const last = ref<{ what: FolderImport; n: number } | null>(null)
+  /** Some saves came in: the step says «Salvataggi importati». */
+  const any = computed(() => Object.values(imported.value).some(n => (n ?? 0) > 0))
 
-  async function work(what: FolderImport, kind: ImportAction, job: () => Promise<void>) {
+  async function pick(what: FolderImport) {
     if (running.value !== null) return
-    running.value = { what, kind }
+    running.value = what
     try {
-      await job()
+      const found = await emu.saves.importFolder(
+        what,
+        library.games.map(g => g.id),
+      )
+      if (!found) return
+      const n = found.matches.length ? await emu.saves.importMany(found.folder, found.matches) : 0
+      imported.value = { ...imported.value, [what]: n }
+      last.value = { what, n }
     } catch (e) {
       onError(e)
     } finally {
@@ -30,25 +35,5 @@ export function useFirstRunImports(onError: ErrorSink) {
     }
   }
 
-  /** Looks at a folder the user picks: how many saves, and which match library games. */
-  const pickFolder = (what: FolderImport) =>
-    work(what, 'pick', async () => {
-      const found = await emu.saves.importFolder(
-        what,
-        library.games.map(g => g.id),
-      )
-      if (found) imports.value = { ...imports.value, [what]: { found, imported: null } }
-    })
-
-  /** Imports the matching saves the folder offered. */
-  const importAll = (what: FolderImport) => {
-    const found = imports.value[what].found
-    if (!found) return Promise.resolve()
-    return work(what, 'import', async () => {
-      const n = await emu.saves.importMany(found.folder, found.matches)
-      imports.value = { ...imports.value, [what]: { found, imported: n } }
-    })
-  }
-
-  return { imports, busy, running, pickFolder, importAll }
+  return { imported, running, last, any, pick }
 }

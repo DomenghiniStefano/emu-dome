@@ -108,7 +108,7 @@ const props = withDefaults(
   { layout: SettingLayout.Beside, as: 'div' },
 )
 const emit = defineEmits<{ reset: []; go: [] }>()
-defineSlots<{
+const slots = defineSlots<{
   default?: (p: {
     labelledby: string
     describedby?: string
@@ -116,6 +116,9 @@ defineSlots<{
     /** The id for the control a <label> row points at (`for`): its Switch's. */
     controlId: string
   }) => unknown
+  /** Ridisegno 2 · 06: the description with more than words (the first run's «3 salvataggi
+   * importati» after its check, `cs-fatto`), in place of `desc`. */
+  desc?: () => unknown
 }>()
 const texts = useDsTexts()
 
@@ -164,7 +167,7 @@ const describedby = computed(
       props.chosen !== undefined && ids.chosen,
       props.modified && !summary.value && ids.mark,
       props.soon && ids.soon,
-      props.desc && ids.desc,
+      (props.desc || slots.desc) && ids.desc,
       props.override && ids.override,
       originShown.value && ids.origin,
     ]
@@ -330,12 +333,12 @@ function stepChoice(dir: -1 | 1): boolean {
       </p>
       <p v-if="summary" data-slot="ed-setting__value" :class="SETTING_VALUE">{{ value }}</p>
       <p
-        v-if="desc"
+        v-if="desc || $slots.desc"
         :id="ids.desc"
         data-slot="ed-setting__desc"
         :class="settingDescVariants({ soon })"
       >
-        {{ desc }}
+        <slot name="desc">{{ desc }}</slot>
       </p>
       <p
         v-if="override"

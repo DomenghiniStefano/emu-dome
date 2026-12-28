@@ -1,10 +1,10 @@
-// What the first run shows of the library: S02's search, its games per console (counted by
-// lib/consoleCounts.ts), S06's covers.
+// What the first run shows of the library: step 1's games per console (counted by
+// lib/consoleCounts.ts), the covers on the scenes' cartridges.
 import type { LibraryGame } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 import { consoleCounts, countByConsole } from '@/lib/consoleCounts'
 
-/** S02's tiles in the frame's order and with its short names: GB e GBC, GBA, DS, 3DS. */
+/** Step 1's tiles in the frame's order and with its short names: GB e GBC, GBA, DS, 3DS. */
 const TILES: { id: string; label: MessageKey }[] = [
   { id: 'gb', label: 'firstRun.games.gbAndColor' },
   { id: 'gba', label: 'consoleShort.gba' },
@@ -19,23 +19,10 @@ export function stepTiles(
   return TILES.map(tile => ({ ...tile, count: counts.find(c => c.id === tile.id)?.count ?? 0 }))
 }
 
-/**
- * S02: the search (its bar, the games found, the count per console) shows from the moment a
- * folder or files were picked and the scan runs, before the folder is even listed, and stays
- * once there are folders or games: never a step that stays still after the picker closed.
- */
-export function showsSearch(library: {
-  scanning: boolean
-  folders: readonly unknown[]
-  games: readonly unknown[]
-}): boolean {
-  return library.scanning || library.folders.length > 0 || library.games.length > 0
-}
-
-/** S06: up to `max` covers of games not hidden, by title. */
+/** The scenes' cartridges (5 at most, a01-124, a01-150): games not hidden, by title. */
 export function readyCovers<G extends Pick<LibraryGame, 'title' | 'hidden'>>(
   games: G[],
-  max = 3,
+  max = 5,
 ): G[] {
   return [...games]
     .filter(g => !g.hidden)
