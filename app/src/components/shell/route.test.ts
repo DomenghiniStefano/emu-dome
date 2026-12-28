@@ -7,6 +7,7 @@ import {
   arrived,
   back,
   closeDetails,
+  fromSettingsPage,
   jumpTo,
   openDetails,
   moved,
@@ -204,6 +205,25 @@ describe('the shell route', () => {
       // Its details stay remembered behind it.
       expect(back(details)?.details).toBe(id)
       expect(back(back(details)!)).toMatchObject({ section: 'settings', trail: [] })
+    })
+
+    it('Saves and Cloud go back to the Settings page they were opened from', () => {
+      // Settings › Salvataggi › «Tutti i salvataggi»; Settings › Cloud's row to the Cloud page.
+      const settings = pickSection(START, 'settings')
+      for (const [place, page] of [
+        ['saves', 'saves'],
+        ['cloud', 'cloud'],
+      ] as const) {
+        const inner = moved(settings, fromSettingsPage(settings, place, page))
+        const left = back(inner)!
+        expect(left.section).toBe('settings')
+        expect(arrivalFor(left, 'settings')).toMatchObject({ page, row: null })
+        // Read once: a later Back to Settings does not repeat it.
+        expect(left.settingsPage).toBeNull()
+      }
+      // A Navigation pick forgets it.
+      const inner = moved(settings, fromSettingsPage(settings, 'saves', 'saves'))
+      expect(pickSection(inner, 'settings').settingsPage).toBeNull()
     })
 
     it('an inner page with nothing behind it goes up to its root', () => {

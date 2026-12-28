@@ -90,15 +90,18 @@ const props = defineProps<{
   inControls?: boolean
   /** That place's arrival (Game details › Controlli, a jump to C02), read when its page mounts. */
   controlsArrival?: { game: GameFocus | null; keyboard?: boolean } | null
+  /** Back from Saves or Cloud: the page they were opened from, shown again (read on mount). */
+  startPage?: string | null
 }>()
 const emit = defineEmits<{
   /** «Controller e tastiera» picked: the shell's place becomes `controls`. */
   openControls: []
   /** Another page picked from «Controller e tastiera»: the shell's place is Settings again. */
   leaveControls: []
-  openCloud: []
+  /** The Cloud page opened from a row; `page`: the page the row is on, for Back. */
+  openCloud: [page: string]
   /** «Tutti i salvataggi» picked: the shell's place becomes `saves` (Ridisegno 2 · 05). */
-  openSaves: []
+  openSaves: [page: string]
   /** The editor or page this section was opened for from another (`editRow`) is closed: the
    * shell goes back to where it came from (#144: C01's «Controlli touch» back to Controls). */
   leave: []
@@ -107,7 +110,7 @@ const { t, te } = useI18n()
 const texts = useDsTexts()
 
 const schema = ref<SettingsSchema | null>(null)
-const page = ref(props.inControls ? PAD : OVERVIEW)
+const page = ref(props.inControls ? PAD : (props.startPage ?? OVERVIEW))
 const intro = computed(() => INTROS.get(page.value))
 const gameFocus = props.game
 const onlyChanged = ref(false)
@@ -179,7 +182,7 @@ const oneColumn = computed(() => layout.touchDensity.value && !uiMode.tv)
 const navHint = computed(() =>
   showNavKeys(layout.touchDensity.value, keyboardSeen.value, uiMode.pad !== null),
 )
-const listOpen = ref(!props.inControls)
+const listOpen = ref(!props.inControls && !props.startPage)
 const pane = computed(() => settingsPane(oneColumn.value, listOpen.value, searching.value))
 const titleId = useId()
 const footId = useId()
@@ -681,7 +684,7 @@ watchEffect(() => {
                   <ListItem
                     :title="t('settingsUi.allSaves')"
                     :trail="ListItemTrail.Page"
-                    @click="emit('openSaves')"
+                    @click="emit('openSaves', page)"
                   />
                 </List>
               </template>
@@ -712,7 +715,7 @@ watchEffect(() => {
                     @set="v => store.set(e.key, v)"
                     @reset="store.reset(e.key)"
                     @open="pick(PAD)"
-                    @open-cloud="emit('openCloud')"
+                    @open-cloud="emit('openCloud', page)"
                     @choose="choose(e.key)"
                     @edit="editScreens(e.key)"
                   />

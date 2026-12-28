@@ -80,6 +80,7 @@ import {
   arrivalFor,
   arrived,
   back,
+  fromSettingsPage,
   jumpTo,
   openDetails,
   openSection,
@@ -459,10 +460,11 @@ const hints = computed(() =>
                 :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
                 :in-controls="section === 'controls'"
                 :controls-arrival="arrivalFor(route, 'controls')"
+                :start-page="arrivalFor(route, 'settings')?.page ?? null"
                 @open-controls="go(openSection(route, 'controls'))"
                 @leave-controls="up('settings')"
-                @open-cloud="go(openSection(route, 'cloud'))"
-                @open-saves="go(openSection(route, 'saves'))"
+                @open-cloud="p => go(fromSettingsPage(route, 'cloud', p))"
+                @open-saves="p => go(fromSettingsPage(route, 'saves', p))"
                 @leave="backToOpener"
               />
               <NotificationsPage v-else-if="section === 'notifications'" />

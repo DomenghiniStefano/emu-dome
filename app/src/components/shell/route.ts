@@ -38,7 +38,14 @@ export type Arrival =
    * row lit (`row`: the search everywhere, X01); `edit`: the row's layout editor or page opened at
    * once (C01's «Controlli touch», #112; E13's «Libera spazio», #29).
    */
-  | { section: 'settings'; game: GameFocus | null; row: SettingKey | null; edit?: boolean }
+  | {
+      section: 'settings'
+      game: GameFocus | null
+      row: SettingKey | null
+      edit?: boolean
+      /** Back from an inner page of Settings: the page it was opened from (`settingsPage`). */
+      page?: string
+    }
   /**
    * Button remapping (C02): L07 at «Solo questo gioco» (`game`), or Settings' `pad.dev1` /
    * `pad.dev2` at «Tutti i giochi» (#112) on the first controller or the keyboard (`keyboard`).
@@ -50,6 +57,9 @@ export interface Route {
   details: GameId | null
   arrival: Arrival | null
   trail: readonly Place[]
+  /** The Settings page an inner page of it (Saves, Cloud) was opened from (`fromSettingsPage`):
+   * Back to Settings opens it again (package DS.md §3, the page before «così com'è»). */
+  settingsPage?: string | null
 }
 
 export const START: Route = { section: 'library', details: null, arrival: null, trail: [] }
@@ -76,13 +86,30 @@ export function moved(from: Route, to: Route): Route {
  */
 export function back(r: Route): Route | null {
   const previous = r.trail.at(-1)
-  if (previous !== undefined) return { ...openSection(r, previous), trail: r.trail.slice(0, -1) }
+  if (previous !== undefined)
+    return toPageLeft({ ...openSection(r, previous), trail: r.trail.slice(0, -1) })
   if (showingDetails(r)) return closeDetails(r)
   const parent = sectionOf(r.section)
-  if (parent !== r.section) return openSection(r, parent)
+  if (parent !== r.section) return toPageLeft(openSection(r, parent))
   if (r.section !== 'library') return pickSection(r, 'library')
   return null
 }
+
+/** Back onto Settings: the page an inner page was opened from, as it was (`settingsPage`). */
+function toPageLeft(r: Route): Route {
+  if (r.section !== 'settings' || !r.settingsPage) return r
+  return {
+    ...r,
+    arrival: { section: 'settings', game: null, row: null, page: r.settingsPage },
+    settingsPage: null,
+  }
+}
+
+/** An inner page of Settings (Saves, Cloud) opened from the Settings page `page`. */
+export const fromSettingsPage = (r: Route, place: 'saves' | 'cloud', page: string): Route => ({
+  ...openSection(r, place),
+  settingsPage: page,
+})
 
 /**
  * From an inner page to its section's root by the section's own means (Settings' list of pages
@@ -123,6 +150,7 @@ export const openSection = (r: Route, section: Place): Route => ({
 export const pickSection = (r: Route, section: Section): Route => ({
   ...(section === 'library' && r.details !== null ? closeDetails(r) : openSection(r, section)),
   trail: [],
+  settingsPage: null,
 })
 
 /** L04: a game's details, in the Library section. */
