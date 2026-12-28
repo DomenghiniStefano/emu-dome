@@ -872,3 +872,8 @@
    (the blank above it goes), centred in the 426 (393 wide). */
 .ed-onb--l .ed-onb__scene[style*="--ed-onb-h"]{bottom:0;height:auto}
 .ed-onb--l .ed-onb__scene[style*="--ed-onb-h"] .cs{top:auto;left:16px;height:var(--ed-onb-h)}
+
+/* Ridisegno 2 · wave2fix: beside a long button the words of a phone's row kept 70 px on 360 (the
+   frames are 390 and wider): under 100 the button goes on its own line. */
+.ed-onb--p [data-slot="ed-setting"]:has(> [data-slot="ed-setting__control"]){flex-wrap:wrap}
+.ed-onb--p [data-slot="ed-setting"]:has(> [data-slot="ed-setting__control"]) > [data-slot="ed-setting__text"]{flex:1 1 100px;min-width:0}
