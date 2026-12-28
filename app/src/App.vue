@@ -202,6 +202,7 @@ onMounted(async () => {
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"
       :menu-open="menuOpen"
+      :menu-away="flow.resumeAsk || flow.ending"
       :mode="videoMode"
       :inset="videoInset"
       :touch-controls="touchControls"

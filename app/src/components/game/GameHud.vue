@@ -46,6 +46,8 @@ const props = defineProps<{
   stats: Pick<Stats, 'emuFps' | 'targetFps'> | null
   /** The quick menu is open: no hint. */
   menuOpen: boolean
+  /** The resume question or the close is on screen: the menu's button would do nothing there. */
+  menuAway?: boolean
   mode: VideoMode
   /** The edges the quick menu or the touch controls keep clear of the game. */
   inset: InsetPx
@@ -176,9 +178,9 @@ const hint = computed(() => {
       <Badge v-if="slowText" :tone="BadgeTone.Cover">{{ slowText }}</Badge>
     </GameHud>
     <!-- Ridisegno 2 · 10: the quick menu's button (computer) or its label (TV); none on the phone,
-         nor with the menu open. -->
+         nor with the menu open, the resume question or the close on screen. -->
     <MenuButton
-      v-if="!menuOpen && !touchDensity"
+      v-if="!menuOpen && !menuAway && !touchDensity"
       :tv="uiMode.tv"
       :shortcut="t('flow.hintEsc')"
       @open="emit('menu')"
