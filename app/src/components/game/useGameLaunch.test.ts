@@ -24,7 +24,10 @@ const bridge = vi.hoisted(() => ({
   pick: vi.fn(),
   title: vi.fn(),
   clearToLaunch: vi.fn(),
+  readSetting: vi.fn(),
 }))
+// `general.bgpause`, read when a game is ready while EmuDome is not in front.
+vi.mock('@/lib/settingsModel', () => ({ readSetting: bridge.readSetting }))
 // G05 (#31): the cloud's question before a library game opens.
 vi.mock('@/components/cloud/cloudState', () => ({ clearToLaunch: bridge.clearToLaunch }))
 vi.mock('@/emu', () => ({
@@ -114,6 +117,9 @@ beforeEach(() => {
     (path.split('/').pop() ?? path).replace(/\.[^.]+$/, ''),
   )
   bridge.clearToLaunch.mockResolvedValue(true)
+  bridge.readSetting.mockResolvedValue({ key: 'general.bgpause', value: true })
+  // EmuDome in front, unless a test says otherwise.
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   for (const f of [
     bridge.setPaused,
     bridge.loadState,
@@ -489,6 +495,29 @@ describe('useGameLaunch', () => {
     await opening
     expect(session.begin).not.toHaveBeenCalled()
     expect(flow.launching).toBeNull()
+  })
+
+  it('ready while EmuDome is in the background (bgpause on): held until it is back, then begins', async () => {
+    const { launch, session } = setup()
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    const opening = launch.openLibraryGame(minish)
+    await vi.waitFor(() => expect(bridge.readSetting).toHaveBeenCalledWith('general.bgpause'))
+    await new Promise(r => setTimeout(r, 0))
+    expect(session.begin).not.toHaveBeenCalled()
+    // Held still all the while: the scene's pause, nothing let go.
+    expect(bridge.setPaused).toHaveBeenCalledExactlyOnceWith(true)
+    focus.mockReturnValue(true)
+    window.dispatchEvent(new Event('focus'))
+    await opening
+    expect(session.begin).toHaveBeenCalledOnce()
+  })
+
+  it('with bgpause off, a game ready in the background begins at once', async () => {
+    const { launch, session } = setup()
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    bridge.readSetting.mockResolvedValue({ key: 'general.bgpause', value: false })
+    await launch.openLibraryGame(minish)
+    expect(session.begin).toHaveBeenCalledOnce()
   })
 
   it('a second launch while one is opening is dropped', async () => {

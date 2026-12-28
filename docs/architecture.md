@@ -980,7 +980,9 @@ before changing it, and keep it current in the same commit.
   the app starts is held until its first unpause (`SessionOptions::hold_until_shown`; `Resume::Ask` holds the same
   way on its own): no exit, flush or timer writes an automatic save meanwhile, the `.sav` as always. The core is
   held paused behind G01's dive until `session.begin`, so a window closed during the opening scene writes no
-  automatic save of a game nobody saw; `begin` lets it go, or keeps it for the resume question (asked only when
+  automatic save of a game nobody saw (and nothing begins, `useGameLaunch.load`); with `general.bgpause` a game
+  ready while EmuDome is not in front stays held there until it is back (`components/game/inFront.ts`: Rust's
+  background pause sees an already paused game); `begin` lets it go, or keeps it for the resume question (asked only when
   the game started without a choice, `components/game/resume.ts`); `closing::close_game` takes
   it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
   2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn

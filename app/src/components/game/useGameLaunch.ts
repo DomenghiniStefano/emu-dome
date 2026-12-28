@@ -4,9 +4,11 @@
 import { onUnmounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
-import { report } from '@/lib/errors'
+import { report, reportError } from '@/lib/errors'
+import { readSetting } from '@/lib/settingsModel'
 import { clearToLaunch } from '@/components/cloud/cloudState'
 import { flow, ResumeAnswer, untilClosed, untilDived } from './gameFlow'
+import { inFront, untilInFront } from './inFront'
 import { launchFailure, startProblem, type Launch, type Opened } from './launch'
 import type { StartedBy } from './resume'
 import type { GameSession } from './useGameSession'
@@ -69,6 +71,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
       const info = await openCore(launch)
       if (!info) return null
       if (!flow.ending) await showReady()
+      if (!flow.ending) await whenInFront()
       // The window closed or the app quit during the scene: nothing begins. G01 stays under G14
       // (named by it) until the close is over; Rust writes the in-game save only.
       if (flow.ending) {
@@ -92,6 +95,24 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     }
     if (flow.launching) flow.launching.ready = true
     await untilDived()
+  }
+
+  /**
+   * `general.bgpause` (Rust pauses a running game while EmuDome is not in front): a game ready
+   * while EmuDome is in the background (another window, Android's Home) stays held behind the
+   * scene until it is back, then begins. Rust cannot do it here: the game is already paused (the
+   * scene's hold), so its background pause sees nothing to pause and `begin` would let it run.
+   */
+  async function whenInFront() {
+    if (inFront()) return
+    let pauses = true
+    try {
+      pauses = (await readSetting('general.bgpause'))?.value !== false
+    } catch (e) {
+      // Not known: held as with the setting on (its default), and said.
+      reportError(e)
+    }
+    if (pauses) await untilInFront()
   }
 
   /** The core loads the game; a failure is G02, or E04 for an unreadable save. */
