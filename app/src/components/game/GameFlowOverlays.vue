@@ -78,11 +78,15 @@ const openState = computed(() =>
 
 // G14: a game closing to the library (`flow.closing`), or with the app (the window's X, a quit:
 // the close flow alone runs, so the open game's title and `saves.autoexit`'s slot; no cover).
+// Closed while G01 still plays: the game G01 opens, over its scene; Rust held the game, never
+// shown, so only its in-game save is written (`SessionOptions::hold_until_shown`).
 const closing = computed(() => {
   if (flow.closing) return flow.closing
+  if (!flow.ending) return null
   const g = props.game
-  if (!flow.ending || !g) return null
-  return { title: g.title, saved: g.autosaveOnExit ? ('auto' as const) : null, game: null }
+  if (g) return { title: g.title, saved: g.autosaveOnExit ? ('auto' as const) : null, game: null }
+  const l = flow.launching
+  return l ? { title: l.title, saved: null, game: l.game } : null
 })
 // What the close writes (`savedOnClose`), as the frame's bar names its step; Rust tells no step
 // while it runs, so the bar names them all.

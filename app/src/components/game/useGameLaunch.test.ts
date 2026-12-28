@@ -105,6 +105,7 @@ beforeEach(() => {
     saveBroken: null,
     resumeAsk: false,
     crashed: null,
+    ending: false,
   })
   bridge.openGame.mockResolvedValue(info('MINISH'))
   bridge.libraryOpen.mockResolvedValue(info('MINISH'))
@@ -470,6 +471,24 @@ describe('useGameLaunch', () => {
     })
     await launch.openLibraryGame(minish)
     expect(order).toEqual(['prepare', 'open', 'begin'])
+  })
+
+  it('the window closed during the scene: nothing begins, G01 stays under G14 until the close ends', async () => {
+    const { launch, session } = setup()
+    // The quit arrives while the scene holds the game for its dive.
+    bridge.setPaused.mockImplementationOnce(async () => {
+      flow.ending = true
+    })
+    let ran: boolean | undefined
+    const opening = launch.openLibraryGame(minish).then(() => (ran = true))
+    await vi.waitFor(() => expect(bridge.setPaused).toHaveBeenCalled())
+    await new Promise(r => setTimeout(r, 0))
+    expect(ran).toBeUndefined()
+    expect(flow.launching?.title).toBe(minish.title)
+    flow.ending = false
+    await opening
+    expect(session.begin).not.toHaveBeenCalled()
+    expect(flow.launching).toBeNull()
   })
 
   it('a second launch while one is opening is dropped', async () => {

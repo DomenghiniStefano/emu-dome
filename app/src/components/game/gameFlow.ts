@@ -1,7 +1,7 @@
 // The game flow around the emulator (step 4, boards «Stati» G01 G02 G06 G13 G14 and «Errori»
 // E11 E12): what is on screen while a game starts, fails, runs, closes, stops or runs slow.
 // App.vue drives it (open / close / stats / events); GameFlowOverlays.vue draws it.
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import type { ClosingPhase, ConsoleId, LibraryGame, Stats } from '@/emu'
 import type { ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
@@ -98,6 +98,21 @@ export function untilDived(): Promise<void> {
       window.clearTimeout(limit)
       resolve()
     }
+  })
+}
+
+/** Resolves once the close flow is over (`flow.ending` false again); at once when none runs. */
+export function untilClosed(): Promise<void> {
+  if (!flow.ending) return Promise.resolve()
+  return new Promise(resolve => {
+    const stop = watch(
+      () => flow.ending,
+      ending => {
+        if (ending) return
+        stop()
+        resolve()
+      },
+    )
   })
 }
 

@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
 import { report } from '@/lib/errors'
 import { clearToLaunch } from '@/components/cloud/cloudState'
-import { flow, ResumeAnswer, untilDived } from './gameFlow'
+import { flow, ResumeAnswer, untilClosed, untilDived } from './gameFlow'
 import { launchFailure, startProblem, type Launch, type Opened } from './launch'
 import type { StartedBy } from './resume'
 import type { GameSession } from './useGameSession'
@@ -67,7 +67,14 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
       if (before && !(await before())) return null
       session.prepare()
       const info = await openCore(launch)
-      if (info) await showReady()
+      if (!info) return null
+      if (!flow.ending) await showReady()
+      // The window closed or the app quit during the scene: nothing begins. G01 stays under G14
+      // (named by it) until the close is over; Rust writes the in-game save only.
+      if (flow.ending) {
+        await untilClosed()
+        return null
+      }
       return info
     } finally {
       flow.launching = null

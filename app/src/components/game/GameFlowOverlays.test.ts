@@ -117,4 +117,21 @@ describe('G14: the closing scene', () => {
     expect(w.find('.ed-close').classes()).toContain('is-step2')
     expect(w.find('h1').text()).toBe(i18n.global.t('flow.closing', { title: 'Kirby' }))
   })
+
+  it('the app closing during the opening scene: G14 names the game G01 opens, over it', async () => {
+    flow.launching = { title: minish.title, colour: minish.colour, game: minish, ready: true }
+    const w = show()
+    flow.ending = true
+    flow.closePhase = 'saving'
+    await nextTick()
+    // Never shown, held by Rust: the game save only, no automatic slot.
+    expect(w.find('.ed-close').classes()).toContain('is-step2')
+    expect(w.find('[data-hero="center"] h1').text()).toBe(
+      i18n.global.t('flow.closing', { title: minish.title }),
+    )
+    expect(w.text()).not.toContain(i18n.global.t('flow.stepAuto'))
+    // G14 comes after G01 in the page: on top of it on the same layer.
+    const html = w.html()
+    expect(html.indexOf('ed-close')).toBeGreaterThan(html.indexOf('ed-open'))
+  })
 })
