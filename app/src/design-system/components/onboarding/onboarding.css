@@ -866,3 +866,9 @@
    stays on the text, what rises goes under the bar. */
 .ed-onb--p:is(.cs-pag--vuota,.cs-pag--nessuno,.cs-pag--pronto) .ed-onb__scene{flex:0 1 auto;min-height:calc(var(--ed-onb-h) - 96px)}
 .ed-onb--p:is(.cs-pag--vuota,.cs-pag--nessuno,.cs-pag--pronto) .ed-onb__scene > .cs{top:auto;height:var(--ed-onb-h)}
+
+/* Ridisegno 2 · wave2fix: on its side, a setup scene with a height set is the phone's drawing (the
+   package draws none there, onboarding.ts): the box is the window's, the drawing stands on its foot
+   (the blank above it goes), centred in the 426 (393 wide). */
+.ed-onb--l .ed-onb__scene[style*="--ed-onb-h"]{bottom:0;height:auto}
+.ed-onb--l .ed-onb__scene[style*="--ed-onb-h"] .cs{top:auto;left:16px;height:var(--ed-onb-h)}

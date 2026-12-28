@@ -44,6 +44,12 @@ describe('the first run, pure parts', () => {
     expect(onbSceneHeight(OnbForm.Phone, ShowScene.Find)).toBeUndefined()
     expect(onbSceneHeight(OnbForm.Desktop, SetupScene.Empty)).toBeUndefined()
     expect(onbSceneHeight(OnbForm.Phone, SetupScene.Empty, 300)).toBe(300)
+    // On its side: the phone's drawings the window would cut, not the scene with its own drawing.
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Empty)).toBe(472)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.PadWaiting)).toBe(470)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Ready)).toBe(504)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Found)).toBeUndefined()
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Saves)).toBeUndefined()
   })
 
   it('the root names its act and its setup page', () => {
