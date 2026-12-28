@@ -265,7 +265,9 @@ onMounted(async () => {
       @play="playVersion"
       @show="g => emit('version', g)"
     />
-    <div :class="PAGE">
+    <!-- The Kit's inner `ed-page`: on the phone with no tab bar its foot takes the shell's end room
+         (`shell-main-bare`: the safe area and 24 more), clear of the 24 px fade at the bottom. -->
+    <div data-slot="ed-page" :class="PAGE">
       <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
       <Tabs
         class="sticky top-0 z-sticky bg-bg"
