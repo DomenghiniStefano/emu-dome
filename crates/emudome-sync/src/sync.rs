@@ -34,7 +34,8 @@
 //!   again just before); a failed upload leaves Drive's copy as it was;
 //! - the index records a file only after its transfer succeeded, and is written after each one;
 //! - a conflict is never touched by [`Syncer::run`]; [`Syncer::resolve`] keeps the side not
-//!   chosen as a copy under `conflicts/<when>-<device>/` on the side it lived on;
+//!   chosen as a copy under `conflicts/<when>-<device>/`: this device's on this device,
+//!   Drive's on Drive, and here too when it is the in-game save or both are kept;
 //! - nothing is ever deleted, on either side (the old device caches go to Drive's trash, and
 //!   nothing else does).
 //!
@@ -875,7 +876,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// Settles the conflict on `rel` keeping `keep`; the other side's content stays as a copy
-    /// under `conflicts/<now>-<device>/<rel>` on the side it was on. `Ok(false)`: the file is
+    /// under `conflicts/<now>-<device>/<rel>`: this device's here, Drive's on Drive (and here
+    /// too for the in-game save, or with [`Keep::Both`]). `Ok(false)`: the file is
     /// no longer in conflict (it changed since the question): nothing was done, plan again.
     pub async fn resolve(
         &mut self,
