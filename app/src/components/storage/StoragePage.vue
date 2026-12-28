@@ -232,7 +232,7 @@ function closed() {
                   as="div"
                   :title="t('storage.page.temp')"
                   :sub="
-                    t('storage.page.tempLine', {
+                    t(onPhone ? 'storage.page.tempLine' : 'storage.page.tempLineHere', {
                       size: sizeLabel(store.breakdown.value.tempBytes),
                     })
                   "

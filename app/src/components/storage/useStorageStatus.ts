@@ -10,6 +10,10 @@ import { useListeners } from '@/composables/useListeners'
 import { ignore } from '@/lib/errors'
 import { latest } from '@/lib/latest'
 
+/** E13 closed with its × (Ridisegno 2 · 14, DS.md §4 «Banner»): for this run of the app only, so
+ * it comes back at the next start if the room is still low. */
+export const storageWarningClosed = ref(false)
+
 export function useStorageStatus() {
   const status = ref<StorageStatus | null>(null)
   const loads = latest()
