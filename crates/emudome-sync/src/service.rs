@@ -314,7 +314,8 @@ pub struct GameConflict {
 #[serde(rename_all = "camelCase")]
 #[ts(export_to = "app/", rename = "CloudChoice")]
 pub enum Choice {
-    /// Go on with this device's version; Drive's stays as a copy under `conflicts/` on Drive.
+    /// Go on with this device's version; Drive's stays as a copy under `conflicts/` on Drive (the
+    /// in-game save's here too, so the game's backups list it).
     Local,
     /// Go on with Drive's version; this device's stays as a copy under `conflicts/` here.
     Remote,
@@ -1006,6 +1007,7 @@ impl<D: DriveApi> CloudService<D> {
         game: Option<&GameKey>,
         result: Result<T, SyncError>,
     ) -> Result<T, SyncError> {
+        let result = result.map_err(|e| self.with_room_left(e));
         self.copy_folder();
         match &result {
             Ok(_) => self.live.lock().error = None,
@@ -1020,6 +1022,17 @@ impl<D: DriveApi> CloudService<D> {
         }
         (self.notify)(Notice::Status);
         result
+    }
+
+    /// A write that found the disk full ([`SyncError::local_write`]) says how much room is left
+    /// by the saves, when the system tells.
+    fn with_room_left(&self, e: SyncError) -> SyncError {
+        if let SyncError::NoRoom { needed, free: 0 } = e {
+            let ask = self.free_space.as_ref();
+            let free = ask.and_then(|ask| ask(&self.paths.saves_root)).unwrap_or(0);
+            return SyncError::NoRoom { needed, free };
+        }
+        e
     }
 
     fn progress(&self, phase: Phase, game: Option<&GameKey>, done: u64, total: u64) {

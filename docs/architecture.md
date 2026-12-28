@@ -465,7 +465,12 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          the folder root.rs finds, whatever its name and place; the index keeps
                          logical paths `<console>/<hex>/<file>`), `Syncer`: plan,
                          pull before launch, push after exit, conflicts resolved keeping the other side
-                         under `conflicts/` (or both sides, «Tieni entrambe»), `cloud.squick`'s quick
+                         under `conflicts/<when>-<device>/` (or both sides, «Tieni entrambe»; the other side's
+                         `game.sav` always comes to this device, where `emudome_core::saves` lists it with the game's
+                         backups and restores it, never rotating it away: with `saves.backups` = 0 the save a restore replaces
+                         is kept as one more copy; an answer given again after a failure writes no second copy, here or on Drive, and of
+                         the copies Drive also holds, marked by a `<file>.on-drive` note, the newest 10 per file stay
+                         here), `cloud.squick`'s quick
                          saves filter, a cancel flag and a progress callback, the library list
                          `EmuDome/library/<device id>.json`; a game's `Area::core` is the core that plays it,
                          and its device caches (`Azahar/shaders/`) are neither pushed, pulled nor deleted and
@@ -512,7 +517,8 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          from those rows, no Drive call, #187) / `upload_game` (quota checked) /
                          `download_game` (room checked first through the injected `FreeSpace`, the
                          file's size + `DOWNLOAD_MARGIN`, `cloudDownloadNoRoom`, #331; temp file, MD5,
-                         free name) / `remove_game` (Drive's trash),
+                         free name; a sync or a conflict answer whose write finds the disk full says the same code) /
+                         `remove_game` (Drive's trash),
                          `cancel` (the X of a sync or a game
                          file: stops before its next file or chunk, nothing half written; `games` /
                          `folders` end after `LIST_TIMEOUT` with `cloudTimedOut` and never wait for a
@@ -986,7 +992,7 @@ before changing it, and keep it current in the same commit.
   `saves.autoq`, `saves::exit_auto_slot`, so closes and Android's trips to the background keep the backups spaced); the slots 1…x are the user's; a game resumes from its
   newest save of all (`saves::newest_slot`, by the time in each save's record `slotN.json` / `auto-k.json`,
   `SlotMeta.saved_at_ms`, else the file's mtime, which a pull sets to Drive's `modifiedTime`: a save pulled from Drive
-  is not newer for its download). Every record also names the game it was taken from (`SlotMeta.content_id`, the
+  is not newer for its download). Each save says what it is (`saves::SlotKind`: automatic, the game's quick slot, another numbered one), in `saves_game`'s `QuickSave.kind` and `GameInfo.newestSaveKind`, so the interface reads no file for it. Every record also names the game it was taken from (`SlotMeta.content_id`, the
   library's content id, #402): every load of a slot (the quick menu's, a hotkey's, the start's) goes through
   `emu_loop::load_slot`, which refuses a record naming another game with `stateOtherGame` before the core sees it
   (the game goes on untouched); a record without it (older) loads as before. A game that is not advancing writes no
@@ -1308,7 +1314,7 @@ before changing it, and keep it current in the same commit.
   `cloud://push` (`CloudPushEvent`: the push after a game closed, or its «Riprova», started / done / failed, #195),
   `settings://changed` (`{ key, level }`), `emu://core-restart` (`{ settings }`: keys waiting for the game to be
   opened again), `emu://bios-fallback` (an `ErrorCode`: a setting asked for system files that are not in place),
-  `emu://closing` (`{ phase, purpose, error }`: a game closing, see «Closing with a game open» below),
+  `emu://closing` (`{ phase, purpose, error, step? }`: a game closing, see «Closing with a game open» below),
   `emu://health` (the whole list of `ErrorCode`s of what is not working, see below), `updates://changed` (an
   `UpdateStatus`, #44).
 - Health (Trello #79, `app/src-tauri/src/health.rs`): backend failures that change what the user gets are one
@@ -1326,7 +1332,11 @@ before changing it, and keep it current in the same commit.
   `app/src-tauri/src/closing.rs` carries it out: `CloseRequested` / `ExitRequested` are prevented while a game is
   open, a worker waits for the session's thread (`Session::stop` / `Session::wait`, which never lets it go by
   itself), `emu://closing` reports `phase` (`saving` / `saved` / `timeout` / `failed` / `closed`) and `purpose`
-  (`game` / `quit`), «Saved» stays `saved_hold(purpose)`: for a quit `SAVED_PARTY` (3950 ms, G14's whole `is-done`
+  (`game` / `quit`) and `step` (the exit write in progress, `gameSave` / `autoSave` / `quickSlot`: the emulation
+  thread notes each as `Stop`'s writes start (`Shared::exit_steps`; a core that keeps the save in its own files,
+  `SaveModel::CoreFiles`, writes it as it unloads, named `gameSave` after the others: `Session::saves_on_unload`),
+  the worker feeds them to the flow (`Input::Writing`) within one poll; the push to Drive is not a step, it runs after the close and says so on
+  `cloud://push`), «Saved» stays `saved_hold(purpose)`: for a quit `SAVED_PARTY` (3950 ms, G14's whole `is-done`
   party; written into the contract as `close-flow.json`, read by the design system as `CLOSE_DONE_MS` and held
   against game-open.css by its test), then the app exits (with the exit code asked for); for a game
   `SAVED_VISIBLE` (600 ms), the interface keeping G14 up until its party ended (`useGameEnding`, `flow.savedAt`).

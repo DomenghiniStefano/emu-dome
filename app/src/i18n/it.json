@@ -902,7 +902,7 @@
     "cloudAccessExpired": "L’accesso a Google Drive è scaduto oppure l’hai revocato. Accedi di nuovo dalla sezione Cloud.",
     "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; EmuDome riprova alla prossima sincronizzazione.",
     "cloudQuotaFull": "Il tuo Google Drive è pieno, quindi EmuDome non ha caricato nulla. Libera spazio su Google Drive, poi sincronizza di nuovo.",
-    "cloudDownloadNoRoom": "Su questo dispositivo non c’è abbastanza spazio per scaricare il gioco: servono {needed} e ne restano {free}. Libera spazio, poi riprova.",
+    "cloudDownloadNoRoom": "Su questo dispositivo non c’è abbastanza spazio per scaricare da Google Drive: servono {needed} e ne restano {free}. Libera spazio, poi riprova.",
     "cloudRequestFailed": "Google Drive ha rifiutato la richiesta. Non hai perso nulla; riprova più tardi.",
     "cloudIndexReadFailed": "Il file della sincronizzazione non si legge, quindi EmuDome ha messo in pausa la sincronizzazione e ha lasciato il file com’era. {cause}",
     "cloudCredentialsUnavailable": "EmuDome non riesce a conservare l’accesso a Google su questo computer. Attiva il portachiavi o il gestore delle password del sistema, poi accedi di nuovo.",
@@ -3100,7 +3100,8 @@
     "reason": {
       "launch": "Avvio del gioco",
       "import": "Prima dell’importazione",
-      "restore": "Prima di un ripristino"
+      "restore": "Prima di un ripristino",
+      "conflict": "Altra versione di un conflitto"
     },
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",

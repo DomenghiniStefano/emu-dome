@@ -4,4 +4,8 @@ import type { BackupReason } from "../BackupReason";
 /**
  * TypeScript: `SaveBackup` (generated).
  */
-export type SaveBackup = { name: string, at: number, reason: BackupReason, size: number, };
+export type SaveBackup = { name: string, at: number, reason: BackupReason, size: number, 
+/**
+ * Whose version a conflict's copy is, if it said; null for the other reasons.
+ */
+device: string | null, };
