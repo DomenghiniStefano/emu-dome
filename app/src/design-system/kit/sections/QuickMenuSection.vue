@@ -77,7 +77,7 @@ const cheats = ref([true, false])
 
 // The outcome over the base (a06-004), where the menu's host puts it (SnackbarHostForm.QuickMenu).
 const undo = { label: 'Annulla', run: () => {} }
-const outcomeAt = 'absolute inset-x-(--qm-pad) bottom-full mb-2 tv:mb-4'
+const outcomeAt = 'absolute inset-x-(--qm-pad) bottom-full mb-(--qm-over-base)'
 </script>
 
 <template>

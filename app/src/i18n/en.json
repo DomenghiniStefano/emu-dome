@@ -2890,7 +2890,8 @@
     "undoChange": "Undo the change",
     "speedMax": "Maximum",
     "loadedTv": "{text}. You can undo it from the quick menu",
-    "undoTvNote": "Undo with {key}"
+    "undoTvNote": "Undo with {key}",
+    "levelName": "Quick menu: {title}"
   },
   "controls": {
     "keyboard": "Keyboard",

@@ -64,9 +64,10 @@ export const QM_HANDLE =
 // The top (603-612): 12 between its parts, as tall as a large control; a line under it once the
 // body has scrolled.
 export const QM_TOP =
-  'relative flex min-h-(--d-ctl-lg) flex-none items-center gap-3 border-b border-transparent px-(--qm-pad) pt-(--qm-pad) pb-1 in-data-[qm=sheet]:pt-0 tv:pt-8 data-scrolled:border-outline-variant'
+  'relative flex min-h-(--d-ctl-lg) flex-none items-center gap-3 border-b border-transparent px-(--qm-pad) pt-(--qm-top-pt) pb-1 in-data-[qm=sheet]:pt-0 touch:in-data-[qm=drawer]:gap-2 data-scrolled:border-outline-variant'
+// On the phone on its side the name is 15 / 20 and the top's parts 8 apart (bundle.css 2913-2914).
 export const QM_NAME =
-  'm-0 min-w-0 flex-1 truncate text-heading font-semibold text-ink tv:text-(length:--d-heading-fs) tv:leading-(--d-heading-lh)'
+  'm-0 min-w-0 flex-1 truncate text-heading font-semibold text-ink touch:in-data-[qm=drawer]:text-subhead touch:in-data-[qm=drawer]:font-semibold tv:text-(length:--d-heading-fs) tv:leading-(--d-heading-lh)'
 
 // The body (616-618): it scrolls, its blocks never shrink, `--qm-gap` between them. `end`: the
 // first level leans on the base (the frequent things near «Riprendi»).
@@ -90,17 +91,17 @@ export const qmBodyVariants = cva(
 // The cue over the base (630-636, 1102): a pill 28 tall on `surface-highest`, 8 above the base's
 // line, in its middle; it says the body has more («Tira su per vedere tutto» on the sheet).
 export const QM_CUE =
-  'absolute bottom-full left-1/2 z-raised mb-2 inline-flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border-0 bg-surface-highest pr-3 pl-2 text-(length:--d-caption-fs) font-medium whitespace-nowrap text-ink shadow-md qm-outcome-shown:invisible tv:mb-4 tv:h-12 tv:pr-5 tv:pl-4'
-export const QM_CUE_ICON = 'icon size-icon-sm tv:size-7'
+  'absolute bottom-full left-1/2 z-raised mb-(--qm-over-base) inline-flex h-(--qm-cue-h) -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border-0 bg-surface-highest pr-(--qm-cue-pr) pl-(--qm-cue-pl) text-(length:--d-caption-fs) font-medium whitespace-nowrap text-ink shadow-md qm-outcome-shown:invisible'
+export const QM_CUE_ICON = 'icon size-(--qm-cue-icon)'
 
 // The base (646-668): 8 between its rows, the line above it, the system's bar under the sheet.
 export const qmBaseVariants = cva(
-  'relative flex flex-none flex-col gap-2 border-t border-outline-variant bg-inherit px-(--qm-pad) pt-3 pb-[calc(var(--qm-pad)+var(--safe-b))] tv:gap-4 tv:pt-5 tv:pb-10 *:data-[slot=ed-hints]:justify-center',
+  'relative flex flex-none flex-col gap-(--qm-base-gap) border-t border-outline-variant bg-inherit px-(--qm-pad) pt-(--qm-base-pt) pb-(--qm-base-pb) *:data-[slot=ed-hints]:justify-center',
   {
     variants: {
       // The phone on its side: Carica · Salva · Riprendi on one row, what comes before over it.
       row: {
-        true: 'grid grid-cols-qm-base-row gap-1.5 *:col-span-full qm-actions:contents *:data-qm-resume:col-span-1',
+        true: 'grid grid-cols-qm-base-row gap-x-1.5 gap-y-1 pt-2 pb-3 *:col-span-full qm-actions:contents *:data-qm-resume:col-span-1',
         false: '',
       },
     },
@@ -109,15 +110,17 @@ export const qmBaseVariants = cva(
 )
 
 // Carica · Salva (657-663): two equal columns; each a Medium with the slot in its note.
-export const QM_BASE_ACTIONS = 'grid grid-cols-2 gap-2 tv:gap-4'
+export const QM_BASE_ACTIONS = 'grid grid-cols-2 gap-(--qm-base-gap)'
 export const QM_ACTION =
-  'h-auto min-h-(--d-ctl-lg) justify-start gap-3 rounded-(--d-r-field) py-1.5 text-left tv:px-6 in-data-qm-row:px-2 in-data-qm-row:[&>svg]:hidden'
+  'h-auto min-h-(--d-ctl-lg) justify-start gap-3 rounded-(--d-r-field) py-1.5 text-left tv:px-6 in-data-qm-row:min-h-12 in-data-qm-row:px-2 in-data-qm-row:[&>svg]:hidden'
 export const QM_ACTION_TEXTS = 'flex min-w-0 flex-1 flex-col'
 export const QM_NOTE =
   'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-balance text-ink-muted'
-// «Riprendi il gioco» (651-654): the whole width, as tall as a large control (56 on the sheet).
+// «Riprendi il gioco» (651-654): the whole width, as tall as a large control (56 on the sheet). On
+// the phone on its side Carica · Salva · Riprendi are 48 tall, «Riprendi» keeping its icon
+// (bundle.css 2534, 2541, 3053).
 export const QM_RESUME_WIDE =
-  'h-auto min-h-(--d-ctl-lg) w-full in-data-qm-row:px-2 in-data-qm-row:whitespace-nowrap in-data-qm-row:[&>svg]:hidden'
+  'h-auto min-h-(--d-ctl-lg) w-full in-data-qm-row:min-h-12 in-data-qm-row:gap-1.5 in-data-qm-row:px-2 in-data-qm-row:whitespace-nowrap'
 
 // The pages (702-718): on the phone, upright and on its side, one row of three or four vertical
 // cards (`row`, bundle.css 2940-2947, 3049-3051, 3073-3077: icon and arrow on top, the title below,
@@ -148,7 +151,7 @@ export type QmPagesLayout = 'row' | 'list'
 // Its rows keep no padding, least height or ground of their own: the menu's padding is theirs
 // (bundle.css 2610-2611, `.ed-qm__rows > .ed-setting`).
 export const QM_ROWS =
-  'flex flex-col gap-5 tv:gap-8 *:data-[slot=ed-setting]:min-h-0 *:data-[slot=ed-setting]:p-0 *:data-[slot=ed-setting]:bg-transparent'
+  'flex flex-col gap-(--qm-rows-gap) *:data-[slot=ed-setting]:min-h-0 *:data-[slot=ed-setting]:p-0 *:data-[slot=ed-setting]:bg-transparent'
 // A block's title in the body (697): `label`, 500, `ink-muted`.
 export const QM_BLOCK_TITLE =
   'm-0 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink-muted'

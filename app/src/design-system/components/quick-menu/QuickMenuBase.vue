@@ -10,6 +10,7 @@ import { computed, inject } from 'vue'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { QM_STATE } from './qmState'
+import { cn } from '@/design-system/lib/cn'
 import { QM_CUE, QM_CUE_ICON, qmBaseVariants } from './variants'
 
 defineProps<{ row?: boolean }>()
@@ -31,7 +32,7 @@ const cue = computed(() => {
   <div
     data-slot="ed-qm__base"
     :data-qm-row="row ? '' : undefined"
-    :class="qmBaseVariants({ row: !!row })"
+    :class="cn(qmBaseVariants({ row: !!row }))"
   >
     <button
       v-if="cue"

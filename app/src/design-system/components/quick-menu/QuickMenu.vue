@@ -18,7 +18,12 @@ import { QM_STATE, type QmMore } from './qmState'
 import { QuickMenuForm, qmPanelVariants } from './variants'
 
 const props = withDefaults(
-  defineProps<{ form?: QuickMenuForm; class?: HTMLAttributes['class'] }>(),
+  defineProps<{
+    form?: QuickMenuForm
+    /** Its name at an inner level («Menu rapido: Trucchi»); none: «Menu rapido». */
+    label?: string
+    class?: HTMLAttributes['class']
+  }>(),
   { form: QuickMenuForm.Drawer },
 )
 const emit = defineEmits<{ dismiss: [] }>()
@@ -55,7 +60,7 @@ defineExpose({ toStart: () => toStart.value() })
     data-slot="ed-qm"
     :data-qm="form"
     :data-surface="Surface.Overlay"
-    :aria-label="texts.padMenu"
+    :aria-label="label ?? texts.padMenu"
     :class="cn(qmPanelVariants({ form, expanded: sheet && expanded }), props.class)"
   >
     <QuickMenuHandle v-if="sheet" v-model="expanded" @dismiss="emit('dismiss')" />

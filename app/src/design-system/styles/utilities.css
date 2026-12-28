@@ -728,20 +728,25 @@
   }
 }
 
-/* Ridisegno 2 · 10: the quick menu's body says there is more out of sight (bundle-aggiunte 627, 638,
-   639): its last 56 fade out (`qm-more-below`), its first 56 when it opened scrolled to the end
-   (`qm-more-above`), both at once (`qm-more-both`). The body sets one from its scroll. */
+/* Ridisegno 2 · 10: the quick menu's body says there is more out of sight (bundle.css 3039-3046):
+   solid down to `--qm-fade-solid` from its end, clear from `--qm-fade-clear` (88 and 40, TV 128 and
+   64), so the cue over it never covers a line that can be read (`qm-more-below`); the same at its
+   top when it opened scrolled to the end (`qm-more-above`), both at once (`qm-more-both`). The
+   body sets one from its scroll. */
 @utility qm-more-below {
-  mask-image: linear-gradient(#000 calc(100% - var(--spacing-14)), transparent);
+  mask-image: linear-gradient(
+    #000 calc(100% - var(--qm-fade-solid)),
+    transparent calc(100% - var(--qm-fade-clear))
+  );
 }
 @utility qm-more-above {
-  mask-image: linear-gradient(transparent, #000 var(--spacing-14));
+  mask-image: linear-gradient(transparent var(--qm-fade-clear), #000 var(--qm-fade-solid));
 }
 @utility qm-more-both {
   mask-image: linear-gradient(
-    transparent,
-    #000 var(--spacing-14),
-    #000 calc(100% - var(--spacing-14)),
-    transparent
+    transparent var(--qm-fade-clear),
+    #000 var(--qm-fade-solid),
+    #000 calc(100% - var(--qm-fade-solid)),
+    transparent calc(100% - var(--qm-fade-clear))
   );
 }

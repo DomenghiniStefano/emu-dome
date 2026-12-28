@@ -19,6 +19,8 @@ describe('QuickMenu', () => {
     expect(w.attributes('aria-modal')).toBe('true')
     expect(w.attributes('aria-label')).toBe('Quick menu')
     expect(w.attributes('data-qm')).toBe(QuickMenuForm.Drawer)
+    const inner = track(mount(QuickMenu, { props: { label: 'Quick menu: Cheats' } }))
+    expect(inner.attributes('aria-label')).toBe('Quick menu: Cheats')
   })
 
   it('the Medium buttons inside take the veil over the game (the overlay surface)', () => {

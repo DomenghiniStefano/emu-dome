@@ -35,7 +35,7 @@ export const snackbarHostVariants = cva(
         [SnackbarHostForm.Desk]: 'right-0 bottom-6 left-nav-rail',
         [SnackbarHostForm.Game]: 'inset-x-4 top-4 snackbar-from-top',
         [SnackbarHostForm.Tv]: 'inset-x-layout-margin-tv bottom-snackbar-tv-bottom',
-        [SnackbarHostForm.QuickMenu]: 'inset-x-(--qm-pad) bottom-full mb-2 tv:mb-4',
+        [SnackbarHostForm.QuickMenu]: 'inset-x-(--qm-pad) bottom-full mb-(--qm-over-base)',
       },
     },
     defaultVariants: { form: SnackbarHostForm.Desk },

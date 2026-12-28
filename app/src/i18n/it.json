@@ -2890,7 +2890,8 @@
     "undoChange": "Annulla la modifica",
     "speedMax": "Massima",
     "loadedTv": "{text}. Puoi annullare dal menu rapido",
-    "undoTvNote": "Annulla con {key}"
+    "undoTvNote": "Annulla con {key}",
+    "levelName": "Menu rapido: {title}"
   },
   "controls": {
     "keyboard": "Tastiera",

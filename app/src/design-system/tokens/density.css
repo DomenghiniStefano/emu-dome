@@ -788,7 +788,48 @@
      names, without `--d-`. TV values drawn for 1920 x 1080, scaled.
    - `--qm-drawer-w` (Ridisegno 2 · 10): the side panel's width, the same at every level, 420 on the
      computer, 360 on the phone on its side, 760 in TV (bundle-aggiunte 600-603). Name not in the
-     package (it writes the widths in its rules). */
+     package (it writes the widths in its rules).
+   - The menu's own measures in TV drawn for 1920 x 1080 and scaled like the rest (names not in the
+     package, it writes the values in its rules, bundle-aggiunte 603-668, bundle.css 2610): the top's
+     padding above (`--qm-top-pt`, the menu's padding, TV 32); the base's padding above and below
+     and its gap (`--qm-base-pt` 12 · TV 20, `--qm-base-pb` the padding over the system's bar · TV
+     40, `--qm-base-gap` 8 · TV 16); the cue (`--qm-cue-h` 28 · TV 48, `--qm-cue-pl` / `-pr` 8 / 12 ·
+     TV 16 / 20, `--qm-cue-icon` the small icon · TV 28) and its room over the base and an outcome's
+     (`--qm-over-base` 8 · TV 16); a page's rows (`--qm-rows-gap` 20 · TV 32); the menu's button
+     over the game in TV (`--qm-menu-btn-top` / `-h` 48); the body's fade (`--qm-fade-solid` 88 · TV
+     128, `--qm-fade-clear` 40 · TV 64). */
+:root,
+[data-density],
+[data-layout] {
+  --qm-top-pt: var(--qm-pad);
+  --qm-base-pt: var(--spacing-3);
+  --qm-base-pb: calc(var(--qm-pad) + var(--safe-b));
+  --qm-base-gap: var(--spacing-2);
+  --qm-cue-h: var(--spacing-7);
+  --qm-cue-pl: var(--spacing-2);
+  --qm-cue-pr: var(--spacing-3);
+  --qm-cue-icon: var(--size-icon-sm);
+  --qm-over-base: var(--spacing-2);
+  --qm-rows-gap: var(--spacing-5);
+  --qm-fade-solid: 88px;
+  --qm-fade-clear: 40px;
+}
+[data-layout='tv'] {
+  --qm-top-pt: calc(32px * var(--tv-scale));
+  --qm-base-pt: calc(20px * var(--tv-scale));
+  --qm-base-pb: calc(40px * var(--tv-scale));
+  --qm-base-gap: calc(16px * var(--tv-scale));
+  --qm-cue-h: calc(48px * var(--tv-scale));
+  --qm-cue-pl: calc(16px * var(--tv-scale));
+  --qm-cue-pr: calc(20px * var(--tv-scale));
+  --qm-cue-icon: calc(28px * var(--tv-scale));
+  --qm-over-base: calc(16px * var(--tv-scale));
+  --qm-rows-gap: calc(32px * var(--tv-scale));
+  --qm-menu-btn-top: calc(48px * var(--tv-scale));
+  --qm-menu-btn-h: calc(48px * var(--tv-scale));
+  --qm-fade-solid: calc(128px * var(--tv-scale));
+  --qm-fade-clear: calc(64px * var(--tv-scale));
+}
 :root,
 [data-density],
 [data-layout] {

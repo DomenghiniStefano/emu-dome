@@ -410,6 +410,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       :ref="bindRoot"
       v-model:expanded="expanded"
       :form="form"
+      :label="home ? undefined : t('qm.levelName', { title })"
       :class="PAGES_IN"
       :style="panelStyle"
       @dismiss="emit('resume')"
@@ -552,6 +553,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           @pick="pickSlot"
           @all="open(QuickMenuView.Slots, ALL_SLOTS_CELL)"
         />
+        <!-- In TV Carica and Salva draw no keys (a06-008). -->
         <BaseSaves
           v-if="showsSaves"
           :chosen="chosen"
@@ -563,7 +565,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           :saving="saving"
           :loading="menuAction === 'load'"
           :undoing="menuAction === 'undoLoad'"
-          :hints="hints"
+          :hints="tv ? undefined : hints"
           @load="loadChosen"
           @save="save()"
           @undo-load="emit('undoLoad')"
