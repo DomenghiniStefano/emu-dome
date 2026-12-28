@@ -18,20 +18,29 @@ import {
 } from '@/design-system/components/dialog'
 import { onPhone } from '@/design-system/components/overlay'
 import QmDialogHints from '@/components/quick-menu/QmDialogHints.vue'
-import { CloseAnswer, type ResumePoint } from './closeAsk'
-import { saveOnWhenLabel } from '@/i18n/labels'
+import { CloseAnswer, type QuickSlot, type ResumePoint } from './closeAsk'
+import { saveOfWhenLabel, saveOnWhenLabel } from '@/i18n/labels'
 
 const props = defineProps<{
-  /** The auto quick save the next open resumes from if the game closes without saving. */
+  /** The save the next open resumes from if the game closes without saving. */
   resume: ResumePoint
+  /** The slot «Salva e chiudi» writes; none when it could not be read. */
+  quick?: QuickSlot | null
 }>()
 const emit = defineEmits<{ answer: [CloseAnswer] }>()
 const { t } = useI18n()
 
+// a06-031: what «Salva e chiudi» replaces, then where closing without saving leads.
 const text = computed(() => {
   if (props.resume === 'none') return t('flow.unsaved.textNone')
   if (props.resume === 'unknown') return t('flow.unsaved.textUnknown')
-  return t('flow.unsaved.textResume', { when: saveOnWhenLabel(props.resume.at) })
+  const { at, auto } = props.resume
+  const resumes = auto
+    ? t('flow.unsaved.textResumeAuto', { when: saveOfWhenLabel(at) })
+    : t('flow.unsaved.textResume', { when: saveOnWhenLabel(at) })
+  if (!props.quick) return resumes
+  const key = props.quick.taken ? 'flow.unsaved.replaces' : 'flow.unsaved.writes'
+  return `${t(key, { slot: props.quick.slot })} ${resumes}`
 })
 
 // One answer only: Esc reaches the Dialog twice (Reka closes on it, and the game keys send it as

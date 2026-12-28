@@ -12,14 +12,17 @@ const bridge = vi.hoisted(() => ({
   closeGame: vi.fn(),
   saveState: vi.fn(),
   listSlots: vi.fn(),
+  currentSlot: vi.fn(),
 }))
 vi.mock('@/emu', () => ({
   LAST_SLOT: 10,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
   emu: {
     stats: bridge.stats,
     closeGame: bridge.closeGame,
     saveState: bridge.saveState,
     listSlots: bridge.listSlots,
+    controls: { currentSlot: bridge.currentSlot },
   },
 }))
 
@@ -62,6 +65,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   // An auto quick save from 14:05 on some day; the question names it.
   bridge.listSlots.mockResolvedValue([{ slot: 0, savedAt: AUTO_AT, thumbUrl: null }])
+  bridge.currentSlot.mockResolvedValue(1)
   gameStarted(HANG_MS)
   Object.assign(flow, {
     crashed: null,
@@ -263,7 +267,10 @@ describe('the game ending', () => {
     const { state, ending, wrapper } = setup()
     const closing = ending.requestClose()
     await vi.advanceTimersByTimeAsync(0)
-    expect(flow.closeAsk).toEqual({ resume: { at: AUTO_AT } })
+    expect(flow.closeAsk).toEqual({
+      resume: { at: AUTO_AT, auto: true },
+      quick: { slot: 1, taken: false },
+    })
     // Every slot, automatic and the user's: the newest is where the next open resumes.
     expect(bridge.listSlots).toHaveBeenCalledWith(10)
     // A second press while asked does nothing.
@@ -284,14 +291,14 @@ describe('the game ending', () => {
     const { ending, wrapper } = setup()
     const none = ending.requestClose()
     await vi.advanceTimersByTimeAsync(0)
-    expect(flow.closeAsk).toEqual({ resume: 'none' })
+    expect(flow.closeAsk).toEqual({ resume: 'none', quick: { slot: 1, taken: false } })
     ending.answerClose('cancel')
     await none
 
     bridge.listSlots.mockRejectedValueOnce(new Error('ipc'))
     const unknown = ending.requestClose()
     await vi.advanceTimersByTimeAsync(0)
-    expect(flow.closeAsk).toEqual({ resume: 'unknown' })
+    expect(flow.closeAsk).toEqual({ resume: 'unknown', quick: null })
     expect(error).toHaveBeenCalledWith(new Error('ipc'))
     ending.answerClose('cancel')
     await unknown
