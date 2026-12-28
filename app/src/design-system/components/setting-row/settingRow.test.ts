@@ -598,6 +598,65 @@ describe('SettingRow parts (Ridisegno 2 · 03)', () => {
     expect(go).toHaveBeenCalledTimes(1)
   })
 
+  it('`go`: the link over the row and the control above it reach each other by ◀ ▶ (the link measured at its ›)', async () => {
+    const on = ref(false)
+    const root = await scope(() => [
+      h(
+        SettingRow,
+        { title: 'Effetto schermo', go: 'Schermi e immagine', layout: SettingLayout.Keep },
+        {
+          default: (p: SlotProps) =>
+            h(Switch, {
+              labelledby: p.labelledby,
+              modelValue: on.value,
+              'onUpdate:modelValue': (v: boolean) => (on.value = v),
+            }),
+        },
+      ),
+    ])
+    const row = root.querySelector<HTMLElement>('[data-slot="ed-setting"]')!
+    const link = row.firstElementChild as HTMLAnchorElement
+    const control = row.querySelector<HTMLElement>('[role="switch"]')!
+    // The link covers the whole row, the Switch lies inside it, the › at the top right (an SVG:
+    // the harness lays out HTML elements only).
+    link.getBoundingClientRect = () => new DOMRect(0, 0, 400, 60)
+    link.querySelector('svg')!.getBoundingClientRect = () => new DOMRect(380, 10, 10, 10)
+    place(control, 300, 10)
+    link.focus()
+    dispatchNav('left')
+    expect(document.activeElement).toBe(control)
+    dispatchNav('right')
+    expect(document.activeElement).toBe(link)
+  })
+
+  it('`go` on a locked row: the link still opens the page; a value shown still lets the press through to it', async () => {
+    const go = vi.fn()
+    const root = await scope(() => [
+      h(SettingRow, {
+        title: 'Effetto schermo',
+        go: 'Schermi e immagine',
+        locked: 'Set by the console.',
+        still: 'CRT',
+        onGo: go,
+      }),
+    ])
+    const row = root.querySelector<HTMLElement>('[data-slot="ed-setting"]')!
+    ;(row.firstElementChild as HTMLAnchorElement).click()
+    expect(go).toHaveBeenCalledTimes(1)
+    const control = row.querySelector<HTMLElement>('[data-slot="ed-setting__control"]')!
+    expect(control.className).toContain('pointer-events-none')
+    // Locked: the value keeps its strength.
+    expect(control.className).not.toContain('opacity-')
+  })
+
+  it('a value shown still on a row not there yet fades with it', async () => {
+    const root = await scope(() => [
+      h(SettingRow, { title: 'Effetto schermo', soon: true, still: 'CRT' }),
+    ])
+    const control = root.querySelector<HTMLElement>('[data-slot="ed-setting__control"]')!
+    expect(control.className).toContain('opacity-disabled')
+  })
+
   it('«Chi vince» describes the row; «Modificato» is in danger', async () => {
     const root = await scope(() => [
       switchRow({ override: 'Pocket Quest Advance usa «Morbida».', modified: true }),

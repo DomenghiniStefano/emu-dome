@@ -438,3 +438,8 @@
       inset 0 0 0 var(--border-width) var(--line-strong);
   }
 }
+/* Ridisegno 2 · 03: a layer over its box takes the box's radius (`.ed-setting__go`,
+   `border-radius:inherit`), so its inset ring follows the corners. */
+@utility rounded-inherit {
+  border-radius: inherit;
+}

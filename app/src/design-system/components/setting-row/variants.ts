@@ -34,7 +34,7 @@ const SEPARATOR =
 // the ring on the row. Highlighted (`is-focus`, the arrival from a search): the ring in every
 // density. Unavailable or locked: no veil, the pointer says it.
 export const settingRowVariants = cva(
-  `group/setting relative box-border flex min-h-(--d-row-min) gap-x-6 gap-y-3 px-(--d-card-pad) py-(--d-row-py) font-sans text-ink touch:gap-x-3 tv:rounded-sm tv:has-nav-focus:bg-surface-bright tv:has-nav-focus:outline-solid tv:has-nav-focus:outline-(length:--d-ring) tv:has-nav-focus:-outline-offset-(--d-ring) tv:has-nav-focus:outline-focus-ring ${SEPARATOR}`,
+  `group/setting relative box-border flex min-h-(--d-row-min) gap-x-6 gap-y-3 px-(--d-card-pad) py-(--d-row-py) font-sans text-ink touch:gap-x-3 tv:has-nav-focus:rounded-sm tv:has-nav-focus:bg-surface-bright tv:has-nav-focus:outline-solid tv:has-nav-focus:outline-(length:--d-ring) tv:has-nav-focus:-outline-offset-(--d-ring) tv:has-nav-focus:outline-focus-ring ${SEPARATOR}`,
   {
     variants: {
       layout: {
@@ -115,13 +115,22 @@ export const settingDescVariants = cva(
 // The value under the name in a game's summary (`ed-setting__value`): `body`, whole.
 export const SETTING_VALUE =
   'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink'
+// The same on a row locked or not there yet: `ink-muted`.
+export const SETTING_VALUE_MUTED =
+  'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted'
 // Ridisegno 25g: the chosen option under the name of a row that opens the phone's sheet (Kit
 // Select «Telefono», `ed-item__sub`): `caption` in `ink-muted`, cut with an ellipsis.
 export const SETTING_CHOSEN =
   'm-0 truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 // Ridisegno 2 · 03 (`a.ed-setting__go`): the link over the whole row, its › at the top right on
 // the name's line, `ink-muted` (`ink` under a pointer); the ring inside the row.
-export const SETTING_GO = 'absolute inset-0 text-ink-muted cursor-pointer pointer-hover:text-ink'
+// It takes the row's radius (`border-radius:inherit`), so its inset ring follows the row's corners.
+// A step measures it at its › (`data-nav-box`, nav.ts), so the control above it is reached by ◀ ▶.
+export const SETTING_GO =
+  'absolute inset-0 rounded-inherit text-ink-muted cursor-pointer pointer-hover:text-ink'
+// A value shown still on such a row is no control: a press on it goes through to the link (its
+// summary's reset Button still takes its own).
+export const SETTING_GO_STILL = 'pointer-events-none [&_[data-slot=ed-btn]]:pointer-events-auto'
 export const SETTING_GO_ICON =
   'icon absolute top-(--d-setting-go-top) right-(--d-card-pad) size-(--d-icon)'
 // Ridisegno 2 · 03 (`ed-setting__override`, «Chi vince»): one sentence on a row where another level

@@ -53,11 +53,13 @@ import {
   SETTING_CHOSEN,
   SETTING_GO,
   SETTING_GO_ICON,
+  SETTING_GO_STILL,
   SETTING_LOCK,
   SETTING_OVERRIDE,
   SETTING_OVERRIDE_ICON,
   SETTING_REASON,
   SETTING_VALUE,
+  SETTING_VALUE_MUTED,
   SettingLayout,
   settingControlVariants,
   settingDescVariants,
@@ -170,6 +172,11 @@ const describedby = computed(
       .join(' ') || undefined,
 )
 const fade = computed(() => (props.soon ? 'soon' : props.locked !== undefined ? 'locked' : 'none'))
+// A value shown still (`still`) keeps its strength when locked (`is-locked`, bundle.css 3222) and
+// fades when not there yet, as a control does (`is-disabled`, 662).
+const stillFade = computed(() =>
+  props.still !== undefined && fade.value === 'locked' ? 'none' : fade.value,
+)
 const found = useFound(() => props.highlighted)
 const goName = computed(() =>
   props.go === undefined
@@ -191,9 +198,10 @@ onMounted(readControl)
 onUpdated(readControl)
 
 // Locked or not there yet: a press on the row (its label included) reaches neither the control nor
-// the caller.
+// the caller; the link to the page where it changes (`go`) still opens it.
 function guard(e: MouseEvent) {
   if (!unavailable.value) return
+  if (e.target instanceof Element && e.target.closest('[data-slot="ed-setting__go"]')) return
   e.preventDefault()
   e.stopImmediatePropagation()
 }
@@ -289,7 +297,7 @@ function stepChoice(dir: -1 | 1): boolean {
       :title="goTitle"
       :class="SETTING_GO"
       @click.prevent="emit('go')"
-      ><ChevronRight :class="SETTING_GO_ICON" aria-hidden="true"
+      ><ChevronRight :class="SETTING_GO_ICON" aria-hidden="true" data-nav-box
     /></a>
     <div
       data-slot="ed-setting__text"
@@ -366,12 +374,17 @@ function stepChoice(dir: -1 | 1): boolean {
     <div
       ref="control"
       data-slot="ed-setting__control"
-      :class="settingControlVariants({ layout: shape, fade: still === undefined ? fade : 'none' })"
+      :class="
+        cn(
+          settingControlVariants({ layout: shape, fade: stillFade }),
+          go !== undefined && still !== undefined && SETTING_GO_STILL,
+        )
+      "
     >
       <span
         v-if="still !== undefined"
         data-slot="ed-setting__value"
-        :class="cn(SETTING_VALUE, unavailable && 'text-ink-muted')"
+        :class="unavailable ? SETTING_VALUE_MUTED : SETTING_VALUE"
         >{{ still }}</span
       >
       <slot
