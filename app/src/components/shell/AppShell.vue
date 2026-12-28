@@ -323,6 +323,7 @@ const bar = (inner: boolean) =>
     touch: touch.value,
     details: details.value !== null,
     inner,
+    library: section.value === 'library',
     action: !pageAction.value ? null : 'menu' in pageAction.value ? 'menu' : 'button',
   })
 
@@ -372,7 +373,7 @@ const hints = computed(() =>
       </template>
       <template v-if="!uiMode.tv" #bar="{ inner }">
         <!-- What the bar holds: shellBar.ts (the pill alone on a game's details, the page's action
-             on the phone's inner pages too, the lens at the roots only). -->
+             on the phone's inner pages too, the lens on the Library's root only). -->
         <Button
           v-if="bar(inner).pill"
           back
