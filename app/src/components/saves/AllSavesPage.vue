@@ -59,9 +59,7 @@ const rows = computed(() => filterByTitle(withSaves.value, query.value))
 
 const back = opened
 opened = null
-const firstRow = computed(() =>
-  rows.value.some(g => g.id === back) ? back : rows.value[0]?.id,
-)
+const firstRow = computed(() => (rows.value.some(g => g.id === back) ? back : rows.value[0]?.id))
 function openGame(game: LibraryGame) {
   opened = game.id
   emit('openDetails', game)
