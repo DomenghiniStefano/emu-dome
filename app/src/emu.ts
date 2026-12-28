@@ -43,7 +43,6 @@ import type { CloudFolders } from '@/generated/app/CloudFolders'
 import type { CloudGame } from '@/generated/app/CloudGame'
 import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 import type { CloudSaves } from '@/generated/app/CloudSaves'
-import type { CloudSavesSummary } from '@/generated/app/CloudSavesSummary'
 import type { CloudNoticeTexts } from '@/generated/app/CloudNoticeTexts'
 import type { NoticePressed } from '@/generated/app/NoticePressed'
 import type { CloudInUse } from '@/generated/app/CloudInUse'
@@ -137,7 +136,6 @@ export type { ChoiceStyle } from '@/generated/ChoiceStyle'
 export type { ClosingPhase } from '@/generated/ClosingPhase'
 export type { ClosingProgress } from '@/generated/ClosingProgress'
 export type { ClosingPurpose } from '@/generated/ClosingPurpose'
-export type { CommitTarget } from '@/generated/CommitTarget'
 export type { ConsoleId } from '@/generated/ConsoleId'
 export type { CoverKind } from '@/generated/CoverKind'
 export type { CoverView } from '@/generated/CoverView'
@@ -219,7 +217,6 @@ export type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 export type { CloudSaves } from '@/generated/app/CloudSaves'
 export type { CloudNoticeTexts } from '@/generated/app/CloudNoticeTexts'
 export type { CloudSavesState } from '@/generated/app/CloudSavesState'
-export type { CloudSavesSummary } from '@/generated/app/CloudSavesSummary'
 export type { CloudGameState } from '@/generated/app/CloudGameState'
 export type { CloudInUse } from '@/generated/app/CloudInUse'
 export type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
@@ -483,10 +480,6 @@ export const emu = {
       invoke<void>('settings_set', { key, scope, value }),
     reset: (key: SettingKey, scope: SettingsScope) =>
       invoke<void>('settings_reset', { key, scope }),
-    /** Saves the changes «in prova» for this game, or for every game of its console and this one too. */
-    commitSession: (target: 'game' | 'console') =>
-      invoke<void>('settings_session_commit', { target }),
-    discardSession: () => invoke<void>('settings_session_discard'),
     /** «Scegli un’immagine…» of `video.surroundImg`: an image picker, the image copied into the
      * app's backgrounds and stored at `scope`. Resolves false if the picker was cancelled. */
     chooseBackground: (scope: SettingsScope) =>
@@ -748,10 +741,6 @@ export const emu = {
     conflict: (id: GameId) => invoke<CloudGameConflict | null>('cloud_conflict', { id }),
     /** The details' Cloud row: a game's saves as this device knows them (no Drive call). */
     gameSaves: (id: GameId) => invoke<CloudSaves>('cloud_game_saves', { id }),
-    /** The Cloud section's saves summary: the last sync, how many games wait or are in conflict
-     * (this device's own files, no Drive call). Not shown by any screen yet: the Cloud redesign
-     * (#190) uses it; the games themselves are in `status` (`pending`, `conflicts`). */
-    savesSummary: () => invoke<CloudSavesSummary>('cloud_saves_summary'),
     /** The details' «Sincronizza ora» / «Invia ora»: one game's saves both ways. */
     gameSync: (id: GameId) => invoke<CloudStatus>('cloud_game_sync', { id }),
     /** G04's answer (`saveGameOpen` while the game is open). */

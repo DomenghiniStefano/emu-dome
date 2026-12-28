@@ -116,8 +116,6 @@ const emit = defineEmits<{
   mute: [boolean]
   fullscreen: []
   screenshot: []
-  /** Kept for App.vue: the menu no longer offers the key table (package). */
-  keyTable: []
   /** The edges the menu keeps clear of the game, CSS px: the sheet under it, the side panel
    * beside it; the game is fitted in the rest. */
   inset: [InsetPx]
@@ -293,8 +291,6 @@ function runTool(tool: Tool, e: Event) {
       return emit('mute', !props.muted)
     case ToolId.Fullscreen:
       return emit('fullscreen')
-    case ToolId.KeyTable:
-      return emit('keyTable')
     case ToolId.Restart:
       restartAsk.value = true
       return

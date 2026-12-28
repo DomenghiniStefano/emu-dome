@@ -162,40 +162,39 @@ before working on any area listed here, and update it in the same commit as a ch
   DS, gated on the screen status's `dualScreen`; the mapping is tested against Azahar's `mouse_tracker.cpp`, read in
   2126.2, not against the running core: no 3DS game has touched it on a device yet). The touchpad of Trello #244 (the
   free room or the bottom screen as a stick) was dropped by the redesign; settings layout 6 drops its stored keys.
-- DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through
-  the layout, both video paths, and their interface: the quick menu's swap and lid tiles, G09's layout card
-  (stepping shows the layout at once and keeps it «in prova» as `screens.cycle` turned to start with it, the
-  layout the game opens with), the C09 editor (`components/screen-editor`) and the «Coperchio chiuso» chip. The `screens.*`
-  rows are phase 2 (`screens.custom` phase 1, #111; `screens.stereo` phase 3, not wired; `screens.second` phase 5,
-  hidden), so Settings › Schermi di DS e 3DS shows them while `CURRENT_PHASE` is 3, on every device. The
-  `screens.custom` button opens C09 at the page's scope for DS / 3DS (a console
-  or a game), and at «Tutti i giochi» or a one-screen console's scope a dialog asks for DS or 3DS first and saves
-  for that console. With no game the screens are named placeholders over the dark ground (no screenshot behind
-  them); nothing is «in prova». The editor's «Salva» stores the layout at its scope and
-  drops only its own preview; the other G09 changes «in prova» stay to be saved or undone. It draws the
-  rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The «Coperchio chiuso» chip (top left, never
-  takes a touch) only shows the lid; it opens again from the quick menu, L3 + Select or F7. The lid exists on melonDS DS only (its L2 + Y
-  chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press at a time, so a press
-  asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
-  those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
-  out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep, so EmuDome
-  records the lid beside each state (`SlotMeta.lid_closed` in `slotN.json`, from the shell's count) and a load
-  puts it back through the same chord (`Event::StateLid`, `screens::restore_lid`): a state saved with the lid
-  closed (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with
-  the lid closed again. A state written before the record was kept leaves the lid as it is (open and asleep,
-  black, until the lid shortcut twice), and «Annulla il caricamento» does not put the lid back, nor does rewind);
-  Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
-  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right stick is the stylus on the DS (#286): a ring in the accent colour is its placeholder
-  look (the final one is the owner's), the click R3 touches (R2 when `pad.mod` is r3), `pad.dead` is its dead zone, and on the
-  3DS the option is disabled with its reason (the right stick is the C-stick: no way to share it was decided). `pad.gyro` =
-  `right_stick` reads the same stick, so a DS game with both set tilts and aims at once.
-  The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens
-  with its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle
-  (`auto` is each of them in its orientation) and stay choosable in the cycle's setting. Every game on a phone,
-  one screen or two, fills its room by default (`video.scale` «fit», #105); «Pixel interi» chosen by the user
-  floors the scale there too. A cycle already saved by the user (a
-  Console or Game value of `screens.cycle`) keeps its own first layout. The C09 editor's «Parti da» has no
-  «Automatica» start (it starts from the four fixed layouts, composed at the device's `video.scale`).
+- DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through the
+  layout, both video paths, and their interface: the quick menu's swap and lid tiles, the layout card of «Schermi e
+  immagine» (stepping shows the layout at once and writes `screens.cycle` turned to start with it for the game, the
+  layout it opens with; the package's screen choice with previews is not built), the C09 editor
+  (`components/screen-editor`) and the «Coperchio chiuso» chip. The `screens.*` rows are phase 2 (`screens.custom`
+  phase 1, #111; `screens.stereo` phase 3, not wired; `screens.second` phase 5, hidden), so Settings › Schermi di DS e
+  3DS shows them while `CURRENT_PHASE` is 3, on every device. The `screens.custom` button opens C09 at the page's scope
+  for DS / 3DS (a console or a game), and at «Tutti i giochi» or a one-screen console's scope a dialog asks for DS or
+  3DS first and saves for that console. With no game the screens are named placeholders over the dark ground (no
+  screenshot behind them). The editor's «Salva» stores the layout at its scope and drops its own preview. It draws the
+  rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The «Coperchio chiuso» chip (top
+  left, never takes a touch) only shows the lid; it opens again from the quick menu, L3 + Select or F7. The lid exists
+  on melonDS DS only (its L2 + Y chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press
+  at a time, so a press asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the
+  game sees Y in those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps
+  the lid out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep, so
+  EmuDome records the lid beside each state (`SlotMeta.lid_closed` in `slotN.json`, from the shell's count) and a load
+  puts it back through the same chord (`Event::StateLid`, `screens::restore_lid`): a state saved with the lid closed
+  (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with the lid
+  closed again. A state written before the record was kept leaves the lid as it is (open and asleep, black, until the
+  lid shortcut twice), and «Annulla il caricamento» does not put the lid back, nor does rewind); Azahar has none
+  (`pad.lid` unsupported on 3DS). The screen effects run once on the whole frame, so a curved CRT bends the frame as
+  the core stacks it, not each screen. `pad.pointer`'s right stick is the stylus on the DS (#286): a ring in the accent
+  colour is its placeholder look (the final one is the owner's), the click R3 touches (R2 when `pad.mod` is r3),
+  `pad.dead` is its dead zone, and on the 3DS the option is disabled with its reason (the right stick is the C-stick:
+  no way to share it was decided). `pad.gyro` = `right_stick` reads the same stick, so a DS game with both set tilts
+  and aims at once. The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens with
+  its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle (`auto` is
+  each of them in its orientation) and stay choosable in the cycle's setting. Every game on a phone, one screen or two,
+  fills its room by default (`video.scale` «fit», #105); «Pixel interi» chosen by the user floors the scale there too.
+  A cycle already saved by the user (a Console or Game value of `screens.cycle`) keeps its own first layout. The C09
+  editor's «Parti da» has no «Automatica» start (it starts from the four fixed layouts, composed at the device's
+  `video.scale`).
 - TV mode (#30): Saves, Controls, Cloud and a game's details are the desk's screens drawn at the TV sizes (the
   density's `--d-*` values), not a layout of their own. Settings in TV
   has no «In primo piano» (T01), no search field (Y opens the search everywhere) and no «Mostra solo le impostazioni
@@ -208,30 +207,28 @@ before working on any area listed here, and update it in the same commit as a ch
   Windows shows none, so in TV the query is typed on a physical keyboard (an in-app keyboard is a card of its
   own).
 - The phone (#29, the shell's half): the tab bar upright, the rail as a column on the camera's edge on its side
-  (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with
-  the page instead of sticking, upright and on its side), the saves' pages in one column upright and on its side
-  («Tutti i salvataggi», whose rows open the game's details, and «Importa un salvataggio»), a rail item or
-  tab always opening its section at its root (the Library's grid even with details left open behind another
-  section; the section shown, picked again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu
-  (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
-  «Accelera» / «Silenzia» / «Cattura» / «Chiudi» and «Salva» / «Carica» / «Riprendi»; upright the sheet takes the touch
-  controls' band when it fits, no handle, a tap on the game resumes; a 300 px side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
-  slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone
-  (`library/LibraryView.vue`, the same view as the desktop's): «Aggiungi giochi» in the shell's top bar, the
-  banners, «Continua a giocare» (the games played last), then «I tuoi giochi» with the console chips (short names)
-  and «Ordina e filtra» as an icon (`LibraryToolbar`: its Popover opens as a Dialog there, «Vista» in it); the games
-  as a list (the default) or a compact grid with no buttons on the tiles, as `library.view` says (per device: the
-  list on a phone, the grid elsewhere); on its side «Continua a giocare» is a column on the left and the games are
-  beside it. On the phone's list the game played last resumes from its row's «Gioca» (`resumeTarget`). On the
-  phone the shell has no cover-coloured haze (the desktop and TV keep it), and its top bar has a search icon in
-  place of the field, so no Ctrl K. The keyboard's keys
-  (C01's «Tastiera» card, C03's fullscreen row, E05's button, G06's Esc, the search's F11) show on the phone only
-  once a physical keyboard has been used in the run (#118, `lib/inputMode.ts` `keyboardSeen`; E05 then names the
-  touch controls instead); G06 names Home there only with a controller connected, and with neither does not show
-  (`game/quickMenuHint.ts`). The Settings descriptions that name keys (`video.fps`, `speed.ffmode`, `speed.rew`)
-  are catalogue texts and still name them on the phone. Not yet: the «…»
-  menu (favourite, hide) on a row or a compact tile (in the game's details only). The safe areas, the camera
-  side and `moveTaskToBack` are checked headless and by review only, not on a device yet.
+  (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with the
+  page instead of sticking, upright and on its side), the saves' pages in one column upright and on its side («Tutti i
+  salvataggi», whose rows open the game's details, and «Importa un salvataggio»), a rail item or tab always opening its
+  section at its root (the Library's grid even with details left open behind another section; the section shown, picked
+  again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu (a sheet upright, grown or closed by
+  its handle only, not by dragging its body; a side drawer on its side; a tap on the game resumes; «Rendi rapido» makes
+  the chosen slot the game's quick slot with `set_slot`, the same slot the shortcuts move, kept per game in its saves
+  folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The
+  library on the phone (`library/LibraryView.vue`, the same view as the desktop's): «Aggiungi giochi» in the shell's
+  top bar, the banners, «Continua a giocare» (the games played last), then «I tuoi giochi» with the console chips
+  (short names) and «Ordina e filtra» in the block's head (`LibrarySortButton`); the games as a list (the default) or a
+  compact grid with no buttons on the tiles, as `library.view` says (per device: the list on a phone, the grid
+  elsewhere); on its side «Continua a giocare» is a column on the left and the games are beside it. Each row's ▷
+  resumes a game played before, else plays it (`libraryView.ts` `resumes`). On the phone the shell has no
+  cover-coloured haze (the desktop and TV keep it), and its top bar has a search icon in place of the field, so no Ctrl
+  K. The keyboard's keys (C01's «Tastiera» card, C03's fullscreen row, E05's button, G06's Esc, the search's F11) show
+  on the phone only once a physical keyboard has been used in the run (#118, `lib/inputMode.ts` `keyboardSeen`; E05
+  then names the touch controls instead); G06 names Home there only with a controller connected, and with neither does
+  not show (`game/quickMenuHint.ts`). The Settings descriptions that name keys (`video.fps`, `speed.ffmode`,
+  `speed.rew`) are catalogue texts and still name them on the phone. Not yet: the «…» menu (favourite, hide) on a row
+  or a compact tile (in the game's details only). The safe areas, the camera side and `moveTaskToBack` are checked
+  headless and by review only, not on a device yet.
 - «Cartelle dei giochi» (#471, `components/settings/FoldersPage.vue`): a page of Settings › Libreria, not a place
   of the shell of its own, so the Navigation shows Settings while it is open. A search shows one indeterminate bar
   on every reachable folder: the scan counts no files per folder, so the design's «128 di 412 file» is not there.
@@ -259,32 +256,25 @@ before working on any area listed here, and update it in the same commit as a ch
   `st_dev` on Unix, the drive prefix on Windows, so a folder mounted inside a drive is not told apart; a game whose
   volume is unknown, a picked document, counts here), the others stay in the list.
 - Audio off 1× follows `audio.ff` for fast forward and slow motion alike (no separate slow-motion setting).
-- The quick menu's everyday settings (#475): «Rimappa per questo gioco» stays «Prossimamente» there (C02 lives in
-  the shell, which a running game does not show); `video.surroundImg` is picked in Settings only (its «Immagine
-  tua» is offered once one is chosen); the Game Boy palette card is set for the game but applies when the game
-  opens again, with no way to reopen it from the menu («Riavvia» resets the core, which keeps its restart options);
-  `pad.gyro` from «Spento» to a source (or back) applies when the game opens again too, which its row says: a core
-  asks for the sensors once while it loads, and one refused keeps its own fallback;
-  a slider card steps by the setting's own step (`screens.gap`: 1 px a press, 120 to cross).
-- Search and notifications (#32): one palette opens from the shell and from the quick menu (Y, Ctrl + K; the
-  hint in the menu's foot). In the shell the controller's shortcuts are disabled with «Apri un gioco per usarla»
-  (only fullscreen runs) and a setting opens at «Tutti i giochi». In the quick menu the shortcuts run as the
-  menu's own controls do (Salva / Carica and the slot steps on the menu's chosen slot, not Rust's current slot);
-  the held ones (fast forward held, rewind) and the pause stay disabled with a reason; a setting opens only if a
-  menu page shows it «in prova» (G09, G10, G16: seven rows), every other is disabled with «Aprila dalle
-  Impostazioni della libreria»; another game closes this one as «Chiudi il gioco» does (G14, close flow) and
-  then opens, with no question before (none designed). The page opened shows its first control, the row is not
-  lit. The notifications (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device,
-  games found, an update ready, news, a part not working, and «sincronizzazione completata» (#329: files up and
-  down, from «Sincronizza ora» and the full sync after a sign-in, only when files moved, a newer one replacing
-  an unread older one; the light sync at start counts only its settings file, never the pending pushes). A
-  «cover not found» notice does not exist: EmuDome does not look covers up (`docs/decisions.md`).
-  Part 2, the system notifications: Windows' toasts are done (a notice arriving while EmuDome is not in front, with
-  the game's cover, latest screenshot and the action's button; only while EmuDome runs). Android's (#390: the cover,
-  else the latest screenshot, as a large picture, amber, the action's button) is built but not run on a phone yet:
-  the moment it is asked (the interface's `document.hasFocus()` while the activity is paused) is unchecked there;
-  the important notices' picture blurred from the cover's colours is not built (no image processing for it); the
-  small icon is the system's information glyph (EmuDome has no monochrome mark yet). Linux shows none.
+- The quick menu changes, for the open game, the rows of «Schermi e immagine», the cheats, the speed, its tools,
+  the quick saves and the touch controls: no remapping (C02 lives in the shell, which a running game does not show),
+  audio or input settings; `video.surroundImg` is picked in Settings only; the Game Boy palette is set for the game
+  but applies when the game opens again, with no way to reopen it from the menu («Riavvia» resets the core, which
+  keeps its restart options).
+- Search and notifications (#32): one palette opens from the shell only (Y, Ctrl + K), not from the quick menu.
+  The controller's shortcuts are disabled
+  with «Apri un gioco per usarla» (only fullscreen runs) and a setting opens at «Tutti i giochi». The notifications
+  (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device, games found, an update
+  ready, news, a part not working, and «sincronizzazione completata» (#329: files up and down, from «Sincronizza ora»
+  and the full sync after a sign-in, only when files moved, a newer one replacing an unread older one; the light sync
+  at start counts only its settings file, never the pending pushes). A «cover not found» notice does not exist: EmuDome
+  does not look covers up (`docs/decisions.md`). Part 2, the system notifications: Windows' toasts are done (a notice
+  arriving while EmuDome is not in front, with the game's cover, latest screenshot and the action's button; only while
+  EmuDome runs). Android's (#390: the cover, else the latest screenshot, as a large picture, amber, the action's
+  button) is built but not run on a phone yet: the moment it is asked (the interface's `document.hasFocus()` while the
+  activity is paused) is unchecked there; the important notices' picture blurred from the cover's colours is not built
+  (no image processing for it); the small icon is the system's information glyph (EmuDome has no monochrome mark yet).
+  Linux shows none.
 - Cores are pinned (`cores.lock`: commit, URL, sha256; Trello #71) and packages list only those files with their
   licences and `cores/SOURCES.md`. mGBA for Windows and Android is built by EmuDome from the pinned source archive
   of the commit the buildbot built (Trello #88, `scripts/build-mgba.ps1`): reproducible, but only with the toolchain
@@ -479,10 +469,7 @@ before working on any area listed here, and update it in the same commit as a ch
   (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
   «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
   newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
-  No row with `cloud.ssaves` off. The backend also has the saves summary for the whole section
-  (`cloud_saves_summary`: last sync, games waiting, games in conflict, from the local files) and
-  `placeCounts` (games only on Drive, only here, on both); no screen shows either yet, they wait for the Cloud
-  redesign.
+  No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in «Giochi su Google
   Drive» only («Scarica»), not in the library (by design: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
@@ -540,18 +527,24 @@ before working on any area listed here, and update it in the same commit as a ch
   is asked again for up to 7 s per tree and scan (all its folders together); still loading, its games are kept as they were and the scan's summary says nothing
   about it (a folder just added shows no games until a later search), and the provider's change notification is
   not listened to.
-- Key table (G12, #218): on a computer only (not on a touch screen, nor the phone's layout). F10 and the quick menu's
-  «Tutti i tasti» show it; there is no controller shortcut to show or hide it, and with a controller the table lists
-  its shortcuts only (the controller's own names come from the generic family, not the connected pad's, as G10 does).
-  The × hides it for the game being played and the next start shows it again; `pad.keytable` off keeps it away from
-  the start. Its place, size and collapsed state are kept on this device (`pad.ktplace`, not synced). It is a
-  webview element, so it is never in a screenshot (the core's frame); not run on a device by the checks. The quick
-  menu shows each key only with a keyboard or a controller in use, and not on the phone; Rewind has no entry on the
-  computer's menu to carry one.
+- Key table (G12, #218): on a computer only (not on a touch screen, nor the phone's layout). F10 and the toolbar's tool
+  show it (the quick menu has no entry); there is no controller shortcut to show or hide it, and with a controller the
+  table lists its shortcuts only (the controller's own names come from the generic family, not the connected pad's, as
+  G10 does). The × hides it for the game being played and the next start shows it again; `pad.keytable` off keeps it
+  away from the start. Its place, size and collapsed state are kept on this device (`pad.ktplace`, not synced). It is a
+  webview element, so it is never in a screenshot (the core's frame); not run on a device by the checks.
 - Input display (#242): on a computer only, like the key table. F8 shows and hides it, its × hides it for the game being
   played, `pad.inputdisp` shows it at each start; it is hidden while the quick menu is open. It draws the buttons and
   sticks the core reads (the merged keyboard, controller and touch input), polled by Rust every 8 ms while it is on
   screen and sent at most every 33 ms, only on a change. Its place and size are kept on this device (`pad.idplace`,
   not synced). There is no controller combo to show it. It is a webview element, so it is never in a screenshot;
   not run on a device by the checks.
-
+- What the interface's design draws and the backend does not give yet: a library scan's events name no folder (the
+  scene has no «Nella cartella» line); Home is not in `PadState`, so the first run's button test has no «Premi Home
+  per uscire»; a cheat is name, code and switch only (no format: the row and the quick menu give the line count, the
+  form's «Formato» stays «Automatico»); nothing says ahead that a slot may not load; a game's details know neither
+  its quick slot outside a running session (no «Rapido» tag) nor tag the automatic save with its interval; no notice
+  or activity entry for a sync of one file or a failed one.
+- The design draws and the interface does not yet: the previews of the screen effect presets (no frame to show
+  outside a game); in-page search results on the desktop and TV in the page's blocks; the old page darkening under a
+  page that comes in.

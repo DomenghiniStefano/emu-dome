@@ -48,8 +48,6 @@ export const dsTexts = (): DsTexts => ({
   orderMore: t('ds.order.more', { name: '{name}' }),
   orderUp: t('ds.order.up'),
   orderDown: t('ds.order.down'),
-  scopeLabel: t('ds.scope.label'),
-  scopeChangedOnly: t('ds.scope.changedOnly'),
   scopeAppWide: t('ds.scope.appWide'),
   scopeConsole: t('ds.scope.console', { name: '{name}' }),
   // Ridisegno 11

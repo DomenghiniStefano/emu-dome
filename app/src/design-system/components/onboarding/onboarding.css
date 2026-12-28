@@ -13,7 +13,8 @@
    `ed-pad*`, `ed-speed*` in onbScenes.ts: pictures, not the design system's components): every rule
    of bundle.css that names them (bundle-aggiunte-dal-v2.2.css is its tail), in its order, scoped under
    `.ed-onb` (`.ed-root` dropped, a `[data-density]` / `[data-layout]` / `[data-theme]` context kept
-   above it), `prefers-reduced-motion` as `[data-motion="reduce"]`; before the scenes' own rules,
+   above it), `prefers-reduced-motion` as `[data-motion="reduce"]`, the titled head and the aside (which
+   no scene draws) left out; before the scenes' own rules,
    which restyle them. Made by _pm/scratch/r2-04/tools/gen-onb-widgets.mjs. */
 [data-density="touch"] .ed-onb :is(.ed-btn,.ed-chip,.ed-seg__opt,.ed-select--inline,.ed-link--standalone)::after,[data-density="touch"] .ed-onb :is(.ed-btn,.ed-chip,.ed-seg__opt,.ed-select--inline,.ed-link--standalone)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--d-target));height:max(100%,var(--d-target));transform:translate(-50%,-50%)}
 .ed-onb .ed-chip{display:inline-flex;align-items:center;gap:var(--d-gap);height:var(--d-ctl-sm);padding:0 var(--d-pad-x-sm);border:0;border-radius:var(--radius-sm);background:var(--surface-raised);color:var(--ink);font-family:var(--font-sans);font-size:var(--d-label-fs);line-height:var(--d-label-lh);font-weight:var(--ty-label-fw);white-space:nowrap;cursor:pointer;position:relative;transition:background-color var(--duration-fast) var(--ease-out)}
@@ -101,9 +102,7 @@
 .ed-onb .ed-speed__now{display:flex;align-items:baseline;gap:var(--spacing-2);font-variant-numeric:tabular-nums;min-width:0}
 .ed-onb .ed-speed__value{font-size:var(--d-subhead-fs);line-height:var(--d-subhead-lh);font-weight:600;color:var(--ink)}
 .ed-onb .ed-speed__mode{font-size:var(--d-label-fs);line-height:var(--d-label-lh);font-weight:500;color:var(--ink-muted)}
-.ed-onb .ed-speed__aside{display:flex;align-items:baseline;gap:var(--spacing-3);font-size:var(--d-caption-fs);line-height:var(--d-caption-lh);color:var(--ink-muted);text-align:right;white-space:nowrap}
 .ed-onb .ed-speed__label{font-size:var(--d-label-fs);line-height:var(--d-label-lh);font-weight:500;color:var(--ink-muted);margin-right:var(--spacing-1)}
-.ed-onb .ed-speed__aside > .ed-link{font-size:var(--d-label-fs);line-height:var(--d-label-lh);font-weight:500;color:var(--ink)}
 .ed-onb .ed-speed__track{position:relative;height:var(--speed-hit);margin-inline:calc(var(--speed-thumb) / 2);touch-action:none;cursor:pointer;
   margin-block:calc((var(--speed-thumb) - var(--speed-hit)) / 2 + 2px)}
 .ed-onb .ed-speed__rail{position:absolute;left:0;right:0;top:50%;height:var(--d-track);transform:translateY(-50%);border-radius:var(--radius-full);background:var(--surface-hover)}
@@ -144,12 +143,6 @@
 .ed-onb .ed-setting:has(.ed-speed){flex-direction:column;align-items:stretch}
 .ed-onb .ed-setting__control:has(> .ed-speed){width:100%;flex:1 1 auto;justify-content:stretch}
 .ed-onb .ed-setting__control > .ed-speed{width:100%}
-.ed-onb .ed-speed--titled > .ed-speed__head{flex-wrap:wrap;row-gap:0;align-items:baseline}
-.ed-onb .ed-speed--titled > .ed-speed__head > .ed-speed__label{flex:1 1 auto;margin:0}
-.ed-onb .ed-speed--titled > .ed-speed__head > .ed-speed__break{flex-basis:100%;height:0}
-.ed-onb .ed-speed--titled > .ed-speed__head > .ed-speed__now{flex:1 1 auto}
-.ed-onb .ed-speed--titled > .ed-speed__head > .ed-speed__aside--note{color:var(--ink-muted)}
-.ed-onb .ed-speed--titled .ed-speed__mode{color:var(--ink)}
 [data-layout="tv"] .ed-onb .ed-setting:has(.ed-setting__control :is(.ed-card--choice,.ed-speed__thumb).is-focus){outline:0}
 .ed-onb .ed-setting--go:has(> .ed-setting__control :is(.ed-seg,.ed-slider,.ed-select,.ed-speed,.ed-switch)) > .ed-setting__control{height:auto;min-height:0;align-self:center}
 .ed-onb .ed-setting--go > .ed-setting__control :is(.ed-seg,.ed-slider,.ed-select,.ed-speed,.ed-sr,.ed-switch){position:relative;z-index:1}

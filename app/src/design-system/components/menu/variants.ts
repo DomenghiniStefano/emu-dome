@@ -86,5 +86,8 @@ export const MENU_NOTE = 'px-(--d-pad-x-sm) py-(--d-menu-item-y)'
 /** The panel under its «…», 4 away (the Kit's preview), kept 8 from a window edge. */
 export const MENU_GAP = '--spacing-1'
 export const MENU_EDGE = '--spacing-2'
+/** A panel whose «…» is in a Dialog: the Dialog's layer (later in the page, so over it), not the
+ * menu's, which is under. */
+export const MENU_OVER_DIALOG = 'z-dialog'
 /** The «…» stays the caller's element: the wrapper takes no box. */
 export const MENU_ANCHOR = 'contents'

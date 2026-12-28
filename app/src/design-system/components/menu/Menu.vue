@@ -10,6 +10,8 @@
 // - phone, TV: a Dialog with the thing in its head (`title`, `meta`, the `thumb` slot: its cover),
 //   the panel its body; B is its safe exit. In TV the screen opens it with Start (`open`), which
 //   its ButtonBar shows; with the remote, A held. `label` names the menu («Azioni sul gioco»).
+// A «…» inside a Dialog opens the desktop's panel at every density, over the Dialog: never a
+// sheet over a sheet (DS.md §3).
 // The first available item takes the focus on opening. The place is read each time it opens, so
 // a screen that stays mounted while TV mode comes on opens the TV form.
 import { provide, ref, useTemplateRef, watch } from 'vue'
@@ -20,7 +22,7 @@ import { Dialog } from '@/design-system/components/dialog'
 import { inSheet } from '@/design-system/components/overlay'
 import { MenuKey } from './menu'
 import MenuPanel from './MenuPanel.vue'
-import { MENU_ANCHOR, MENU_EDGE, MENU_FIT, MENU_GAP } from './variants'
+import { MENU_ANCHOR, MENU_EDGE, MENU_FIT, MENU_GAP, MENU_OVER_DIALOG } from './variants'
 
 // `note` (Ridisegno 20): a line under the items on why some are missing («Gli schermi si possono
 // solo spostare e ridimensionare.»), the Kit's `ed-dialog__note` in the sheet, the panel's last
@@ -48,8 +50,17 @@ const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
 const sheet = ref(false)
+const overDialog = ref(false)
 // `sync`: decided before the open menu is drawn.
-watch(open, now => now && (sheet.value = inSheet(anchor.value)), { flush: 'sync' })
+watch(
+  open,
+  now => {
+    if (!now) return
+    overDialog.value = !!anchor.value?.closest('[data-slot="ed-dialog"]')
+    sheet.value = !overDialog.value && inSheet(anchor.value)
+  },
+  { flush: 'sync' },
+)
 
 // An item chosen: the Menu closes, and the item's `select` runs once the focus is back on the «…»
 // (`closed`), so a Dialog it opens is not robbed of the focus by the closing Menu and gives it
@@ -130,7 +141,9 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
           @close-auto-focus="onClose"
           @pointer-down-outside="onPointerDownOutside"
         >
-          <MenuPanel ref="panel" :label :note :class="MENU_FIT"><slot /></MenuPanel>
+          <MenuPanel ref="panel" :label :note :class="[MENU_FIT, overDialog && MENU_OVER_DIALOG]"
+            ><slot
+          /></MenuPanel>
         </DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenuRoot>

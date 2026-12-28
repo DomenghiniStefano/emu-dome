@@ -19,7 +19,6 @@
       "choose": "Scegli",
       "open": "Apri",
       "change": "Cambia",
-      "dpadSides": "Croce sinistra e destra",
       "levels": "Livello",
       "console": "Cambia console"
     },
@@ -82,7 +81,6 @@
     "addGamesMenu": "Aggiungi giochi…",
     "yourGames": "I tuoi giochi",
     "filterConsole": "Filtra per console",
-    "all": "Tutti",
     "neverPlayed": "Mai giocato",
     "meta": "{time} · {when}",
     "noneShown": "Nessun gioco con questi filtri",
@@ -202,8 +200,6 @@
       "fromInGame": "Salvataggio del gioco",
       "fromInGameTv": "Salvataggio"
     },
-    "more": "Altre azioni",
-    "moreFor": "Altre azioni per {title}",
     "toast": {
       "separated": "«{title}» è separato dal gruppo",
       "regrouped": "Raggruppamento automatico ripristinato per «{title}»"
@@ -216,9 +212,7 @@
       "unhide": "Mostra nella Libreria",
       "rename": "Rinomina…",
       "separate": "Separa dal gruppo",
-      "regroup": "Ripristina il raggruppamento automatico",
-      "gameSettings": "Impostazioni solo per questo gioco",
-      "remap": "Rimappa i pulsanti per questo gioco"
+      "regroup": "Ripristina il raggruppamento automatico"
     },
     "rename": {
       "title": "Rinomina il gioco",
@@ -466,8 +460,6 @@
       "activitySub": "Le ultime sincronizzazioni"
     },
     "header": {
-      "account": "Account Google: {name}",
-      "accountUnknown": "il tuo account",
       "signOut": "Esci"
     },
     "here": {
@@ -820,7 +812,6 @@
     "loadUndone": "Caricamento annullato. Sei tornato a dove eri",
     "autoLoaded": "Caricato lo slot automatico",
     "resumed": "Ripreso dallo slot {slot}",
-    "autoResumed": "Ripreso dallo slot automatico",
     "undo": "Annulla",
     "undoFromMenu": "Annulla dal menu rapido",
     "screenshotSaved": "Screenshot salvato",
@@ -1938,10 +1929,10 @@
         "name": "Dimensione dell’interfaccia",
         "desc": "Automatica ingrandisce l’interfaccia nelle finestre più grandi, fino al 200%. La modalità TV e il telefono mantengono la loro dimensione.",
         "option": {
-          "auto": "Automatica",
           "100": "100%",
           "125": "125%",
-          "150": "150%"
+          "150": "150%",
+          "auto": "Automatica"
         }
       },
       "start": {
@@ -2794,72 +2785,37 @@
     },
     "auto": "Automatico",
     "slot": "Slot {slot}",
-    "empty": "Vuoto",
-    "loadAuto": "Carica dallo slot automatico",
-    "loadSlot": "Carica dallo slot {slot}",
     "saveSlot": "Salva nello slot {slot}",
     "noNative": "Su questo sistema il metodo Accelerato non è disponibile.",
-    "controller": "Controller in uso",
-    "noController": "Nessun controller collegato.",
-    "noControllerTouch": "Nessun controller collegato. Stai giocando con i controlli touch.",
     "shortcuts": "Scorciatoie del controller",
     "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
-    "remap": "Rimappa per questo gioco",
-    "screenshot": "Screenshot",
     "editLayout": "Modifica la disposizione",
-    "editLayoutHint": "Posizione e dimensione dei pulsanti",
-    "needsNative": "Gli effetti richiedono il metodo Accelerato.",
-    "nativeMissing": {
-      "desktop": "Accelerato non c’è su questo computer.",
-      "phone": "Accelerato non c’è su questo telefono.",
-      "tv": "Accelerato non c’è su questa TV."
-    },
     "reset": "Riavvia il gioco",
     "close": "Chiudi il gioco",
-    "trial": "{n} modifiche in prova: {names}",
-    "trialOne": "1 modifica in prova: {names}",
-    "trialHint": "Le vedi già nel gioco. Se chiudi il gioco senza salvarle, tornano come prima.",
-    "undo": "Annulla le modifiche",
-    "saveGame": "Salva per questo gioco",
-    "saveConsole": "Salva invece per tutti i giochi {console}",
     "resume": "Riprendi il gioco",
-    "notYet": "Prossimamente",
     "undoLoad": "Annulla il caricamento",
     "more": "Altri slot e salvataggi",
-    "moreLabel": "Altro",
-    "emptySlot": "Slot {slot} vuoto",
     "row": {
       "screens": {
         "name": "Schermi e immagine"
-      },
-      "controls": {
-        "name": "Controlli"
       }
     },
     "resumeShort": "Riprendi",
     "sec": {
       "saves": "Salvataggi rapidi",
-      "tools": "Strumenti",
-      "undo": "Annulla"
+      "tools": "Strumenti"
     },
-    "alreadyQuick": "È già lo slot rapido.",
-    "nothingToUndo": "Ancora niente da annullare.",
     "undoSaveRow": "Annulla il salvataggio",
     "allSlots": "Tutti gli slot",
     "loadTail": "dallo slot {slot}",
     "loadTailAuto": "dallo slot automatico",
     "saveTail": "nello slot {slot}",
     "autoNote": "EmuDome aggiorna lo slot automatico. Lì salva solo in automatico.",
-    "pagesLabel": "Altre impostazioni",
     "fast": "Veloce",
     "slowShort": "Lento",
     "normal": "Normale",
     "speedPage": "Velocità",
-    "cheats": "Cheat",
     "setSpeeds": "Imposta le velocità",
-    "speedsAlsoIn": "Le trovi anche in Impostazioni › Velocità di gioco.",
-    "toolsTitle": "STRUMENTI",
-    "toolsNotYet": "{names}: prossimamente",
     "mute": "Muto",
     "fullscreen": "A schermo intero",
     "swapScreens": "Scambia gli schermi",
@@ -2877,38 +2833,18 @@
     "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
     "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
-    "autoUpdates": "EmuDome aggiorna lo slot automatico",
     "saved": "Salvato nello slot {slot}",
     "undoSave": "Annulla",
-    "backup": "Backup del salvataggio del gioco",
-    "backupNotHere": "Lo trovi in Salvataggi, a gioco chiuso.",
-    "slotWhen": "Slot {slot} · {when}",
     "verb": {
-      "rewind": "Riavvolgi",
-      "ff": "Accelera",
-      "mute": "Silenzia",
-      "unmute": "Riattiva",
-      "close": "Chiudi",
-      "shot": "Cattura"
+      "rewind": "Riavvolgi"
     },
-    "back": "Indietro",
     "quickBadge": "Rapido",
-    "autoBadge": "Auto",
-    "slotsTitle": "SLOT",
     "load": "Carica",
     "save": "Salva",
     "makeQuick": "Rendi rapido",
-    "undoTitle": "ANNULLA",
-    "undoLastSave": "Annulla l’ultimo salvataggio",
-    "liveNote": "Vedi subito le modifiche sul gioco",
     "reopen": "Vale dalla prossima apertura del gioco",
-    "prev": "{name}: precedente",
-    "next": "{name}: successivo",
     "source": {
       "game": "Solo questo gioco"
-    },
-    "tab": {
-      "audio": "Audio"
     },
     "scrub": {
       "name": "Torna indietro",
@@ -2990,12 +2926,6 @@
       "east": "a destra",
       "west": "a sinistra",
       "north": "in alto"
-    },
-    "scope": {
-      "globalShort": "Tutti",
-      "globalHint": "Il valore di partenza",
-      "consoleHint": "Solo i giochi {console}",
-      "gameShort": "Gioco"
     },
     "restoreDefaults": "Ripristina i pulsanti predefiniti",
     "copyFrom": "Copia da un altro controller…",
@@ -3474,11 +3404,6 @@
     "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Apri un gioco per usarla",
-    "heldInGame": "Tieni premuta la sua scorciatoia mentre giochi",
-    "pausedInMenu": "Il gioco è già in pausa mentre il menu è aperto",
-    "twoScreensOnly": "Solo per i giochi con due schermi",
-    "settingInLibrary": "A gioco chiuso, in Impostazioni › {page}",
-    "playingNow": "Ci stai giocando ora",
     "key": {
       "ctrl": "Ctrl",
       "k": "K"
@@ -3687,8 +3612,6 @@
       "down": "Sposta giù"
     },
     "scope": {
-      "label": "Stai cambiando le impostazioni di",
-      "changedOnly": "Solo le modificate",
       "appWide": "Queste impostazioni valgono per tutta l’app, non per un gioco solo.",
       "console": "Console: {name}",
       "for": "Valgono per",

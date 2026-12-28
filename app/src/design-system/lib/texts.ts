@@ -79,8 +79,6 @@ export interface DsTexts {
   orderDown: string
   /** ScopeBar: «Stai cambiando le impostazioni di», «Solo le modificate», the row with no levels
    * («Valgono per tutta l'app.»), the console's Select («Console: {name}»). */
-  scopeLabel: string
-  scopeChangedOnly: string
   scopeAppWide: string
   scopeConsole: string
   // Ridisegno 11: the patterns (AppShell, GameHud, CommandPalette).

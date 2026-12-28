@@ -89,12 +89,12 @@ describe('G09 setting tile', () => {
   })
   it('locked: no arrows, the reason in place of the origin', () => {
     mounted = mount(ScreenCardView, {
-      props: { card: card({ locked: true, sub: { key: 'qm.needsNative' }, next: null }) },
+      props: { card: card({ locked: true, sub: { key: 'qm.lidUnsupported' }, next: null }) },
       global,
     })
     expect(mounted.findAll('button')).toHaveLength(0)
     expect(mounted.find('[data-slot="ed-qset__origin"]').text()).toBe(
-      i18n.global.t('qm.needsNative'),
+      i18n.global.t('qm.lidUnsupported'),
     )
   })
   it('says its note after the source or the lock line, never in its place (#475)', () => {

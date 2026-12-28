@@ -172,8 +172,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          one launched last, else the GBC one, then the one added first (#102);
                          the rows in a fixed order: Europe, USA, Japan, the other regions, none,
                          then GBC, then added first (`region_rank`, #192); pure, unit-tested)
-                         first_run.rs (first run: whether to show it, its marker; pure, unit-tested; its
-                         `first_run_steps` command has no caller in the interface any more)
+                         first_run.rs (first run: whether to show it, its marker; pure, unit-tested; the
+                         steps are the interface's, `components/first-run/steps.ts`)
                          storage.rs («Gestisci lo spazio», #29: sizes walked without following links,
                          the quick saves (`auto.state` / `slotN.state` with their thumbnail and
                          record) and screenshots of every game, the temporary files, and the only
@@ -643,8 +643,6 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          (the folder on the Drive website in the system browser; on Android an
                          `ACTION_VIEW` intent, Drive's app; `opensLinks`; `cloudLinkNotOpened`),
                          `cloud_game_saves` (the game details' Cloud row, no Drive call),
-                         `cloud_saves_summary` (the last sync and how many games wait or are in conflict,
-                         `CloudSavesSummary`, the local state and index only; no screen calls it yet) and
                          `cloud_game_sync` (that game's saves both ways, refused while it is open))
                          push_notices.rs (#195: the pushes' starts, progress and ends, and whether
                          EmuDome is in front, into `emudome_sync::notices` (the decision, pure),
@@ -789,7 +787,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          is `toolbarTools.ts` (its ids are `pad.tbtools`' options, held by a test); a tool calls what
                          its shortcut or the quick menu's entry calls (useToolbarTools: the session's methods, the
                          screens' commands, F2 / F3 / Backspace sent with `emu.key`), «Salvataggi» and «Velocità» hang
-                         the quick menu's own QuickSaves and SpeedPicker in a popover; `pad.toolbar` always / hover /
+                         the quick menu's QuickSlots and MenuSpeed in a popover; `pad.toolbar` always / hover /
                          never (hover: the 6 px strip along its edge or the bar itself brings it up, 2 s after the
                          pointer left it goes, 2 s at the start), `pad.tbedge` top / bottom / left / right (dragged to
                          the nearest edge, `toolbarGeometry.ts`), `pad.tblock`, `pad.tbtools`, all per device and
@@ -806,8 +804,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          game: the band at the bottom in portrait, the side columns in landscape; DS /
                          3DS: the safe top, the band and the L / menu / R strip between the screens
                          upright, the camera's edge on the side), the two styles «Fumé» / «Contorno»
-                         (skins.ts, `touch.tskin`: ButtonVariant.PadSmoke / PadOutline colour the shape
-                         PadShape.vue draws in each button's box; the d-pad one cross, padGeometry.ts),
+                         (skins.ts, `touch.tskin`: PadStyle.Smoke / Outline of the design system's
+                         TouchControls (PadKey, PadDpad, PadStick); the d-pad one cross, padGeometry.ts),
                          tap / hold / turbo
                          (touchPress.ts), `touch.topac` / `thapt` / `thide` / `tpad`
                          (touchVisibility.ts); TouchEditor C06 over the game (from G10, the phone's
@@ -850,8 +848,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          presentazione») and the setup: folders, controller, the saves of another emulator
                          (shown while the library has or may still get games: a search running counts) and
                          «Tutto pronto», on the design system's OnboardingLayout; steps.ts the order, scenes
-                         and foot, pure, tested; TV shows the splash only), cover (GameCover; L12 CoverPicker: CoverChoices,
-                         ScreenshotGrid and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
+                         and foot, pure, tested; TV shows the splash only), cover (L12 CoverPicker, coverChoice.ts, coverOf.ts
+                         and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
                          pure, tested; CoverCropDialog for the screenshot toast's «Usa come copertina»,
                          useCoverRequest), toasts, closing (the loader while a game closes),
                          cloud (#31, #190, #497: CloudSettingsPage, the page of Settings › Cloud, no tabs:
@@ -889,8 +887,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          of the bars and the camera with «back» before the field (#214,
                          `DialogSize.Palette`), mounted once in App.vue, opens over its
                          host (useSearch.ts: the shell, Ctrl + K or Y); searchContext.ts
-                         what can be chosen there, search.ts the matching, both pure, tested;
-                         useSearchSources the actions, settings and games; a setting chosen in the shell remembers the query,
+                         which actions can run there (only fullscreen), search.ts the matching, both pure, tested;
+                         useSearchSources the actions, settings and games; a chosen setting remembers the query,
                          so Back on its page, asked first by SettingsView on the phone and by the shell's
                          back elsewhere, opens the results again (`reopenResults`), and any other move
                          forgets it (`forgetResults`)),
@@ -1048,7 +1046,7 @@ before changing it, and keep it current in the same commit.
     `Screen` uniform's `smoothing` and `scale`), clamped inside the screen's own part of the frame so two screens
     never bleed into each other; the effect's own output is still sampled nearest. Webview: `screenSmoothing`
     (`screenDraw.ts`), the screen enlarged sharp into a canvas of its own, then drawn smoothed. Live on a change,
-    «in prova» included.
+    a previewed (Session) value included.
   - **Screens** (Trello #28): both paths draw each screen of the frame where `emudome_core::screens::compose`
     puts it for the open game's layout (`screens.*`, the layout shown, swapped or not, and `video.aspect` and
     `video.scale` for every console: 4:3 / 16:9 stretch the composed picture, «fit» / «integer» / «fill» size it,
@@ -1093,7 +1091,7 @@ before changing it, and keep it current in the same commit.
 - Audio: a lock-free SPSC ring (`emudome_core::audio::AudioRing`, rtrb) from the emulation thread to the cpal
   callback, linear resampling to the device's rate, ±0.5% correction on the ring's fill level towards the queue
   target; the reader drops what is queued beyond the limit, oldest first (`audio.lat`, `audio::Latency`, read by
-  every callback from an atomic: Low 30 / 75 ms, Balanced 60 / 150 ms, Safe 120 / 300 ms). The volume (`audio.vol`: the open game's, its changes «in prova» included, «Tutti i giochi» with none
+  every callback from an atomic: Low 30 / 75 ms, Balanced 60 / 150 ms, Safe 120 / 300 ms). The volume (`audio.vol`: the open game's, a previewed (Session) value included, «Tutti i giochi» with none
   open; `audio::volume_changed` at every change and when a game opens or closes) is a gain on a square curve
   (`emudome_core::audio::volume_gain`: 5 % about -52 dB, 80 % -4 dB), read by every callback from an atomic and ramped
   over one callback. The device is
@@ -1203,9 +1201,8 @@ before changing it, and keep it current in the same commit.
   games (`scripts/headless/screens/library-scale.mjs`): a d-pad step 64 / 146 ms before, under 1 ms after.
   The phone's list (`GameList.vue`, one column of `GameRow`s, two on its side: #105) is the same windowing, its
   steps `listStep` (by row in the same column, a row ↔ its button ↔ the next column's row), which the compact
-  grid (`CompactTile`, every tile's play button in its corner) follows too; the phone's play buttons are the
-  accent glyph alone on every game (`ButtonVariant.Glyph`, owner 2026-12-02), «Riprendi» on the game played
-  last looking the same; `library-scale.mjs --phone [--grid]` measures
+  grid (`CompactTile`, every tile's play button in its corner) follows too; the phone's row ▷ is a Low icon
+  on every game; `library-scale.mjs --phone [--grid]` measures
   and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the list at 780 × 360,
   one column beside «Continua a giocare» (Ridisegno 15, r02-l01-libreria-l).
 - Navigation in the interface: `app/src/nav.ts`. A screen calls `useNavScope(root, { back, autofocus })`
@@ -1275,8 +1272,10 @@ before changing it, and keep it current in the same commit.
   4 to try again; a device first started on layout 4 moves nothing, so another device's synced values never become
   its own; 4 → 5 moves `general.accent`'s earlier swatches to the Kit's five accents, and every read does it again, since an older version may sync one back; 5 → 6 drops the touchpad's
   `touch.tfree` / `touch.tbpad` and their change times, from a synced file and from each of device.json's layers) and is read again before use when its mtime or size changed. The
-  sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
-  in memory, bound to the open game, committed to Game (all or nothing) or «for every game» (each value to the console, else Global for an entry with no console level, and the open game's own value of those keys removed so it sees them), dropped on close.
+  sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the open game's previewed values (the screen
+  editor's live preview): in memory, bound to the open game, dropped on close. The store can also commit them to Game
+  (all or nothing) or «for every game» (each value to the console, else Global for an entry with no console level,
+  and the open game's own value of those keys removed so it sees them); no command calls that.
   A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path
   is identified first (the library's hash cache, else hashed, with no lock held). Option ids, slider ranges and chips defaults are the final ones (Trello #41, #26); search synonyms
   live in `SYNONYMS` (catalog.rs).
@@ -1343,7 +1342,7 @@ before changing it, and keep it current in the same commit.
   `flow.closePhase`; `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places it over a
   click shield). G14's scene (`components/game/GameScene.vue`, the DS `GameClose`, state from
   `sceneState.ts`'s `closeStateOf`) shows every close with a game open, the app's too.
-- «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (its top; «Chiudi» in the phone's sheet) and the search's other game ask first when the game moved since the user's last quick save or quick
+- «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (its top; «Chiudi» in the phone's sheet) asks first when the game moved since the user's last quick save or quick
   load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every
   frame run (rewinding too), a reset and an undone save or load, cleared by the user's quick save or load; the auto
   quick save the app writes does not clear it, a quick save whose write failed sets it again (`session/io.rs`).

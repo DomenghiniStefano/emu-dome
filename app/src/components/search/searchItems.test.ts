@@ -20,7 +20,6 @@ const setting = (more: Partial<SettingItem> = {}): SettingItem => ({
   name: 'Tema',
   where: 'Impostazioni › Generale',
   value: 'Scuro',
-  reason: null,
   ...more,
 })
 const game = (more: Partial<GameItem> = {}): GameItem => ({
@@ -28,7 +27,6 @@ const game = (more: Partial<GameItem> = {}): GameItem => ({
   game: { id: 'gba:01' } as LibraryGame,
   name: 'Pocket Quest',
   where: 'GBA · 3 h',
-  reason: null,
   ...more,
 })
 

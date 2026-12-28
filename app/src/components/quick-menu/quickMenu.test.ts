@@ -100,7 +100,6 @@ describe('tools', () => {
     for (const where of [{ phone: true }, { tv: true }]) {
       const ids = menuTools({ ...base, ...where }).map(t => t.id)
       expect(ids).not.toContain(ToolId.Fullscreen)
-      expect(ids).not.toContain(ToolId.KeyTable)
     }
   })
   it('puts «Riavvolgi» last while the rewind holds something', () => {

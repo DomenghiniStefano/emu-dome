@@ -132,11 +132,6 @@ startStreamerMode()
 // controls instead). F10 shows and hides it.
 const keyTable = useKeyTable(session, () => !touch.value)
 const keyTableGroups = useKeyTableGroups(game, keyTable.visible, () => uiMode.pad)
-/** The quick menu's «Tutti i tasti»: the game goes on with the table on screen. */
-function showKeyTable() {
-  keyTable.show()
-  report(session.setMenu(false))
-}
 // The input display over the game (#242), also on a computer only. F8 shows and hides it.
 const inputDisplay = useInputDisplay(session, () => !touch.value)
 const keys = useGameKeys(session, {
@@ -286,7 +281,6 @@ onMounted(async () => {
         @close="session.requestClose"
         @mute="session.setMuted"
         @fullscreen="session.toggleFullscreen"
-        @key-table="showKeyTable"
         @screenshot="session.screenshot"
         @inset="session.setInset"
         @placement="s => session.setPlacement('editor', s)"

@@ -7,18 +7,16 @@
 // the games played last.
 //
 // Mounted once by App.vue, it opens over the screen registered as the search's host
-// (useSearch.ts): the shell, or the quick menu over an open game. Where it is decides what can be
-// chosen (searchContext.ts: a result that cannot is unavailable, its reason in its line, X05);
-// the host carries the choice out once the palette has closed. In the shell a setting opens its
-// page with the row lit, a game its details (Ctrl + Enter starts it), and of the actions only
-// fullscreen runs. In the quick menu the game's shortcuts run, a setting opens the menu's page
-// that shows it, and a game is opened in place of the one being played.
+// (useSearch.ts): the shell, which carries the choice out once the palette has closed. A setting
+// opens its page with the row lit, a game its details (Ctrl + Enter starts it), and of the actions
+// only fullscreen runs (searchContext.ts: the others are unavailable, the reason in their line,
+// X05).
 //
 // Controller and keyboard: the palette's (the focus stays in the field, ↑ ↓ / the d-pad move the
 // active result, A / Enter open it, B / Esc close); TV's bar names the connected controller's keys.
 // The old foot «Con il controller: Y apre la ricerca» is dropped (ux-decisions 75): Y still opens it.
 // Ridisegno 2 · 14 (SCHERMATE.md «13»): nothing found shows Domì with the lens (`ed-illo--search`);
-// a setting chosen in the shell is remembered with its query, so Back on its page can open the
+// a chosen setting is remembered with its query, so Back on its page can open the
 // results again (useSearch.ts `reopenResults`, called by the shell's back rule).
 import { computed, nextTick, ref, watch } from 'vue'
 import { CommandPalette, type PaletteItem } from '@/design-system/components/command-palette'
@@ -26,7 +24,6 @@ import { Illo, IlloScene } from '@/design-system/components/empty-state'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { coverOf } from '@/components/cover/coverOf'
 import TvGlyph from '@/components/shell/TvGlyph.vue'
-import { SHELL } from './searchContext'
 import { itemId, paletteItem } from './searchItems'
 import { forgetResults, rememberResults, searchHost, searchState } from './useSearch'
 import { useStartKey } from './useStartKey'
@@ -38,7 +35,7 @@ const open = computed({
 })
 
 const query = ref('')
-const sources = useSearchSources(() => searchHost.value?.context() ?? SHELL)
+const sources = useSearchSources()
 // Opened again on its results (Back from a setting it opened, useSearch.ts `reopenResults`): the
 // same query; otherwise empty.
 watch(open, now => {
@@ -77,7 +74,7 @@ const takeStart = useStartKey(open)
  * the host opens takes the focus after it. */
 async function choose(chosen: PaletteItem) {
   const item = byId.value.get(chosen.id)
-  if (!item || item.reason !== null) return
+  if (!item || (item.kind === 'action' && item.reason !== null)) return
   forgetResults()
   const withStart = takeStart()
   const host = searchHost.value
@@ -90,9 +87,9 @@ async function choose(chosen: PaletteItem) {
       return host.action(item.id)
     case 'setting':
       host.setting(item.entry.key)
-      // In the shell a setting's page leads back to these results (a13-001): remembered after
-      // the move, which forgets any older ones.
-      if (host.context() === SHELL) rememberResults(q)
+      // A setting's page leads back to these results (a13-001): remembered after the move, which
+      // forgets any older ones.
+      rememberResults(q)
       return
     case 'game':
       return host.game(item.game, withStart)

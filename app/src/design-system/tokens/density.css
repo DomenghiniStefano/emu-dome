@@ -336,19 +336,16 @@
 [data-layout='tv'] {
   --d-setting-field-w: 100%;
 }
-/* Ridisegno 07: the ScopeBar's levels share the width evenly, on the phone never under their
-   short names' width (bundle.css 699, 717); the info icon of the row with no levels, `icon-sm`, the
+/* Ridisegno 07: the info icon of the ScopeBar's row with no voices, `icon-sm`, the
    density's small icon on the phone, centred on the note's first line (1280, 1281). Names not in
    the Kit. */
 :root,
 [data-density],
 [data-layout] {
-  --d-scope-cols: minmax(0, 1fr);
   --d-scope-icon: var(--size-icon-sm);
   --d-scope-icon-top: calc((var(--d-caption-lh) - var(--d-scope-icon)) / 2);
 }
 [data-density='touch'] {
-  --d-scope-cols: minmax(min-content, 1fr);
   --d-scope-icon: var(--d-icon);
 }
 /* Ridisegno 11: the patterns (SectionPage, LabelledBlock, AppShell, CommandPalette, GameHud).
@@ -367,8 +364,7 @@
      8 (1157), `--d-page-lead-mt` 4 (1159), `--d-page-actions-gap` 8, `--d-page-scroll-t` 48 (1151),
      `--d-block-head-gx` 16, `--d-block-head-gy` 4, `--d-block-titles-gap` 2, `--d-states-gap` 8 (988),
      `--d-shell-bar-gap` 12 (1167), `--d-palette-row-gap` 2, `--d-palette-label-mt` 4 and
-     `--d-palette-group-pt` 4 more above every group but the first (1196-1197: 8, the first 4), `--d-palette-empty-x` 16, `--d-palette-empty-y` 24
-     (1208), `--d-palette-lead` max(28, the solo icon) (1929), `--d-shell-device-gap` 8 (1169). */
+     `--d-palette-group-pt` 4 more above every group but the first (1196-1197: 8, the first 4), `--d-palette-lead` max(28, the solo icon) (1929), `--d-shell-device-gap` 8 (1169). */
 :root,
 [data-density],
 [data-layout] {
@@ -400,8 +396,6 @@
   --d-palette-row-gap: var(--spacing-0\.5);
   --d-palette-label-mt: var(--spacing-1);
   --d-palette-group-pt: var(--spacing-1);
-  --d-palette-empty-x: var(--spacing-4);
-  --d-palette-empty-y: var(--spacing-6);
   --d-palette-lead: max(28px, var(--d-icon-solo));
   --d-shell-device-gap: var(--spacing-2);
 }
@@ -444,8 +438,6 @@
   --d-palette-row-gap: calc(2px * var(--tv-scale));
   --d-palette-label-mt: calc(4px * var(--tv-scale));
   --d-palette-group-pt: calc(4px * var(--tv-scale));
-  --d-palette-empty-x: calc(16px * var(--tv-scale));
-  --d-palette-empty-y: calc(24px * var(--tv-scale));
   --d-palette-lead: max(calc(28px * var(--tv-scale)), var(--d-icon-solo));
   --d-shell-device-gap: calc(8px * var(--tv-scale));
 }
@@ -619,65 +611,8 @@
 [data-layout] {
   --gamerow-rule: calc(var(--d-card-pad) + 48px + var(--spacing-4));
 }
-/* Ridisegno 21, pending (the r08 frames write them inline, unnamed): the Saves section.
-   - `--d-saves-cols`: the games' list and the game's panel side by side (360 · 1fr; TV 560 · 1fr);
-     the phone shows one at a time.
-   - `--d-saves-gap`: between the two columns (24, TV 48); `--d-saves-list-gap`: the list column's
-     head, search and list (12; the phone's page block gap 28; TV 16).
-   - `--saves-split-cols`: the phone on its side, a panel's head column beside its blocks (232 · 1fr). */
+/* The system's insets beside `--safe-b`. */
 :root {
-  --d-saves-cols: 360px minmax(0, 1fr);
-  --d-saves-gap: var(--spacing-6);
-  --d-saves-list-gap: var(--spacing-3);
-  --saves-split-cols: 232px minmax(0, 1fr);
-}
-[data-density='touch'] {
-  --d-saves-list-gap: var(--d-block-gap);
-}
-[data-layout='tv'] {
-  --d-saves-cols: calc(560px * var(--tv-scale)) minmax(0, 1fr);
-  --d-saves-gap: calc(48px * var(--tv-scale));
-  --d-saves-list-gap: calc(16px * var(--tv-scale));
-}
-/* Ridisegno 14: the first run's Scene (Screens r01-s01 … s06, written there inline with no name).
-   Names not in the Kit, in its style:
-   - `--d-scene-w`: the column, 600 (TV 1200, composed: no TV frame);
-   - `--d-scene-px`, `--d-scene-py`: the page's padding around it, 32 and 48 (touch the touch
-     page's margins, TV the page's margin and 48 scaled);
-   - `--d-scene-gap`: between its parts, 16; `--d-scene-list-gap`: inside a part (the points, the
-     cards, the covers), 12;
-   - `--d-scene-foot-mt`: the actions' row under them, 32;
-   - `--d-scene-field-w`: the language's field, 260;
-   - `--scene-foot-pb`: the phone's actions above the system's bar, 8 more (phone only);
-   - `--safe-t`, `--safe-r`, `--safe-l`: the system's insets beside `--safe-b`. */
-:root,
-[data-density],
-[data-layout] {
-  --d-scene-w: 600px;
-  --d-scene-px: var(--spacing-8);
-  --d-scene-py: var(--spacing-12);
-  --d-scene-gap: var(--spacing-4);
-  --d-scene-list-gap: var(--spacing-3);
-  --d-scene-foot-mt: var(--spacing-8);
-  --d-scene-field-w: 260px;
-}
-/* The phone on its side (the Scene at touch density, no frame): the touch page's margins, so a
-   360 px high window does not lose 96 px to the desktop's 48 + 48. */
-[data-density='touch'] {
-  --d-scene-px: var(--d-page-x);
-  --d-scene-py: var(--d-page-top);
-}
-[data-layout='tv'] {
-  --d-scene-w: calc(1200px * var(--tv-scale));
-  --d-scene-px: var(--layout-margin-tv);
-  --d-scene-py: calc(48px * var(--tv-scale));
-  --d-scene-gap: calc(16px * var(--tv-scale));
-  --d-scene-list-gap: calc(12px * var(--tv-scale));
-  --d-scene-foot-mt: calc(32px * var(--tv-scale));
-  --d-scene-field-w: calc(520px * var(--tv-scale));
-}
-:root {
-  --scene-foot-pb: calc(var(--spacing-2) + var(--safe-b));
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-l: env(safe-area-inset-left, 0px);

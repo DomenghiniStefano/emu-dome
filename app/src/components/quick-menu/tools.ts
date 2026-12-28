@@ -27,7 +27,6 @@ export const ToolId = {
   Screenshot: 'shot',
   Mute: 'mute',
   Fullscreen: 'full',
-  KeyTable: 'keys',
   SwapScreens: 'swap',
   CloseLid: 'lid',
   /** Opens «Riavvolgi»: the time bar over what the rewind keeps («Torna indietro», #381). */
@@ -52,9 +51,9 @@ export interface Tool {
 }
 
 export interface ToolContext {
-  /** The phone has no full screen to toggle and no key table (it has the touch controls). */
+  /** The phone has no full screen to toggle. */
   phone: boolean
-  /** TV mode (the TV's low tools, MainLevel). */
+  /** TV mode: no full screen to toggle either. */
   tv?: boolean
   /** The rewind holds something: «Riavvolgi» first (frame r06-g07-menu-rapido-p, «Con Riavvolgi»). */
   rewind?: boolean
@@ -70,8 +69,7 @@ export interface ToolContext {
  * The quick menu's row of tools (Ridisegno 2 · 10, frames a06-005, a06-239, a06-240): on a DS or
  * 3DS «Scambia» and «Coperchio» first, then «Riavvia», «Cattura», «Schermo intero» (the computer),
  * «Muto» («Audio spento» while on), «Riavvolgi» last when the rewind holds something. Each with
- * its short words on the tile and its full name for a screen reader. No key table: the package
- * drops it from the menu.
+ * its short words on the tile and its full name for a screen reader.
  */
 export function menuTools(c: ToolContext): Tool[] {
   const list: Tool[] = []

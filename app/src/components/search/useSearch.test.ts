@@ -1,7 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import { SHELL } from './searchContext'
 import {
   forgetResults,
   rememberResults,
@@ -19,7 +18,6 @@ vi.mock('@/nav', () => ({ activeScopeRoot: () => nav.root }))
 function hostOf(): SearchHost {
   return {
     root: ref<HTMLElement | null>(null),
-    context: () => SHELL,
     action: vi.fn(),
     setting: vi.fn(),
     game: vi.fn(),

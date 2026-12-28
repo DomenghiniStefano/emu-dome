@@ -59,8 +59,7 @@ pub enum Scope {
 }
 
 /// Where the quick menu's changes are saved.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommitTarget {
     /// «Salva per questo gioco».
     Game,

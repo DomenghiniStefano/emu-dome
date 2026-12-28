@@ -75,25 +75,37 @@ Rust shell with Tauri 2 and a Vue/Vite interface. The emulation cores are interc
 
 ## Current state: Phase 1 desktop shell, Phase 2 core work started
 
-Phase 0 (feasibility) is done. On `develop` now: shell and themes, settings engine and pages, library, game flow,
-quick menu, saves, controls, first run, rewind and screenshots (keyed by the game, #85), covers from a screenshot or
-the user's image framed in «Adatta la copertina» (#85), screen effects (librashader), appearance, and the
-melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames read
-back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android and Windows with its
-patches (`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and packaged in debug and release APKs (`ship` in `cores.lock`, its Android entry only: the Windows entry is `ship_debug`, for development builds only, a desktop debug build loads its DLL from `cores/`; the source it
-builds from and offers is EmuDome's cleaned tarball of the official one, made by `scripts/azahar-source.mjs`, #268); the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core in a desktop package), and the
-Google Drive sync (#20 backend; #31 wiring: pull
-before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
-`cloud://` events; the Cloud section, G03 / G04 / G05 / G14, the games on Drive listed in the Cloud section (device and cloud views, no shelf in the library), and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
-and the notification centre (the bell's panel in the desktop's top bar, the Notifiche root of the phone's bottom bar,
-none in TV; #32, X01–X03; #386: like a messaging app, filters Tutte / Da fare / Non lette with their counts, groups
-Oggi / Prima, each notice's action, «Segna tutte come lette» and «Elimina le lette» / «Elimina tutte…» in its head, arriving banners, and a system notification while EmuDome is not in front: a toast on
-Windows, on Android a notification with the cover and the action's button, #390, not run on a phone yet), the saves model (#197: automatic saves EmuDome's own, periodic and in turn,
-none on a close unless `saves.autoexit`; a game resumes from its newest save), cheats for mGBA and melonDS DS (#287: a tab in the game details and the quick menu's «Cheat» page), the libretro sensor interface fed by `pad.gyro` on the desktop (#272, #273, #275, #396: a controller's motion, the right stick or the mouse as a tilt; the phone's sensors not yet), the ROM patch backend (#289: IPS, UPS and BPS in memory; no command or screen calls it yet), the DS lid recorded beside each state (#291), Drive downloads refused when the disk has no room (#331), and the release plumbing (#44: per-user installer, Linux
-package targets, the Android App Bundle, EmuDome updating itself with X06 on the desktop (on Android through Google Play's
-In-App Updates, from the bell's update notice, #209), «Novità» from `release-notes.json` (#209), the licences page, the log file and its export; no release built yet, see
-`docs/known-gaps.md`). The audit put its findings on Trello (#69–#83, P0 first): the P0 cards come
-before any new feature.
+Phase 0 (feasibility) is done. On `develop` now: shell and themes (the Navigation: Libreria · Notifiche · Impostazioni
+in the phone's bottom bar, Libreria and Impostazioni on the desktop and in TV; Salvataggi and Cloud are pages of
+Impostazioni, «Controller e tastiera» an inner place of it), the settings tree, library, game flow with its opening and
+closing scenes, the quick menu (a sheet on the phone upright, a side drawer elsewhere), saves, controls, first run, the
+«Domì spento» mark (icons and the splash's Domì waking up), rewind and screenshots (keyed by the game, #85), covers
+from a screenshot or the user's image framed in «Adatta la copertina» (#85), screen effects (librashader), appearance,
+and the melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames
+read back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android and Windows with its
+patches (`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and packaged in debug and release APKs
+(`ship` in `cores.lock`, its Android entry only: the Windows entry is `ship_debug`, for development builds only, a
+desktop debug build loads its DLL from `cores/`; the source it builds from and offers is EmuDome's cleaned tarball of
+the official one, made by `scripts/azahar-source.mjs`, #268); the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core in a
+desktop package), and the Google Drive sync (#20 backend; #31 wiring: pull before launch, heartbeat, push after exit,
+«Sincronizza ora», games on Drive, the `cloud_*` commands and `cloud://` events; Settings' Cloud page with its pages
+(«Giochi su Google Drive», «Cosa sincronizzare», «Dispositivi», «Attività»), G03 / G04 / G05 / G14, the games on Drive
+listed there only (no shelf in the library), and EmuDome's Drive folder named by the user and found by its tag wherever
+it is), and the search everywhere and the notification centre (the bell's panel in the desktop's top bar, the Notifiche
+root of the phone's bottom bar, none in TV; #32, X01–X03; #386: like a messaging app, filters Tutte / Da fare / Non
+lette with their counts, groups Oggi / Prima, each notice's action, «Segna tutte come lette» and «Elimina le lette» /
+«Elimina tutte…» in its head, arriving banners, and a system notification while EmuDome is not in front: a toast on
+Windows, on Android a notification with the cover and the action's button, #390, not run on a phone yet), the saves
+model (#197: automatic saves EmuDome's own, periodic and in turn, none on a close unless `saves.autoexit`; a game
+resumes from its newest save), cheats for mGBA and melonDS DS (#287: a tab in the game details and the quick menu's
+«Trucchi» page), the libretro sensor interface fed by `pad.gyro` on the desktop (#272, #273, #275, #396: a controller's
+motion, the right stick or the mouse as a tilt; the phone's sensors not yet), the ROM patch backend (#289: IPS, UPS and
+BPS in memory; no command or screen calls it yet), the DS lid recorded beside each state (#291), Drive downloads
+refused when the disk has no room (#331), and the release plumbing (#44: per-user installer, Linux package targets, the
+Android App Bundle, EmuDome updating itself with X06 on the desktop (on Android through Google Play's In-App Updates,
+from the bell's update notice, #209), «Novità» from `release-notes.json` (#209), the licences page, the log file and
+its export; no release built yet, see `docs/known-gaps.md`). The audit put its findings on Trello (#69–#83, P0 first):
+the P0 cards come before any new feature.
 
 Git: `develop` is the integration branch, checked out in the main worktree; work happens on branches in
 `C:\Projects\emu-dome.wt\<name>` and is merged into `develop` from the main worktree. Pushing `develop` is allowed.
@@ -577,7 +589,8 @@ review-only list above. A rule in neither place is the thing this section exists
     **Emphasis High, one per decision context**. Action, chosen / «where you are» (`selected` with its mark, never
     colour alone), focus (a light ring set apart, never the accent) and the small mark (`accent-text`) never look
     alike.
-  - Glass only on the functional layer (bars, the quick menu over the game), never on content cards.
+  - Glass only on the functional layer (bars over the content and over the game), never on content cards; the quick
+    menu is opaque (`surface-high`).
   - Three densities from the container, never from a prop: desktop, phone (`touch:`), TV (`tv:`); the phone of
     reference is 360 × 780 (780 × 360 on its side).
   - Lucide icons at 1.75 stroke, no emoji; Geist for everything, Geist Pixel only as a signature.
@@ -662,7 +675,8 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   `lib/padGlyphs.ts`), the library's shelves (`components/library/tv/`), Settings (the desk's `SettingsView` on
   the Kit's rows, drawn with the TV sizes: the pages on the left, the rows on the right; ◀ ▶ change a short
   choice / switch / slider / colour in place (`components/settings/tvStep.ts`, pure), A opens the others, X resets,
-  L2 / R2 change the level); Saves, Controls, Cloud and a game's details at the TV sizes too.
+  L2 / R2 change the level); the pages of Salvataggi and Cloud, «Controller e tastiera» and a game's details at the
+  TV sizes too.
 - **`cn()`** (`app/src/design-system/lib/cn.ts`) merges classes and learns the token names from the token CSS
   (`design-system/lib/themeKeys.ts`).
 - **Controller**: one generic rule in `nav.ts`. An element that owns its keys (by the attributes Reka renders, never
@@ -691,7 +705,7 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
     but `nav.ts` and `generated/` (ESLint, `app/eslint.config.js`; `kit/` may import the feature components).
   - `components/<feature>/`: everything one feature is: its screen root (`LibraryView.vue`, `QuickMenu.vue`…), its
     parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their tests. A component another feature reuses
-    stays with the feature it belongs to and is imported from there (`settings/SettingRow.vue`, `cover/GameCover.vue`).
+    stays with the feature it belongs to and is imported from there (`settings/SettingRow.vue`, `saves/SettingsSubpage.vue`).
   - `composables/` (`useX`) and `lib/` (plain modules and helpers) only for what 2+ features, or the root for the
     whole app, use. A module only one feature uses moves into that feature's folder.
   - The root holds the app's wiring only: `main.ts`, `App.vue`, `emu.ts`, `nav.ts`, `styles.css`, `i18n/`,

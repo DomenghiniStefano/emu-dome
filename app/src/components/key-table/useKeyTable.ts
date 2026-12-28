@@ -45,10 +45,6 @@ export function useKeyTable(session: GameSession, enabled: () => boolean) {
   function toggle() {
     if (session.game.value) shown.value = !shown.value
   }
-  /** «Tutti i tasti» of the quick menu. */
-  function show() {
-    if (session.game.value) shown.value = true
-  }
   /** The ×: for this game only. */
   function hide() {
     shown.value = false
@@ -59,7 +55,7 @@ export function useKeyTable(session: GameSession, enabled: () => boolean) {
     report(emu.settings.set('pad.ktplace', GLOBAL, JSON.stringify(p)))
   }
 
-  return { visible, placement, toggle, show, hide, place }
+  return { visible, placement, toggle, hide, place }
 }
 
 export type KeyTable = ReturnType<typeof useKeyTable>
