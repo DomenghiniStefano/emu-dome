@@ -69,6 +69,8 @@ describe('page blocks (Ridisegno 2 · 03)', () => {
     const w = track(mount(ModCount, { props: { count: 2 } }))
     expect(w.text()).toBe('2 changed')
     expect(w.attributes('aria-label')).toBe('2 settings changed')
+    const none = track(mount(ModCount, { props: { count: 0 } }))
+    expect(none.find('[data-slot="ed-modcount"]').exists()).toBe(false)
   })
 
   it('«How it works»: rows that do nothing, a focus stop each only in TV', () => {
