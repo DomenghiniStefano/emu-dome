@@ -916,11 +916,14 @@
 [data-layout] {
   --d-dialog-basic-w: 560px;
   --d-dialog-basic-min: 280px;
+  --d-dialog-basic-max-h: var(--d-dialog-max-h);
   --d-dialog-full-pt: var(--d-dialog-pad);
   --d-dialog-full-pb: var(--d-dialog-pad);
 }
 [data-density='touch'] {
   --d-dialog-basic-w: 400px;
+  /* Centred, not a sheet: inside the page's margins and the system's bars. */
+  --d-dialog-basic-max-h: calc(100dvh - var(--layout-margin) * 2 - var(--safe-t) - var(--safe-b));
   --d-dialog-full-pt: calc(var(--spacing-2) + var(--safe-t));
   --d-dialog-full-pb: calc(var(--spacing-4) + var(--safe-b));
   /* On its side the notch's inset too (brief item 50). */

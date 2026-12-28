@@ -101,7 +101,7 @@ export const dialogVariants = cva(
       form: {
         [DialogForm.Sheet]: '',
         [DialogForm.Basic]:
-          'w-(--d-dialog-basic-w) min-w-(--d-dialog-basic-min) shadow-lg touch:rounded-(--d-r-sheet) touch:pb-(--d-dialog-pad)',
+          'max-h-(--d-dialog-basic-max-h) w-(--d-dialog-basic-w) min-w-(--d-dialog-basic-min) shadow-lg touch:rounded-(--d-r-sheet) touch:pb-(--d-dialog-pad)',
         [DialogForm.Fullscreen]:
           'w-4xl tv:h-full touch:h-full touch:max-h-none touch:w-full touch:gap-5 touch:rounded-none touch:pr-(--d-dialog-full-pr) touch:pl-(--d-dialog-full-pl) touch:pt-(--d-dialog-full-pt) touch:pb-(--d-dialog-full-pb) touch:shadow-none',
       },
@@ -149,23 +149,29 @@ export const dialogBodyVariants = cva(
   {
     variants: {
       landscape: { true: 'touch:shrink-0 touch:overflow-visible', false: '' },
+      basic: { true: 'shrink-0 overflow-visible', false: '' },
     },
-    defaultVariants: { landscape: false },
+    defaultVariants: { landscape: false, basic: false },
   },
 )
 
 /** UX decision 57 (name not in the Kit, `ed-dialog__scroll`): around the head and the body. No box
  * of its own (`contents`) except in the phone's landscape window, where the 360 px height left the
  * body a sliver: there the title, the text and the body scroll together and only the actions stay
- * fixed. It keeps the ring's room like the body. */
+ * fixed. It keeps the ring's room like the body. The basic Dialog does it at every density: its
+ * long text is in the head, and its foot stays. */
 export const dialogScrollVariants = cva('contents', {
   variants: {
     landscape: {
       true: 'touch:-mx-(--d-dialog-room) touch:-my-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-x-hidden touch:overflow-y-auto touch:overscroll-contain touch:px-(--d-dialog-room) touch:py-(--d-ring-room) touch:touch-pan-y',
       false: '',
     },
+    basic: {
+      true: '-mx-(--d-dialog-room) -my-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-x-hidden overflow-y-auto overscroll-contain px-(--d-dialog-room) py-(--d-ring-room) touch:touch-pan-y',
+      false: '',
+    },
   },
-  defaultVariants: { landscape: false },
+  defaultVariants: { landscape: false, basic: false },
 })
 
 // The actions: on the right, the High last; on the phone one under the other, full width; in TV on

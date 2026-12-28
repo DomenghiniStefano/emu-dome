@@ -9,8 +9,9 @@
 // - `locked`: no safe exit, so no × and no handle.
 // - `note`: tied to every unavailable action with `aria-describedby`.
 // - `thumb` slot: the phone's cover in the head (a Menu's game).
-// - In the phone's landscape window the head and the body scroll together and only the foot stays
-//   (`ed-dialog__scroll`, UX decision 57); elsewhere that wrapper has no box and the body scrolls.
+// - In the phone's landscape window, and in the basic Dialog everywhere, the head and the body
+//   scroll together and only the foot stays (`ed-dialog__scroll`, UX decision 57); elsewhere that
+//   wrapper has no box and the body scrolls.
 // The ×, and the handle the phone's sheet is dragged away by, say `exit`.
 // Ridisegno 2 · 02 (DS.md §4 «Dialog»): `form` Basic (`ed-dialog--basic`: no ×, no handle, the
 // actions as text on the right, the confirmation last or, stacked, on top) or Fullscreen
@@ -200,7 +201,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || exit()) })
     >
       <span :class="DIALOG_HANDLE_BAR" />
     </span>
-    <div data-slot="ed-dialog__scroll" :class="dialogScrollVariants({ landscape })">
+    <div data-slot="ed-dialog__scroll" :class="cn(dialogScrollVariants({ landscape, basic }))">
       <div data-slot="ed-dialog__head" :class="fullscreen ? DIALOG_HEAD_FULL : DIALOG_HEAD">
         <!-- The full-screen Dialog's way out, first in its head: the × «Annulla». -->
         <Button
@@ -276,7 +277,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || exit()) })
         v-if="$slots.default"
         :id="text || $slots.texts ? undefined : ids.text"
         data-slot="ed-dialog__body"
-        :class="cn(dialogBodyVariants({ landscape }), fullscreen && DIALOG_BODY_FULL)"
+        :class="cn(dialogBodyVariants({ landscape, basic }), fullscreen && DIALOG_BODY_FULL)"
       >
         <slot />
       </div>

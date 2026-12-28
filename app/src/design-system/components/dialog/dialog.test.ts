@@ -720,6 +720,20 @@ describe('Ridisegno 2 · 02: the basic Dialog', () => {
     expect(sheetClass()).toContain('w-(--d-dialog-basic-w)')
     expect(sheetClass()).not.toContain('w-dialog-landscape')
   })
+
+  it('the title, the text and the body scroll inside the panel, the actions stay out of it', async () => {
+    await screen(
+      { form: DialogForm.Basic, text: 'Lungo', actions: [cancel(), restart()] },
+      { default: () => [h('p', 'Corpo')] },
+    )
+    const scroll = document.querySelector('[data-slot="ed-dialog__scroll"]')!
+    expect(scroll.className.split(' ')).toContain('overflow-y-auto')
+    expect(scroll.className.split(' ')).not.toContain('contents')
+    expect(scroll.querySelector('[data-slot="ed-dialog__text"]')?.textContent?.trim()).toBe('Lungo')
+    expect(scroll.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+    const body = scroll.querySelector('[data-slot="ed-dialog__body"]')!
+    expect(body.className.split(' ')).toContain('shrink-0')
+  })
 })
 
 const sheetClass = () => document.querySelector('[data-slot="ed-dialog"]')!.className
