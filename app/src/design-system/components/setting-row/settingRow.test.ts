@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
@@ -337,6 +337,44 @@ describe('SettingOrder', () => {
     expect(document.activeElement).toBe(
       dialog.querySelector('[data-order-value="s"] [aria-haspopup]'),
     )
+  })
+})
+
+// DS.md §3: never a sheet over a sheet.
+describe.each(['density', 'layout'] as const)('SettingOrder’s «…» on a %s with sheets', attr => {
+  afterEach(() => delete document.documentElement.dataset[attr])
+
+  it('opens a menu over the Dialog, not a second one; B closes it alone, the focus on the «…»', async () => {
+    document.documentElement.dataset[attr] = attr === 'density' ? 'touch' : 'tv'
+    await scope(() => [
+      h(SettingOrder, {
+        title: 'Layouts to cycle',
+        options: [
+          { value: 'v', label: 'Stacked' },
+          { value: 's', label: 'Side by side' },
+        ],
+        modelValue: ['v', 's'],
+      }),
+    ])
+    document.querySelector<HTMLElement>('[data-slot="ed-order"] ~ button')!.click()
+    await nextTick()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    const more = dialog.querySelector<HTMLElement>('[data-order-value="s"] [aria-haspopup]')!
+    more.focus()
+    more.click()
+    for (let i = 0; i < 5; i++) await nextTick()
+    const menu = document.querySelector<HTMLElement>('[role="menu"]')!
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1)
+    expect(dialog.contains(menu)).toBe(false)
+    expect(menu.className).toContain('z-dialog')
+    expect(menu.className).not.toContain('z-menu')
+    expect(menu.contains(document.activeElement)).toBe(true)
+    dispatchNav('back')
+    await new Promise(r => setTimeout(r, 0))
+    for (let i = 0; i < 5; i++) await nextTick()
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.querySelector('[role="dialog"]')).toBe(dialog)
+    expect(document.activeElement).toBe(more)
   })
 })
 

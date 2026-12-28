@@ -9,13 +9,7 @@ import DialogPanel from './DialogPanel.vue'
 import ImagePick from './ImagePick.vue'
 import ImagePickAdd from './ImagePickAdd.vue'
 import ImagePickOption from './ImagePickOption.vue'
-import {
-  type DialogAction,
-  dialogHandoff,
-  initialAction,
-  orderActions,
-  orderBasicActions,
-} from './dialog'
+import { type DialogAction, initialAction, orderActions, orderBasicActions } from './dialog'
 import { NoteTone } from '@/design-system/components/field'
 import { SheetStop, sheetStop } from './useSheetDrag'
 import { DialogForm, DialogTone } from './variants'
@@ -828,65 +822,5 @@ describe('Ridisegno 2 · 02: motion', () => {
     expect(run).toHaveBeenCalledTimes(1)
     dispatchNav('back')
     expect(exit).not.toHaveBeenCalled()
-  })
-})
-
-describe('Ridisegno 2 · 02: never a sheet over a sheet', () => {
-  it('the «…» sheet is gone before its confirmation opens', async () => {
-    const menu = ref(true)
-    const confirm = ref(false)
-    const flow = dialogHandoff()
-    let bothAtOnce = false
-    track(
-      mount(
-        defineComponent({
-          setup() {
-            return () => [
-              h(
-                Dialog,
-                {
-                  title: 'Notifiche',
-                  open: menu.value,
-                  'onUpdate:open': (v: boolean) => (menu.value = v),
-                  onClosed: flow.closed,
-                  actions: [
-                    act('Elimina tutte…', {
-                      run: () =>
-                        flow.handoff(
-                          () => (menu.value = false),
-                          () => (confirm.value = true),
-                        ),
-                    }),
-                  ],
-                },
-                { default: () => h('p', 'Menu') },
-              ),
-              h(Dialog, {
-                title: 'Eliminare tutte le notifiche?',
-                form: DialogForm.Basic,
-                open: confirm.value,
-                'onUpdate:open': (v: boolean) => {
-                  confirm.value = v
-                },
-                actions: [cancel()],
-              }),
-            ]
-          },
-        }),
-        { attachTo: document.body },
-      ),
-    )
-    await settle()
-    button('Elimina tutte…')!.click()
-    // Right after the press only the sheet is closing: the confirmation waits for its `closed`.
-    expect(confirm.value).toBe(false)
-    for (let i = 0; i < 10; i++) {
-      await nextTick()
-      if (all('[data-slot="ed-dialog"]').length > 1) bothAtOnce = true
-    }
-    expect(bothAtOnce).toBe(false)
-    expect(confirm.value).toBe(true)
-    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
-    expect(button('Elimina tutte…')).toBeUndefined()
   })
 })
