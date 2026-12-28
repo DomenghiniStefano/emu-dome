@@ -454,7 +454,7 @@ fn conflict_copies(files: &GameFiles) -> Vec<Backup> {
             let (at_ms, device) = parse_conflict_stamp(&stamp)?;
             let name = format!("{CONFLICTS}/{stamp}");
             let meta = std::fs::metadata(conflict_copy(files, &name)?).ok()?;
-            meta.is_file().then(|| Backup {
+            meta.is_file().then_some(Backup {
                 name,
                 at_ms,
                 reason: BackupReason::Conflict,

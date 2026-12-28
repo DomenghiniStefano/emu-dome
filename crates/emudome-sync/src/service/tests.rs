@@ -432,6 +432,7 @@ async fn changed_on_both_is_kept_for_g04_and_every_answer_keeps_both_versions() 
     assert_eq!(drive.content(&sav.id).unwrap(), b"deck");
 }
 
+/// The kept files under `dir`, without the `.on-drive` notes that mark a copy Drive also holds.
 fn walk(dir: &std::path::Path) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
     let Ok(entries) = fs::read_dir(dir) else {
@@ -440,7 +441,7 @@ fn walk(dir: &std::path::Path) -> Vec<Vec<u8>> {
     for e in entries.flatten() {
         if e.path().is_dir() {
             out.extend(walk(&e.path()));
-        } else {
+        } else if !e.file_name().to_string_lossy().ends_with(".on-drive") {
             out.push(fs::read(e.path()).unwrap());
         }
     }
