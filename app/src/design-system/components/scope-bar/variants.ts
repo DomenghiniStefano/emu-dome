@@ -57,7 +57,7 @@ export const SCOPE_NONE_ICON = 'icon mt-(--d-scope-icon-top) size-(--d-scope-ico
 // additions): «Valgono per» over a pill track of voices, `Tutti i giochi · <Console ⌄> · Un gioco ⌄`.
 // In TV it stays at the top while the rows scroll.
 export const BAR =
-  'flex flex-col gap-2 font-sans text-ink tv:sticky tv:top-0 tv:z-sticky tv:bg-bg tv:py-2'
+  'flex flex-col gap-2 py-(--d-scope-py) font-sans text-ink tv:sticky tv:top-0 tv:z-sticky tv:bg-bg'
 // «Valgono per» and «Mostra solo le modificate» on one line; on the phone the label above the
 // voices, the filter under them with its Switch at the right edge.
 export const BAR_TOP = 'flex items-center justify-between gap-4 pr-(--d-ring-room) touch:contents'
@@ -69,12 +69,12 @@ export const BAR_FILTER =
   'flex cursor-pointer items-center gap-2 rounded-sm text-(length:--d-label-fs) leading-(--d-caption-lh) text-ink-muted ed-hit has-nav-focus:outline-solid has-nav-focus:outline-(length:--d-ring) has-nav-focus:outline-offset-(--d-ring-off) has-nav-focus:outline-focus-ring touch:order-1 touch:justify-between touch:leading-(--d-label-lh) touch:text-ink'
 // The track: 4 in and between (TV 6 in, the phone 2 between), `surface` (`tonal` in Chiaro).
 export const BAR_OPTS =
-  'grid auto-cols-(--d-scope-voice-cols) grid-flow-col gap-1 rounded-full bg-surface p-1 light:bg-tonal touch:gap-0.5 tv:p-1.5'
+  'grid auto-cols-(--d-scope-voice-cols) grid-flow-col gap-1 rounded-full bg-surface p-(--d-scope-track-pad) light:bg-tonal touch:gap-0.5'
 // A voice: one surface, a pill 12 at the sides (TV 32), the name centred; chosen, `selected` (in
 // Chiaro the white cursor with its shadow, `ink`); under a pointer the hover veil while not chosen;
 // on the phone `ink-muted` until chosen. The ring on the whole voice (inside it on the phone).
 export const BAR_OPT =
-  'relative box-border flex min-h-(--d-scope-voice-min) min-w-0 flex-col justify-center rounded-full px-3 py-1.5 text-center has-checked:bg-selected has-checked:text-on-selected light:has-checked:bg-selected-cursor light:has-checked:text-ink light:has-checked:shadow-cursor not-has-checked:pointer-hover:bg-state-hover has-nav-focus:outline-solid has-nav-focus:outline-(length:--d-ring) has-nav-focus:outline-offset-(--d-ring-off) has-nav-focus:outline-focus-ring touch:items-center touch:py-0 touch:not-has-checked:text-ink-muted touch:has-nav-focus:-outline-offset-(--d-ring) tv:px-8 tv:py-2 motion-ok:transition-choice'
+  'relative box-border flex min-h-(--d-scope-voice-min) min-w-0 flex-col justify-center rounded-full px-(--d-scope-opt-px) py-(--d-scope-opt-py) text-center has-checked:bg-selected has-checked:text-on-selected light:has-checked:bg-selected-cursor light:has-checked:text-ink light:has-checked:shadow-cursor not-has-checked:pointer-hover:bg-state-hover has-nav-focus:outline-solid has-nav-focus:outline-(length:--d-ring) has-nav-focus:outline-offset-(--d-ring-off) has-nav-focus:outline-focus-ring touch:items-center touch:not-has-checked:text-ink-muted touch:has-nav-focus:-outline-offset-(--d-ring) motion-ok:transition-choice'
 export const BAR_HIT = 'absolute inset-0 cursor-pointer rounded-full'
 // The name: `label` at 500, wrapping and balanced, never cut; the chosen voice's tick before it in
 // `selected-mark` (`accent-text`).

@@ -29,7 +29,7 @@ export const SLIDER_VALUE =
   'min-w-slider-value flex-none text-right text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink tabular-nums'
 
 // Ridisegno 2 · 03: SpeedSlider (`ed-speed`, DS.md «SpeedSlider», bundle.css additions `.ed-speed*`).
-export const SPEED = 'flex min-w-0 flex-col gap-0.5 font-sans text-ink tv:gap-1'
+export const SPEED = 'flex min-w-0 flex-col gap-(--d-speed-gap) font-sans text-ink'
 // The head on one line: «Velocità · 1× Normale»; the range's «Lento 0,5×» and «Veloce 4×».
 // With large text (`data-text="large"` on an ancestor) the head wraps.
 export const SPEED_HEAD =

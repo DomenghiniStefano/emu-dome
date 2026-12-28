@@ -31,7 +31,7 @@ export const BLOCK_ACTIONS =
   'ml-auto flex flex-none items-center gap-2 [&>[data-slot=ed-btn][aria-label]]:size-(--d-block-action)'
 // `ed-block__sub` + `ed-block__subtitle`: a part inside a block, an h3 with its note, 12 (TV 20)
 // under what comes before; the subtitle the label's size at 600 (TV 500).
-export const BLOCK_SUB = 'mt-3 flex flex-col gap-0.5 tv:mt-5'
+export const BLOCK_SUB = 'mt-(--d-block-sub-mt) flex flex-col gap-0.5'
 export const BLOCK_SUBTITLE =
   'm-0 font-sans text-(length:--d-label-fs) leading-(--d-label-lh) font-semibold text-ink tv:font-medium'
 // `ed-note` (+ `--warning`): a one-line notice (a cheat can spoil the save): the caption in

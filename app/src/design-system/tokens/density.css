@@ -892,6 +892,23 @@
   --d-note-icon-top: calc((var(--d-caption-lh) - var(--d-note-icon)) / 2);
   /* `.ed-preview__shot`: the field's radius less 4. */
   --d-preview-shot-r: calc(var(--d-r-field) - var(--spacing-1));
+  /* TV spacings drawn for 1080p (bundle.css `[data-layout="tv"]` rules), scaled with the TV:
+     `--d-choices-gap` (`.ed-choices` 8, TV 16), `--d-chips-pad` (`.ed-chips` room for the ring 6,
+     TV 8), `--d-block-sub-mt` (`.ed-block__sub` 12, TV 20), `--d-tabs-mb` (`.ed-seg--tabs`,
+     `.ed-tabrail` 16 under, TV 24), `--d-tab-px` (`.ed-seg--tabs .ed-seg__opt` 16, TV 24, the
+     phone's block 8), `--d-speed-gap` (`.ed-speed` 2, TV 4), `--d-scope-py` (`.ed-scope` sticky in
+     TV, 8 above and under), `--d-scope-track-pad` (`.ed-scope__opts` 4, TV 6), `--d-scope-opt-px` /
+     `-py` (`.ed-scope__opt` 12 × 6, TV 32 × 8, the phone 0 above and under). */
+  --d-choices-gap: var(--spacing-2);
+  --d-chips-pad: var(--spacing-1\.5);
+  --d-block-sub-mt: var(--spacing-3);
+  --d-tabs-mb: var(--spacing-4);
+  --d-tab-px: var(--spacing-4);
+  --d-speed-gap: var(--spacing-0\.5);
+  --d-scope-py: 0px;
+  --d-scope-track-pad: var(--spacing-1);
+  --d-scope-opt-px: var(--spacing-3);
+  --d-scope-opt-py: var(--spacing-1\.5);
 }
 [data-density='touch'] {
   --d-scope-voice-cols: minmax(0, auto);
@@ -900,14 +917,26 @@
   --d-speed-thumb: 28px;
   --d-multiline-min: 128px;
   --d-block-action: 44px;
+  --d-scope-opt-py: 0px;
 }
 [data-layout='tv'] {
   --d-setting-override-icon: calc(24px * var(--tv-scale));
-  --d-scope-voice-min: calc(var(--d-ctl) - var(--spacing-3));
-  --d-scope-menu-top: calc(100% + var(--spacing-3));
+  --d-scope-voice-min: calc(var(--d-ctl) - 12px * var(--tv-scale));
+  --d-scope-menu-top: calc(100% + 12px * var(--tv-scale));
+  --d-block-action: calc(36px * var(--tv-scale));
   --d-speed-hit: calc(72px * var(--tv-scale));
   --d-speed-thumb: calc(40px * var(--tv-scale));
   --d-multiline-min: calc(200px * var(--tv-scale));
-  --d-multiline-py: var(--spacing-4);
+  --d-multiline-py: calc(16px * var(--tv-scale));
   --d-note-icon: var(--size-icon-lg);
+  --d-choices-gap: calc(16px * var(--tv-scale));
+  --d-chips-pad: calc(8px * var(--tv-scale));
+  --d-block-sub-mt: calc(20px * var(--tv-scale));
+  --d-tabs-mb: calc(24px * var(--tv-scale));
+  --d-tab-px: calc(24px * var(--tv-scale));
+  --d-speed-gap: calc(4px * var(--tv-scale));
+  --d-scope-py: calc(8px * var(--tv-scale));
+  --d-scope-track-pad: calc(6px * var(--tv-scale));
+  --d-scope-opt-px: calc(32px * var(--tv-scale));
+  --d-scope-opt-py: calc(8px * var(--tv-scale));
 }

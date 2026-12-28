@@ -19,7 +19,7 @@ export type TabsOverflow = (typeof TabsOverflow)[keyof typeof TabsOverflow]
 
 // The rail (`ed-tabrail`): the still track, `tonal`, a pill; the whole width on the phone.
 export const TAB_RAIL =
-  'mb-4 flex max-w-full min-w-0 flex-none self-start rounded-full bg-tonal p-0 tv:mb-6 touch:w-full touch:self-stretch'
+  'mb-(--d-tabs-mb) flex max-w-full min-w-0 flex-none self-start rounded-full bg-tonal p-0 touch:w-full touch:self-stretch'
 
 // The row (`ed-seg ed-seg--tabs`): the Segmented's track, 4 in, 2 between the pills, as tall as a
 // control (32 · 48 · 72), scrolling sideways with no scrollbar.
@@ -29,7 +29,7 @@ export const tabsListVariants = cva(
     variants: {
       overflow: {
         [TabsOverflow.Fit]:
-          'mb-4 w-auto self-start overflow-x-auto bg-tonal scrollbar-none tv:mb-6 touch:w-full touch:self-stretch',
+          'mb-(--d-tabs-mb) w-auto self-start overflow-x-auto bg-tonal scrollbar-none touch:w-full touch:self-stretch',
         [TabsOverflow.Scroll]: 'min-w-0 flex-1 chip-fade scroll-px-6',
       },
     },
@@ -44,4 +44,4 @@ export type TabsListVariants = VariantProps<typeof tabsListVariants>
 // the open one does not shrink on a press. The ring inside the pill; a focused closed tab also takes
 // `ink` and the hover veil. Unavailable: `aria-disabled` at `opacity-disabled`, its reason under the row.
 export const TAB =
-  'inline-flex h-full shrink-0 grow-0 basis-auto cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-transparent px-4 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap text-ink-muted ed-hit tv:px-6 touch:in-data-block:grow touch:in-data-block:px-2 motion-ok:transition-choice motion-ok:not-aria-disabled:not-aria-selected:active:scale-(--scale-press) not-aria-disabled:not-aria-selected:active:bg-tonal-hover not-aria-disabled:not-aria-selected:pointer-hover:text-ink not-aria-selected:nav-focus:bg-tonal-hover not-aria-selected:nav-focus:text-ink aria-selected:text-on-selected not-light:aria-selected:bg-selected light:aria-selected:bg-selected-cursor light:aria-selected:shadow-cursor aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled'
+  'inline-flex h-full shrink-0 grow-0 basis-auto cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-transparent px-(--d-tab-px) text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap text-ink-muted ed-hit touch:in-data-block:grow touch:in-data-block:px-2 motion-ok:transition-choice motion-ok:not-aria-disabled:not-aria-selected:active:scale-(--scale-press) not-aria-disabled:not-aria-selected:active:bg-tonal-hover not-aria-disabled:not-aria-selected:pointer-hover:text-ink not-aria-selected:nav-focus:bg-tonal-hover not-aria-selected:nav-focus:text-ink aria-selected:text-on-selected not-light:aria-selected:bg-selected light:aria-selected:bg-selected-cursor light:aria-selected:shadow-cursor aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled'

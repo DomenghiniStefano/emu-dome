@@ -6,7 +6,7 @@ export const CHIP_ROW = 'flex min-w-0 items-center gap-2'
 // it scrolls sideways only, fading 24 at an edge only where it goes on (`chip-fade`); 6 inside above
 // and below (8 in TV) so a ring or a press is not cut, given back outside.
 export const CHIPS =
-  'flex min-w-0 flex-1 flex-nowrap gap-2 chip-fade -my-1.5 py-1.5 tv:-my-2 tv:py-2'
+  'flex min-w-0 flex-1 flex-nowrap gap-2 chip-fade -my-(--d-chips-pad) py-(--d-chips-pad)'
 
 // A Chip: a rectangle at radius 8 (TV 16), 28 · 36 · 56 tall, `tonal`, the label's text in `ink`;
 // the hover veil under the pointer and while pressed (not when on); a press gives `scale-press` in
