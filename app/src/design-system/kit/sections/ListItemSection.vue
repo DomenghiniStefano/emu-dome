@@ -294,6 +294,17 @@ const go = () => {}
       </div>
       <div :class="ex">
         <List class="w-sm">
+          <CheatItem
+            v-model="cheats.coins"
+            title="Monete infinite"
+            sub="GameShark · 2 righe"
+            no-more
+          />
+        </List>
+        <span :class="cap">CheatItem no-more (in gioco, senza «…»)</span>
+      </div>
+      <div :class="ex">
+        <List class="w-sm">
           <NoticeItem
             :icon="RefreshCw"
             title="Sincronizzazione completata"

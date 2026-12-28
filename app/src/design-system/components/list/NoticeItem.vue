@@ -39,7 +39,10 @@ const props = defineProps<{
 const emit = defineEmits<{ read: []; remove: [] }>()
 defineSlots<{ default?: () => unknown }>()
 const texts = useDsTexts()
-// The buttons' names say which notice: «Segna come letta: Sincronizzazione completata, 11:20».
+// The buttons' names say which notice: «Segna come letta: Sincronizzazione completata, 11:20»; their
+// tooltips the short words («Segna come letta», «Elimina»), as the package's `title` and
+// `aria-label`. The Button takes `label` as both, so the long name comes as `aria-label`, which
+// its attributes bind after its own.
 const name = computed(() => `${props.title}, ${props.time}`)
 </script>
 
@@ -74,7 +77,8 @@ const name = computed(() => `${props.title}, ${props.time}`)
         :emphasis="ButtonEmphasis.Low"
         :size="ButtonSize.Small"
         :icon="Check"
-        :label="texts.noticeReadName.replace('{name}', name)"
+        :label="texts.noticeRead"
+        :aria-label="texts.noticeReadName.replace('{name}', name)"
         :class="cn(NOTICE_TRAIL_BUTTON, NOTICE_READ)"
         @click="emit('read')"
       />
@@ -83,7 +87,8 @@ const name = computed(() => `${props.title}, ${props.time}`)
         :emphasis="ButtonEmphasis.Low"
         :size="ButtonSize.Small"
         :icon="X"
-        :label="texts.noticeDeleteName.replace('{name}', name)"
+        :label="texts.noticeDelete"
+        :aria-label="texts.noticeDeleteName.replace('{name}', name)"
         :class="NOTICE_TRAIL_BUTTON"
         @click="emit('remove')"
       />

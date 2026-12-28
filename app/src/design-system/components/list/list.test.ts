@@ -6,7 +6,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { Settings } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
-import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { mount } from '@vue/test-utils'
+import { Button } from '@/design-system/components/button'
+import { place, scope, track, useNavHarness } from '@/design-system/components/navHarness'
 import List from './List.vue'
 import ListItem from './ListItem.vue'
 import CheatItem from './CheatItem.vue'
@@ -243,6 +245,26 @@ describe('CheatItem and NoticeItem (Ridisegno 2 · 03)', () => {
     buttons[1]!.click()
     expect(read).toHaveBeenCalledTimes(1)
     expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  it('a notice’s buttons: the short words in their tooltips, the long names for a screen reader', () => {
+    const w = track(
+      mount(NoticeItem, { props: { icon: Settings, title: 'Novità', time: 'Ieri', unread: true } }),
+    )
+    const buttons = w.findAllComponents(Button)
+    expect(buttons.map(b => b.props('label'))).toEqual(['Mark as read', 'Delete'])
+    expect(buttons.map(b => b.attributes('aria-label'))).toEqual([
+      'Mark as read: Novità, Ieri',
+      'Delete the notification: Novità, Ieri',
+    ])
+  })
+
+  it('a cheat in game: no «…», the Switch the only stop', async () => {
+    const root = await scope(() => [
+      h(List, () => [h(CheatItem, { title: 'Monete infinite', noMore: true })]),
+    ])
+    expect(root.querySelector('[aria-haspopup="menu"]')).toBeNull()
+    expect(root.querySelector('input[role="switch"]')).not.toBeNull()
   })
 
   it('a read notice: no «Unread», only ×', async () => {
