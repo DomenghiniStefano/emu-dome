@@ -74,7 +74,7 @@ const items = computed<Item[]>(() => [
     ? [{ key: 'skipped', kind: 'skipped', tone: BannerTone.Warning, at: 1 } as const]
     : []),
   ...props.folders
-    .filter(folder => !closedFolders.has(folder.path))
+    .filter(folder => !closedFolders.has(folder))
     .map((folder): Item => ({
       key: folder.path,
       kind: 'folder',
@@ -100,7 +100,7 @@ async function close(item: Item) {
   const el = root.value?.$el
   const page = el?.parentElement
   const had = !!el?.contains(document.activeElement)
-  if (item.kind === 'folder') closedFolders.add(item.folder.path)
+  if (item.kind === 'folder') closedFolders.close(item.folder)
   else emit('close')
   if (!had) return
   await nextTick()

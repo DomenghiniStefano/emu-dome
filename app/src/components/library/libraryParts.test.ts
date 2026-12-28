@@ -187,6 +187,23 @@ describe('LibraryBanners', () => {
       closedFolders.clear()
     }
   })
+
+  it('a closed folder’s Banner comes back for another problem of the same folder', async () => {
+    try {
+      const gone = folder('unreachable')
+      const w = mountBanners([gone])
+      await settle()
+      const banner = () => document.querySelector(`[data-banner-key="${gone.path}"]`)
+      banner()!.querySelector<HTMLElement>('[data-slot="ed-banner__close"]')!.click()
+      await settle()
+      expect(banner()).toBeNull()
+      await w.setProps({ folders: [{ ...gone, access: 'permissionLost' }] })
+      await settle()
+      expect(banner()).not.toBeNull()
+    } finally {
+      closedFolders.clear()
+    }
+  })
 })
 
 describe('GameUnavailableDialog', () => {
