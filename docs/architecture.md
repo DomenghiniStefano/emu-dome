@@ -897,7 +897,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          to the next row, × removes it, a swipe left on the phone, swipe.ts; its action
                          under the text), the empty states (the illustration with nothing at all, the
                          title alone in an empty filter); NoticeActions the head, the Popover's `acts` on
-                         the desktop and the page's action in the phone's bar (no lens there, shellBar.ts):
+                         the desktop and the page's action in the phone's bar:
                          ✓✓ «Segna tutte come lette» and «…» with «Elimina le lette» and «Elimina tutte…»
                          (asked first in a basic Dialog; a Dialog opened from inside a Popover marks itself
                          `data-over-popover`, OVER_POPOVER, and keeps the desktop panel open; any other

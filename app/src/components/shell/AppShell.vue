@@ -336,7 +336,6 @@ const bar = (inner: boolean) =>
     details: details.value !== null,
     inner,
     action: !pageAction.value ? null : 'menu' in pageAction.value ? 'menu' : 'button',
-    notices: section.value === 'notifications',
   })
 
 // A button of a section that leads to another (#112): the place mounts for its arrival.
