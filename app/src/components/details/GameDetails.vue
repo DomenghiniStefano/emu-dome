@@ -226,10 +226,11 @@ const BAR = 'sticky top-0 z-sticky flex flex-col gap-4 bg-bg tv:gap-6'
 const HEAD_TITLE = cn(PAGE_TITLE, 'truncate')
 
 // TV: the hero has scrolled out of the page's view (a03-027), so the compact head shows.
-const hero = ref<{ $el: HTMLElement } | null>(null)
+// The hero's section by its slot: DetailsHero is a fragment (its phone band beside it), so its
+// `$el` is an empty anchor with no height.
 const scrolled = ref(false)
 function onScroll() {
-  const el = hero.value?.$el
+  const el = root.value?.querySelector<HTMLElement>('[data-slot="ed-hero"]')
   scrolled.value = !!el && !!root.value && root.value.scrollTop >= el.offsetHeight
 }
 
@@ -251,7 +252,6 @@ onMounted(async () => {
     @scroll.passive="onScroll"
   >
     <DetailsHero
-      ref="hero"
       v-bind="coverOf(game)"
       class="flex-none"
       :console-name="t(`console.${game.console}`)"
