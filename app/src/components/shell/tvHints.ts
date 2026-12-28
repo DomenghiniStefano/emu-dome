@@ -58,6 +58,7 @@ export function tvHints(
   // ◀▶ Cambia · L2 R2 Livello»; A and X are kept behaviours the frames do not draw.
   const out: TvHint[] = [CHOOSE]
   if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })
+  if (keys.search) out.push(SEARCH)
   out.push(BACK)
   if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
   if (keys.levels) out.push(levels)
