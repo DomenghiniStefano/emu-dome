@@ -23,6 +23,7 @@ import type { ConsoleId, SettingEntry, SettingKey, SettingRecent, SettingsSchema
 import LicencesPage from '@/components/about/LicencesPage.vue'
 import NewsPage from '@/components/about/NewsPage.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
+import { remapSteps } from '@/components/controls/remapSteps'
 import StoragePage from '@/components/storage/StoragePage.vue'
 import { STORAGE_FOOT } from '@/components/storage/storage'
 import ScreenEditor from '@/components/screen-editor/ScreenEditor.vue'
@@ -533,7 +534,9 @@ watchEffect(() => {
       !atNeverReset.value &&
       (rowsPage || (overview && store.recent.value.some(r => r.level === 'global'))),
     levels:
-      rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1,
+      (rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1) ||
+      // C02's own scope bar (a09-016 «L2 R2 Livello»).
+      (page.value === PAD && !searching.value && remapSteps.value),
   }
 })
 </script>

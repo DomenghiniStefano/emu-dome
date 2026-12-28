@@ -14,7 +14,7 @@
 // Values: `pad.remap` (overrides per controller type, `crates/emudome-core/src/bindings.rs`),
 // resolved with the defaults by `emu.controls.bindings`; the voice and its table are
 // controls/useRemapLevel.ts's, the capture's conflicts controls/useBindingConflict.ts's.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import {
   type Button as GameButton,
@@ -54,6 +54,7 @@ import { useBindingConflict } from './useBindingConflict'
 import { useButtonTester } from './useButtonTester'
 import { useGlobalSettings } from './useGlobalSettings'
 import { useRemapLevel } from './useRemapLevel'
+import { remapSteps } from './remapSteps'
 import { useRowRefocus } from './useRowRefocus'
 
 const props = defineProps<{
@@ -234,6 +235,9 @@ const stopFirst = watch(rows, async list => {
 // ---- L2 / R2 (TV): the bar's voice before or after ----
 const bar = ref<{ step: (dir: -1 | 1) => boolean } | null>(null)
 useNavSection(root, { level: dir => bar.value?.step(dir) ?? false })
+// The TV keys' bar names L2 / R2 while there is a voice to step to.
+watchEffect(() => (remapSteps.value = kinds.value.length > 1))
+onBeforeUnmount(() => (remapSteps.value = false))
 </script>
 
 <template>
