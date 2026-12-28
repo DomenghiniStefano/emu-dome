@@ -61,10 +61,13 @@ const launchConsole = computed(() => {
   return id ? t(`console.${id}`) : undefined
 })
 // G03: the quarters downloaded, kept once the pull is over (until «Pronto»), so the scene does not
-// compose again from nothing; forgotten when the launch ends.
+// compose again from nothing; forgotten when the launch ends. Only a pull with bytes to bring
+// counts: one that only checks Drive (`Pulling (0, 0)`, also when nothing is new) leaves the scene
+// composing itself as without Drive.
 const pulled = ref<OpenState | null>(null)
 watch(pull, p => {
-  if (p) pulled.value = openStateOf(transferShare(p))
+  const share = transferShare(p)
+  if (share !== null) pulled.value = openStateOf(share)
 })
 watch(
   () => flow.launching,

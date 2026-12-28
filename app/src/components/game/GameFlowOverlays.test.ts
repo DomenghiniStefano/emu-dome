@@ -65,6 +65,16 @@ describe('G01: the opening scene', () => {
     expect(w.text()).toContain(i18n.global.t('flow.starting'))
   })
 
+  it('a pull that only checks Drive (nothing to bring) leaves the scene composing itself', async () => {
+    flow.launching = { title: minish.title, colour: minish.colour, game: minish }
+    const w = show()
+    cloud.progress = pulling(0, 0)
+    await nextTick()
+    cloud.progress = null
+    await nextTick()
+    expect(w.find('.ed-open').classes()).toEqual(['ed-open'])
+  })
+
   it('«Pronto» once the game is ready, the scene diving only after its gate', async () => {
     vi.useFakeTimers()
     flow.launching = { title: minish.title, colour: null, game: null }

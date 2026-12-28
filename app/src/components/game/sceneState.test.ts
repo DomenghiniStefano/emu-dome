@@ -11,10 +11,6 @@ describe('openStateOf', () => {
     expect(openStateOf(99.9)).toBe(OpenState.P75)
     expect(openStateOf(100)).toBe(OpenState.P100)
   })
-
-  it('nothing known yet (the pull checking Drive) is the empty slot', () => {
-    expect(openStateOf(null)).toBe(OpenState.P0)
-  })
 })
 
 describe('closeStateOf', () => {
