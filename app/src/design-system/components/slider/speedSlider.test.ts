@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import SpeedSlider from './SpeedSlider.vue'
 import { keyStop, nearestStop, stopAt } from './speed'
 
@@ -88,6 +88,38 @@ describe('SpeedSlider (Ridisegno 2 · 03)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('at the last stop → leaves for what is beside it, ← still steps (controller and keyboard)', async () => {
+    const v = ref('max')
+    const root = await scope(() => [
+      h(SpeedSlider, {
+        ...stops,
+        modelValue: v.value,
+        'onUpdate:modelValue': (x: string) => (v.value = x),
+      }),
+      h('button', { id: 'beside' }, 'Beside'),
+    ])
+    const thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+    const beside = root.querySelector<HTMLElement>('#beside')!
+    place(thumb, 0, 0)
+    place(beside, 400, 0)
+    thumb.focus()
+    dispatchNav('right')
+    expect(document.activeElement).toBe(beside)
+    thumb.focus()
+    key('ArrowRight')
+    await nextTick()
+    expect(document.activeElement).toBe(beside)
+    thumb.focus()
+    dispatchNav('left')
+    await nextTick()
+    expect(document.activeElement).toBe(thumb)
+    expect(thumb.getAttribute('aria-valuetext')).toBe('4×, Fast')
+    key('ArrowLeft')
+    await nextTick()
+    expect(document.activeElement).toBe(thumb)
+    expect(thumb.getAttribute('aria-valuetext')).toBe('3×, Fast')
   })
 
   it('the controller’s ◀ ▶ step the knob (nav.ts hands them over)', async () => {

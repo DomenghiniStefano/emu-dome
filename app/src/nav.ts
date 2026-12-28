@@ -635,7 +635,8 @@ export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: 
 //   untouched, and a controller step is sent to the element as that same key (`sendKey`), which
 //   App.vue's listener then ignores by this same rule;
 // - at the ends of a roving group (the primitives turn Reka's looping off) and on the other axis,
-//   nav.ts moves spatially as everywhere else; a slider and an open list have no ends;
+//   nav.ts moves spatially as everywhere else; so at a slider's ends (its `aria-valuenow` at
+//   `aria-valuemin` / `aria-valuemax`, Ridisegno 2 · 03); an open list has no ends;
 // - Enter on a tab, an option, a select field, a switch or a menu item is the element's:
 //   `confirm` sends it Enter instead of a click.
 // - any other arrow a control already handled (`defaultPrevented`; a slider thumb's and a closed
@@ -683,7 +684,9 @@ export function ownsArrow(el: Element, dir: Direction): boolean {
   if (!(el instanceof HTMLElement) || !el.matches(ROVING_ITEM)) return false
   const horizontal = dir === 'left' || dir === 'right'
   if ((el.dataset.orientation === 'horizontal') !== horizontal) return false
-  if (el.getAttribute('role') === 'slider') return true
+  // Ridisegno 2 · 03: a slider owns its arrows except the one past its end (`aria-valuenow` at
+  // `aria-valuemin` / `-max`), which nav.ts takes and moves on spatially.
+  if (el.getAttribute('role') === 'slider') return !sliderAtEnd(el, dir)
   // A roving group: the item's nearest ancestor with an orientation that is not an item itself.
   const group = el.parentElement?.closest('[data-orientation]:not([data-reka-collection-item])')
   if (!group) return true
@@ -695,6 +698,15 @@ export function ownsArrow(el: Element, dir: Direction): boolean {
   const at = items.indexOf(el)
   const forward = dir === 'right' || dir === 'down'
   return forward ? at < items.length - 1 : at > 0
+}
+
+/** Ridisegno 2 · 03: whether a slider's arrow of `dir` would go past its end (no value: never). */
+function sliderAtEnd(el: Element, dir: Direction): boolean {
+  const now = Number(el.getAttribute('aria-valuenow') ?? NaN)
+  const end = Number(
+    el.getAttribute(dir === 'right' || dir === 'down' ? 'aria-valuemax' : 'aria-valuemin') ?? NaN,
+  )
+  return Number.isFinite(now) && Number.isFinite(end) && now === end
 }
 
 /** Whether `el` acts on Enter itself. */

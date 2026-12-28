@@ -146,7 +146,9 @@ function keys(e: KeyboardEvent, k: Knob) {
   }
   const [from, to] = bounds(k)
   const next = keyStop(e.key, at.value[k], from, to)
-  if (next === null) return
+  // At an end the key is left alone: nav.ts takes it (`ownsArrow` reads the knob's
+  // `aria-valuenow` against its `aria-valuemin` / `-max`) and moves on spatially.
+  if (next === null || next === at.value[k]) return
   e.preventDefault()
   at.value = { ...at.value, [k]: next }
   clearTimeout(timer)
@@ -240,8 +242,8 @@ const knobText = (k: Knob) =>
         data-reka-collection-item
         aria-orientation="horizontal"
         :aria-label="knobName(k)"
-        aria-valuemin="0"
-        :aria-valuemax="last"
+        :aria-valuemin="bounds(k)[0]"
+        :aria-valuemax="bounds(k)[1]"
         :aria-valuenow="at[k]"
         :aria-valuetext="knobText(k)"
         :style="{ left: `var(--${k === 'one' ? 'pos' : k})` }"
