@@ -1187,3 +1187,12 @@
   --d-tag-pl: var(--spacing-1);
   --d-tag-pr: 6px;
 }
+
+/* Ridisegno 2 · wave2fix: the phone on its side has no section bar under its pages (the column is at
+   the side), so it keeps the desktop's 48 under what the focus brings into view: with the bar's room
+   the Library's first focus scrolled its titles away (a02-005). */
+@media (orientation: landscape) {
+  [data-density='touch'] {
+    --d-page-scroll-b: var(--spacing-12);
+  }
+}

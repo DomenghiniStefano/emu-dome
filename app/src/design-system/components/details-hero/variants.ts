@@ -40,6 +40,10 @@ export const heroVariants = cva(
   },
 )
 
+/** `compact` in TV, the Library's head: the frame draws it as a plain section (a02-007), no page
+ * margins of its own (the page has them), no ground, nothing clipping the buttons' focus ring. */
+export const HERO_BARE = 'tv:overflow-visible tv:bg-transparent tv:p-0'
+export const HERO_BARE_HAZE = 'tv:hidden'
 /** The haze behind the head (`.ed-hero::before`): none on the phone. */
 export const HERO_HAZE = 'haze-hero touch:hidden'
 /** Cover and text side by side, at their foot; on the phone the cover at the top beside the name,

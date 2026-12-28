@@ -4,20 +4,27 @@ import { h } from 'vue'
 import Scan from './Scan.vue'
 
 describe('Scan', () => {
-  it('draws the package stage, hidden from readers, and the screen words as a status', () => {
+  it('draws the package stage, hidden from readers, the words and the Progress', () => {
     const w = mount(Scan, {
       props: { title: 'Ricerca in corso', framed: true },
       slots: { text: () => ['Nella cartella ', h('b', 'Giochi')], default: () => h('i', 'bar') },
     })
     const root = w.element as HTMLElement
     expect([...root.classList]).toEqual(['ed-scan', 'ed-scan--framed'])
-    expect(root.getAttribute('role')).toBe('status')
+    // The Progress announces its own count: no second live region around it.
+    expect(root.getAttribute('role')).toBeNull()
     const stage = root.querySelector('.ed-scan__stage')!
     expect(stage.getAttribute('aria-hidden')).toBe('true')
     expect(stage.querySelectorAll('.ed-scan__item.is-game')).toHaveLength(3)
     expect(root.querySelector('.ed-scan__title')?.textContent).toBe('Ricerca in corso')
     expect(root.querySelector('.ed-scan__text b')?.textContent).toBe('Giochi')
     expect(root.lastElementChild?.textContent).toBe('bar')
+    w.unmount()
+  })
+
+  it('words with no Progress are a status', () => {
+    const w = mount(Scan, { props: { title: 'Ricerca in corso' } })
+    expect(w.element.getAttribute('role')).toBe('status')
     w.unmount()
   })
 

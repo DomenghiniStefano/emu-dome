@@ -840,3 +840,20 @@
 /* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
    zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
 [data-layout="tv"] .ed-onb__scene{zoom:var(--tv-scale)}
+
+/* Ridisegno 2 · wave2fix: the phone's setup scenes with room to spare above their drawing give it
+   up when the text needs it (a shorter phone than the frames' 390 x 844), up to 96; the drawing
+   stays on the text, what rises goes under the bar. */
+.ed-onb--p:is(.cs-pag--vuota,.cs-pag--nessuno,.cs-pag--pronto) .ed-onb__scene{flex:0 1 auto;min-height:calc(var(--ed-onb-h) - 96px)}
+.ed-onb--p:is(.cs-pag--vuota,.cs-pag--nessuno,.cs-pag--pronto) .ed-onb__scene > .cs{top:auto;height:var(--ed-onb-h)}
+
+/* Ridisegno 2 · wave2fix: on its side, a setup scene with a height set is the phone's drawing (the
+   package draws none there, onboarding.ts): the box is the window's, the drawing stands on its foot
+   (the blank above it goes), centred in the 426 (393 wide). */
+.ed-onb--l .ed-onb__scene[style*="--ed-onb-h"]{bottom:0;height:auto}
+.ed-onb--l .ed-onb__scene[style*="--ed-onb-h"] .cs{top:auto;left:16px;height:var(--ed-onb-h)}
+
+/* Ridisegno 2 · wave2fix: beside a long button the words of a phone's row kept 70 px on 360 (the
+   frames are 390 and wider): under 100 the button goes on its own line. */
+.ed-onb--p [data-slot="ed-setting"]:has(> [data-slot="ed-setting__control"]){flex-wrap:wrap}
+.ed-onb--p [data-slot="ed-setting"]:has(> [data-slot="ed-setting__control"]) > [data-slot="ed-setting__text"]{flex:1 1 100px;min-width:0}

@@ -6,14 +6,16 @@ import { cva } from 'class-variance-authority'
 // `surface`, the colour only in the picture's well (`--game-well`).
 
 /** The row of cards (`ed-continues`): four columns in TV; on the phone a row that scrolls sideways
- * and stops on each card. Ridisegno 2 · 04: on the computer a carousel (bundle-aggiunte-dal-v2.2.css
+ * and stops on each card (on its side a column). Ridisegno 2 · 04: on the computer a carousel (bundle-aggiunte-dal-v2.2.css
  * 137-140): equal cards in a row that scrolls sideways, snaps on each card, runs to the window's right
  * edge (the next card cut there), no scrollbar; the trackpad and Shift + wheel scroll it (a plain
  * vertical wheel does not), the arrows in the block's head (ContinueNav) a card at a time, smoothly
  * where motion is allowed. The row keeps the focus ring's room inside it, above, below and before the
  * first card (`--d-ring-room`, given back by the same negative margin), since it clips. */
 export const CONTINUES =
-  'grid grid-cols-(--d-continues-cols) gap-(--d-continues-gap) continues-desk:flex continues-desk:gap-4 continues-desk:snap-x continues-desk:snap-mandatory continues-desk:-my-(--d-ring-room) continues-desk:-ml-(--d-ring-room) continues-desk:py-(--d-ring-room) continues-desk:pl-(--d-ring-room) continues-desk:scroll-pl-(--d-ring-room) continues-desk:scroll-pr-0 continues-desk:overflow-x-auto continues-desk:overflow-y-hidden continues-desk:overscroll-x-contain continues-desk:-mr-layout-margin continues-desk:pr-layout-margin continues-desk:[scrollbar-width:none] continues-desk:[&::-webkit-scrollbar]:hidden motion-ok:continues-desk:scroll-smooth touch:-mx-4 touch:flex touch:snap-x touch:snap-mandatory touch:scroll-px-4 touch:overflow-x-auto touch:px-4'
+  'grid grid-cols-(--d-continues-cols) gap-(--d-continues-gap) continues-desk:flex continues-desk:gap-4 continues-desk:snap-x continues-desk:snap-mandatory continues-desk:-my-(--d-ring-room) continues-desk:-ml-(--d-ring-room) continues-desk:py-(--d-ring-room) continues-desk:pl-(--d-ring-room) continues-desk:scroll-pl-(--d-ring-room) continues-desk:scroll-pr-0 continues-desk:overflow-x-auto continues-desk:overflow-y-hidden continues-desk:overscroll-x-contain continues-desk:-mr-layout-margin continues-desk:pr-layout-margin continues-desk:[scrollbar-width:none] continues-desk:[&::-webkit-scrollbar]:hidden motion-ok:continues-desk:scroll-smooth touch:-mx-4 touch:flex touch:snap-x touch:snap-mandatory touch:scroll-px-4 touch:overflow-x-auto touch:px-4 ' +
+  // The phone on its side: the Library's left column, the cards one under the other (a02-005).
+  'touch:landscape:mx-0 touch:landscape:flex-col touch:landscape:overflow-visible touch:landscape:px-0'
 
 /** The card: picture and text side by side; in TV upright, the picture 16:9 at its edges. The
  * focus ring on the whole card while its link has the focus. */

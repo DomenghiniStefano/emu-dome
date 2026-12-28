@@ -45,6 +45,12 @@ describe('the first run, pure parts', () => {
     expect(onbSceneHeight(OnbForm.Phone, ShowScene.Find)).toBeUndefined()
     expect(onbSceneHeight(OnbForm.Desktop, SetupScene.Empty)).toBeUndefined()
     expect(onbSceneHeight(OnbForm.Phone, SetupScene.Empty, 300)).toBe(300)
+    // On its side: the phone's drawings the window would cut, not the scene with its own drawing.
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Empty)).toBe(472)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.PadWaiting)).toBe(470)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Ready)).toBe(504)
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Found)).toBeUndefined()
+    expect(onbSceneHeight(OnbForm.Landscape, SetupScene.Saves)).toBeUndefined()
   })
 
   it('the root names its act and its setup page', () => {
@@ -146,6 +152,23 @@ describe('OnboardingLayout', () => {
       ),
     ).toBe('504px')
     s.unmount()
+  })
+})
+
+describe('OnboardingScene', () => {
+  it('the welcome stays over once done: closing the language sheet does not redraw it', async () => {
+    const w = mount(OnboardingLayout, { props: { scene: ShowScene.Welcome, step: 1 } })
+    const scene = () => w.element.querySelector('.ed-onb__scene')!.firstElementChild!
+    await w.setProps({ done: true })
+    const drawn = scene()
+    expect(drawn.classList.contains('is-done')).toBe(true)
+    await w.setProps({ done: false })
+    expect(scene()).toBe(drawn)
+    // Another scene and back: the act plays again.
+    await w.setProps({ scene: ShowScene.Find })
+    await w.setProps({ scene: ShowScene.Welcome })
+    expect(scene().classList.contains('is-done')).toBe(false)
+    w.unmount()
   })
 })
 

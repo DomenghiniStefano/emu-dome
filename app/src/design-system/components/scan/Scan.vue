@@ -11,6 +11,9 @@
 // - `framed`: the dashed edge of the library's drop area, on the computer.
 // - `still`: another scene on the screen is moving; «Riduci le animazioni» stops it by itself.
 //
+// A status only for words with no Progress: with one in the slot its count is the one live region,
+// a status around it would say the count twice.
+//
 // Stopped while running, its animations go back to their start: scan.css only pauses them, and the
 // still pose (the package's «t=0») is the one they hold before the first frame.
 import './scan.css'
@@ -44,7 +47,12 @@ watch(
 </script>
 
 <template>
-  <div ref="root" data-slot="ed-scan" :class="classes" :role="title ? 'status' : undefined">
+  <div
+    ref="root"
+    data-slot="ed-scan"
+    :class="classes"
+    :role="title && !$slots.default ? 'status' : undefined"
+  >
     <!-- The package's static markup, generated from its files: no user data in it. -->
     <!-- eslint-disable-next-line vue/no-v-html -->
     <div class="ed-scan__stage" aria-hidden="true" v-html="SCAN_STAGE"></div>

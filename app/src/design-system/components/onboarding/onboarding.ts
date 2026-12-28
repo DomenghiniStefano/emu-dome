@@ -47,9 +47,23 @@ export const SETUP_SCENE_H: Partial<Record<SetupScene, number>> = {
   readyNoGames: 462,
 }
 
-/** The scene's `--ed-onb-h`: the one given, else on the phone's setup the package's per scene. */
+/** The setup scenes the package draws for no phone on its side and that are taller than its
+ * window: there they keep the phone drawing's height, anchored at the window's foot
+ * (onboarding.css). */
+const LANDSCAPE_FROM_PHONE: readonly OnbScene[] = [
+  'empty',
+  'none',
+  'padWaiting',
+  'ready',
+  'readyNoGames',
+]
+
+/** The scene's `--ed-onb-h`: the one given, else on the phone's setup the package's per scene, and
+ * on its side the same for the phone drawings that must be anchored. */
 export function onbSceneHeight(form: OnbForm, scene: OnbScene, given?: number): number | undefined {
   if (given !== undefined) return given
-  if (form !== OnbForm.Phone || isShow(scene)) return undefined
+  if (isShow(scene)) return undefined
+  if (form === OnbForm.Desktop) return undefined
+  if (form === OnbForm.Landscape && !LANDSCAPE_FROM_PHONE.includes(scene)) return undefined
   return SETUP_SCENE_H[scene]
 }

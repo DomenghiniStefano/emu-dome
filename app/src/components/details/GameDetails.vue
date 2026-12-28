@@ -218,15 +218,24 @@ async function resetAll() {
 // (TV 24) between the hero band and the tabs (bundle.css `.ed-hero + .ed-page > .ed-seg--tabs`).
 const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-4 tv:pt-6')
 const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
-// The sticky part: the TV's compact head over the tab row, 16 (TV 24) apart as the page's blocks.
-const BAR = 'sticky top-0 z-sticky flex flex-col gap-4 bg-bg tv:gap-6'
+// The sticky part: the TV's compact head over the tab row, 16 (TV 24) apart as the page's blocks,
+// as wide as the page (no edges at its sides). Only while stuck does it take the page's ground, so
+// what scrolls under it is hidden: at rest the haze runs behind the tabs (a03-002).
+const BAR = 'sticky top-0 z-sticky -mx-(--d-page-x) flex flex-col gap-4 px-(--d-page-x) tv:gap-6'
+const BAR_STUCK = 'bg-bg'
+/** The TV's compact head stands 40 under the sections' row (a03-027). */
+const HEAD = cn(PAGE_HEAD, 'tv:pt-(--d-shell-top)')
 const HEAD_TITLE = cn(PAGE_TITLE, 'truncate')
 
 // TV: the hero has scrolled out of the page's view (a03-027), so the compact head shows.
 // The hero's section by its slot: DetailsHero is a fragment (its phone band beside it), so its
 // `$el` is an empty anchor with no height.
 const scrolled = ref(false)
+const stuck = ref(false)
 function onScroll() {
+  const top = rowTop()
+  stuck.value =
+    !!root.value && top !== null && root.value.scrollTop > 0 && root.value.scrollTop >= top
   const el = root.value?.querySelector<HTMLElement>('[data-slot="ed-hero"]')
   scrolled.value = !!el && !!root.value && root.value.scrollTop >= el.offsetHeight
 }
@@ -273,11 +282,16 @@ onMounted(async () => {
          (`shell-main-bare`: the safe area and 24 more), clear of the 24 px fade at the bottom. -->
     <div data-slot="ed-page" :class="PAGE">
       <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
-      <div ref="bar" :class="BAR">
+      <div
+        ref="bar"
+        data-slot="ed-details__bar"
+        :data-stuck="stuck || undefined"
+        :class="[BAR, stuck && BAR_STUCK]"
+      >
         <div
           v-if="uiMode.tv && scrolled"
           data-slot="ed-page__head"
-          :class="PAGE_HEAD"
+          :class="HEAD"
           aria-hidden="true"
         >
           <div class="min-w-0">

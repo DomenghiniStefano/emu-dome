@@ -23,5 +23,5 @@ export const EMPTY = 'm-auto box-border max-w-library-empty touch:max-w-none tv:
 
 /** The file dragged over the window (r02 «Trascina un file»): the scrim over everything, the framed
  * empty state 12 inside it. */
-export const DROP_SCRIM = 'pointer-events-none fixed inset-0 z-dialog bg-scrim'
+export const DROP_SCRIM = 'pointer-events-none fixed inset-0 z-dialog bg-scrim backdrop-blur-dim'
 export const DROP = 'absolute inset-3 box-border justify-center'
