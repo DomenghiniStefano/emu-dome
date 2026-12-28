@@ -2,7 +2,7 @@
 // «Continua a giocare»'s arrows ‹ › (DS.md §4 ContinueCard, `ed-carousel-nav`), for the block's
 // head: they scroll the row named by `controls` (ContinueCards' id) a card at a time, each with
 // `aria-controls` towards it; at the start ‹ and at the end › are `aria-disabled` (still focusable,
-// a press does nothing). Followed on the row's scroll and size. On the computer only.
+// a press does nothing). On the computer only.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
@@ -29,21 +29,46 @@ function scroll(dir: -1 | 1) {
   el.scrollBy({ left: dir * carouselStep(el) })
 }
 
+// Followed on the row's scroll, its size and its cards' (a card added or removed changes the
+// scroll width, not the row's box), and found when it appears after the arrows (the screen's cards
+// arriving later).
 let watched: HTMLElement | null = null
 let sizes: ResizeObserver | undefined
-onMounted(() => {
-  watched = row()
-  if (!watched) return
-  watched.addEventListener('scroll', update, { passive: true })
+let cards: MutationObserver | undefined
+let waiting: MutationObserver | undefined
+function observeCards(el: HTMLElement) {
+  for (const card of el.children) sizes?.observe(card)
+}
+function attach(): boolean {
+  const el = row()
+  if (!el) return false
+  watched = el
+  el.addEventListener('scroll', update, { passive: true })
   if (typeof ResizeObserver !== 'undefined') {
     sizes = new ResizeObserver(update)
-    sizes.observe(watched)
+    sizes.observe(el)
+    observeCards(el)
   }
+  cards = new MutationObserver(() => {
+    observeCards(el)
+    update()
+  })
+  cards.observe(el, { childList: true })
   update()
+  return true
+}
+onMounted(() => {
+  if (attach()) return
+  waiting = new MutationObserver(() => {
+    if (attach()) waiting?.disconnect()
+  })
+  waiting.observe(document.body, { childList: true, subtree: true })
 })
 onBeforeUnmount(() => {
   watched?.removeEventListener('scroll', update)
   sizes?.disconnect()
+  cards?.disconnect()
+  waiting?.disconnect()
 })
 </script>
 

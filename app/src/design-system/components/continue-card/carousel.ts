@@ -4,9 +4,11 @@ export function carouselEnds(scrollLeft: number, clientWidth: number, scrollWidt
   return { start: scrollLeft <= 1, end: scrollLeft + clientWidth >= scrollWidth - 1 }
 }
 
-/** One step of the arrows: a card and the gap after it (the row snaps on each card). */
+/** One step of the arrows: a card and the gap after it (the row snaps on each card), in the
+ * row's own CSS px as `scrollBy` takes them (`offsetWidth`, not the rect, which the interface
+ * zoom scales). */
 export function carouselStep(row: HTMLElement): number {
   const card = row.firstElementChild as HTMLElement | null
   const gap = parseFloat(getComputedStyle(row).columnGap) || 0
-  return (card?.getBoundingClientRect().width ?? row.clientWidth) + gap
+  return (card?.offsetWidth ?? row.clientWidth) + gap
 }

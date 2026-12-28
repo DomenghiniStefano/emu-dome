@@ -898,21 +898,13 @@
 
 /* Ridisegno 2 · 04: «Continua a giocare»'s carousel on the computer (bundle-aggiunte-dal-v2.2.css
    137-153, 157-160, 411; literals with no name there): a card min(440, 42 % of the row) wide, its
-   picture 176 beside four rows of text; the arrows in the block's head 36 (44 on the phone, where
-   the row has none: the size is the block actions' own). */
+   picture 176 beside four rows of text; the arrows in the block's head 36 (the computer only). */
 :root {
   --continue-desk-w: min(440px, 42%);
   --continue-desk-shot: 176px;
   --continue-desk-rows: auto auto auto 1fr;
   --continue-desk-cols: var(--continue-desk-shot) minmax(0, 1fr);
-}
-:root,
-[data-density],
-[data-layout] {
-  --d-carousel-nav: 36px;
-}
-[data-density='touch'] {
-  --d-carousel-nav: 44px;
+  --continue-desk-nav: 36px;
 }
 /* Ridisegno 2 · 04 (literals of bundle-aggiunte-dal-v2.2.css 803, 838, 860 with no name there): a slot
    row's columns (picture · words · end), an empty one's (words · end), the strip's (three slots and

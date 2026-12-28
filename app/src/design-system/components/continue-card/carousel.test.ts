@@ -10,16 +10,19 @@ useNavHarness()
 
 const game = { title: 'Pocket Quest', color: '#3d4a6d', meta: 'GBA · 14 h · today' }
 
-// A row 900 wide holding 2000 of cards, at `left`; each card 440 with 16 between.
-function size(row: HTMLElement, left: number) {
+// A row 900 wide holding `width` of cards, at `left`; each card 440 with 16 between, measured in
+// the row's own px (`offsetWidth`) while its rect is zoomed (an interface zoom of 2).
+function size(row: HTMLElement, left: number, width = 2000) {
   Object.defineProperties(row, {
     clientWidth: { configurable: true, value: 900 },
-    scrollWidth: { configurable: true, value: 2000 },
+    scrollWidth: { configurable: true, value: width },
     scrollLeft: { configurable: true, writable: true, value: left },
   })
   row.style.columnGap = '16px'
-  for (const card of row.children)
-    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 440, 200))
+  for (const card of row.children) {
+    Object.defineProperty(card, 'offsetWidth', { configurable: true, value: 440 })
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 880, 400))
+  }
 }
 
 async function carousel() {
@@ -74,5 +77,34 @@ describe('ContinueNav', () => {
     expect(forward.getAttribute('aria-disabled')).toBe('true')
     back.click()
     expect(by).toHaveBeenLastCalledWith({ left: -456 })
+  })
+
+  it('follows the cards: one more card makes › available without a scroll or a resize', async () => {
+    const { row, forward } = await carousel()
+    size(row, 0, 900)
+    row.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(forward.getAttribute('aria-disabled')).toBe('true')
+    size(row, 0, 2000)
+    row.append(document.createElement('article'))
+    await new Promise(r => setTimeout(r))
+    await nextTick()
+    expect(forward.getAttribute('aria-disabled')).toBeNull()
+  })
+
+  it('finds the row when it appears after the arrows', async () => {
+    const root = await scope(() => [h(ContinueNav, { controls: 'late-row' })])
+    const forward = root.querySelectorAll<HTMLButtonElement>(
+      '[data-slot=ed-carousel-nav] button',
+    )[1]!
+    expect(forward.getAttribute('aria-disabled')).toBe('true')
+    const late = document.createElement('div')
+    late.id = 'late-row'
+    late.append(document.createElement('article'))
+    size(late, 0)
+    root.append(late)
+    await new Promise(r => setTimeout(r))
+    await nextTick()
+    expect(forward.getAttribute('aria-disabled')).toBeNull()
   })
 })
