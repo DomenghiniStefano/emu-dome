@@ -61,9 +61,10 @@ export const shellBarVariants = cva(
       // `ed-shell__bar--game` (the phone, under DetailsHero's Scene): the game's colour at a fixed
       // lightness; in Chiaro the plain `surface`. Ridisegno 2 · 05: that bar holds the «Libreria»
       // pill, so 12 from the left on the phone (bundle.css 1937, `:has(> .ed-btn--back)`); through
-      // `cn()`, it re-sets the bar's margin.
+      // `cn()`, it re-sets the bar's margin. The pill keeps its own width at the start, in the
+      // desktop's grid at the page's margin, 32 with the bar's 12 (bundle.css 1936, 2263).
       game: {
-        true: 'touch:bg-game-card touch:in-data-[theme=light]:bg-surface touch:pl-3',
+        true: 'touch:bg-game-card touch:in-data-[theme=light]:bg-surface touch:pl-3 [&>button]:mr-auto [&>button]:ml-5 [&>button]:justify-self-start touch:[&>button]:ml-0',
         false: '',
       },
       // Ridisegno 2 · 02: an inner page on the phone (`ed-shell__bar ed-appbar`, bundle.css 1902-1903):

@@ -109,6 +109,8 @@ describe('AppShell', () => {
     const bar = root.querySelector('[data-slot="ed-shell__bar"]')?.className ?? ''
     expect(bar).toContain('touch:pl-3')
     expect(bar).not.toContain('touch:pl-layout-margin-touch')
+    // The pill hugs its words at the start on the desktop too, not the search field's width.
+    expect(bar).toContain('[&>button]:justify-self-start')
   })
 
   it('phone on its side with no column: the frame keeps the notch’s side clear', async () => {
