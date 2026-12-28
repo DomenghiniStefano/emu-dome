@@ -2,12 +2,13 @@
 // Game details (#34, #120; package SCHERMATE.md «03 · Scheda del gioco»), inside the Library
 // section. On top the Kit's DetailsHero (its way back «Libreria» is the shell bar's pill): the
 // cover, console, name, play time, «Riprendi» (or «Gioca») High,
-// the favourite and the Menu «…» (DetailsMenu); with the touch density the Game form, its band in
+// the favourite (no «…»: its items are in «File»); with the touch density the Game form, its band
+// in
 // the game's light (the shell's bar takes it too). Under it, on the page's margins: «Versioni»
 // when the game is one of several (DetailsVersions), then the pill tabs (tabs.ts), opening on
 // «Salvataggi» (DetailsSaves), then «Trucchi» (CheatsPanel), «Impostazioni» (DetailsSettings:
 // the game's own settings, its controls at the end) and «File» (DetailsFiles). L12 «Scegli la
-// copertina» (CoverPicker) opens from the Menu and from «File».
+// copertina» (CoverPicker) opens from «File».
 //
 // The tab row stays at the top while the page scrolls (sticky). A change of tab never moves the
 // page (#191): the page is at least as tall as its window, so it is never shortened under its
@@ -24,7 +25,6 @@ import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type LibraryGame, type SettingKey } from '@/emu'
 import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
-import { useSeparateGame } from '@/composables/useSeparateGame'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { DetailsHero, HeroForm } from '@/design-system/components/details-hero'
@@ -46,7 +46,6 @@ import { coverOf } from '@/components/cover/coverOf'
 import CoverPicker from '@/components/cover/CoverPicker.vue'
 import CheatsPanel from './CheatsPanel.vue'
 import DetailsFiles from './DetailsFiles.vue'
-import DetailsMenu from './DetailsMenu.vue'
 import DetailsSaves from './DetailsSaves.vue'
 import DetailsSettings from './DetailsSettings.vue'
 import DetailsVersions from './DetailsVersions.vue'
@@ -76,7 +75,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const failWith = useErrorSink()
-const separate = useSeparateGame()
 /** A version that cannot start says why and offers the way back (AppShell's dialog). */
 const unavailable = useGameUnavailable()
 
@@ -148,16 +146,7 @@ async function setFlags(flags: { favourite?: boolean; hidden?: boolean }) {
   }
 }
 
-/** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192). */
-async function setSeparated(separated: boolean) {
-  const g = game.value
-  if (!g) return
-  await separate(g, separated)
-}
-
-// L12, from «…» or from «File»; closing it puts the focus back where it was opened from (the «…»
-// once the Menu has closed, or «Scegli la copertina…»).
-const menu = ref(false)
+// L12, from «File»; closing it puts the focus back on «Scegli la copertina…».
 const pickingCover = ref(false)
 let coverReturn: HTMLElement | null = null
 function openCover() {
@@ -263,7 +252,6 @@ onMounted(async () => {
   >
     <DetailsHero
       ref="hero"
-      v-model:menu="menu"
       v-bind="coverOf(game)"
       class="flex-none"
       :console-name="t(`console.${game.console}`)"
@@ -276,11 +264,7 @@ onMounted(async () => {
       :form="touchDensity ? HeroForm.Game : HeroForm.Plain"
       @play="play"
       @favourite="setFlags({ favourite: !game.favourite })"
-    >
-      <template #menu>
-        <DetailsMenu :game="game" @cover="openCover" @flags="setFlags" @separated="setSeparated" />
-      </template>
-    </DetailsHero>
+    />
 
     <DetailsVersions
       :class="VERSIONS"

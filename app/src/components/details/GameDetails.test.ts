@@ -73,7 +73,6 @@ function show(g: LibraryGame) {
         DetailsSettings: SettingsPanel,
         CheatsPanel: stub,
         DetailsFiles: stub,
-        DetailsMenu: stub,
         DetailsVersions: stub,
         CoverPicker: stub,
       },
