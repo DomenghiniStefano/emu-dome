@@ -253,11 +253,6 @@
 [data-motion="reduce"] .ed-launch--domi [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none!important;left:32.5%;width:35%;opacity:1}
 .ed-launch--domi:is(.is-still,:has(> .ed-open.is-still)) .ed-launch__led,.ed-launch--domi:has(> .ed-open.is-still) > :not(.ed-open){animation:none!important}
 .ed-launch--domi:is(.is-still,:has(> .ed-open.is-still)) [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none!important;left:32.5%;width:35%;opacity:1}
-[data-motion="reduce"] .ed-open *,[data-motion="reduce"] .ed-open *::before,[data-motion="reduce"] .ed-open *::after{animation:none!important;transition:none!important}
-[data-motion="reduce"] .ed-open:is(.is-p0,.is-p25,.is-p50,.is-p75) .ed-open__crumb{display:none}
-[data-motion="reduce"] .ed-open .ed-open__ring:first-of-type{opacity:.35}
-[data-motion="reduce"] .ed-launch--domi .ed-launch__led,[data-motion="reduce"] .ed-launch--domi > :not(.ed-open){animation:none!important}
-[data-motion="reduce"] .ed-launch--domi [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none!important;left:32.5%;width:35%;opacity:1}
 
 .ed-close__mascot{transform-origin:50% 81%;--ed-close-sway:ed-close-plus-pull-a}
 .ed-close:is(.is-step2,.is-slow) .ed-close__mascot{--ed-close-sway:ed-close-plus-pull-b}
@@ -438,17 +433,6 @@
 .ed-close.is-still.is-done .ed-close__beam,.ed-close.is-still.is-error .ed-close__beam{opacity:0}
 .ed-close.is-still:not(.is-done,.is-error) .ed-close__beam{opacity:.5}
 .ed-close.is-still:not(.is-done,.is-error) .ed-close__eyes{translate:0 -10%}
-[data-motion="reduce"] .ed-close *,[data-motion="reduce"] .ed-close *::before,[data-motion="reduce"] .ed-close *::after{animation:none!important;transition:none!important}
-[data-motion="reduce"] .ed-close [data-g="a"],[data-motion="reduce"] .ed-close:is(.is-step2,.is-slow,.is-done) [data-g="b"],[data-motion="reduce"] .ed-close.is-done [data-g="c"]{opacity:0}
-[data-motion="reduce"] .ed-close :is(.ed-close__crumb,.ed-close__spark){display:none}
-[data-motion="reduce"] .ed-close .ed-close__ring:first-of-type{opacity:.35}
-[data-motion="reduce"] .ed-close:is(.is-done,.is-error) .ed-close__ring{opacity:0}
-[data-motion="reduce"] .ed-close.is-done .ed-close__slot{opacity:.28;scale:.94}
-[data-motion="reduce"] .ed-close.is-done .ed-close__eyes{opacity:0}
-[data-motion="reduce"] .ed-close.is-done .ed-close__mascot::after{opacity:1}
-[data-motion="reduce"] .ed-close.is-done .ed-close__beam,[data-motion="reduce"] .ed-close.is-error .ed-close__beam{opacity:0}
-[data-motion="reduce"] .ed-close:not(.is-done,.is-error) .ed-close__beam{opacity:.5}
-[data-motion="reduce"] .ed-close:not(.is-done,.is-error) .ed-close__eyes{translate:0 -10%}
 [data-motion="reduce"] .ed-close *,[data-motion="reduce"] .ed-close *::before,[data-motion="reduce"] .ed-close *::after{animation:none!important;transition:none!important}
 [data-motion="reduce"] .ed-close [data-g="a"],[data-motion="reduce"] .ed-close:is(.is-step2,.is-slow,.is-done) [data-g="b"],[data-motion="reduce"] .ed-close.is-done [data-g="c"]{opacity:0}
 [data-motion="reduce"] .ed-close :is(.ed-close__crumb,.ed-close__spark){display:none}

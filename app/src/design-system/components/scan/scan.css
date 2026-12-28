@@ -442,4 +442,3 @@
 /* fermo: le tavole (.is-still), «Riduci le animazioni» del DS e del sistema mostrano t=0: cartuccia sotto il raggio, due sulla mensola, nastro fermo */
 .ed-scan.is-still .ed-scan__stage *,.ed-scan.is-still .ed-scan__stage *::before,.ed-scan.is-still .ed-scan__stage *::after,.ed-scan.is-still [data-slot="ed-progress__value"]{animation-play-state:paused!important}
 [data-motion="reduce"] .ed-scan__stage *,[data-motion="reduce"] .ed-scan__stage *::before,[data-motion="reduce"] .ed-scan__stage *::after,[data-motion="reduce"] .ed-scan [data-slot="ed-progress__value"]{animation-play-state:paused!important}
-  [data-motion="reduce"] .ed-scan__stage *,[data-motion="reduce"] .ed-scan__stage *::before,[data-motion="reduce"] .ed-scan__stage *::after,[data-motion="reduce"] .ed-scan [data-slot="ed-progress__value"]{animation-play-state:paused!important}
