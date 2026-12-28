@@ -58,9 +58,6 @@ const emit = defineEmits<{
   back: []
   /** `slot`: the quick save to load once the game runs. */
   play: [game: LibraryGame, slot?: number]
-  /** Not sent any more (the backups are always open in «Salvataggi»): AppShell still listens to
-   * it; goes once the shell drops its `@backups`. */
-  backups: [LibraryGame]
   /** «Importa…»: the Saves section's import, for this game. */
   import: [LibraryGame]
   /** The Settings section at «Solo questo gioco»; `key`: on that setting's page, its row lit. */
