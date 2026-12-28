@@ -69,19 +69,13 @@ export function pageNote(
   page: string,
   entries: SettingEntry[],
 ): MessageKey | undefined {
-  if (SCOPELESS_PAGES.has(page) || (entries.length > 0 && entries.every(e => e.perDevice)))
+  if (entries.length > 0 && entries.every(e => e.perDevice))
     return schema.device === 'phone'
       ? 'settingsUi.scope.pageNote.phone'
       : 'settingsUi.scope.pageNote.desktop'
   if (schema.groups.some(g => g.id === 'app' && g.pages.includes(page))) return undefined
   return 'settingsUi.scope.pageNote.games'
 }
-
-/**
- * Pages the package draws without the ScopeBar (SCHERMATE «T01 · Video», «T01 · Controlli touch»):
- * edited at «Tutti i giochi» on this device, the device's note in the bar's place.
- */
-export const SCOPELESS_PAGES: ReadonlySet<string> = new Set(['video', 'touch'])
 
 /** Settings › Libreria's block «Ricerca» (the catalogue's `library` / `search`): drawn on the page
  * «Cartelle dei giochi» (#471), not on its own page; a search still finds its rows. */

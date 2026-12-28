@@ -98,13 +98,6 @@ describe('pageNote', () => {
       'settingsUi.scope.pageNote.phone',
     )
   })
-  it('Video and Controlli touch: the device’s line whatever their rows (no ScopeBar)', () => {
-    const mixed = [entry('video.fps'), entry('video.vsync', { perDevice: true })]
-    expect(pageNote(tree, 'video', mixed)).toBe('settingsUi.scope.pageNote.desktop')
-    expect(pageNote({ ...tree, device: 'phone' }, 'touch', [entry('touch.tvib')])).toBe(
-      'settingsUi.scope.pageNote.phone',
-    )
-  })
   it('a page of the «App» group: the bar’s own line; any other: for every game', () => {
     expect(pageNote(tree, 'general', [theme])).toBeUndefined()
     expect(pageNote(tree, 'saves', [entry('saves.slots')])).toBe('settingsUi.scope.pageNote.games')

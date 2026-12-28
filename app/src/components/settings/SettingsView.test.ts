@@ -843,22 +843,3 @@ describe('SettingsView', () => {
     w.unmount()
   })
 })
-
-describe('SettingsView, pages without the ScopeBar', () => {
-  it('Video: no levels even with rows set per console, the device’s line instead', async () => {
-    const fps = SCHEMA.entries.find(e => e.key === 'video.fps')!
-    const levels = fps.levels
-    fps.levels = ['default', 'global', 'console', 'game']
-    try {
-      const w = show({ startPage: 'video' })
-      await flushPromises()
-      expect(document.querySelector('[data-slot="ed-scope__note"]')?.textContent).toContain(
-        i18n.global.t('settingsUi.scope.pageNote.phone'),
-      )
-      expect(document.querySelector('[data-slot="ed-scope__label"]')).toBeNull()
-      w.unmount()
-    } finally {
-      fps.levels = levels
-    }
-  })
-})
