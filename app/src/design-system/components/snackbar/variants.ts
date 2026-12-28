@@ -30,7 +30,7 @@ export const snackbarHostVariants = cva(
         [SnackbarHostForm.PhoneLand]:
           'right-4 bottom-(--d-snack-land-bottom) left-snackbar-land-left',
         [SnackbarHostForm.Desk]: 'right-0 bottom-6 left-nav-rail',
-        [SnackbarHostForm.Game]: 'inset-x-4 top-4',
+        [SnackbarHostForm.Game]: 'inset-x-4 top-4 snackbar-from-top',
         [SnackbarHostForm.Tv]: 'inset-x-layout-margin-tv bottom-snackbar-tv-bottom',
       },
     },
@@ -47,7 +47,8 @@ export const snackbarVariants = cva(
       form: {
         [SnackbarHostForm.Phone]: '',
         [SnackbarHostForm.PhoneLand]: 'w-auto max-w-snackbar',
-        [SnackbarHostForm.Desk]: 'w-auto max-w-snackbar min-w-snackbar-min',
+        // Ridisegno 2 · 02: up to 560 (bundle.css 2289).
+        [SnackbarHostForm.Desk]: 'w-auto max-w-snackbar-wide min-w-snackbar-min',
         [SnackbarHostForm.Game]:
           'min-h-snackbar-game w-auto rounded-full py-0.5 text-(length:--text-body) leading-(--text-body--line-height)',
         [SnackbarHostForm.Tv]: 'w-auto',
@@ -59,7 +60,8 @@ export const snackbarVariants = cva(
 )
 export type SnackbarVariants = VariantProps<typeof snackbarVariants>
 
-export const SNACKBAR_TEXT = 'min-w-0 flex-1 tabular-nums'
+/** Ridisegno 2 · 02: its words wrap balanced (bundle.css 2290). */
+export const SNACKBAR_TEXT = 'min-w-0 flex-1 tabular-nums text-balance'
 /** The icon before the words: 20 by density, 16 on the desktop and over the game. */
 export const snackbarIconVariants = cva(
   'mr-2 inline-grid flex-none place-items-center align-middle',
@@ -99,6 +101,15 @@ export const snackbarActionVariants = cva(
  * light ink, invisible on the bar). */
 export const SNACKBAR_CLOSE = 'text-ink-inverse tv:text-ink-inverse'
 
+/** Ridisegno 2 · 02: the host's entry and exit, the package's classes bare (DS.md §4 «Motion»):
+ * rising 8 with a fade in 200 (over the game coming down, `snackbar-from-top`), leaving in 200;
+ * «Riduci le animazioni» makes them fades (motion.css). */
+export const SnackbarMotion = {
+  Enter: 'ed-enter-snackbar',
+  Exit: 'ed-exit-snackbar',
+} as const
+
+// The game's hint (GameHud) still comes in by these transitions (its card is R2-10's).
 // Coming in from the nearest edge in 200 ms, leaving in 150; under «Riduci le animazioni» a fade.
 export const SNACKBAR_ENTER = 'transition duration-snackbar-in ease-out'
 export const SNACKBAR_LEAVE = 'transition duration-fast ease-out'

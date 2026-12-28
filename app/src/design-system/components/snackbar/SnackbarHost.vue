@@ -17,13 +17,7 @@ import {
   snackbarDuration,
 } from './snackbar'
 import Snackbar from './Snackbar.vue'
-import {
-  SNACKBAR_ENTER,
-  SNACKBAR_LEAVE,
-  SnackbarHostForm,
-  snackbarFromVariants,
-  snackbarHostVariants,
-} from './variants'
+import { SnackbarHostForm, SnackbarMotion, snackbarHostVariants } from './variants'
 
 const props = withDefaults(defineProps<{ form?: SnackbarHostForm; hold?: boolean }>(), {
   form: SnackbarHostForm.Desk,
@@ -31,7 +25,6 @@ const props = withDefaults(defineProps<{ form?: SnackbarHostForm; hold?: boolean
 
 const queue = ref<SnackbarQueue>(EMPTY_QUEUE)
 const current = computed(() => queue.value.current)
-const from = computed(() => snackbarFromVariants({ form: props.form }))
 
 // The time left of the one shown, counting only while nothing holds it.
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -148,10 +141,8 @@ defineExpose({ show, dismiss, withdraw })
   >
     <Transition
       mode="out-in"
-      :enter-active-class="SNACKBAR_ENTER"
-      :leave-active-class="SNACKBAR_LEAVE"
-      :enter-from-class="from"
-      :leave-to-class="from"
+      :enter-active-class="SnackbarMotion.Enter"
+      :leave-active-class="SnackbarMotion.Exit"
     >
       <Snackbar
         v-if="current"

@@ -119,4 +119,5 @@ export const dsTexts = (): DsTexts => ({
   modcount: (n: number) => t('ds.modcount.text', { n }, n),
   modcountName: (n: number) => t('ds.modcount.name', { n }, n),
   dialogCancel: t('ds.dialog.cancel'),
+  bannerClose: t('ds.banner.close'),
 })

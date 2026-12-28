@@ -42,7 +42,8 @@ export const bannerVariants = cva(
       },
       layout: {
         [BannerLayout.Block]: 'items-start',
-        [BannerLayout.Inline]: 'items-center',
+        // Ridisegno 2 · 02: the icon on the title's line here too (bundle.css 2250-2251).
+        [BannerLayout.Inline]: 'items-start',
         [BannerLayout.Status]: 'items-start',
       },
     },
@@ -68,7 +69,10 @@ export const bannerBodyVariants = cva('min-w-0 flex-1', {
   variants: {
     layout: {
       [BannerLayout.Block]: 'flex flex-col gap-0.5',
-      [BannerLayout.Inline]: 'flex flex-row flex-wrap items-baseline gap-2',
+      // Ridisegno 2 · 02 (`ed-banner--inline`, bundle.css 2252-2257): on the desktop and in TV the
+      // title and the actions share the first line, the text under them; on the phone a column.
+      [BannerLayout.Inline]:
+        'flex flex-row flex-wrap items-center gap-x-4 touch:flex-col touch:items-stretch touch:gap-0.5',
       [BannerLayout.Status]:
         'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-4 touch:flex touch:flex-col touch:items-stretch touch:gap-4',
     },
@@ -94,7 +98,7 @@ export const bannerActionsVariants = cva(
     variants: {
       layout: {
         [BannerLayout.Block]: 'mt-2',
-        [BannerLayout.Inline]: 'ml-auto',
+        [BannerLayout.Inline]: 'order-2 ml-auto flex-nowrap touch:order-none touch:mt-2 touch:ml-0',
         [BannerLayout.Status]: 'flex-nowrap touch:flex-col',
       },
     },
@@ -102,8 +106,20 @@ export const bannerActionsVariants = cva(
   },
 )
 
-/** The close button: pulled into the padding's corner. */
-export const BANNER_CLOSE = '-mt-1 -mr-1'
+/** Ridisegno 2 · 02: the close button (`ed-banner__close`, bundle.css 2318-2326): an IconButton 36
+ * with its icon 20 on the desktop, 44 and 22 on the phone, the control's size in TV, at `ink`,
+ * centred on the title's line and pulled into the padding's corner (utilities.css `banner-close`:
+ * its icon's size). */
+export const BANNER_CLOSE =
+  'h-(--d-banner-close) flex-none self-start text-ink mt-(--d-banner-close-mt) -mr-(--d-banner-close-mr) -ml-(--d-banner-close-ml) banner-close tv:text-ink'
+/** Ridisegno 2 · 02: inline, the title takes the line's room, the text goes under it. */
+export const BANNER_TITLE_INLINE = 'min-w-0 flex-auto touch:flex-none'
+export const BANNER_TEXT_INLINE = 'order-3 basis-full touch:order-none'
+/** Ridisegno 2 · 02: the foot (`ed-banner__foot`, bundle.css 2193-2196): a line after the actions
+ * («Account Google collegato · Esci»), its parts 4 and 12 apart, spread on the phone; a Low last
+ * moves out by half its padding. */
+export const BANNER_FOOT =
+  'm-0 flex min-w-0 flex-wrap items-center justify-start gap-x-3 gap-y-1 text-(length:--d-body-fs) leading-(--d-body-lh) touch:justify-between [&>[data-emphasis=low]:last-child]:-mr-(--d-banner-foot-pull)'
 
 // The stack (`ed-banners`): at most two shown, the most serious on top and between equals the
 // newest; from the third a Low row «N altri avvisi».

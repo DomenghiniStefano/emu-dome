@@ -936,3 +936,27 @@
 [data-layout='tv'] {
   --d-dialog-basic-w: calc(880px * var(--tv-scale));
 }
+/* A Banner's × (`ed-banner__close`, bundle.css 2318-2326): 36 with its icon 20, the phone 44 and
+   22, TV the control's size and the solo icon; centred on the title's line, pulled into the
+   padding (half the card's padding on the right, 4 on the left; the phone 10 and 4; TV half and
+   0). Its foot's Low last moves out by half its padding (2196). Names not in the package. */
+:root,
+[data-density],
+[data-layout] {
+  --d-banner-close: 36px;
+  --d-banner-close-icon: 20px;
+  --d-banner-close-mt: calc((var(--d-heading-lh) - var(--d-banner-close)) / 2);
+  --d-banner-close-mr: calc(var(--d-card-pad) * 0.5);
+  --d-banner-close-ml: var(--spacing-1);
+  --d-banner-foot-pull: calc(var(--d-pad-x-sm) * 0.5);
+}
+[data-density='touch'] {
+  --d-banner-close: 44px;
+  --d-banner-close-icon: 22px;
+  --d-banner-close-mr: 10px;
+}
+[data-layout='tv'] {
+  --d-banner-close: var(--d-ctl);
+  --d-banner-close-icon: var(--d-icon-solo);
+  --d-banner-close-ml: 0px;
+}

@@ -170,6 +170,8 @@ export interface DsTexts {
   modcountName: (n: number) => string
   /** The full-screen Dialog's × on the phone (`ed-dialog--fullscreen`): «Annulla». */
   dialogCancel: string
+  /** A Banner's × (`ed-banner__close`): «Chiudi l’avviso». */
+  bannerClose: string
 }
 
 /** One text per state of the Cloud (CloudStatus' `CloudState`). */

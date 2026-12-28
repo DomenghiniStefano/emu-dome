@@ -537,3 +537,18 @@
     animation-timeline: scroll(self block);
   }
 }
+/* A Banner's × (`ed-banner__close`, bundle.css 2322-2326): its icon 20 · 22 · the solo icon, over
+   the Button's own icon size. */
+@utility banner-close {
+  & svg {
+    width: var(--d-banner-close-icon);
+    height: var(--d-banner-close-icon);
+  }
+}
+/* Over the game a Snackbar comes down from the top (bundle.css 2142 `.ed-snackbar-host--game
+   .ed-enter-snackbar`): the host renames its entry's keyframes. */
+@utility snackbar-from-top {
+  & .ed-enter-snackbar {
+    animation-name: ed-k-snack-in-top;
+  }
+}

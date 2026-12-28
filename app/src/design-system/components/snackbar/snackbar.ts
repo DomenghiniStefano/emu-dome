@@ -53,23 +53,32 @@ export function snackbarDuration(
   where: { game?: boolean; tv?: boolean; hold?: boolean } = {},
 ): number | null {
   if (item.busy) return null
-  if (where.tv) return 4000
+  if (where.tv) return OUTCOME_MS
   if (item.tone === SnackbarTone.Error && item.action) return null
-  if (item.action || item.tone === SnackbarTone.Error) return where.hold ? null : 8000
-  return where.game ? 3000 : 4000
+  if (item.action || item.tone === SnackbarTone.Error) return where.hold ? null : OUTCOME_UNDO_MS
+  return where.game ? 3000 : OUTCOME_MS
 }
+
+/** Ridisegno 2 · 02: an outcome's time and one with «Annulla»'s, the package's `--dur-outcome` and
+ * `--dur-outcome-undo` (tokens/motion.css: 4 s, 8 s; a timer needs the number). */
+export const OUTCOME_MS = 4000
+export const OUTCOME_UNDO_MS = 8000
 
 /** An outcome a system event may replace: no action, not in progress, not an error. */
 const plain = (item: SnackbarItem) => !item.action && !item.busy && item.tone !== SnackbarTone.Error
 
-/** The queue with `item` added. */
+/** The queue with `item` added. Ridisegno 2 · 02 (DS.md §4 «Snackbar»: «una alla volta, la nuova
+ * sostituisce la vecchia»): an outcome takes the place of the one shown. A system event («Controller
+ * collegato», nobody's action) is the one exception: it replaces only a plain outcome and waits
+ * behind one with an action, in progress or an error, so it never hides an «Annulla», a «non
+ * spegnere» or a «Riprova». */
 export function enqueue(q: SnackbarQueue, item: SnackbarItem): SnackbarQueue {
   const same = (other: SnackbarItem) => item.key !== undefined && other.key === item.key
   if (!q.current || same(q.current)) return { current: item, waiting: q.waiting }
   if (q.waiting.some(same))
     return { current: q.current, waiting: q.waiting.map(w => (same(w) ? item : w)) }
-  if (item.system && plain(q.current)) return { current: item, waiting: q.waiting }
-  const at = item.system ? q.waiting.findIndex(plain) : -1
+  if (!item.system || plain(q.current)) return { current: item, waiting: q.waiting }
+  const at = q.waiting.findIndex(plain)
   const waiting = [...q.waiting]
   waiting.splice(at < 0 ? waiting.length : at, 0, item)
   return { current: q.current, waiting }

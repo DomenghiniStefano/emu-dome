@@ -318,3 +318,8 @@
     var(--size-snackbar-tv-bottom) + var(--d-snack-h) + var(--spacing-4)
   );
 }
+/* Ridisegno 2 · 02: the Snackbar on the desktop is at most 560 wide (bundle.css 2289, DS.md §4
+   «Snackbar»: «fino a 560»). Not a package name. */
+@theme static {
+  --container-snackbar-wide: 560px;
+}

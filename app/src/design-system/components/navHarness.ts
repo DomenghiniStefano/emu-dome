@@ -140,6 +140,7 @@ export const TEST_TEXTS: DsTexts = {
   modcount: (n: number) => `${n} changed`,
   modcountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
   dialogCancel: 'Cancel',
+  bannerClose: 'Close the notice',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

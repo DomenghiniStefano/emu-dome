@@ -19,35 +19,33 @@ useNavHarness()
 const undo = { label: 'Annulla', run: () => {} }
 
 describe('the queue', () => {
-  it('shows one at a time, the others waiting in order', () => {
-    const a = { text: 'Slot 2 eliminato' }
+  it('Ridisegno 2 · 02: one at a time, the new replaces the old, even one with «Annulla»', () => {
+    const a = { text: 'Slot 2 eliminato', action: undo }
     const b = { text: '3 giochi aggiunti' }
     const q = enqueue(enqueue(EMPTY_QUEUE, a), b)
-    expect(q.current).toBe(a)
-    expect(q.waiting).toEqual([b])
-    expect(dequeue(q).current).toBe(b)
-    expect(dequeue(dequeue(q)).current).toBeNull()
+    expect(q.current).toBe(b)
+    expect(q.waiting).toEqual([])
+    expect(dequeue(q).current).toBeNull()
   })
 
   it('an item with the key of one shown or waiting updates it in place', () => {
-    const q = enqueue(enqueue(EMPTY_QUEUE, { key: 'scan', text: '1 gioco aggiunto' }), {
-      key: 'sync',
-      text: 'Copia in corso',
-    })
-    const three = { key: 'scan', text: '3 giochi aggiunti' }
-    expect(enqueue(q, three).current).toBe(three)
-    const done = { key: 'sync', text: 'Copia completata' }
-    expect(enqueue(q, done).waiting).toEqual([done])
+    const saving = { key: 'save', text: 'Salvataggio in corso', busy: true }
+    const pad = { key: 'pad', text: 'Controller collegato', system: true }
+    const q = enqueue(enqueue(EMPTY_QUEUE, saving), pad)
+    const saved = { key: 'save', text: 'Salvato' }
+    expect(enqueue(q, saved).current).toBe(saved)
+    const gone = { key: 'pad', text: 'Controller scollegato', system: true }
+    expect(enqueue(q, gone).waiting).toEqual([gone])
   })
 
-  it('a system event replaces one with no action and waits only behind those with one', () => {
+  it('a system event replaces one with no action and waits behind one with an action', () => {
     const plain = { text: '3 giochi aggiunti' }
     const pad = { text: 'Controller collegato', system: true }
     expect(enqueue(enqueue(EMPTY_QUEUE, plain), pad).current).toBe(pad)
     const withAction = { text: 'Slot 2 eliminato', action: undo }
-    const q = enqueue(enqueue(enqueue(EMPTY_QUEUE, withAction), plain), pad)
+    const q = enqueue(enqueue(EMPTY_QUEUE, withAction), pad)
     expect(q.current).toBe(withAction)
-    expect(q.waiting).toEqual([pad, plain])
+    expect(q.waiting).toEqual([pad])
   })
 
   it('a system event waits behind an outcome in progress or an error, never replacing it', () => {
@@ -98,16 +96,21 @@ describe('SnackbarHost', () => {
     await nextTick()
   }
 
-  it('shows them one at a time, each for its time', async () => {
+  it('shows one at a time for its time; a new one takes its place at once', async () => {
     const { show, text } = await host()
-    await show({ text: 'Slot 2 eliminato' })
+    const first = vi.fn()
+    await show({ text: 'Slot 2 eliminato', gone: first })
+    await later(1000)
     await show({ text: '3 giochi aggiunti' })
-    expect(text()).toBe('Slot 2 eliminato')
-    await later(3999)
-    expect(text()).toBe('Slot 2 eliminato')
-    await later(1)
     await later(200)
     expect(text()).toBe('3 giochi aggiunti')
+    expect(first).toHaveBeenCalledTimes(1)
+    // Its own full time from now: 4 s.
+    await later(3799)
+    expect(text()).toBe('3 giochi aggiunti')
+    await later(1)
+    await later(200)
+    expect(text()).toBeUndefined()
   })
 
   it('held while the pointer is on it, then the time left', async () => {
@@ -190,14 +193,14 @@ describe('SnackbarHost', () => {
     expect(text()).toContain('B')
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).not.toHaveBeenCalled()
-    // A waiting one replaced, and one updated in place bringing its own `gone` again.
-    const waiting = vi.fn()
-    await show({ key: 'w', text: 'Copia in corso', gone: waiting })
-    await show({ key: 'w', text: 'Copia completata', gone: waiting })
-    expect(waiting).not.toHaveBeenCalled()
+    // One updated in place bringing its own `gone` again; the one it took the place of is gone.
+    const updated = vi.fn()
+    await show({ key: 'w', text: 'Copia in corso', gone: updated })
+    expect(second).toHaveBeenCalledTimes(1)
+    await show({ key: 'w', text: 'Copia completata', gone: updated })
+    expect(updated).not.toHaveBeenCalled()
     await show({ key: 'w', text: 'Copia non riuscita', gone: vi.fn() })
-    expect(waiting).toHaveBeenCalledTimes(1)
-    expect(second).not.toHaveBeenCalled()
+    expect(updated).toHaveBeenCalledTimes(1)
   })
 
   it('unmounted with one shown and one waiting: both are gone (#471)', async () => {
