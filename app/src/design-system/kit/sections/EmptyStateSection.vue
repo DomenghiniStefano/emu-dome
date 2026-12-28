@@ -34,10 +34,12 @@ const scenes = Object.values(IlloScene)
           text="Il gioco si salva da solo quando lo chiudi. I salvataggi che importi compaiono qui."
         >
           <template #actions>
-            <Button :icon="Library" @click="go">Apri la libreria</Button>
+            <Button :icon="Library" @click="go">Apri la Libreria</Button>
             <Button :emphasis="Low" :icon="Download" @click="go">Importa un salvataggio…</Button>
           </template>
-          <template #foot>Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc</template>
+          <template #foot
+            >EmuDome legge i file .sav, .dsv e .duc di DeSmuME e di altri emulatori.</template
+          >
         </EmptyState>
         <span :class="cap">Pagina: icona, titolo, testo, azioni</span>
       </div>
@@ -137,9 +139,11 @@ const scenes = Object.values(IlloScene)
           text="Il gioco si salva da solo mentre giochi."
         >
           <template #actions>
-            <Button :icon="Library" @click="go">Apri la libreria</Button>
+            <Button :icon="Library" @click="go">Apri la Libreria</Button>
           </template>
-          <template #foot>Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc</template>
+          <template #foot
+            >EmuDome legge i file .sav, .dsv e .duc di DeSmuME e di altri emulatori.</template
+          >
         </EmptyState>
         <span :class="cap">Pagina, --xl: unico contenuto della pagina (a08-004)</span>
       </div>
