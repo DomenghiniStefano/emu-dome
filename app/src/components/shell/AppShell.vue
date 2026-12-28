@@ -465,7 +465,6 @@ const hints = computed(() =>
                 :return-to="arrivalFor(route, 'library')?.cover ?? null"
                 :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
                 @open="(g, slot) => emit('openGame', g, slot)"
-                @open-saves="g => go(savesFor(route, g.id))"
                 @details="g => go(openDetails(route, g.id))"
               />
               <SavesView

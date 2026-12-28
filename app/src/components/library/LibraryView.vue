@@ -71,10 +71,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** `slot`: the quick save to load once the game runs («Riprendi»). */
   open: [game: LibraryGame, slot?: number]
-  /** No longer emitted (a «Continua a giocare» card opens the details now, package DS.md
-   * «ContinueCard»): kept declared while AppShell still listens to it, so its listener does not
-   * fall through to this view's several roots. Goes with AppShell's `@open-saves`. */
-  openSaves: [LibraryGame]
   /** L04: the game's details. */
   details: [LibraryGame]
 }>()
