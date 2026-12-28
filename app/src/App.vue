@@ -208,6 +208,7 @@ onMounted(async () => {
       :game-size="session.gameSize.value"
       :game-id="game.id"
       @overlay="open => report(session.setOverlay(open))"
+      @menu="report(session.setMenu(true))"
     />
     <LidClosedDialog
       v-if="screens.shown.value?.lidClosed && !menuOpen && !flow.ending"

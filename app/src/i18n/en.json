@@ -2882,7 +2882,8 @@
     "appliedGame": "{name} applied to this game",
     "changedGame": "Saved for this game: {name}",
     "undoChange": "Undo the change",
-    "speedMax": "Maximum"
+    "speedMax": "Maximum",
+    "loadedTv": "{text}. You can undo it from the quick menu"
   },
   "controls": {
     "keyboard": "Keyboard",
@@ -3704,7 +3705,8 @@
       "expand": "Expand the menu",
       "collapse": "Shrink the menu",
       "pullUp": "Pull up to see everything",
-      "moreBelow": "More below"
+      "moreBelow": "More below",
+      "open": "Open the quick menu"
     },
     "game": {
       "play": "Play",

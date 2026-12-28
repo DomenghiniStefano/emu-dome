@@ -223,6 +223,8 @@ export interface DsTexts {
   qmCollapse: string
   qmPullUp: string
   qmMoreBelow: string
+  /** The quick menu's button over the game (`ed-menu-btn`): «Apri il menu rapido». */
+  qmOpen: string
 }
 
 /** One text per state of the Cloud (CloudStatus' `CloudState`). */

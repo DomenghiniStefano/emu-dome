@@ -155,4 +155,5 @@ export const dsTexts = (): DsTexts => ({
   qmCollapse: t('ds.qm.collapse'),
   qmPullUp: t('ds.qm.pullUp'),
   qmMoreBelow: t('ds.qm.moreBelow'),
+  qmOpen: t('ds.qm.open'),
 })

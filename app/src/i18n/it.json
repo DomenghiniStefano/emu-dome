@@ -2882,7 +2882,8 @@
     "appliedGame": "{name} applicato a questo gioco",
     "changedGame": "Salvato per questo gioco: {name}",
     "undoChange": "Annulla la modifica",
-    "speedMax": "Massima"
+    "speedMax": "Massima",
+    "loadedTv": "{text}. Puoi annullare dal menu rapido"
   },
   "controls": {
     "keyboard": "Tastiera",
@@ -3704,7 +3705,8 @@
       "expand": "Allarga il menu",
       "collapse": "Riduci il menu",
       "pullUp": "Tira su per vedere tutto",
-      "moreBelow": "Altre voci sotto"
+      "moreBelow": "Altre voci sotto",
+      "open": "Apri il menu rapido"
     },
     "game": {
       "play": "Gioca",

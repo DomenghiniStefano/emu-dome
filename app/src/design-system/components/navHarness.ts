@@ -176,6 +176,7 @@ export const TEST_TEXTS: DsTexts = {
   qmCollapse: 'Shrink the menu',
   qmPullUp: 'Pull up to see everything',
   qmMoreBelow: 'More below',
+  qmOpen: 'Open the quick menu',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
