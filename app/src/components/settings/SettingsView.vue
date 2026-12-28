@@ -845,6 +845,7 @@ watchEffect(() => {
             :page="page"
             :label="pageLabel"
             :changed-on="changedOn"
+            :cloud-line="cloudLine"
             @pick="pickFromList"
           />
           <div

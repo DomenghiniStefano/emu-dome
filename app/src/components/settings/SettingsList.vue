@@ -12,6 +12,7 @@ import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { ModCount } from '@/design-system/components/setting-row'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { msg } from '@/lib/settingsModel'
+import { CLOUD_PAGE } from '@/components/shell/route'
 import type { NavGroup, NavPage } from './settingsNav'
 
 defineProps<{
@@ -20,6 +21,8 @@ defineProps<{
   page: string
   label: (page: NavPage) => string
   changedOn: (page: string) => number
+  /** Under Cloud's name: its state (useCloudNavLine), none before the sign-in. */
+  cloudLine?: string
 }>()
 const emit = defineEmits<{ pick: [page: string] }>()
 const { t, te } = useI18n()
@@ -35,6 +38,7 @@ const texts = useDsTexts()
           v-for="p in g.pages"
           :key="p.id"
           :title="label(p)"
+          :sub="p.id === CLOUD_PAGE ? cloudLine : undefined"
           :trail="ListItemTrail.Page"
           :aria-current="p.id === page ? 'page' : undefined"
           :data-nav-initial="p.id === page ? '' : undefined"
