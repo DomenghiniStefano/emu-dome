@@ -8,6 +8,7 @@ import {
   type DateContext,
   dateTimeText,
   dayText,
+  midDateTimeText,
   daysBefore,
   durationText,
   shortDateText,
@@ -203,6 +204,11 @@ export function whenLabel(ms: number, now = Date.now()): string {
   return dateTimeText(ms, dateContext(now), t)
 }
 
+/** `whenLabel` inside a sentence: «ultima partita ieri, 14:40», «Sincronizzato oggi, 11:06». */
+export function whenMidLabel(ms: number, now = Date.now()): string {
+  return midDateTimeText(ms, dateContext(now), t)
+}
+
 /** When a save was written, inside a sentence: «oggi alle 08:12», «12 nov alle 19:02». The
  * sentences that hold it move to `whenLabel`'s form («… (Oggi, 18:32)») with their screen cards. */
 export function saveWhenLabel(ms: number, now = Date.now()): string {
@@ -215,7 +221,7 @@ export function saveWhenLabel(ms: number, now = Date.now()): string {
 }
 
 /** When a save was written, in a sentence that names the save by its time («Il salvataggio
- * automatico è {when}»): «di oggi alle 08:12», «del 12 nov alle 19:02» (item 116). */
+ * automatico è {when}»): «di oggi, 08:12», «del 12 nov, 19:02» (item 116). */
 export function saveOfWhenLabel(ms: number, now = Date.now()): string {
   const ctx = dateContext(now)
   const time = timeText(ms, ctx)

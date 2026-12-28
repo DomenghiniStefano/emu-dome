@@ -45,7 +45,7 @@ const unlinkOf = (name: string) =>
   ) ?? undefined
 const byText = (text: string) =>
   [...document.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.trim() === text)
-const addButton = () => byText(t('library.folders.add'))
+const addButton = () => byText(t('library.addGamesMenu'))
 async function press(el: HTMLElement | undefined) {
   el?.focus()
   nextMillisecond()

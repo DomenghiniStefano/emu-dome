@@ -123,7 +123,7 @@ describe('CoverPicker’s ways out', () => {
     await flushPromises()
     expect(w.emitted('close')).toBeUndefined()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain(
-      'This image can’t be used.',
+      'EmuDome can’t use this image.',
     )
   })
 })

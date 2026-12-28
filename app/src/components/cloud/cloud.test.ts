@@ -16,7 +16,6 @@ import {
   cloudToSay,
   transferKey,
   transferShare,
-  midSentence,
   type TransferLine,
 } from './cloud'
 import { CloudState } from '@/design-system/components/cloud-status'
@@ -283,16 +282,6 @@ describe('bannerError', () => {
   })
   it('is null for any other, which keeps its own text', () => {
     expect(bannerError({ code: 'cloudRequestFailed' })).toBeNull()
-  })
-})
-
-describe('midSentence', () => {
-  const now = new Date(2026, 11, 28, 12, 0).getTime()
-  const at = (d: number, h: number) => new Date(2026, 11, d, h, 6).getTime()
-  it('starts today and yesterday in lower case, a date as it is', () => {
-    expect(midSentence('Oggi, 11:06', at(28, 11), now)).toBe('oggi, 11:06')
-    expect(midSentence('Ieri, 00:06', at(27, 0), now)).toBe('ieri, 00:06')
-    expect(midSentence('Sab, 23:06', at(26, 23), now)).toBe('Sab, 23:06')
   })
 })
 

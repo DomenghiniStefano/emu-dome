@@ -114,7 +114,7 @@ describe('SaveSlot', () => {
     const menu = document.querySelector<HTMLElement>('[role="menu"]')!
     const note = document.getElementById(menu.getAttribute('aria-describedby')!)
     expect(note?.textContent?.trim()).toBe(
-      'Made with an older version of the emulator: it might not load.',
+      'Made with an older version of the emulator. It might not load.',
     )
   })
 

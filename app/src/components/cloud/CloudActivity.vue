@@ -16,8 +16,7 @@ import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
 import { noticeView, type NoticeIcon } from '@/components/notifications/notifications'
 import { useNotifications } from '@/components/notifications/useNotifications'
-import { whenLabel } from '@/i18n/labels'
-import { midSentence } from './cloud'
+import { whenLabel, whenMidLabel } from '@/i18n/labels'
 import { cloudActivity } from './cloudActivity'
 
 const i18n = useI18n()
@@ -43,7 +42,7 @@ const rows = computed(() =>
         ? t('cloud.activity.about', { title: v.gameTitle, what: v.title })
         : v.title,
       sub: touchDensity.value
-        ? t('cloud.activity.line', { text: v.text, when: midSentence(when, n.at) })
+        ? t('cloud.activity.line', { text: v.text, when: whenMidLabel(n.at) })
         : v.text,
       when,
     }

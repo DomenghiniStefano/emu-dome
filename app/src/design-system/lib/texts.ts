@@ -17,6 +17,7 @@ export interface DsTexts {
   captureEmpty: string
   /** A CaptureField listening: «Premi un tasto». */
   captureListening: string
+  captureListeningPad: string
   /** The Button beside a CaptureField that holds a key: «Cambia». */
   captureChange: string
   /** The help under a CaptureField listening: Esc held on the keyboard, the back button held on

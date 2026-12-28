@@ -61,7 +61,7 @@ describe('TvLibrary, its head (r02 L01 `-t`)', () => {
   it('says the time and the last game, nothing before them', async () => {
     const root = await mountLibrary()
     const meta = root.querySelector('[data-slot="ed-hero__meta"]')!.textContent
-    expect(meta).toMatch(/^3 h played · last played: \S/)
+    expect(meta).toMatch(/^3 h played · last played \S/)
   })
 
   it('«Resume» starts the focus and the keys’ bar says it; «Game details» is its own words', async () => {
