@@ -94,11 +94,12 @@ const go = () => {}
         <div :class="stage" :style="size(640, 120)">
           <AppBar title="Video" back :class="fill" @back="go">
             <CloudStatus :state="CloudState.Attention" :size="ButtonSize.Small" @click="go" />
+            <CloudStatus :state="CloudState.Offline" :size="ButtonSize.Small" @click="go" />
           </AppBar>
         </div>
         <span :class="cap"
           >AppBar da sola (ed-appbar): Indietro 36, titolo, azioni in coda; stato del Cloud «da
-          controllare» in arancio</span
+          controllare» in arancio, poi «non raggiungibile» (offline)</span
         >
       </div>
     </div>

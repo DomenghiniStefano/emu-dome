@@ -175,9 +175,11 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
         <div :class="line">
           <Button :icon="SlidersHorizontal" label="Ordina e filtra: 2 filtri accesi" :count="2" />
           <Button :emphasis="Low" :icon="Bell" label="Notifiche: 5 da leggere" :count="5" />
+          <Button :emphasis="Low" :icon="Bell" label="Notifiche: novità da leggere" dot />
         </div>
         <span :class="cap"
-          >Badge Conteggio dopo l’icona · il numero anche nel nome accessibile</span
+          >Badge Conteggio dopo l’icona · il numero anche nel nome accessibile · Ridisegno 2: `dot`,
+          il solo punto (ed-btn__badge--dot)</span
         >
       </div>
       <div :class="ex" data-density="touch">
