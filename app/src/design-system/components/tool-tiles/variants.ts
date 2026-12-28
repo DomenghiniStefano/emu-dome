@@ -11,6 +11,8 @@ export const ToolTilesColumns = {
   Four: '4',
   // A row of five: the phone's first level with «Riavvolgi», the TV's low row (`ed-tools--5`).
   Five: '5',
+  // Ridisegno 2 · 10: the quick menu's one row of equal tiles, 3 to 5 (bundle-aggiunte 720, 724).
+  Row: 'row',
 } as const
 export type ToolTilesColumns = (typeof ToolTilesColumns)[keyof typeof ToolTilesColumns]
 
@@ -23,6 +25,7 @@ export const toolTilesVariants = cva('group/tools grid gap-(--d-tools-gap)', {
       [ToolTilesColumns.Three]: 'grid-cols-3',
       [ToolTilesColumns.Four]: 'grid-cols-4',
       [ToolTilesColumns.Five]: 'grid-cols-5',
+      [ToolTilesColumns.Row]: 'grid-flow-col auto-cols-fr gap-2 tv:gap-4',
     },
   },
   defaultVariants: { columns: ToolTilesColumns.Auto },

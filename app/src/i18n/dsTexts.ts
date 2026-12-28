@@ -151,4 +151,8 @@ export const dsTexts = (): DsTexts => ({
   speedOf: t('ds.speed.of', { mode: '{mode}' }),
   modCount: (n: number) => t('ds.modCount.shown', { n }, n),
   modCountName: (n: number) => t('ds.modCount.name', { n }, n),
+  qmExpand: t('ds.qm.expand'),
+  qmCollapse: t('ds.qm.collapse'),
+  qmPullUp: t('ds.qm.pullUp'),
+  qmMoreBelow: t('ds.qm.moreBelow'),
 })

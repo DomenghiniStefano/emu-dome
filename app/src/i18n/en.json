@@ -3665,7 +3665,11 @@
     },
     "qm": {
       "resume": "Resume",
-      "resumeName": "Resume the game"
+      "resumeName": "Resume the game",
+      "expand": "Expand the menu",
+      "collapse": "Shrink the menu",
+      "pullUp": "Pull up to see everything",
+      "moreBelow": "More below"
     },
     "game": {
       "play": "Play",

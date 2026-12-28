@@ -172,6 +172,10 @@ export const TEST_TEXTS: DsTexts = {
   speedOf: '{mode} speed',
   modCount: (n: number) => `${n} changed`,
   modCountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
+  qmExpand: 'Expand the menu',
+  qmCollapse: 'Shrink the menu',
+  qmPullUp: 'Pull up to see everything',
+  qmMoreBelow: 'More below',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

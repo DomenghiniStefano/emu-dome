@@ -217,6 +217,12 @@ export interface DsTexts {
   // («2 impostazioni modificate»).
   modCount: (n: number) => string
   modCountName: (n: number) => string
+  // Ridisegno 2 · 10: the quick menu sheet's handle («Allarga il menu» / «Riduci il menu») and the
+  // cue over its base («Tira su per vedere tutto» on the sheet, «Altre voci sotto»).
+  qmExpand: string
+  qmCollapse: string
+  qmPullUp: string
+  qmMoreBelow: string
 }
 
 /** One text per state of the Cloud (CloudStatus' `CloudState`). */

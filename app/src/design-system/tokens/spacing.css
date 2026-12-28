@@ -275,6 +275,10 @@
   /* The phone sheet's handle, 36 wide (1558). */
   --spacing-qm-handle: 36px;
   --container-qm-bottom: 1040px;
+  /* Ridisegno 2 · 10: the sheet's handle is a button 22 tall (bundle-aggiunte 1059); on the phone on
+     its side the base's one row gives «Riprendi il gioco» the widest column (664). */
+  --spacing-qm-handle-h: 22px;
+  --grid-template-columns-qm-base-row: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.45fr);
 }
 @theme inline reference {
   --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);

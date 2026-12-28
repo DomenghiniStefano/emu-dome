@@ -16,6 +16,12 @@ export const QuickMenuForm = {
   // `ed-qm--wide`: TV's first level, up to 1600, fitting the screen (with QuickMenuSaves); it
   // scrolls under its foot only when a Banner (E12) makes it taller.
   Wide: 'wide',
+  // Ridisegno 2 · 10 (`ed-qm--sheet`): the phone upright, from the bottom, 66 % of the window
+  // (`expanded`: all of it less 48), the handle on top; the game stays visible above it.
+  Sheet: 'sheet',
+  // Ridisegno 2 · 10 (`ed-qm--drawer`): the side panel at the right edge, full height, as wide at
+  // every level (420 · 360 on the phone on its side · 760 in TV).
+  Drawer: 'drawer',
 } as const
 export type QuickMenuForm = (typeof QuickMenuForm)[keyof typeof QuickMenuForm]
 
@@ -65,6 +71,8 @@ export const quickMenuVariants = cva(
         // blocchi del pannello non si schiacciano: scorre il pannello» and the QuickMenu README
         // «TV» line 62 («I blocchi del pannello non si schiacciano: scorre il pannello»).
         [QuickMenuForm.Wide]: 'w-(--d-qm-w) tv:w-qm-wide tv:max-h-full',
+        [QuickMenuForm.Sheet]: '',
+        [QuickMenuForm.Drawer]: '',
       },
     },
     defaultVariants: { form: QuickMenuForm.Panel },
@@ -159,3 +167,113 @@ export const QM_SEP = 'm-0 h-0 w-full border-0 border-t border-outline-variant'
 // Outside TV `contents`: the row and the actions stay the section's children, with its gap.
 export const QM_SAVES =
   'contents tv:grid tv:grid-cols-qm-saves-tv tv:items-end tv:gap-(--d-qm-saves-gap) tv:qm-actions:grid-cols-1 tv:qm-actions:content-end tv:qm-actions:gap-(--d-qm-saves-actions-gap)'
+
+// ---- Ridisegno 2 · 10: the package's anatomy (DS.md «QuickMenu», bundle-aggiunte 593-800) ----
+// Top (the game's name and «Chiudi il gioco», or ← and a level's title) · Body (scrolls) · Base
+// (Carica · Salva, «Riprendi il gioco», the keys). No glass: `surface-high`, opaque over the game.
+// Its padding and gaps `--qm-pad` / `--qm-gap` (density.css).
+export const qmPanelVariants = cva(
+  'flex flex-col overflow-hidden border-0 bg-surface-high p-0 font-sans text-ink',
+  {
+    variants: {
+      form: {
+        [QuickMenuForm.Sheet]:
+          'relative h-2/3 max-h-full w-full flex-none rounded-t-2xl shadow-qm-sheet motion-ok:transition-[height] motion-ok:duration-panel motion-ok:ease-out',
+        [QuickMenuForm.Drawer]:
+          'absolute inset-y-0 right-0 z-overlay w-(--qm-drawer-w) max-w-full border-l border-outline-variant shadow-qm-drawer',
+        // The older forms draw with quickMenuVariants.
+        [QuickMenuForm.Panel]: '',
+        [QuickMenuForm.Side]: '',
+        [QuickMenuForm.Bottom]: '',
+        [QuickMenuForm.Wide]: '',
+      },
+      expanded: { true: '', false: '' },
+    },
+    compoundVariants: [{ form: QuickMenuForm.Sheet, expanded: true, class: 'h-full' }],
+    defaultVariants: { form: QuickMenuForm.Drawer, expanded: false },
+  },
+)
+
+// The sheet's handle (bundle-aggiunte 1059): a button 22 tall across the top, its bar 32 × 4 at 10.
+export const QM_HANDLE =
+  'relative h-qm-handle-h w-full flex-none cursor-grab touch-none border-0 bg-transparent p-0 before:absolute before:top-2.5 before:left-1/2 before:h-1 before:w-8 before:-translate-x-1/2 before:rounded-full before:bg-outline'
+
+// The top (603-612): 12 between its parts, as tall as a large control; a line under it once the
+// body has scrolled.
+export const QM_TOP =
+  'relative flex min-h-(--d-ctl-lg) flex-none items-center gap-3 border-b border-transparent px-(--qm-pad) pt-(--qm-pad) pb-1 tv:pt-8 data-scrolled:border-outline-variant'
+export const QM_NAME =
+  'm-0 min-w-0 flex-1 truncate text-heading font-semibold text-ink tv:text-(length:--d-heading-fs) tv:leading-(--d-heading-lh)'
+
+// The body (616-618): it scrolls, its blocks never shrink, `--qm-gap` between them. `end`: the
+// first level leans on the base (the frequent things near «Riprendi»).
+export const qmBodyVariants = cva(
+  'flex min-h-0 flex-1 flex-col gap-(--qm-gap) overflow-auto overscroll-contain px-(--qm-pad) pt-1 pb-2 *:flex-none',
+  {
+    variants: {
+      end: { true: '*:first:mt-auto', false: '' },
+      more: {
+        none: '',
+        below: 'qm-more-below',
+        above: 'qm-more-above',
+        both: 'qm-more-both',
+      },
+    },
+    defaultVariants: { end: false, more: 'none' },
+  },
+)
+
+// The cue over the base (630-636, 1102): a pill 28 tall on `surface-highest`, 8 above the base's
+// line, in its middle; it says the body has more («Tira su per vedere tutto» on the sheet).
+export const QM_CUE =
+  'absolute bottom-[calc(100%+var(--spacing-2))] left-1/2 z-raised inline-flex h-7 -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border-0 bg-surface-highest pr-3 pl-2 text-(length:--d-caption-fs) font-medium whitespace-nowrap text-ink shadow-md tv:bottom-[calc(100%+var(--spacing-4))] tv:h-12 tv:pr-5 tv:pl-4'
+export const QM_CUE_ICON = 'icon size-icon-sm tv:size-7'
+
+// The base (646-668): 8 between its rows, the line above it, the system's bar under the sheet.
+export const qmBaseVariants = cva(
+  'relative flex flex-none flex-col gap-2 border-t border-outline-variant bg-inherit px-(--qm-pad) pt-3 pb-[calc(var(--qm-pad)+var(--safe-b))] tv:gap-4 tv:pt-5 tv:pb-10 *:data-[slot=ed-hints]:justify-center',
+  {
+    variants: {
+      // The phone on its side: Carica · Salva · Riprendi on one row, what comes before over it.
+      row: {
+        true: 'grid grid-cols-qm-base-row gap-1.5 *:col-span-full qm-actions:contents *:data-qm-resume:col-span-1',
+        false: '',
+      },
+    },
+    defaultVariants: { row: false },
+  },
+)
+
+// Carica · Salva (657-663): two equal columns; each a Medium with the slot in its note.
+export const QM_BASE_ACTIONS = 'grid grid-cols-2 gap-2 tv:gap-4'
+export const QM_ACTION =
+  'h-auto min-h-(--d-ctl-lg) justify-start gap-3 rounded-(--d-r-field) py-1.5 text-left tv:px-6 in-data-qm-row:px-2 in-data-qm-row:[&>svg]:hidden'
+export const QM_ACTION_TEXTS = 'flex min-w-0 flex-1 flex-col'
+export const QM_NOTE =
+  'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-balance text-ink-muted'
+// «Riprendi il gioco» (651-654): the whole width, as tall as a large control (56 on the sheet).
+export const QM_RESUME_WIDE =
+  'h-auto min-h-(--d-ctl-lg) w-full in-data-qm-row:px-2 in-data-qm-row:whitespace-nowrap in-data-qm-row:[&>svg]:hidden'
+
+// The pages (702-718): on the sheet cards on two columns (a row of 3 or 4 on its side and
+// `row`), in the side panel rows on one column; each on the tonal veil.
+export const qmPagesVariants = cva(
+  'grid gap-2 *:min-h-(--d-ctl-lg) *:rounded-(--d-r-field) *:bg-tonal tv:*:min-h-16',
+  {
+    variants: {
+      layout: {
+        cards: 'grid-cols-2 *:min-h-14',
+        row: 'grid-flow-col auto-cols-fr',
+        list: 'grid-cols-1',
+      },
+    },
+    defaultVariants: { layout: 'list' },
+  },
+)
+export type QmPagesLayout = 'cards' | 'row' | 'list'
+
+// A page's rows (727-730): SettingRows with no list ground, 20 apart (32 in TV).
+export const QM_ROWS = 'flex flex-col gap-5 tv:gap-8'
+// A block's title in the body (697): `label`, 500, `ink-muted`.
+export const QM_BLOCK_TITLE =
+  'm-0 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink-muted'

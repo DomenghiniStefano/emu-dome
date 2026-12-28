@@ -821,23 +821,29 @@
      desktop, 16 · 12 on the phone (upright and on its side), 48 · 16 in TV (bundle.css 2474-2477,
      where the package sets them on `.ed-qm--sheet` / `.ed-qm--drawer`: only the quick menu reads
      them; TV's gap 16 from 2868, which re-sets 2477's 20 later on the same selector). The package's
-     names, without `--d-`. TV values drawn for 1920 x 1080, scaled. */
+     names, without `--d-`. TV values drawn for 1920 x 1080, scaled.
+   - `--qm-drawer-w` (Ridisegno 2 · 10): the side panel's width, the same at every level, 420 on the
+     computer, 360 on the phone on its side, 760 in TV (bundle-aggiunte 600-603). Name not in the
+     package (it writes the widths in its rules). */
 :root,
 [data-density],
 [data-layout] {
   --d-target: 24px;
   --qm-pad: var(--spacing-5);
   --qm-gap: var(--spacing-4);
+  --qm-drawer-w: 420px;
 }
 [data-density='touch'] {
   --d-target: var(--size-target-touch);
   --qm-pad: var(--spacing-4);
   --qm-gap: var(--spacing-3);
+  --qm-drawer-w: 360px;
 }
 [data-layout='tv'] {
   --d-target: calc(48px * var(--tv-scale));
   --qm-pad: calc(48px * var(--tv-scale));
   --qm-gap: calc(16px * var(--tv-scale));
+  --qm-drawer-w: calc(760px * var(--tv-scale));
 }
 
 /* Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes (package DS.md §4).
