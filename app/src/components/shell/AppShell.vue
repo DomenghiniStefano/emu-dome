@@ -66,7 +66,12 @@ import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
-import { searchState, useSearchHost } from '@/components/search/useSearch'
+import {
+  forgetResults,
+  reopenResults,
+  searchState,
+  useSearchHost,
+} from '@/components/search/useSearch'
 import SettingsView from '@/components/settings/SettingsView.vue'
 import StorageWarning from '@/components/storage/StorageWarning.vue'
 import UpdateReadyCard from '@/components/updates/UpdateReadyCard.vue'
@@ -228,6 +233,8 @@ const { openSearch } = useSearchHost({
  * put the focus on the Navigation, as before.
  */
 function goBack() {
+  // A setting opened from the search: Back is the results again (a13-001).
+  if (reopenResults()) return
   const to = back(route.value)
   if (to) route.value = to
   else if (touch.value)
@@ -237,6 +244,7 @@ function goBack() {
 /** A game's details' «Libreria» pill: what it says, the Library's grid on the game's cover,
  * wherever the details were opened from (B and Esc keep Back's way). */
 function toLibrary() {
+  forgetResults()
   route.value = pickSection(route.value, 'library')
 }
 /**
@@ -244,6 +252,7 @@ function toLibrary() {
  * #144): back to the place left last, never out of the app.
  */
 function backToOpener() {
+  forgetResults()
   const to = back(route.value)
   if (to) route.value = to
 }
@@ -286,12 +295,15 @@ const title = computed(() => {
   return t(`shell.${innerPlace.value ? section.value : sectionOf(section.value)}`)
 })
 
-/** A move: the place left goes onto the trail (route.ts `moved`). */
+/** A move: the place left goes onto the trail (route.ts `moved`). Any move drops the search's
+ * results a setting was opened from (the search remembers them after its own move). */
 function go(to: Route) {
+  forgetResults()
   route.value = moved(route.value, to)
 }
 /** The bar's «‹ Impostazioni»: a back to the section, not a move (route.ts `upTo`). */
 function up(section: Section) {
+  forgetResults()
   route.value = upTo(route.value, section)
 }
 
@@ -301,6 +313,7 @@ const visits = ref(0)
 function pick(id: string) {
   const s = SECTIONS.find(x => x === id)
   if (!s) return
+  forgetResults()
   if (s === section.value && details.value === null) visits.value++
   // A root: the history starts again there, nothing goes onto the trail.
   route.value = pickSection(route.value, s)

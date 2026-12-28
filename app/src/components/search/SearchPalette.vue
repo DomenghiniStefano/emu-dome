@@ -28,7 +28,7 @@ import { coverOf } from '@/components/cover/coverOf'
 import TvGlyph from '@/components/shell/TvGlyph.vue'
 import { SHELL } from './searchContext'
 import { itemId, paletteItem } from './searchItems'
-import { rememberResults, searchHost, searchState } from './useSearch'
+import { forgetResults, rememberResults, searchHost, searchState } from './useSearch'
 import { useStartKey } from './useStartKey'
 import { useSearchSources, type SearchItem } from './useSearchSources'
 
@@ -43,6 +43,7 @@ const sources = useSearchSources(() => searchHost.value?.context() ?? SHELL)
 // same query; otherwise empty.
 watch(open, now => {
   if (!now) return
+  forgetResults()
   query.value = searchState.query
   searchState.query = ''
   void sources.load()
@@ -77,10 +78,10 @@ const takeStart = useStartKey(open)
 async function choose(chosen: PaletteItem) {
   const item = byId.value.get(chosen.id)
   if (!item || item.reason !== null) return
+  forgetResults()
   const withStart = takeStart()
   const host = searchHost.value
-  // In the shell a setting's page leads back to these results (a13-001).
-  if (item.kind === 'setting' && host?.context() === SHELL) rememberResults(query.value)
+  const q = query.value
   open.value = false
   await nextTick()
   if (!host) return
@@ -88,7 +89,11 @@ async function choose(chosen: PaletteItem) {
     case 'action':
       return host.action(item.id)
     case 'setting':
-      return host.setting(item.entry.key)
+      host.setting(item.entry.key)
+      // In the shell a setting's page leads back to these results (a13-001): remembered after
+      // the move, which forgets any older ones.
+      if (host.context() === SHELL) rememberResults(q)
+      return
     case 'game':
       return host.game(item.game, withStart)
   }
