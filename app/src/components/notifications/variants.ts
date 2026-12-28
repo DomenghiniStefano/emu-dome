@@ -31,8 +31,9 @@ export const noticeToneVariants = cva('', {
 /** A section: its label (and «Da fare»'s count at the end), then its rows. */
 export const NOTICE_SECTION = 'flex flex-none flex-col gap-1'
 export const NOTICE_SECTION_LABEL = 'flex items-baseline justify-between'
-/** An arriving one's foot: «ora», then the bar counting its time down. */
-export const NOTICE_TIMER = 'flex items-center gap-2'
+/** An arriving one's foot: «ora», then the bar counting its time down; the whole foot line wide
+ * (Banner's foot is a flex row, where it would shrink to «ora» and leave the bar no width). */
+export const NOTICE_TIMER = 'flex w-full items-center gap-2'
 export const NOTICE_TIMER_BAR = 'flex-1'
 /** The filters' row at the head of the body: the filters at their own width; where the three do
  * not fit (the phone's sheet, 22 px short at 360) the row scrolls sideways, inside the sheet's
