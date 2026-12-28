@@ -372,6 +372,12 @@ function pickSlot(slot: number) {
 const loadUndoShown = computed(() => showsSaves.value && undoableLoad.value !== null)
 const undoKeyShown = computed(() => loadUndoShown.value || (outcomes.value?.acting() ?? false))
 function own(action: string) {
+  // TV (a06-217): ↓ from «Riprendi», the last control, goes round to «Chiudi il gioco».
+  if (action === 'down' && tv.value && home.value) {
+    if (!document.activeElement?.hasAttribute(FocusMark.Resume)) return false
+    root.value?.querySelector<HTMLElement>('[data-qm-close]')?.focus()
+    return true
+  }
   if (action !== 'more') return false
   if (outcomes.value?.act()) return true
   if (!loadUndoShown.value) return false
@@ -418,6 +424,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       <QuickMenuTop :key="view" :title="title" :back="!home" @back="back">
         <template v-if="home" #actions>
           <Button
+            data-qm-close
             :size="ButtonSize.Small"
             :tone="ButtonTone.DangerInk"
             :icon="Power"
@@ -588,7 +595,10 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           <ButtonHint v-if="undoKeyShown"
             ><TvGlyph action="more" /><span>{{ t('qm.undoShort') }}</span></ButtonHint
           >
-          <ButtonHint
+          <ButtonHint v-if="home"
+            ><TvGlyph action="down" /><span>{{ t('qm.close') }}</span></ButtonHint
+          >
+          <ButtonHint v-else
             ><TvGlyph action="back" /><span>{{ t('tv.hint.back') }}</span></ButtonHint
           >
         </ButtonBar>

@@ -23,7 +23,7 @@ const { t } = useI18n()
 
 const pos = computed(() => actionPos(props.action, uiMode.confirm))
 const glyph = computed(() => padGlyph(uiMode.pad?.family ?? null, pos.value))
-const dpad = computed(() => pos.value === 'left' || pos.value === 'right')
+const dpad = computed(() => ['left', 'right', 'down'].includes(pos.value))
 const shape = computed(() =>
   dpad.value
     ? KbdShape.Dpad
