@@ -28,6 +28,7 @@ import { SettingLayout, SettingRow } from '@/design-system/components/setting-ro
 import { Switch } from '@/design-system/components/switch'
 import { Text, TextTone } from '@/design-system/components/text'
 import { added, cheatTitle, hasCode, removed, switched } from './cheatList'
+import { useCheatSaves } from './useCheatSaves'
 
 const props = defineProps<{
   gameId: GameId
@@ -69,36 +70,13 @@ async function load() {
 watch(() => props.gameId, load)
 onMounted(load)
 
-/** The saves go to the backend one after another; the last one's answer is what the list shows. */
-let tail: Promise<unknown> = Promise.resolve()
-let queued = 0
-
-/**
- * Saves `next` as the game's cheats; true when saved. The list shows `next` at once (so a second
- * press starts from it) and, when the last save is done, what the backend kept; after a failure,
- * what the backend has.
- */
-async function save(next: Cheat[]): Promise<boolean> {
-  const id = props.gameId
-  list.value = next
-  queued++
-  const run = tail.then(() => emu.cheats.set(id, next))
-  // A failed save does not stop the ones after it; its error is reported below.
-  tail = run.catch(() => undefined)
-  try {
-    const saved = await run
-    queued--
-    if (props.gameId === id && queued === 0) list.value = saved
-    return true
-  } catch (e) {
-    queued--
-    if (props.gameId === id) {
-      failWith(e)
-      if (queued === 0) await load()
-    }
-    return false
-  }
-}
+/** Each change shown at once and saved in order (useCheatSaves.ts). */
+const { save } = useCheatSaves({
+  gameId: () => props.gameId,
+  list,
+  onError: failWith,
+  reload: load,
+})
 
 // `save` reports its own failure (`failWith`): what it resolves is not needed here.
 const toggle = (index: number, on: boolean) =>

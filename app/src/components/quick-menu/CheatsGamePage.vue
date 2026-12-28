@@ -1,17 +1,24 @@
 <script setup lang="ts">
 // «Trucchi» in game (frames a06-1xx): the game's cheats as switches only, each on at once (the
 // open game gets them, `emu.cheats.set`); the warning first, the way to add or change codes last
-// (the game's details). None yet: the empty state. Its count of cheats on goes to «Trucchi»'s card
+// (the game's details). The cheats in one list group (a06-101); none yet: the compact empty state
+// with the small scene (a06-105). Its count of cheats on goes to «Trucchi»'s card
 // (`count`).
 import { computed, onMounted, ref, watch } from 'vue'
 import { emu, type Cheat, type GameId } from '@/emu'
 import { useI18n } from '@/i18n/typed'
 import { useErrorSink } from '@/composables/useToasts'
-import { CheatItem } from '@/design-system/components/list'
-import { EmptyState, IlloScene } from '@/design-system/components/empty-state'
+import { CheatItem, List } from '@/design-system/components/list'
+import {
+  EmptyState,
+  EmptyStateShape,
+  IlloScene,
+  IlloSize,
+} from '@/design-system/components/empty-state'
 import { FieldNote } from '@/design-system/components/field'
 import { Note } from '@/design-system/components/labelled-block'
 import { cheatTitle, switched } from '@/components/details/cheatList'
+import { useCheatSaves } from '@/components/details/useCheatSaves'
 import { FocusMark } from './view'
 
 const props = defineProps<{ gameId: GameId }>()
@@ -32,17 +39,16 @@ async function load() {
     if (props.gameId === id) failWith(e)
   }
 }
-async function turn(index: number, on: boolean) {
-  const id = props.gameId
-  const now = list.value
-  if (!now) return
-  try {
-    const saved = await emu.cheats.set(id, switched(now, index, on))
-    if (props.gameId === id) list.value = saved
-  } catch (e) {
-    if (props.gameId === id) failWith(e)
-  }
-}
+/** Each switch shown at once and saved in order, so two quick presses keep both (useCheatSaves). */
+const { save } = useCheatSaves({
+  gameId: () => props.gameId,
+  list,
+  onError: failWith,
+  reload: load,
+})
+// `save` reports its own failure: what it resolves is not needed here.
+const turn = (index: number, on: boolean) =>
+  list.value && void save(switched(list.value, index, on))
 const onCount = computed(() => list.value?.filter(c => c.enabled).length ?? 0)
 watch(onCount, n => emit('count', n))
 onMounted(load)
@@ -51,7 +57,7 @@ onMounted(load)
 <template>
   <template v-if="list && list.length">
     <Note warning>{{ t('qm.cheatsWarn') }}</Note>
-    <div class="flex flex-col gap-2">
+    <List>
       <CheatItem
         v-for="(c, i) in list"
         :key="i"
@@ -62,12 +68,14 @@ onMounted(load)
         no-more
         @update:model-value="on => turn(i, on)"
       />
-    </div>
+    </List>
     <FieldNote>{{ t('qm.cheatsWhere') }}</FieldNote>
   </template>
   <EmptyState
     v-else-if="list"
+    :shape="EmptyStateShape.Compact"
     :illo="IlloScene.Cheats"
+    :illo-size="IlloSize.Small"
     :title="t('qm.cheatsNone')"
     :text="t('qm.cheatsNoneText')"
   />
