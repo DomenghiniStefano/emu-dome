@@ -28,8 +28,8 @@ before working on any area listed here, and update it in the same commit as a ch
   `library.hidden` the library with L03's «Nascosti» on (in TV the desk's grid: the shelves leave hidden games out),
   `saves.import` the Saves import with no game chosen, `pad.dev1` / `pad.dev2` C02 at «Tutti i giochi» on the
   first controller / the keyboard (the same test); the preset cards (`presets.preset`) apply their bundle at «Tutti i giochi» after a
-  confirmation (`settings_preset_apply`); every other action row is disabled with that reason. C01's «Controlli touch» on a phone opens Settings › Controlli touch with the C06
-  editor (its console chosen first, the `touch.tedit` row's own path); elsewhere it is a plain row with no chevron.
+  confirmation (`settings_preset_apply`); every other action row is disabled with that reason. E05's «Usa i controlli touch» (a phone with no controller and no keyboard) opens
+  Settings › Controlli touch with its `touch.tedit` row lit (`touchSettings`); the editor opens from that row.
 - Touch controls (Trello #29): layouts per console and orientation (defaults for GB / GBC, GBA, DS and 3DS, the
   user's own from C06 kept per device), tap / hold / turbo (the repeat is the interface's, about 12 a second: the
   core has no turbo of its own), vibration on Android, `touch.thide` / `touch.tpad`, two built-in styles from the
