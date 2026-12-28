@@ -212,6 +212,30 @@ describe('SpeedSlider (Ridisegno 2 · 03)', () => {
     expect(thumb.getAttribute('aria-valuetext')).toBe('3×, Fast')
   })
 
+  it('a held → that reaches the last stop stays there; a new press leaves', async () => {
+    const v = ref('4')
+    const root = await scope(() => [
+      h(SpeedSlider, {
+        ...stops,
+        modelValue: v.value,
+        'onUpdate:modelValue': (x: string) => (v.value = x),
+      }),
+      h('button', { id: 'beside' }, 'Beside'),
+    ])
+    const thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+    place(thumb, 0, 0)
+    place(root.querySelector('#beside')!, 400, 0)
+    thumb.focus()
+    dispatchNav('right', { repeat: true })
+    await nextTick()
+    expect(thumb.getAttribute('aria-valuetext')).toBe('Massima')
+    dispatchNav('right', { repeat: true })
+    await nextTick()
+    expect(document.activeElement).toBe(thumb)
+    dispatchNav('right')
+    expect(document.activeElement!.id).toBe('beside')
+  })
+
   it('the controller’s ◀ ▶ step the knob (nav.ts hands them over)', async () => {
     const v = ref('1')
     const root = await scope(() => [

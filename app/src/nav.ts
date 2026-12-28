@@ -578,11 +578,27 @@ function onceHere(action: NavAction): boolean {
   return along === '' || along === axis
 }
 
+/**
+ * Ridisegno 2 · 03: a held ◀ ▶ that brought a slider to its end stays there: only a new press
+ * goes on past it (to what is beside it), so holding a direction to reach the end does not leave.
+ */
+function repeatAtSliderEnd(action: NavAction): boolean {
+  const el = document.activeElement
+  const dir: Direction | null = action === 'left' || action === 'right' ? action : null
+  return (
+    dir !== null &&
+    el instanceof HTMLElement &&
+    el.getAttribute('role') === 'slider' &&
+    el.matches(ROVING_ITEM) &&
+    sliderAtEnd(el, dir)
+  )
+}
+
 /** One step to the scopes that receive the steps (`activePath`). `ring: false` for a step that is
  * not a move without the mouse (Android's own back, #131): the focus ring stays as it was.
  * `repeat`: the step comes again from a direction still held, not from a press (see above). */
 export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: boolean } = {}) {
-  if (opts.repeat && onceHere(action)) return
+  if (opts.repeat && (onceHere(action) || repeatAtSliderEnd(action))) return
   if (opts.ring !== false) showFocusRing()
   const path = activePath()
   const scope = movementScope(path)
