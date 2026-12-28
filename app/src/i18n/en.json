@@ -487,7 +487,7 @@
       "error": {
         "offline": {
           "title": "Google Drive can’t be reached",
-          "text": "EmuDome tries again as soon as the connection is back."
+          "text": "When the connection is back, press “Sync now”."
         },
         "expired": {
           "title": "Your Google access expired",
@@ -555,8 +555,8 @@
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
       "when": "When you open a game, EmuDome gets the newest saves from Google Drive. When you close it, it uploads the new saves to Google Drive. “Sync now” does the same for every game and for the settings.",
-      "conflict": "If a save changes on two devices before the sync, EmuDome asks which version to keep. The other stays among the backups.",
-      "device": "The Cloud doesn’t copy the Video settings or the ones marked “Only on {here}”.",
+      "conflict": "If a save changes on two devices before the sync, EmuDome asks which version to keep. The other copy is kept aside.",
+      "device": "The Cloud doesn’t copy the settings marked “Only on {here}”.",
       "games": "EmuDome uploads to Google Drive only the games you choose."
     },
     "what": {
@@ -580,7 +580,7 @@
     },
     "conflict": {
       "title": "Two versions of the save of “{title}”",
-      "text": "Choose which one to keep. The other stays among the backups.",
+      "text": "Choose which one to keep. The other copy is kept aside.",
       "otherName": "Other device",
       "unknown": "—",
       "keepBoth": "Keep both",

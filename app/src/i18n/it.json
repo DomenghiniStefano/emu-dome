@@ -487,7 +487,7 @@
       "error": {
         "offline": {
           "title": "Google Drive non è raggiungibile",
-          "text": "EmuDome riprova appena torna la connessione."
+          "text": "Quando torna la connessione, premi «Sincronizza ora»."
         },
         "expired": {
           "title": "L’accesso a Google è scaduto",
@@ -555,8 +555,8 @@
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
       "when": "Quando apri un gioco, EmuDome prende da Google Drive i salvataggi più recenti. Quando lo chiudi, carica su Google Drive i salvataggi nuovi. «Sincronizza ora» fa lo stesso per tutti i giochi e per le impostazioni.",
-      "conflict": "Se un salvataggio cambia su due dispositivi prima della sincronizzazione, EmuDome ti chiede quale versione tenere. L’altra resta tra i backup.",
-      "device": "Il Cloud non copia le impostazioni di Video e quelle segnate «Solo su {here}».",
+      "conflict": "Se un salvataggio cambia su due dispositivi prima della sincronizzazione, EmuDome ti chiede quale versione tenere. L’altra copia resta salvata a parte.",
+      "device": "Il Cloud non copia le impostazioni segnate «Solo su {here}».",
       "games": "EmuDome carica su Google Drive solo i giochi che scegli."
     },
     "what": {
@@ -580,7 +580,7 @@
     },
     "conflict": {
       "title": "Due versioni del salvataggio di «{title}»",
-      "text": "Scegli quale tenere. L’altra resta tra i backup.",
+      "text": "Scegli quale tenere. L’altra copia resta salvata a parte.",
       "otherName": "Altro dispositivo",
       "unknown": "—",
       "keepBoth": "Tieni entrambe",
