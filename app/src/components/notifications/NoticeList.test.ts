@@ -127,6 +127,29 @@ describe('NoticeList', () => {
     w.unmount()
   })
 
+  it('marked read under «All»: the focus goes on to the next row, never to that row’s ×', async () => {
+    const { w, list } = mountList([1, 2])
+    const read = items(w)[0]?.find('[data-notice="read"]')
+    ;(read?.element as HTMLElement).focus()
+    await read?.trigger('click')
+    list.value = [notice(1, true), notice(2)]
+    await settle()
+    expect(titleOfFocus()).toContain('Title 2')
+    expect(document.activeElement?.getAttribute('data-notice')).toBe('read')
+    w.unmount()
+  })
+
+  it('the last row marked read: the focus stays on it', async () => {
+    const { w, list } = mountList([1])
+    const read = items(w)[0]?.find('[data-notice="read"]')
+    ;(read?.element as HTMLElement).focus()
+    await read?.trigger('click')
+    list.value = [notice(1, true)]
+    await settle()
+    expect(titleOfFocus()).toContain('Title 1')
+    w.unmount()
+  })
+
   it('a removal that failed (the focus still inside): nothing moves', async () => {
     const { w, list } = mountList([1, 2])
     const x = removeOf(w, 0)

@@ -56,15 +56,17 @@ const actionOf = (n: Notification, action: NoticeAction | null) =>
 // Removing a row (or marking it read under «Non lette», or its «Segna come letta» going) takes
 // the focused control away: once the list has changed, the focus goes to the row now at that
 // place, else the one before, else the chosen filter, else the empty state (focusAfter).
-let refocus: { box: Element; index: number } | null = null
+// A row marked read and still shown keeps its place, but its first control is then «Elimina»: the
+// focus goes on to the next row (else stays on that row), so a second A never deletes.
+let refocus: { box: Element; index: number; row: Element; read: boolean } | null = null
 const filters = useTemplateRef<HTMLElement>('filters')
 const empty = useTemplateRef<{ $el: HTMLElement }>('empty')
 /** What holds the list: the Popover, or the phone's Notifiche page (`ed-notices`). */
 const PANEL = '[role="dialog"], [data-slot="ed-notices"]'
-function remember() {
+function remember(read = false) {
   const row = document.activeElement?.closest('[data-slot="ed-item"]')
   const box = row?.closest(PANEL)
-  refocus = row && box ? { box, index: rowsIn(box).indexOf(row) } : null
+  refocus = row && box ? { box, index: rowsIn(box).indexOf(row), row, read } : null
 }
 /** The focus is on a control of the panel: not on the panel itself. */
 const holdsFocus = (box: Element) =>
@@ -74,10 +76,15 @@ watch(
   () => props.rows.sections.value,
   () => {
     if (!refocus) return
-    const { box, index } = refocus
+    const { box, index, row, read } = refocus
     refocus = null
     if (holdsFocus(box)) return
-    focusAfter(rowsIn(box), index)
+    const rows = rowsIn(box)
+    if (read && rows[index] === row) {
+      const next = rows[index + 1] ?? row
+      return next.querySelector<HTMLElement>(FOCUSABLE)?.focus()
+    }
+    focusAfter(rows, index)
   },
   { flush: 'post' },
 )
@@ -99,7 +106,7 @@ function focusNearest() {
 defineExpose({ focusNearest })
 
 function markRead(n: Notification) {
-  remember()
+  remember(true)
   void props.rows.open(n)
 }
 function remove(n: Notification) {
