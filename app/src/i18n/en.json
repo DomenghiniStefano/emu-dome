@@ -19,7 +19,6 @@
       "choose": "Choose",
       "open": "Open",
       "change": "Change",
-      "dpadSides": "D-pad left and right",
       "levels": "Level",
       "console": "Change console"
     },
@@ -82,7 +81,6 @@
     "addGamesMenu": "Add games…",
     "yourGames": "Your games",
     "filterConsole": "Filter by console",
-    "all": "All",
     "neverPlayed": "Never played",
     "meta": "{time} · {when}",
     "noneShown": "No games with these filters",
@@ -202,8 +200,6 @@
       "fromInGame": "In-game save",
       "fromInGameTv": "Game save"
     },
-    "more": "More actions",
-    "moreFor": "More actions for {title}",
     "toast": {
       "separated": "“{title}” is now separate from its group",
       "regrouped": "Automatic grouping restored for “{title}”"
@@ -216,9 +212,7 @@
       "unhide": "Show in the Library",
       "rename": "Rename…",
       "separate": "Separate from the group",
-      "regroup": "Restore automatic grouping",
-      "gameSettings": "Settings for this game only",
-      "remap": "Remap the buttons for this game"
+      "regroup": "Restore automatic grouping"
     },
     "rename": {
       "title": "Rename the game",
@@ -466,8 +460,6 @@
       "activitySub": "The latest syncs"
     },
     "header": {
-      "account": "Google account: {name}",
-      "accountUnknown": "your account",
       "signOut": "Sign out"
     },
     "here": {
@@ -820,7 +812,6 @@
     "loadUndone": "Load undone. You’re back where you were",
     "autoLoaded": "Loaded the automatic slot",
     "resumed": "Resumed from slot {slot}",
-    "autoResumed": "Resumed from the automatic slot",
     "undo": "Undo",
     "undoFromMenu": "Undo from the quick menu",
     "screenshotSaved": "Screenshot saved",
@@ -1938,10 +1929,10 @@
         "name": "Interface size",
         "desc": "Automatic makes the interface larger in larger windows, up to 200%. TV mode and the phone keep their own sizes.",
         "option": {
-          "auto": "Automatic",
           "100": "100%",
           "125": "125%",
-          "150": "150%"
+          "150": "150%",
+          "auto": "Automatic"
         }
       },
       "start": {
@@ -2794,72 +2785,38 @@
     },
     "auto": "Automatic",
     "slot": "Slot {slot}",
-    "empty": "Empty",
-    "loadAuto": "Load from the automatic slot",
-    "loadSlot": "Load from slot {slot}",
     "saveSlot": "Save to slot {slot}",
     "noNative": "The Accelerated method isn’t available on this system.",
-    "controller": "Controller in use",
-    "noController": "No controller connected.",
-    "noControllerTouch": "No controller connected. You’re playing with the touch controls.",
     "shortcuts": "Controller shortcuts",
     "shortcutsHint": "Hold {modifier} and press a button",
-    "remap": "Remap for this game",
-    "screenshot": "Screenshot",
     "editLayout": "Edit the layout",
-    "editLayoutHint": "Position and size of the buttons",
-    "needsNative": "The effects need the Accelerated method.",
-    "nativeMissing": {
-      "desktop": "Accelerated isn’t available on this computer.",
-      "phone": "Accelerated isn’t available on this phone.",
-      "tv": "Accelerated isn’t available on this TV."
-    },
     "reset": "Restart the game",
     "close": "Close the game",
-    "trial": "{n} changes on trial: {names}",
-    "trialOne": "1 change on trial: {names}",
-    "trialHint": "You already see them in the game. If you close the game without saving them, they go back to how they were.",
-    "undo": "Undo changes",
-    "saveGame": "Save for this game",
-    "saveConsole": "Save for all {console} games instead",
     "resume": "Resume the game",
-    "notYet": "Coming soon",
     "undoLoad": "Undo load",
     "more": "More slots and saves",
-    "moreLabel": "More",
     "emptySlot": "Slot {slot} is empty",
     "row": {
       "screens": {
         "name": "Screens and picture"
-      },
-      "controls": {
-        "name": "Controls"
       }
     },
     "resumeShort": "Resume",
     "sec": {
       "saves": "Quick saves",
-      "tools": "Tools",
-      "undo": "Undo"
+      "tools": "Tools"
     },
-    "alreadyQuick": "It’s already the quick slot.",
-    "nothingToUndo": "Nothing to undo yet.",
     "undoSaveRow": "Undo the save",
     "allSlots": "All slots",
     "loadTail": "from slot {slot}",
     "loadTailAuto": "from the automatic slot",
     "saveTail": "to slot {slot}",
     "autoNote": "EmuDome updates the automatic slot. Only automatic saves go there.",
-    "pagesLabel": "More settings",
     "fast": "Fast",
     "slowShort": "Slow",
     "normal": "Normal",
     "speedPage": "Speed",
-    "cheats": "Cheats",
     "setSpeeds": "Set speeds",
-    "speedsAlsoIn": "You can also find them in Settings › Game speed.",
-    "toolsTitle": "TOOLS",
-    "toolsNotYet": "{names}: coming soon",
     "mute": "Mute",
     "fullscreen": "Full screen",
     "swapScreens": "Swap screens",
@@ -2880,35 +2837,16 @@
     "autoUpdates": "EmuDome updates the automatic slot",
     "saved": "Saved to slot {slot}",
     "undoSave": "Undo",
-    "backup": "Game save backup",
-    "backupNotHere": "You can find it in Saves, with the game closed.",
-    "slotWhen": "Slot {slot} · {when}",
     "verb": {
-      "rewind": "Rewind",
-      "ff": "Speed up",
-      "mute": "Mute",
-      "unmute": "Unmute",
-      "close": "Close",
-      "shot": "Capture"
+      "rewind": "Rewind"
     },
-    "back": "Back",
     "quickBadge": "Quick",
-    "autoBadge": "Auto",
-    "slotsTitle": "SLOTS",
     "load": "Load",
     "save": "Save",
     "makeQuick": "Make quick",
-    "undoTitle": "UNDO",
-    "undoLastSave": "Undo the last save",
-    "liveNote": "You see the changes on the game right away",
     "reopen": "Applies when the game opens again",
-    "prev": "{name}: previous",
-    "next": "{name}: next",
     "source": {
       "game": "This game only"
-    },
-    "tab": {
-      "audio": "Audio"
     },
     "scrub": {
       "name": "Go back",
@@ -2993,12 +2931,6 @@
       "east": "on the right",
       "west": "on the left",
       "north": "at the top"
-    },
-    "scope": {
-      "globalShort": "All",
-      "globalHint": "The starting value",
-      "consoleHint": "Only {console} games",
-      "gameShort": "Game"
     },
     "none": "None",
     "withSide": "{name} ({side})",
