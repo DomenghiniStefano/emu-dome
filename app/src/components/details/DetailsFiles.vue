@@ -13,7 +13,7 @@
 //   percorso» for its URI, #239; never the raw `content://`), then the facts: play time (once
 //   played, #185; not in the frame, kept), region, version, game code, the identity (SHA-1, or
 //   the title ID of a 3DS game, in monospace) and the emulation engine.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Copy, Group, ImageIcon, RotateCcw, Ungroup } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
@@ -131,7 +131,13 @@ async function regroup() {
   } finally {
     grouping.value = false
   }
+  // Regrouped into no family, the button is gone with the focus: «Scegli la copertina…» takes it.
+  await nextTick()
+  const at = document.activeElement
+  if (!at || at === document.body || !at.isConnected)
+    root.value?.querySelector<HTMLElement>('[data-cover-choose]')?.focus()
 }
+const root = ref<HTMLElement | null>(null)
 
 // ---- «File del gioco» ----
 const onDevice = computed(() => deviceLine(props.device, t))
@@ -182,7 +188,7 @@ async function copyPath() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-(--d-block-gap)">
+  <div ref="root" class="flex flex-col gap-(--d-block-gap)">
     <div class="grid grid-cols-(--d-details-files-cols) items-start gap-(--d-details-files-gap)">
       <Card as="section">
         <CardTitle :kind="CardTitleKind.Overline" as="h3">{{
@@ -221,6 +227,7 @@ async function copyPath() {
             :size="ButtonSize.Small"
             :icon="ImageIcon"
             :aria-label="touchDensity ? t('library.menu.cover') : undefined"
+            data-cover-choose
             @click="emit('cover')"
           >
             {{ touchDensity ? t('details.files.coverChange') : t('library.menu.cover') }}

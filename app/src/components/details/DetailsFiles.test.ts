@@ -4,6 +4,7 @@ import { h, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
+import { nextMillisecond } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import DetailsFiles from './DetailsFiles.vue'
 
@@ -145,8 +146,27 @@ describe('DetailsFiles › the grouping (the hero’s «…» is gone)', () => {
 
     const g = { ...game('gba:a', 'Pocket Quest'), separated: true } as LibraryGame
     const w = show(g)
+    nextMillisecond()
     await regroup(w)!.trigger('click')
     expect(bridge.separate).toHaveBeenCalledWith(g, false)
+    w.unmount()
+  })
+
+  it('regrouped into no family: the button goes, «Choose the cover…» takes the focus', async () => {
+    const g = { ...game('gba:a', 'Pocket Quest'), separated: true } as LibraryGame
+    const w = show(g)
+    // The library's news arrives: the game is in no family any more, so the button goes.
+    bridge.separate.mockImplementation(async () => {
+      await w.setProps({ game: { ...g, separated: false } })
+      return true
+    })
+    const button = regroup(w)!
+    button.element.focus()
+    nextMillisecond()
+    await button.trigger('click')
+    await flushPromises()
+    expect(regroup(w)).toBeUndefined()
+    expect(document.activeElement).toBe(w.get('[data-cover-choose]').element)
     w.unmount()
   })
 })
