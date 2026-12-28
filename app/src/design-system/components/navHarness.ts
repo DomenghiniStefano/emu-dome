@@ -52,7 +52,7 @@ export const TEST_TEXTS: DsTexts = {
   bindHeadKeyboard: 'On the keyboard',
   bindHeadAction: 'Action',
   bindHeadKey: 'Key',
-  bindListening: 'Listening: press a key',
+  bindListening: 'Listening. Press a button or a key',
   bindMove: 'Move here',
   bindSwap: 'Swap keys',
   bindCancel: 'Cancel',
