@@ -19,7 +19,7 @@
 // Controller / keyboard: the shell's (or the quick menu's) nav scope; the switches take A, the
 // Menu and the Dialog their own scope. A deleted code leaves the focus on the code now in its
 // place (the previous one at the end; with none left, «Aggiungi un codice»).
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Ellipsis, FileUp, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type Cheat, type GameId } from '@/emu'
@@ -117,13 +117,42 @@ const lines = (c: Cheat) => {
 // `save` reports its own failure (`failWith`): what it resolves is not needed here.
 const toggle = (index: number, on: boolean) =>
   list.value && void save(switched(list.value, index, on))
-/** «Elimina»: deletes a code and says so once it is saved (a failure says itself through `save`). */
+/** «Elimina»: deletes a code at once (the frames draw no confirmation) and says so once it is
+ * saved, with «Annulla» on the Snackbar (8 s) that puts the list back as it was. A failure says
+ * itself through `save`. */
 async function remove(index: number) {
   if (!list.value) return
-  const saved = save(removed(list.value, index))
+  const before = list.value
+  const id = props.gameId
+  const gone = cheatTitle(before[index]!)
+  const saved = save(removed(before, index))
   void nextTick(() => keepFocus(index))
-  if (await saved) toasts.notify(t('details.cheats.removedToast'))
+  if (!(await saved)) return
+  toasts.notify(t('details.cheats.removedToast'), {
+    action: {
+      label: t('details.cheats.undo'),
+      name: t('details.cheats.undoName', { name: gone }),
+      run: () => void undoRemove(id, before),
+    },
+  })
 }
+/** «Annulla» of a delete: the list as it was, saved again. The Snackbar can outlive the panel (the
+ * tab or the details closed), so with no panel showing that game it goes to the backend itself. */
+async function undoRemove(id: GameId, before: Cheat[]) {
+  const shown = mounted && props.gameId === id
+  try {
+    if (shown) {
+      if (!(await save(before))) return
+    } else {
+      await emu.cheats.set(id, before)
+    }
+    toasts.notify(t('details.cheats.restoredToast'))
+  } catch (e) {
+    failWith(e)
+  }
+}
+let mounted = true
+onUnmounted(() => (mounted = false))
 
 const root = ref<HTMLElement | null>(null)
 /** A focus the deleted code took with it goes to the code now in its place (the previous one at

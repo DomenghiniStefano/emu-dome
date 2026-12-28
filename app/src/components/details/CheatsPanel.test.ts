@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { config } from '@vue/test-utils'
 import { dispatchNav } from '@/nav'
 import { i18n } from '@/i18n'
@@ -44,8 +44,12 @@ const settle = async () => {
   for (let i = 0; i < 6; i++) await nextTick()
   await new Promise(r => setTimeout(r, 0))
 }
+/** False: the panel is taken away (the tab or the details closed). */
+const visible = ref(true)
 async function show(titled = true) {
-  const root = await scope(() => [h(CheatsPanel, { gameId: 'gba:abc' as never, titled })])
+  const root = await scope(() =>
+    visible.value ? [h(CheatsPanel, { gameId: 'gba:abc' as never, titled })] : [],
+  )
   await settle()
   return root
 }
@@ -71,6 +75,7 @@ function type(el: HTMLInputElement | HTMLTextAreaElement, text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  visible.value = true
   touch.value = false
   i18n.global.locale.value = 'en'
   bridge.get.mockResolvedValue({ supported: true, cheats: [one, two] })
@@ -138,9 +143,32 @@ describe('CheatsPanel, the details’ tab', () => {
     await show()
     await choose(rows()[1]!, 1)
     expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one])
-    expect(bridge.notify).toHaveBeenLastCalledWith('Code deleted')
+    expect(bridge.notify.mock.lastCall?.[0]).toBe('Code deleted')
     expect(rows()).toHaveLength(1)
     expect(document.activeElement).toBe(rows()[0]!.querySelector('[role="switch"]'))
+  })
+
+  it('«Undo» on the Snackbar puts the deleted code back, here or once the panel is gone', async () => {
+    await show()
+    await choose(rows()[0]!, 1)
+    const [, options] = bridge.notify.mock.lastCall!
+    expect(options.action.name).toBe('Put back the code Infinite lives')
+    options.action.run()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, two])
+    expect(rows()).toHaveLength(2)
+    expect(bridge.notify).toHaveBeenLastCalledWith('Code put back')
+
+    // The tab closed meanwhile: the backend gets the list itself.
+    await choose(rows()[1]!, 1)
+    const [, later] = bridge.notify.mock.lastCall!
+    visible.value = false
+    await settle()
+    expect(rows()).toHaveLength(0)
+    later.action.run()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, two])
+    expect(bridge.notify).toHaveBeenLastCalledWith('Code put back')
   })
 
   it('a delete that fails says nothing (the error says itself)', async () => {

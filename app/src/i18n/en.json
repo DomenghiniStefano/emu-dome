@@ -288,7 +288,10 @@
       "imported": "No codes imported | One code imported | {n} codes imported",
       "addedToast": "Code added",
       "editedToast": "Code edited",
-      "removedToast": "Code deleted"
+      "removedToast": "Code deleted",
+      "undo": "Undo",
+      "undoName": "Put back the code {name}",
+      "restoredToast": "Code put back"
     },
     "saves": {
       "noQuickTitle": "No quick saves yet",
