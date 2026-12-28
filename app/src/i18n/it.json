@@ -731,7 +731,7 @@
         "top": "Schermo superiore",
         "bottom": "Schermo inferiore"
       },
-      "screenOnly": "Gli schermi si possono solo spostare e ridimensionare.",
+      "screenOnly": "Puoi solo spostare e ridimensionare lo schermo.",
       "turnHint": {
         "portrait": "Gira il telefono per sistemare anche la disposizione in verticale.",
         "landscape": "Gira il telefono per sistemare anche la disposizione in orizzontale."
@@ -2612,7 +2612,7 @@
       },
       "touch": {
         "title": "Scegli la console",
-        "text": "La disposizione vale per tutti i giochi della console che scegli, nel verso in cui tieni ora il telefono."
+        "text": "I controlli touch valgono per tutti i giochi della console che scegli, nel verso in cui tieni ora il telefono."
       }
     },
     "notYet": "Prossimamente.",
@@ -3369,7 +3369,7 @@
   "screenEditor": {
     "title": "Disposizione degli schermi",
     "label": "Disposizione degli schermi: {console}",
-    "lead": "Trascina uno schermo per spostarlo, l’angolo per ridimensionarlo.",
+    "lead": "Trascina uno schermo per spostarlo e un angolo per ridimensionarlo.",
     "startFrom": "Parti da",
     "start": {
       "vertical": "Verticale",

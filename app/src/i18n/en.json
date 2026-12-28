@@ -731,7 +731,7 @@
         "top": "Top screen",
         "bottom": "Bottom screen"
       },
-      "screenOnly": "Screens can only be moved and resized.",
+      "screenOnly": "You can only move and resize the screen.",
       "turnHint": {
         "portrait": "Turn the phone to set up the portrait layout too.",
         "landscape": "Turn the phone to set up the landscape layout too."
@@ -2612,7 +2612,7 @@
       },
       "touch": {
         "title": "Choose the console",
-        "text": "The layout holds for every game of the console you choose, the way you hold the phone now."
+        "text": "The touch controls hold for every game of the console you choose, the way you hold the phone now."
       }
     },
     "notYet": "Coming soon.",
@@ -3369,7 +3369,7 @@
   "screenEditor": {
     "title": "Screen layout",
     "label": "Screen layout: {console}",
-    "lead": "Drag a screen to move it, its corner to resize it.",
+    "lead": "Drag a screen to move it and a corner to resize it.",
     "startFrom": "Start from",
     "start": {
       "vertical": "Vertical",
