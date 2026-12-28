@@ -54,3 +54,9 @@
   --opacity-seg-count: 0.72;
   --opacity-seg-count-on: 0.8;
 }
+/* Ridisegno 2 · 04 (pending, bundle-aggiunte-dal-v2.2.css 411 «AD R25», `color-mix(ink 38 %)`): a
+   carousel arrow at an end keeps its tonal container and fades its icon, the whole icon at once
+   (an icon is never drawn in a translucent colour). */
+@theme static {
+  --opacity-carousel-off: 0.38;
+}

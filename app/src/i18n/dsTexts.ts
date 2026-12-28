@@ -69,6 +69,14 @@ export const dsTexts = (): DsTexts => ({
   paletteCount: (n: number) => t('ds.palette.count', { n }, n),
   // Ridisegno 10
   slotEmpty: t('ds.slot.empty'),
+  // Ridisegno 2 · 04: the slot list and row.
+  slotOpen: t('ds.slot.open', { name: '{name}', when: '{when}' }),
+  slotPlayHere: t('ds.slot.playHere', { name: '{name}' }),
+  slotShowMore: (n: number) => t('ds.slot.showMore', { n }, n),
+  slotShowLess: t('ds.slot.showLess'),
+  slotFree: t('ds.slot.free'),
+  carouselBack: t('ds.carousel.back'),
+  carouselForward: t('ds.carousel.forward'),
   qsetPrevious: t('ds.qset.previous', { name: '{name}' }),
   qsetNext: t('ds.qset.next', { name: '{name}' }),
   qsetTrial: t('ds.qset.trial'),

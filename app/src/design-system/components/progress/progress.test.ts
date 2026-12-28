@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import Progress from './Progress.vue'
 import { fillWidth } from './progress'
-import { ProgressOutcome } from './variants'
+import { ProgressForm, ProgressOutcome } from './variants'
 
 useNavHarness()
 
@@ -30,6 +30,37 @@ describe('Progress', () => {
     ).get('[role="progressbar"]')
     expect(p.attributes('aria-labelledby')).toBe('free')
     expect(p.find('[data-slot="ed-progress__head"]').exists()).toBe(false)
+  })
+
+  it('Ridisegno 2 · 04, the count form: the count alone, announced, the label naming the bar', () => {
+    const p = bar({
+      label: 'Ricerca dei giochi',
+      detail: '3 giochi trovati',
+      form: ProgressForm.Count,
+    })
+    expect(p.attributes('aria-label')).toBe('Ricerca dei giochi')
+    expect(p.attributes('aria-labelledby')).toBeUndefined()
+    const head = p.get('[data-slot="ed-progress__head"]')
+    expect(head.text()).toBe('3 giochi trovati')
+    expect(head.classes()).toContain('justify-center')
+    expect(head.find('[aria-live="polite"] [data-slot="ed-progress__value"]').exists()).toBe(true)
+    expect(p.find('b').exists()).toBe(false)
+    expect(p.get('[data-slot="ed-progress__fill"]').attributes('data-state')).toBe('indeterminate')
+  })
+
+  it('the count form keeps its live region from the start, hidden until the first count', async () => {
+    const w = track(
+      mount(Progress, {
+        props: { label: 'Ricerca', form: ProgressForm.Count },
+        attachTo: document.body,
+      }),
+    )
+    const live = w.get('[aria-live="polite"]').element
+    expect(w.get('[data-slot="ed-progress__head"]').classes()).toContain('sr-only')
+    await w.setProps({ detail: '1 gioco trovato' })
+    expect(w.get('[aria-live="polite"]').element).toBe(live)
+    expect(live.textContent).toBe('1 gioco trovato')
+    expect(w.get('[data-slot="ed-progress__head"]').classes()).not.toContain('sr-only')
   })
 
   it('no known length: no value for a screen reader, no width', () => {

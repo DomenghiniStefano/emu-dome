@@ -108,6 +108,19 @@ export interface DsTexts {
   // Ridisegno 10: the quick menu's and the saves' words.
   /** A slot that holds nothing, in place of when it was saved: «Vuoto». */
   slotEmpty: string
+  // Ridisegno 2 · 04: the slot list and row (DS.md §4 «SlotTile · SlotRow · SlotStrip»).
+  /** A game's slot row, the whole row's name: «Apri {name}, {when}» («Apri Slot 1, ieri, 13:15»). */
+  slotOpen: string
+  /** Its ▷: «Gioca da qui: {name}». */
+  slotPlayHere: string
+  /** Under the game's 3 newest slots: «Mostra un altro» / «Mostra altri {n}»; open «Mostra meno». */
+  slotShowMore: (n: number) => string
+  slotShowLess: string
+  /** A free slot in the quick menu's strip: «Libero». */
+  slotFree: string
+  /** «Continua a giocare»'s arrows on the computer: «Scorri indietro», «Scorri avanti». */
+  carouselBack: string
+  carouselForward: string
   /** A quick setting's ‹ and ›, the setting's name in `{name}`: «Valore precedente: {name}». */
   qsetPrevious: string
   qsetNext: string

@@ -4,10 +4,11 @@
 // where its newest save is (or «Gioca» with nothing saved), «Riparte da: …»; «Riprendi» High on the
 // first card only (`lead`: the Library's one accent and first focus; in TV, the desk view with the
 // hidden games shown, the card's link, A resuming). The card opens
-// the game's saves; a game that cannot be reached says why and its button is unavailable.
-import { computed } from 'vue'
+// the game's saves; a game that cannot be reached says why and its button is unavailable. On the
+// computer the row is a carousel, its arrows ‹ › beside the title (Ridisegno 2 · 04).
+import { computed, useId } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ContinueCard, ContinueCards } from '@/design-system/components/continue-card'
+import { ContinueCard, ContinueCards, ContinueNav } from '@/design-system/components/continue-card'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import type { LibraryGame } from '@/emu'
 import { lastPlayedLabel, playTimeLabel } from '@/i18n/labels'
@@ -27,6 +28,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+// The row the computer's arrows scroll (ContinueNav, hidden on the phone and in TV).
+const row = useId()
 
 const cards = computed(() =>
   props.games.map(g => {
@@ -41,6 +44,8 @@ const cards = computed(() =>
       }),
       from: from ? t(from.key, from.params ?? {}) : undefined,
       shot: point?.thumbUrl ?? undefined,
+      // A DS or 3DS picture holds both screens: the card keeps the upper one.
+      shotTop: g.console === 'nds' || g.console === '3ds',
       missing: missingOf(g, library.folders),
     }
   }),
@@ -49,13 +54,15 @@ const cards = computed(() =>
 
 <template>
   <LabelledBlock :title="t('library.continue.title')">
-    <ContinueCards>
+    <template #link><ContinueNav :controls="row" /></template>
+    <ContinueCards :id="row">
       <ContinueCard
         v-for="(c, i) in cards"
         :key="c.game.id"
         :title="c.game.title"
         :color="c.game.colour"
         :shot="c.shot"
+        :shot-top="c.shotTop"
         :meta="c.meta"
         :from="c.from"
         :lead="i === 0"

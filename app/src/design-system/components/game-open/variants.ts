@@ -1,0 +1,47 @@
+// The game's opening and closing scenes (DS.md §4 «GameOpen e chiusura del gioco»): their states,
+// the package's classes, which game-open.css draws and moves.
+
+/** The opening's states on `.ed-open`: none while the game starts (the whole scene composes),
+ * `is-p0` … `is-p100` the quarters of the saves downloaded from Drive (G03), `is-ready` the dive
+ * into the cover and on to the game. */
+export const OpenState = {
+  Start: 'start',
+  P0: 'p0',
+  P25: 'p25',
+  P50: 'p50',
+  P75: 'p75',
+  P100: 'p100',
+  Ready: 'ready',
+} as const
+export type OpenState = (typeof OpenState)[keyof typeof OpenState]
+
+/** The closing's states on `.ed-close`, following the real steps: the automatic slot, the game's
+ * own save (slow when it takes long), saved, failed. */
+export const CloseState = {
+  Step1: 'step1',
+  Step2: 'step2',
+  Slow: 'slow',
+  Done: 'done',
+  Error: 'error',
+} as const
+export type CloseState = (typeof CloseState)[keyof typeof CloseState]
+
+/** `is-ready` never before 2.1 s from the scene's start (DS.md §4). */
+export const READY_AFTER_MS = 2100
+/** The dive (`ed-open-become`, `ed-open-splash`: 1150 ms). */
+export const DIVE_MS = 1150
+
+export const ED_LAUNCH = 'ed-launch ed-launch--domi'
+export const ED_OPEN = 'ed-open'
+export const ED_CLOSE = 'ed-close'
+export const ED_STILL = 'is-still'
+export const ED_LAUNCH_CONSOLE = 'ed-launch__console'
+export const ED_LAUNCH_LED = 'ed-launch__led'
+export const ED_LAUNCH_TITLE = 'ed-launch__title'
+export const ED_LAUNCH_FOOT = 'ed-launch__foot'
+
+export const stateClass = (state: OpenState | CloseState) =>
+  state === OpenState.Start ? undefined : `is-${state}`
+
+/** A picture as a CSS image (the pixels cut from it): `url("…")`. */
+export const cssImage = (src?: string) => (src ? `url(${JSON.stringify(src)})` : undefined)

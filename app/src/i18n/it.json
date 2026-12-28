@@ -3648,7 +3648,16 @@
       "emptyHint": "Cerca il nome di un gioco, di un’impostazione o di un’azione."
     },
     "slot": {
-      "empty": "Vuoto"
+      "empty": "Vuoto",
+      "open": "Apri {name}, {when}",
+      "playHere": "Gioca da qui: {name}",
+      "showMore": "Mostra altri | Mostra un altro | Mostra altri {n}",
+      "showLess": "Mostra meno",
+      "free": "Libero"
+    },
+    "carousel": {
+      "back": "Scorri indietro",
+      "forward": "Scorri avanti"
     },
     "qset": {
       "previous": "Valore precedente: {name}",

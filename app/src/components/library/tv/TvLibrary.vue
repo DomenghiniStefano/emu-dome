@@ -196,6 +196,7 @@ onBeforeUnmount(() => {
           :title="c.game.title"
           :color="c.game.colour"
           :shot="c.shot"
+          :shot-top="c.game.console === 'nds' || c.game.console === '3ds'"
           :meta="c.meta"
           :from="c.from"
           :missing="c.missing"

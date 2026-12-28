@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // Kit «ContinueCard» (project/components/ContinueCard/preview.html): «Continua a giocare» over the
-// haze on the desktop (the scene + list: «Riprendi» High on the first card only; a folder not
+// haze on the desktop (Ridisegno 2 · 04: the carousel of equal cards, its arrows ‹ › beside the
+// title, «Riprendi» High on the first card only, the next card cut at the edge; a folder not
 // reachable), a game with only its game save, one with nothing saved; the phone's row that scrolls;
 // TV's four columns, no button (A resumes). Fake games, the last moments drawn in code; each sample
 // only at its own density.
 import { ref } from 'vue'
-import { ContinueCard, ContinueCards } from '@/design-system/components/continue-card'
+import { ContinueCard, ContinueCards, ContinueNav } from '@/design-system/components/continue-card'
 import { GameMissing } from '@/design-system/components/game-cover'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 import { GAMES, art } from './gameSamples'
@@ -15,7 +16,6 @@ const is = (density: KitDensity) => kit.density === density
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
-const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
 const ex = 'flex flex-col items-start gap-2'
 const cap = 'mt-1 max-w-xl font-mono text-caption text-ink-faint'
 const scene = 'relative isolate overflow-hidden rounded-lg bg-bg p-6'
@@ -26,8 +26,11 @@ const w = (px: number) => ({ width: `${px}px` })
 const hazeColours = { '--cover-1': '#2f5d8a', '--cover-2': '#5b3c6b', '--cover-3': '#2c6e78' }
 const [pocket, dual, , pixel, colour] = GAMES
 const shot = art('#2c3f73', '#3f6d52', 240, 160)
-const shotDual = art('#4a2c5b', '#2f5a6b', 240, 160)
+// A DS game: its two screens one above the other, the card keeps the upper one (`shot-top`).
+const shotDual = art('#4a2c5b', '#2f5a6b', 240, 320)
 const last = ref('—')
+// The carousel's title and arrows, as the Library's block head draws them (ed-block__head).
+const carouselHead = 'flex items-center justify-between gap-4'
 </script>
 
 <template>
@@ -39,7 +42,11 @@ const last = ref('—')
       <div :class="scene" :style="hazeColours">
         <span :class="haze" aria-hidden="true" />
         <div :class="inner" :style="w(is(KitDensity.Tv) ? 1200 : 1040)">
-          <ContinueCards>
+          <div v-if="is(KitDensity.Desktop)" :class="carouselHead">
+            <h4 :class="head">Continua a giocare</h4>
+            <ContinueNav controls="kit-continues" />
+          </div>
+          <ContinueCards id="kit-continues">
             <ContinueCard
               :title="pocket!.title"
               :color="pocket!.color"
@@ -54,6 +61,7 @@ const last = ref('—')
               :title="dual!.title"
               :color="dual!.color"
               :shot="shotDual"
+              shot-top
               :meta="`${dual!.short} · 40 h · 7 dic`"
               from="Slot 3"
               @open="last = 'Apri: Dual Screen Tales'"
@@ -68,6 +76,16 @@ const last = ref('—')
               :missing="GameMissing.Folder"
               @open="last = 'Apri: Colour Runner DX'"
             />
+            <ContinueCard
+              v-if="is(KitDensity.Desktop)"
+              :title="pixel!.title"
+              :color="pixel!.color"
+              :shot="shotDual"
+              :meta="`${pixel!.short} · 3 h · 2 dic`"
+              from="Slot 1"
+              @open="last = 'Apri: ' + pixel!.title"
+              @play="last = 'Riprendi: ' + pixel!.title"
+            />
           </ContinueCards>
         </div>
       </div>
@@ -77,9 +95,9 @@ const last = ref('—')
 
   <section v-if="is(KitDensity.Desktop)" :class="block">
     <h3 :class="head">Da solo</h3>
-    <div :class="row">
+    <div :class="ex">
       <div :class="ex">
-        <ContinueCards :style="w(340)">
+        <ContinueCards :style="w(1040)">
           <ContinueCard
             :title="pocket!.title"
             :color="pocket!.color"
@@ -90,7 +108,7 @@ const last = ref('—')
         <span :class="cap">Solo il salvataggio del gioco: nessuna immagine</span>
       </div>
       <div :class="ex">
-        <ContinueCards :style="w(340)">
+        <ContinueCards :style="w(1040)">
           <ContinueCard
             :title="pixel!.title"
             :color="pixel!.color"
