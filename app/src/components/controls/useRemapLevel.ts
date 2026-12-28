@@ -16,6 +16,7 @@ import {
 import { remapList, remapWithout } from '@/lib/controls'
 import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
 import type { ErrorSink } from '@/i18n/labels'
+import { latest } from '@/lib/latest'
 import { library } from '@/lib/library'
 import { scopeConsoles } from '@/components/settings/settingsPage'
 import { readSetting } from '@/lib/settingsModel'
@@ -62,7 +63,8 @@ export function useRemapLevel(options: {
     ...(consoles.value.length > 0 ? [ScopeKind.Console] : []),
     ...(library.games.length > 0 || gameTitle.value !== undefined ? [ScopeKind.Game] : []),
   ])
-  /** A voice chosen in the bar; the console's needs one in context. */
+  /** A voice chosen in the bar; the console's needs one in context. «Un gioco» puts the console
+   * back on the game's (the bar keeps `console` on the game's, ScopeBar's header). */
   function setLevel(k: ScopeKind) {
     if (k === ScopeKind.Console && !contextConsole.value)
       contextConsole.value = consoles.value[0] ?? null
@@ -88,17 +90,22 @@ export function useRemapLevel(options: {
   /** Whether this level has a `pad.remap` of its own. */
   const storedHere = ref(false)
 
+  // Rule 7: an answer for another voice (L2 / R2 steps quickly) is dropped, so a write never
+  // starts from another level's `stored` list.
+  const requests = latest()
   async function load() {
+    const fresh = requests.next()
     try {
       const [b, row] = await Promise.all([
         emu.controls.bindings(options.family(), scope.value),
         readSetting('pad.remap', scope.value),
       ])
+      if (!fresh()) return
       rows.value = b.remap
       stored.value = Array.isArray(row?.value) ? row.value : []
       storedHere.value = row?.source === scope.value.level
     } catch (e) {
-      options.onError(e)
+      if (fresh()) options.onError(e)
     }
   }
   watch(scope, () => void load(), { deep: true })
