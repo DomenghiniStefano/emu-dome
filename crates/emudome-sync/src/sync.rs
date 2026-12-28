@@ -921,10 +921,12 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     let stamp = conflict_stamp(now, who);
                     brought = Some(keep_copy(area, &stamp, rel, bytes).await?);
                 }
-                let mut folder = vec![CONFLICTS.to_owned(), conflict_stamp(now, who)];
-                folder.extend(dir.iter().map(|s| (*s).to_owned()));
-                let target = self.ensure_in_area(area, &folder).await?;
-                self.drive.copy(&remote.id, &target, name).await?;
+                if !self.copied_already(area, rel, remote).await? {
+                    let mut folder = vec![CONFLICTS.to_owned(), conflict_stamp(now, who)];
+                    folder.extend(dir.iter().map(|s| (*s).to_owned()));
+                    let target = self.ensure_in_area(area, &folder).await?;
+                    self.drive.copy(&remote.id, &target, name).await?;
+                }
                 if let Some(copy) = brought {
                     note_and_trim(area, rel, copy).await;
                 }
@@ -950,6 +952,26 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             }
         }
         Ok(true)
+    }
+
+    /// Whether a folder under `area`'s `conflicts/` on Drive already holds `rel` with what
+    /// `file` holds: an answer whose push failed after its copy was made is given again.
+    async fn copied_already(
+        &mut self,
+        area: &Area,
+        rel: &str,
+        file: &RemoteFile,
+    ) -> Result<bool, SyncError> {
+        let (Some(md5), Some(base)) = (&file.md5, self.area_folder(area, false).await?) else {
+            return Ok(false);
+        };
+        let Some(conflicts) = self.drive.find(&base, CONFLICTS).await? else {
+            return Ok(false);
+        };
+        let kept = self.list_tree(&conflicts.id, None).await?;
+        Ok(kept.files.iter().any(|(path, f)| {
+            path.split_once('/').is_some_and(|(_, at)| at == rel) && f.md5.as_ref() == Some(md5)
+        }))
     }
 
     /// Whether the game of `area` is open on another device.

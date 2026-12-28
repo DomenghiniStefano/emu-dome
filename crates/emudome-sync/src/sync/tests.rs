@@ -443,6 +443,57 @@ async fn an_answer_that_fails_and_is_given_again_keeps_one_local_copy() {
 }
 
 #[tokio::test]
+async fn an_answer_whose_push_failed_after_the_copy_makes_no_second_copy_on_drive() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("game.sav", b"pc-progress");
+    phone.save("game.sav", b"phone-progress");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+
+    drive.fail_on(Some("update"));
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "game.sav", Keep::Local, 5)
+        .await
+        .is_err());
+    drive.fail_on(None);
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "game.sav", Keep::Local, 6)
+        .await
+        .unwrap());
+
+    let copies: Vec<String> = drive
+        .tree()
+        .into_iter()
+        .filter(|(path, f)| !f.folder && path.contains("/conflicts/"))
+        .map(|(path, _)| path)
+        .collect();
+    assert_eq!(
+        copies,
+        ["EmuDome/Game Boy Advance/My Game/conflicts/5-phone/game.sav"]
+    );
+    assert_eq!(kept(&pc), ["5-phone"]);
+    assert_eq!(
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
+        b"pc-progress"
+    );
+}
+
+#[tokio::test]
 async fn old_copies_drive_also_holds_are_removed_and_this_devices_own_never() {
     let drive = FakeDrive::new();
     let mut pc = Phone::new("pc");
