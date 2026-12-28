@@ -1,7 +1,9 @@
 /* The games search scene (DS.md §4 «EmptyState», `ed-scan`), loaded with Scan (Vite splits it out
    of the startup CSS). An exact slice of the package's bundle-aggiunte-dal-v2.2.css (1768-2207);
-   the one change: each `@media (prefers-reduced-motion)` block is the same rules under
-   `[data-motion="reduce"]` (the app's choice). The mascot (`ed-scan__mascot`) is one coloured SVG
+   two changes: each `@media (prefers-reduced-motion)` block is the same rules under
+   `[data-motion="reduce"]` (the app's choice), and the progress bar is found by the app's
+   Progress parts (`[data-slot="ed-progress…"]`, the fill's `data-state="indeterminate"`), not by
+   the package's `ed-progress` classes. The mascot (`ed-scan__mascot`) is one coloured SVG
    of the package's, so it keeps EmuDome's amber. Not Prettier-formatted. */
 .ed-scan{--ed-scan-w:288px;--u:calc(var(--ed-scan-w) / 100);--ed-scan-p:7.5s;--ed-scan-t0:-0.8s;--ed-scan-amber:var(--dome-500,#faa40f);
   --ed-scan-file:#34312e;--ed-scan-file-line:#5a5651;--ed-scan-file-ink:#8a847d;--ed-scan-cart-base:#2b2926;--ed-scan-belt-line:#3a3734;
@@ -99,10 +101,10 @@
 .ed-scan__title{margin:0;font-size:var(--d-heading-fs);line-height:var(--d-heading-lh);font-weight:var(--ty-heading-fw,600)}
 .ed-scan__text{margin:0;max-width:40ch;font-size:var(--d-body-fs);line-height:var(--d-body-lh);color:var(--ink-muted)}
 .ed-scan__text b{font-weight:500;color:var(--ink)}
-.ed-scan > .ed-progress{width:min(100%,260px);margin-top:var(--spacing-2)}
-[data-layout="tv"] .ed-scan > .ed-progress{width:480px}
-.ed-scan > .ed-progress .ed-progress__head{justify-content:center}
-.ed-scan:has(.ed-scan__item.is-game) > .ed-progress .ed-progress__value{display:inline-block;animation:ed-scan-count var(--ed-scan-p) linear var(--ed-scan-t0) infinite}
+.ed-scan > [data-slot="ed-progress"]{width:min(100%,260px);margin-top:var(--spacing-2)}
+[data-layout="tv"] .ed-scan > [data-slot="ed-progress"]{width:480px}
+.ed-scan > [data-slot="ed-progress"] [data-slot="ed-progress__head"]{justify-content:center}
+.ed-scan:has(.ed-scan__item.is-game) > [data-slot="ed-progress"] [data-slot="ed-progress__value"]{display:inline-block;animation:ed-scan-count var(--ed-scan-p) linear var(--ed-scan-t0) infinite}
 .ed-scan--framed{border:var(--border-width) dashed var(--line-strong);border-radius:var(--radius-sm)}
 
 /* senza giochi («Ancora nessun gioco trovato»): il nastro scorre regolare, Domì legge, niente salti */
@@ -435,9 +437,9 @@
 @keyframes ed-scan-breathe{0%,100%{transform:none;animation-timing-function:ease-in-out}50%{transform:translateY(-2.5%) scale(.99,1.01)}}
 
 /* barra ferma: un tratto del 35 % al centro, non la barra piena che sembra finita */
-.ed-scan.is-still .ed-progress--indeterminate .ed-progress__fill,[data-motion="reduce"] .ed-scan .ed-progress--indeterminate .ed-progress__fill{animation:none;left:32.5%;width:35%;opacity:1}
-[data-motion="reduce"] .ed-scan .ed-progress--indeterminate .ed-progress__fill{animation:none;left:32.5%;width:35%;opacity:1}
+.ed-scan.is-still [data-slot="ed-progress__fill"][data-state="indeterminate"],[data-motion="reduce"] .ed-scan [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none;left:32.5%;width:35%;opacity:1}
+[data-motion="reduce"] .ed-scan [data-slot="ed-progress__fill"][data-state="indeterminate"]{animation:none;left:32.5%;width:35%;opacity:1}
 /* fermo: le tavole (.is-still), «Riduci le animazioni» del DS e del sistema mostrano t=0: cartuccia sotto il raggio, due sulla mensola, nastro fermo */
-.ed-scan.is-still .ed-scan__stage *,.ed-scan.is-still .ed-scan__stage *::before,.ed-scan.is-still .ed-scan__stage *::after,.ed-scan.is-still .ed-progress__value{animation-play-state:paused!important}
-[data-motion="reduce"] .ed-scan__stage *,[data-motion="reduce"] .ed-scan__stage *::before,[data-motion="reduce"] .ed-scan__stage *::after,[data-motion="reduce"] .ed-scan .ed-progress__value{animation-play-state:paused!important}
-  [data-motion="reduce"] .ed-scan__stage *,[data-motion="reduce"] .ed-scan__stage *::before,[data-motion="reduce"] .ed-scan__stage *::after,[data-motion="reduce"] .ed-scan .ed-progress__value{animation-play-state:paused!important}
+.ed-scan.is-still .ed-scan__stage *,.ed-scan.is-still .ed-scan__stage *::before,.ed-scan.is-still .ed-scan__stage *::after,.ed-scan.is-still [data-slot="ed-progress__value"]{animation-play-state:paused!important}
+[data-motion="reduce"] .ed-scan__stage *,[data-motion="reduce"] .ed-scan__stage *::before,[data-motion="reduce"] .ed-scan__stage *::after,[data-motion="reduce"] .ed-scan [data-slot="ed-progress__value"]{animation-play-state:paused!important}
+  [data-motion="reduce"] .ed-scan__stage *,[data-motion="reduce"] .ed-scan__stage *::before,[data-motion="reduce"] .ed-scan__stage *::after,[data-motion="reduce"] .ed-scan [data-slot="ed-progress__value"]{animation-play-state:paused!important}
