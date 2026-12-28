@@ -57,18 +57,10 @@ describe('useSavesOverview', () => {
     expect(overview.loaded.value).toBe(true)
   })
 
-  it('says the quick saves when there are some, else the in-game save; marks a broken one', async () => {
-    bridge.summary.mockResolvedValue([
-      summary('a', { quickCount: 3 }),
-      summary('b', { broken: true }),
-    ])
+  it('marks a game with a broken save', async () => {
+    bridge.summary.mockResolvedValue([summary('a'), summary('b', { broken: true })])
     const { overview } = setup()
     await overview.load()
-    const t = i18n.global.t
-    const size = sizeLabel(2048)
-    expect(overview.detailOf(game('a'))).toBe(t('saves.metaQuick', { n: 3, size }, 3))
-    expect(overview.detailOf(game('b'))).toBe(t('saves.metaInGame', { size }))
-    expect(overview.detailOf(game('c'))).toBe('')
     expect(overview.isBroken(game('b'))).toBe(true)
     expect(overview.isBroken(game('a'))).toBe(false)
   })

@@ -209,8 +209,8 @@ before working on any area listed here, and update it in the same commit as a ch
   own).
 - The phone (#29, the shell's half): the tab bar upright, the rail as a column on the camera's edge on its side
   (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with
-  the page instead of sticking, upright and on its side), Saves in one column upright and on its side (the
-  games, then a game's panel or the import over them with «‹ Salvataggi», `saves/SavesView.vue`), a rail item or
+  the page instead of sticking, upright and on its side), the saves' pages in one column upright and on its side
+  («Tutti i salvataggi», whose rows open the game's details, and «Importa un salvataggio»), a rail item or
   tab always opening its section at its root (the Library's grid even with details left open behind another
   section; the section shown, picked again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu
   (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
@@ -513,9 +513,11 @@ before working on any area listed here, and update it in the same commit as a ch
   checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run no longer signs in: its saves step's Google Drive row (a source of
   saves from another emulator) is «Prossimamente»; the sign-in is the Cloud section's. The folder question after a
   sign-in (`CloudFolderDialog`, App.vue; the same dialog for «Cambia cartella»), the Cloud
-  section's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Gestisci») and its single-column layout (head,
-  saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the
-  picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
+  page's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Cosa sincronizzare») is not in the design's
+  frames; not run on a phone or with a real Google account by the checks. The frames' device update date is not
+  sent by the backend, and another device's name is the one it writes (the «Dispositivi» page). E07 says EmuDome
+  tries again when the connection is back, but nothing retries on reconnect: the next sync is at a game's open or
+  close, the periodic push, or «Sincronizza ora».
 - Android folders and files (Trello #47): not run on a device by the checks (a manual test on the S23). A 3DS game
   (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
   (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not

@@ -43,29 +43,26 @@ const settle = async () => {
 const game = { id: 'gba:aa', title: 'Pocket Quest', colour: '#123456' } as LibraryGame
 const quick = { slot: 2, size: 10, savedAt: 1, thumbUrl: null, outdated: false }
 
-async function slot(outdated = false) {
+/** The slot in the game details' list (SlotList's `Game` form), its «…» Menu's button. */
+async function slot(outdated = false, onPlay: (slot: number) => void = vi.fn()) {
   const onDeleted = vi.fn()
-  i18n.global.locale.value = 'en'
-  await scope(() => [
-    h(SaveSlot, { game, quick: { ...quick, outdated }, device: 'desk', onDeleted }),
-  ])
-  const more = document.querySelector<HTMLElement>('button[aria-haspopup="menu"]')!
-  return { onDeleted, more }
-}
-
-/** The slot as a row of the game details' list (SlotList's `Game` form). */
-async function rowSlot(onPlay: (slot: number) => void) {
   i18n.global.locale.value = 'en'
   await scope(() => [
     h(
       SlotList<typeof quick>,
-      { items: [quick], itemKey: (q: typeof quick) => q.slot, form: SlotListForm.Game },
+      {
+        items: [{ ...quick, outdated }],
+        itemKey: (q: typeof quick) => q.slot,
+        form: SlotListForm.Game,
+      },
       {
         row: ({ item }: { item: typeof quick }) =>
-          h(SaveSlot, { game, quick: item, device: 'desk', row: true, onPlay }),
+          h(SaveSlot, { game, quick: item, device: 'desk', onPlay, onDeleted }),
       },
     ),
   ])
+  const more = document.querySelector<HTMLElement>('button[aria-haspopup="menu"]')!
+  return { onDeleted, more }
 }
 
 /** Opens the «…» Menu and chooses its item `n` (0 = Export, 1 = Delete). */
@@ -121,9 +118,9 @@ describe('SaveSlot', () => {
     )
   })
 
-  it('as a row of the game details: the row opens the slot’s details', async () => {
+  it('the row opens the slot’s details, which play it', async () => {
     const onPlay = vi.fn()
-    await rowSlot(onPlay)
+    await slot(false, onPlay)
     document.querySelector<HTMLElement>('[data-slot="ed-slotrow__hit"]')!.click()
     await settle()
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
@@ -136,8 +133,8 @@ describe('SaveSlot', () => {
     expect(onPlay).toHaveBeenCalledWith(2)
   })
 
-  it('as a row: Start (nav.ts’s `more`) on it opens its «…» Menu', async () => {
-    await rowSlot(vi.fn())
+  it('Start (nav.ts’s `more`) on the row opens its «…» Menu', async () => {
+    await slot()
     document.querySelector<HTMLElement>('[data-slot="ed-slotrow__hit"]')!.focus()
     dispatchNav('more')
     await settle()

@@ -3100,16 +3100,8 @@
   "saves": {
     "import": "Importa…",
     "search": "Cerca nei salvataggi",
-    "metaQuick": "1 salvataggio rapido · {size} | {n} salvataggi rapidi · {size}",
-    "metaInGame": "Solo salvataggio del gioco · {size}",
-    "gameMeta": "{console} · {meta}",
-    "details": "Dettagli del gioco",
-    "inGameTitle": "SALVATAGGIO DEL GIOCO",
-    "inGameLine": "Salvato {when} · {size}",
     "noInGame": "Questo gioco non ha ancora scritto un salvataggio.",
     "export": "Esporta…",
-    "quickTitle": "SALVATAGGI RAPIDI",
-    "noQuick": "Nessun salvataggio rapido. Salva dal menu rapido mentre giochi.",
     "backupsTitle": "Backup del salvataggio del gioco",
     "noBackups": "Ancora nessun backup.",
     "restore": "Ripristina",
@@ -3122,7 +3114,6 @@
     "brokenNote": "Il salvataggio del gioco non si leggeva ed è stato messo da parte ({file}). Ripristina un backup qui sotto.",
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",
-    "deleted": "Salvataggio rapido eliminato",
     "imported": "Salvataggio importato",
     "when": {
       "today": "oggi alle {time}",
@@ -3141,12 +3132,6 @@
     },
     "quick": {
       "load": "Gioca da qui",
-      "overwriteHint": "Per sovrascriverlo, apri il gioco e salva dal menu rapido.",
-      "delete": "Elimina",
-      "close": "Chiudi",
-      "deleteTitle": "Eliminare il salvataggio rapido nello slot {slot}?",
-      "deleteText": "Non si può recuperare; il salvataggio del gioco resta.",
-      "deleteConfirm": "Elimina lo slot {slot}",
       "cancel": "Annulla",
       "mightNotLoad": "Potrebbe non caricarsi",
       "mightNotLoadWhy": "Fatto con una versione precedente dell’emulatore: potrebbe non caricarsi."
@@ -3195,7 +3180,6 @@
       "playTime": "Tempo di gioco",
       "size": "Dimensione"
     },
-    "slotMore": "Altre azioni per lo slot",
     "importOne": "Importa un salvataggio…",
     "all": {
       "games": "Nessun gioco con salvataggi | {n} gioco con salvataggi | {n} giochi con salvataggi",
@@ -3211,14 +3195,9 @@
       "quick": "1 rapido · {size} | {n} rapidi · {size}"
     },
     "quickBlock": "Salvataggi rapidi",
-    "quickAside": "Un salvataggio rapido è una foto esatta della partita.",
     "inGameCard": "Salvataggio del gioco",
-    "inGameText": "Lo scrive il gioco quando salvi dal suo menu.",
-    "inGameModified": "Ultima modifica",
-    "inGameValue": "{when} · {size}",
     "restoreName": "Ripristina: {when}",
     "slot": {
-      "play": "Gioca da qui: {name}",
       "more": "Altre azioni: {name}",
       "menu": "Azioni sullo slot: {name}",
       "menuMeta": "{game} · {when}",

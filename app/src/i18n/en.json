@@ -3100,16 +3100,8 @@
   "saves": {
     "import": "Import…",
     "search": "Search your saves",
-    "metaQuick": "1 quick save · {size} | {n} quick saves · {size}",
-    "metaInGame": "In-game save only · {size}",
-    "gameMeta": "{console} · {meta}",
-    "details": "Game details",
-    "inGameTitle": "IN-GAME SAVE",
-    "inGameLine": "Saved {when} · {size}",
     "noInGame": "This game hasn’t written a save yet.",
     "export": "Export…",
-    "quickTitle": "QUICK SAVES",
-    "noQuick": "No quick saves. Save from the quick menu while you play.",
     "backupsTitle": "In-game save backups",
     "noBackups": "No backups yet.",
     "restore": "Restore",
@@ -3122,7 +3114,6 @@
     "brokenNote": "The in-game save couldn’t be read and was set aside ({file}). Restore a backup below.",
     "exported": "Save exported",
     "restored": "Backup restored",
-    "deleted": "Quick save deleted",
     "imported": "Save imported",
     "when": {
       "today": "today at {time}",
@@ -3141,12 +3132,6 @@
     },
     "quick": {
       "load": "Play from here",
-      "overwriteHint": "To overwrite it, open the game and save from the quick menu.",
-      "delete": "Delete",
-      "close": "Close",
-      "deleteTitle": "Delete the quick save in slot {slot}?",
-      "deleteText": "It can’t be recovered; the game save stays.",
-      "deleteConfirm": "Delete slot {slot}",
       "cancel": "Cancel",
       "mightNotLoad": "Might not load",
       "mightNotLoadWhy": "Made with an older version of the emulator: it might not load."
@@ -3195,7 +3180,6 @@
       "playTime": "Play time",
       "size": "Size"
     },
-    "slotMore": "More actions for the slot",
     "importOne": "Import a save…",
     "all": {
       "games": "No games with saves | {n} game with saves | {n} games with saves",
@@ -3211,14 +3195,9 @@
       "quick": "1 quick · {size} | {n} quick · {size}"
     },
     "quickBlock": "Quick saves",
-    "quickAside": "A quick save is an exact snapshot of the game.",
     "inGameCard": "In-game save",
-    "inGameText": "The game writes it when you save from its menu.",
-    "inGameModified": "Last changed",
-    "inGameValue": "{when} · {size}",
     "restoreName": "Restore: {when}",
     "slot": {
-      "play": "Play from here: {name}",
       "more": "More actions: {name}",
       "menu": "Slot actions: {name}",
       "menuMeta": "{game} · {when}",

@@ -157,7 +157,6 @@ watch(saves, async () => {
       >
         <template #row="{ item, hidden }">
           <SaveSlot
-            row
             :hidden
             :game="game"
             :quick="item"
