@@ -115,11 +115,11 @@
 [data-theme='black'] {
   --bg: #000000;
   --surface-lowest: #000000;
-  --surface-low: #0c0b09;
-  --surface: #1d1b19;
-  --surface-high: #252220;
-  --surface-highest: #302d2b;
-  --surface-bright: #3c3a38;
+  --surface-low: #0b0b0a;
+  --surface: #1b1a19;
+  --surface-high: #232220;
+  --surface-highest: #2d2c2a;
+  --surface-bright: #3a3937;
   --tonal: #eeeeee1f;
   --tonal-hover: #eeeeee33;
   --tonal-press: #eeeeee3d;
@@ -131,42 +131,43 @@
   --ink-faint: #8b857f;
 }
 
-/* Chiaro: warm paper, white cards above it, controls darker than their container. */
+/* Chiaro (Ridisegno 2 · 01, the package's tokens.json of 28 December): a white ground, paper-grey
+   cards, groups and slots on it, controls darker than their container. */
 [data-theme='light'] {
-  --bg: #ede7e1;
-  --surface-lowest: #e2ddd7;
-  --surface-low: #f5f2ee;
-  --surface: #ffffff;
+  --bg: #ffffff;
+  --surface-lowest: #e8e5e1;
+  --surface-low: #f7f5f3;
+  --surface: #f2f0ed;
   --surface-high: #ffffff;
-  --surface-highest: #e4ded8;
+  --surface-highest: #ebe8e4;
   --surface-bright: #ffffff;
-  --tonal: #1a1a1a21;
-  --tonal-hover: #1a1a1a36;
-  --tonal-press: #1a1a1a40;
-  --state-hover: #1b181414;
-  --state-press: #1b18141f;
-  --surface-raised: #1a1a1a21;
-  --surface-hover: #1a1a1a36;
-  --surface-inverse: #292622;
-  --glass-thin: #ede7e1c2;
-  --glass: #ffffffdb;
-  --glass-bar: #ffffffdb;
-  --outline: #857f79;
-  --outline-variant: #1b18141a;
-  --scrim: #1b181452;
-  --ink: #1b1814;
-  --ink-muted: #5c5751;
-  --ink-faint: #79736d;
-  --ink-inverse: #f3efec;
+  --tonal: #1b181412;
+  --tonal-hover: #1b18141c;
+  --tonal-press: #1b181424;
+  --state-hover: #1b18140f;
+  --state-press: #1b18141a;
+  --surface-raised: #1b181412;
+  --surface-hover: #1b18141c;
+  --surface-inverse: #262320;
+  --glass-thin: #ffffffd1;
+  --glass: #ffffffe6;
+  --glass-bar: #ffffffe8;
+  --outline: #8a847e;
+  --outline-variant: #1b181417;
+  --scrim: #1b181447;
+  --ink: #1a1714;
+  --ink-muted: #5d5750;
+  --ink-faint: #8c867f;
+  --ink-inverse: #f6f3f0;
   --inverse-accent: #faa40f;
   --success: #0b7643;
-  --success-container: #d6f2de;
+  --success-container: #dcf4e4;
   --on-success-container: #0e492a;
-  --warning: #b14c00;
-  --warning-container: #fce6c9;
-  --on-warning-container: #663305;
+  --warning: #b04a00;
+  --warning-container: #fff0dc;
+  --on-warning-container: #5e2f04;
   --danger: #b32322;
-  --danger-container: #ffdfdc;
+  --danger-container: #ffe5e2;
   --on-danger-container: #8d1b19;
 }
 
@@ -226,7 +227,7 @@
   --acc-ink-d: var(--dome-500);
   --acc-ink-l: var(--dome-900);
   --acc-cont-d: #694500;
-  --acc-cont-l: #fedeaa;
+  --acc-cont-l: #fde4bb;
   --acc-on-cont-d: #feedc9;
   --acc-on-cont-l: #4e2c07;
 }
@@ -302,13 +303,14 @@
   --on-accent-edge: color-mix(in srgb, var(--on-accent) 45%, transparent);
   --accent-glow: light-dark(var(--acc-glow-l, #faa40f59), var(--acc-glow-d, #faa40f59));
   --accent-text: light-dark(var(--acc-ink-l, var(--dome-900)), var(--acc-ink-d, var(--dome-500)));
-  --accent-container: light-dark(var(--acc-cont-l, #fedeaa), var(--acc-cont-d, #694500));
+  --accent-container: light-dark(var(--acc-cont-l, #fde4bb), var(--acc-cont-d, #694500));
   --on-accent-container: light-dark(var(--acc-on-cont-l, #4e2c07), var(--acc-on-cont-d, #feedc9));
-  /* Chosen and «where you are»: a strong neutral veil with the mark in the accent in the dark,
-     the accent's container in Chiaro (FOUNDATIONS «I quattro segnali»). */
-  --selected: light-dark(var(--accent-container), #ffffff33);
-  --on-selected: light-dark(var(--on-accent-container), var(--ink));
-  --selected-mark: light-dark(var(--on-accent-container), var(--accent-text));
+  /* Chosen and «where you are» (Ridisegno 2 · 01, DS.md «Lo scelto usa l'accento»): a neutral veil
+     in every theme (12 % ink in Chiaro), the text in `ink`, the mark in `accent-text` in every theme
+     and container (bundle.css 2409, 3368). The accent's container is no longer the chosen ground. */
+  --selected: light-dark(#1b18141f, #ffffff33);
+  --on-selected: var(--ink);
+  --selected-mark: var(--accent-text);
 }
 
 /* The cover colours of the haze (`cover-1/2/3`, written at run time from the cover in front),
@@ -439,11 +441,11 @@
   [data-theme='light'] [data-accent] {
     --accent-glow: var(--acc-glow-l, #faa40f59);
     --accent-text: var(--acc-ink-l, var(--dome-900));
-    --accent-container: var(--acc-cont-l, #fedeaa);
+    --accent-container: var(--acc-cont-l, #fde4bb);
     --on-accent-container: var(--acc-on-cont-l, #4e2c07);
-    --selected: var(--accent-container);
-    --on-selected: var(--on-accent-container);
-    --selected-mark: var(--on-accent-container);
+    --selected: #1b18141f;
+    --on-selected: var(--ink);
+    --selected-mark: var(--accent-text);
   }
   /* «Riduci la trasparenza»: the glass bar's solid colour per theme (the rule above uses light-dark()). */
   :root[data-transp='reduce'],
