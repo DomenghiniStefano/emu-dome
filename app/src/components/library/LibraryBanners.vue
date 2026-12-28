@@ -1,19 +1,21 @@
 <script setup lang="ts">
-// The Library's page states (Kit «PageStates», «Banner», r02 L11), a stack of Banners over the
-// games (BannerStack: at most two, the most serious on top):
-// - the scan running (neutral, its indeterminate Progress and the games found so far);
-// - what the last scans added (L11 summary, #127: every scan since it was closed, lib/library.ts
-//   `mergeSummary`): «N giochi aggiunti» with the count per console, or «N file saltati» when
-//   nothing came in, then each reason files were skipped for (an encrypted 3DS game, a file not
-//   recognised, a cloud file not on this device yet, #420) with what to do; a warning when
-//   anything was skipped or nothing added; its «×» closes it (`close`);
+// The Library's page states (Kit «PageStates», «Banner», package SCHERMATE.md 02 «L11»), a stack of
+// Banners over the games (BannerStack: at most two, the most serious on top):
+// - a games search running while the library has games (neutral, its indeterminate Progress and the
+//   games found so far); in an empty library the scene LibraryScan takes its place;
+// - the files the last search skipped (E10, a02-020 / 021; the newest count, lib/library.ts
+//   `summary`): «N file saltati», then each reason (an encrypted 3DS game, a
+//   file not recognised, a cloud file not on this device yet, #420) with what to do; closable
+//   (`close`). The games a search added are a Snackbar (useScanSnackbar), not a Banner;
 // - each folder that cannot be reached (E01: gone or disconnected, its read permission taken back,
 //   or a folder Android no longer lets EmuDome read, `blocked`), its games staying listed: «Gestisci
 //   cartelle» (#471: the page where it is chosen again or unlinked), and for `blocked` «Scegli i file»; a
 //   folder that may be on a drive (`unreachable`) adds «Ricollega il disco…» (#138), on the phone
 //   «Rimetti la scheda SD e riapri EmuDome.» (a picked folder's state changes at a scan, at start).
-// A folder's name follows streamer mode.
-import { computed } from 'vue'
+//   Closable (DS.md «Banner»: a warning that does not block): closed for the run (closedBanners.ts).
+// A Banner closed with the focus on its ×: the focus goes to the next Banner's first control, else
+// to the page's first focus. A folder's name follows streamer mode.
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { FolderCog } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import {
@@ -29,8 +31,9 @@ import { Progress } from '@/design-system/components/progress'
 import { useAddGames } from '@/composables/useAddGames'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { useStreamerMode } from '@/composables/useStreamerMode'
-import { consoleCounts } from '@/lib/consoleCounts'
 import { library } from '@/lib/library'
+import { focusInitial } from '@/nav'
+import { closedFolders } from './closedBanners'
 import type { UnreachableFolder } from './libraryView'
 
 const props = defineProps<{
@@ -45,22 +48,17 @@ const { busy, addFiles } = useAddGames()
 const jump = useShellJump()
 
 type Item = BannerStackItem &
-  ({ kind: 'scan' } | { kind: 'summary' } | { kind: 'folder'; folder: UnreachableFolder })
+  ({ kind: 'scan' } | { kind: 'skipped' } | { kind: 'folder'; folder: UnreachableFolder })
 
-const summary = computed(() => {
+const skipped = computed(() => {
   const s = library.summary
   if (!s) return null
   const { encrypted, unrecognised, unavailable } = s.skipped
-  const skipped = encrypted + unrecognised + unavailable
-  const counts = consoleCounts(s.perConsole, { hideEmpty: true })
+  const n = encrypted + unrecognised + unavailable
+  if (n === 0) return null
   return {
-    warning: s.added === 0 || skipped > 0,
-    title:
-      s.added === 0 && skipped > 0
-        ? t('library.added.skipped', { n: skipped }, skipped)
-        : t('library.added.title', { n: s.added }, s.added),
+    title: t('library.added.skipped', { n }, n),
     lines: [
-      counts.map(c => `${c.count} ${t(c.label)}`).join(' · '),
       encrypted > 0 ? t('library.added.encrypted', { n: encrypted }, encrypted) : '',
       unrecognised > 0 ? t('library.added.unrecognised', { n: unrecognised }, unrecognised) : '',
       unavailable > 0 ? t('library.added.unavailable', { n: unavailable }, unavailable) : '',
@@ -69,26 +67,21 @@ const summary = computed(() => {
 })
 
 const items = computed<Item[]>(() => [
-  ...(library.scanning
+  ...(library.scanning && library.games.length > 0
     ? [{ key: 'scan', kind: 'scan', tone: BannerTone.Neutral, at: 2 } as const]
     : []),
-  ...(summary.value
-    ? [
-        {
-          key: 'summary',
-          kind: 'summary',
-          tone: summary.value.warning ? BannerTone.Warning : BannerTone.Neutral,
-          at: 1,
-        } as const,
-      ]
+  ...(skipped.value
+    ? [{ key: 'skipped', kind: 'skipped', tone: BannerTone.Warning, at: 1 } as const]
     : []),
-  ...props.folders.map((folder): Item => ({
-    key: folder.path,
-    kind: 'folder',
-    folder,
-    tone: BannerTone.Warning,
-    at: 0,
-  })),
+  ...props.folders
+    .filter(folder => !closedFolders.has(folder))
+    .map((folder): Item => ({
+      key: folder.path,
+      kind: 'folder',
+      folder,
+      tone: BannerTone.Warning,
+      at: 0,
+    })),
 ])
 
 const found = computed(() => library.progress?.found ?? 0)
@@ -100,10 +93,25 @@ function folderText(f: UnreachableFolder) {
   const key = props.phone ? 'library.unreachable.textPhone' : 'library.unreachable.text'
   return t(key, { path, count: f.count }, f.count)
 }
+
+const root = useTemplateRef<{ $el: HTMLElement }>('root')
+/** Closes a Banner; with the focus on its ×, hands the focus on (read before it goes). */
+async function close(item: Item) {
+  const el = root.value?.$el
+  const page = el?.parentElement
+  const had = !!el?.contains(document.activeElement)
+  if (item.kind === 'folder') closedFolders.close(item.folder)
+  else emit('close')
+  if (!had) return
+  await nextTick()
+  const next = root.value?.$el.querySelector<HTMLElement>('button')
+  if (next) next.focus()
+  else if (page) focusInitial(page)
+}
 </script>
 
 <template>
-  <PageStates v-if="items.length">
+  <PageStates v-if="items.length" ref="root">
     <BannerStack :items="items">
       <template #default="{ item }">
         <Banner
@@ -119,13 +127,13 @@ function folderText(f: UnreachableFolder) {
           </template>
         </Banner>
         <Banner
-          v-else-if="item.kind === 'summary' && summary"
-          :title="summary.title"
+          v-else-if="item.kind === 'skipped' && skipped"
+          :title="skipped.title"
           :tone="item.tone"
           closable
-          @close="emit('close')"
+          @close="close(item)"
         >
-          <template v-for="(line, i) in summary.lines" :key="i"
+          <template v-for="(line, i) in skipped.lines" :key="i"
             ><br v-if="i > 0" />{{ line }}</template
           >
         </Banner>
@@ -134,6 +142,8 @@ function folderText(f: UnreachableFolder) {
           :title="t('library.unreachable.title')"
           :tone="BannerTone.Warning"
           :layout="phone ? BannerLayout.Block : BannerLayout.Inline"
+          closable
+          @close="close(item)"
         >
           {{ folderText(item.folder)
           }}<template v-if="item.folder.access === 'unreachable'"

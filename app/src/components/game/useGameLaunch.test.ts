@@ -354,6 +354,15 @@ describe('useGameLaunch', () => {
     expect(bridge.setPaused).not.toHaveBeenCalled()
   })
 
+  it('the library’s «Riprendi»: no slot chosen before the open, the newest after the pull', async () => {
+    const { launch, session } = setup()
+    await launch.openLibraryGame(minish, 'newest')
+    // The slot is Rust's `newestSave`, read once the game opened (after the Drive pull): the
+    // interface names none.
+    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, undefined)
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, true)
+  })
+
   it('a game that cannot start shows G02 with the reason, and loads no quick save', async () => {
     const { launch, session } = setup()
     bridge.libraryOpen.mockRejectedValueOnce({ code: 'io' })

@@ -7,10 +7,13 @@ import { nextMillisecond, track, useNavHarness } from '@/design-system/component
 import type { LibraryGame } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 import { library } from '@/lib/library'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { provideShellJump } from '@/components/shell/useShellJump'
+import { closedFolders } from './closedBanners'
 import GameUnavailableDialog from './GameUnavailableDialog.vue'
 import type { ShowKey } from './librarySort'
 import LibraryBanners from './LibraryBanners.vue'
+import LibrarySortButton from './LibrarySortButton.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
 import type { UnreachableFolder } from './libraryView'
 
@@ -31,7 +34,8 @@ const settle = async () => {
 const chips = () => [...document.querySelectorAll<HTMLElement>('[data-slot="ed-chip"]')]
 const chip = (label: string) => chips().find(c => c.textContent?.startsWith(label))
 
-/** The toolbar with its «Mostra» switches held by the test, as LibraryView holds them. */
+/** «I tuoi giochi» as LibraryView lays it out: «Ordina e filtra» in the head, the chips under it,
+ * the «Mostra» switches held by the test. */
 async function toolbar(on: ShowKey[], { initial = false, consoles = true } = {}) {
   i18n.global.locale.value = 'en'
   const show = reactive({ favourites: false, unplayed: false, here: false, hidden: false })
@@ -41,16 +45,23 @@ async function toolbar(on: ShowKey[], { initial = false, consoles = true } = {})
     useNavScope(root)
     return () =>
       h('div', { ref: root }, [
-        h(LibraryToolbar, {
-          chips: consoles ? [{ id: 'gba', count: 3 }] : [],
-          consoles: [],
-          sort: 'last_played',
-          show,
-          phone: false,
-          view: 'grid',
-          initial,
-          onToggle: (k: ShowKey) => (show[k] = !show[k]),
-        }),
+        h(
+          LabelledBlock,
+          { title: 'Your games' },
+          {
+            actions: () =>
+              h(LibrarySortButton, { sort: 'last_played', show, phone: false, view: 'grid' }),
+            default: () =>
+              h(LibraryToolbar, {
+                chips: consoles ? [{ id: 'gba', count: 3 }] : [],
+                consoles: [],
+                show,
+                phone: false,
+                initial,
+                onToggle: (k: ShowKey) => (show[k] = !show[k]),
+              }),
+          },
+        ),
       ])
   })
   const w = track(mount(Host, { global: { plugins: [i18n] }, attachTo: document.body }))
@@ -150,6 +161,48 @@ describe('LibraryBanners', () => {
     const w = mountBanners([folder('permissionLost')])
     await settle()
     expect(w.text()).not.toContain(hint())
+  })
+
+  it('a folder’s × closes it for the run; the focus goes to the next Banner', async () => {
+    try {
+      const folders = [folder('unreachable'), folder('blocked')]
+      const w = mountBanners(folders)
+      await settle()
+      const banner = (key: string) => document.querySelector(`[data-banner-key="${key}"]`)
+      const close = banner('C:/unreachable')!.querySelector<HTMLElement>(
+        '[data-slot="ed-banner__close"]',
+      )!
+      close.focus()
+      close.click()
+      await settle()
+      expect(banner('C:/unreachable')).toBeNull()
+      expect(banner('C:/blocked')!.contains(document.activeElement)).toBe(true)
+      // Back to the Library: still closed.
+      w.unmount()
+      mountBanners(folders)
+      await settle()
+      expect(banner('C:/unreachable')).toBeNull()
+      expect(banner('C:/blocked')).not.toBeNull()
+    } finally {
+      closedFolders.clear()
+    }
+  })
+
+  it('a closed folder’s Banner comes back for another problem of the same folder', async () => {
+    try {
+      const gone = folder('unreachable')
+      const w = mountBanners([gone])
+      await settle()
+      const banner = () => document.querySelector(`[data-banner-key="${gone.path}"]`)
+      banner()!.querySelector<HTMLElement>('[data-slot="ed-banner__close"]')!.click()
+      await settle()
+      expect(banner()).toBeNull()
+      await w.setProps({ folders: [{ ...gone, access: 'permissionLost' }] })
+      await settle()
+      expect(banner()).not.toBeNull()
+    } finally {
+      closedFolders.clear()
+    }
   })
 })
 

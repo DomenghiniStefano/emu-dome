@@ -1,15 +1,22 @@
 <script setup lang="ts">
-// The library with no games (Kit «EmptyState», r02 L02): «Aggiungi i tuoi giochi», «Scegli una
-// cartella…» (the High: the view has no other; the backend adds and scans it) and «Apri un file…»
-// (each file joins on its own: where Android refuses a folder, Download, its files can still be
-// chosen), the consoles at its foot. On the desktop framed, where games and folders can be dragged
-// (the drop scrim, LibraryDropTarget, covers the page meanwhile); on the phone and in TV the page's
-// shape, nothing to drag. A library that could not be read says so under it.
-import { FilePlus, FolderOpen, Library } from '@lucide/vue'
+// The library with no games (package SCHERMATE.md 02 «L02 · Libreria vuota», a02-011 / 013 / 019):
+// the illustration `ed-illo--library ed-illo--xl` (Domì in the folder, moving), «Aggiungi i tuoi
+// giochi», «Scegli una cartella…» (the High: the view has no other; the backend adds and scans it),
+// the consoles at its foot. On the desktop framed, where games and folders can be dragged (the drop
+// scrim, LibraryDropTarget, covers the page meanwhile), with «Apri un file…» beside it (each file
+// joins on its own); on the phone and in TV the page's shape, nothing to drag. The phone keeps «Apri
+// un file…» too (where Android refuses a folder, Download, its files can still be chosen; the
+// frame draws it without). A library that could not be read says so under it.
+import { FilePlus, FolderOpen } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
-import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import {
+  EmptyState,
+  EmptyStateShape,
+  IlloScene,
+  IlloSize,
+} from '@/design-system/components/empty-state'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { uiMode } from '@/composables/useUiMode'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
@@ -35,7 +42,8 @@ onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
 <template>
   <EmptyState
     :shape="framed ? EmptyStateShape.Framed : EmptyStateShape.Page"
-    :icon="Library"
+    :illo="IlloScene.Library"
+    :illo-size="IlloSize.Xl"
     :title="t('library.emptyTitle')"
     :text="t(framed ? 'library.emptyLead' : 'library.emptyLeadTouch')"
     :class="EMPTY"
@@ -49,7 +57,7 @@ onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
         @click="emit('chooseFolder')"
         >{{ t('library.chooseFolder') }}</Button
       >
-      <Button :icon="FilePlus" :busy="addingFiles" @click="emit('addFiles')">{{
+      <Button v-if="!uiMode.tv" :icon="FilePlus" :busy="addingFiles" @click="emit('addFiles')">{{
         t('library.chooseFiles')
       }}</Button>
     </template>

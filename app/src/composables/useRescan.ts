@@ -2,8 +2,9 @@
 // chosen folder searched again (`library_scan`). `busy` from the press, and while any search runs,
 // so the button turns at once. `say` («Cartelle dei giochi»): once the search it started ends, a
 // toast says how many games came in, the scan's own count (`library.lastScan`, rule 7: only a scan
-// that started after the press); the library's menu says nothing, its L11 Banner does. A failure to
-// start is a toast. The toast is this screen's: gone with it, nothing is said.
+// that started after the press); the library's menu says nothing, the Library's own Snackbar does
+// (useScanSnackbar). A failure to start is a toast. The toast is this screen's: gone with it,
+// nothing is said.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useErrorSink, useToasts } from '@/composables/useToasts'

@@ -11,6 +11,13 @@ import { launchFailure, startProblem, type Launch, type Opened } from './launch'
 import type { GameSession } from './useGameSession'
 import type { Toasts } from '@/composables/useToasts'
 
+/**
+ * Where a library game starts: a quick save's slot (Saves, V03 «Apri il gioco e carica»), or
+ * `newest`, its newest save as Rust finds it once the game opened (after the Drive pull:
+ * `GameInfo.newestSave`), the library's «Riprendi».
+ */
+export type StartAt = number | 'newest'
+
 export function useGameLaunch(session: GameSession, toasts: Toasts) {
   const { t } = useI18n()
 
@@ -115,14 +122,16 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   }
 
   /**
-   * A game from the library (L01). With `slot` (the library's «Riprendi», V03 «Apri il gioco e
-   * carica») the game starts from that quick save: the session loads it as its start's load, so
-   * the resume question is not asked and its line in the quick menu shows once (#257).
+   * A game from the library (L01). With a slot (V03 «Apri il gioco e carica») the game starts from
+   * that quick save: the session loads it as its start's load, so the resume question is not asked
+   * and its line in the quick menu shows once (#257). With `newest` (the library's «Riprendi») it
+   * resumes from its newest save, read after the Drive pull; with none, the game's own rules.
    */
-  async function openLibraryGame(g: LibraryGame, slot?: number) {
+  async function openLibraryGame(g: LibraryGame, at?: StartAt) {
+    const slot = typeof at === 'number' ? at : undefined
     await start(
       { opened: { kind: 'library', game: g, slot }, title: g.title, colour: g.colour },
-      false,
+      at === 'newest',
       // G05 (#31): open on another device → asked first; «Annulla» opens nothing.
       () => clearToLaunch(g),
     )

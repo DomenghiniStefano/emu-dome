@@ -2,8 +2,8 @@
 // The Library in TV mode (#30, r02 L01 `-t`): the same library and actions as the desk's, laid out
 // for the sofa. At the top the game played last (DetailsHero `compact`, the cover 200): «Riprendi»
 // (or «Gioca»), where the focus starts, and «Dettagli del gioco»; then «Continua a giocare» with the
-// other games played last (no buttons in TV: A on a card resumes), then the shelves «Preferiti» and
-// one per console (tvShelves.ts), each a block of CoverTiles in seven columns.
+// other games played last (no buttons in TV: A on a card opens its details), then the shelves
+// «Preferiti» and one per console (tvShelves.ts), each a block of CoverTiles in seven columns.
 //
 // Controller (Kit «Riprendere un gioco in TV»): A on a cover opens its details, X resumes or plays
 // it, Start opens its Menu «…» (GameTileMenu); the d-pad moves by nav.ts's spatial rule. Back from a
@@ -29,7 +29,8 @@ import { library, libraryFamilies } from '@/lib/library'
 import { ignore } from '@/lib/errors'
 import { coverOf } from '@/components/cover/coverOf'
 import GameTileMenu from '@/components/library/GameTileMenu.vue'
-import { missingOf, resumeSource } from '@/components/library/libraryView'
+import type { StartAt } from '@/components/game/useGameLaunch'
+import { missingOf, resumeSource, resumes } from '@/components/library/libraryView'
 import { TILE_OF } from '@/components/library/useCoverWindow'
 import { useLibraryFocus } from '@/components/library/useLibraryFocus'
 import { useResumePoints } from '@/components/library/useResumePoints'
@@ -44,8 +45,8 @@ const props = defineProps<{
   menuFor: string | null
 }>()
 const emit = defineEmits<{
-  /** `slot`: the quick save to load once the game runs («Riprendi»). */
-  open: [game: LibraryGame, slot?: number]
+  /** `at`: `newest` for «Riprendi», its newest save found once the game opened. */
+  open: [game: LibraryGame, at?: StartAt]
   details: [LibraryGame]
   menu: [LibraryGame, boolean]
   flags: [LibraryGame, { favourite?: boolean; hidden?: boolean }]
@@ -78,12 +79,9 @@ const heroMeta = computed(() => {
         when: saveWhenLabel(g.lastPlayed),
       })
 })
-const resumable = (g: LibraryGame) => {
-  const point = resume.value[g.id]
-  return !!point && !point.none
-}
-/** «Riprendi» from where the newest save is, else the game from its start screen. */
-const play = (g: LibraryGame) => emit('open', g, resume.value[g.id]?.slot ?? undefined)
+/** «Riprendi» for a game played before (the desk Library's rule, `resumes`), from its newest save
+ * found once the game opened (after the Drive pull), else the game from its start screen. */
+const play = (g: LibraryGame) => emit('open', g, resumes(g) ? 'newest' : undefined)
 
 const cards = computed(() =>
   played.value.slice(1).map(g => {
@@ -101,10 +99,10 @@ const cards = computed(() =>
     }
   }),
 )
-/** A card: A resumes (or plays), or opens the details of a game not reachable. */
+/** A card: A opens the game's details (a02-007; the keys' bar says «Dettagli del gioco»). */
 function onCardFocused(c: (typeof cards.value)[number]) {
   ambientGame.value = c.game
-  tvLibraryAt.value = c.missing ? 'details' : c.from ? 'resume' : 'play'
+  tvLibraryAt.value = 'details'
 }
 
 // ---- The covers each shelf renders (tvShelves.ts: a page, the next as the focus nears its end)
@@ -175,9 +173,9 @@ onBeforeUnmount(() => {
           :icon="Play"
           :disabled="!hero.available"
           data-nav-initial
-          @focus="tvLibraryAt = resumable(hero) ? 'resume' : 'play'"
+          @focus="tvLibraryAt = resumes(hero) ? 'resume' : 'play'"
           @click="play(hero)"
-          >{{ t(resumable(hero) ? 'library.hero.resume' : 'library.hero.play') }}</Button
+          >{{ t(resumes(hero) ? 'library.hero.resume' : 'library.hero.play') }}</Button
         >
         <Button
           :size="ButtonSize.Large"
@@ -215,7 +213,7 @@ onBeforeUnmount(() => {
           :console="t(`consoleShort.${g.console}`)"
           :meta="gamePlayedLabel(g)"
           :versions="versionCount(libraryFamilies, g.id)"
-          :resume="resumable(g)"
+          :resume="resumes(g)"
           :missing="missingOf(g, library.folders)"
           :menu="menuFor === g.id && menuShelf === s.id"
           @update:menu="(open: boolean) => openMenu(s.id, g, open)"

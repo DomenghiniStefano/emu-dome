@@ -3,8 +3,8 @@
 // haze on the desktop (Ridisegno 2 · 04: the carousel of equal cards, its arrows ‹ › beside the
 // title, «Riprendi» High on the first card only, the next card cut at the edge; a folder not
 // reachable), a game with only its game save, one with nothing saved; the phone's row that scrolls;
-// TV's four columns, no button (A resumes). Fake games, the last moments drawn in code; each sample
-// only at its own density.
+// TV's four columns, no button (A opens the details). Fake games, the last moments drawn in code;
+// each sample only at its own density.
 import { ref } from 'vue'
 import { ContinueCard, ContinueCards, ContinueNav } from '@/design-system/components/continue-card'
 import { GameMissing } from '@/design-system/components/game-cover'

@@ -57,6 +57,7 @@ import { CloudStatus } from '@/design-system/components/cloud-status'
 import { cn } from '@/design-system/lib/cn'
 import CloudView from '@/components/cloud/CloudView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
+import type { StartAt } from '@/components/game/useGameLaunch'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
@@ -111,8 +112,8 @@ import { providePageAction } from './usePageAction'
 import { provideShellJump } from './useShellJump'
 
 const emit = defineEmits<{
-  /** `slot`: a quick save to load once the game runs (Saves, V03). */
-  openGame: [game: LibraryGame, slot?: number]
+  /** `at`: a quick save to load once the game runs (Saves, V03), or the newest save («Riprendi»). */
+  openGame: [game: LibraryGame, at?: StartAt]
 }>()
 const route = defineModel<Route>({ required: true })
 const { t } = useI18n()
@@ -466,7 +467,6 @@ const hints = computed(() =>
                 :return-to="arrivalFor(route, 'library')?.cover ?? null"
                 :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
                 @open="(g, slot) => emit('openGame', g, slot)"
-                @open-saves="g => go(savesFor(route, g.id))"
                 @details="g => go(openDetails(route, g.id))"
               />
               <SavesView

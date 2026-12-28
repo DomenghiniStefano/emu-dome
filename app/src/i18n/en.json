@@ -47,8 +47,8 @@
   },
   "library": {
     "emptyTitle": "Add your games",
-    "emptyLead": "Choose the folder where you keep them, or drag them here.",
-    "emptyLeadTouch": "Choose the folder where you keep them.",
+    "emptyLead": "EmuDome reads games from a folder. You can also drag the files here.",
+    "emptyLeadTouch": "EmuDome reads games from a folder.",
     "emptyFoot": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS",
     "chooseFolder": "Choose a folder…",
     "chooseFiles": "Open a file…",
@@ -78,12 +78,13 @@
       "chooseAgainName": "Choose again: {name}"
     },
     "addGames": "Add games",
+    "addGamesMenu": "Add games…",
     "yourGames": "Your games",
     "filterConsole": "Filter by console",
     "all": "All",
     "neverPlayed": "Never played",
     "meta": "{time} · {when}",
-    "noneShown": "No games match these filters",
+    "noneShown": "No games with these filters",
     "drop": "Drop games or folders to add them",
     "time": {
       "hours": "{h} h",
@@ -123,6 +124,7 @@
     },
     "scan": {
       "title": "Searching for games",
+      "scene": "Searching",
       "found": "No games found yet | 1 game found | {found} games found"
     },
     "added": {
