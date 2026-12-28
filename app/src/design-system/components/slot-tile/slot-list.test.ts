@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
+import { Ellipsis, Zap } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { ChoiceGroup } from '@/design-system/components/card'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import SlotCell from './SlotCell.vue'
 import SlotList from './SlotList.vue'
 import SlotRow from './SlotRow.vue'
@@ -32,6 +34,7 @@ const rows = (root: HTMLElement) => [
 async function gameList(n: number) {
   const play = vi.fn()
   const open = vi.fn()
+  const more = vi.fn()
   const root = await scope(() => [
     h(
       SlotList<Slot>,
@@ -41,20 +44,32 @@ async function gameList(n: number) {
         form: SlotListForm.Game,
         labelledby: 'saves',
         moreLabel: (k: number) => `Mostra altri ${k} salvataggi rapidi`,
+        lessLabel: 'Mostra meno salvataggi rapidi',
       },
       {
         row: ({ item, hidden }: { item: Slot; hidden: boolean }) =>
-          h(SlotRow, {
-            name: item.name,
-            when: item.when,
-            hidden,
-            onOpen: () => open(item.id),
-            onPlay: () => play(item.id),
-          }),
+          h(
+            SlotRow,
+            {
+              name: item.name,
+              when: item.when,
+              hidden,
+              onOpen: () => open(item.id),
+              onPlay: () => play(item.id),
+            },
+            {
+              more: () =>
+                h(Button, {
+                  icon: Ellipsis,
+                  label: `More: ${item.name}`,
+                  onClick: () => more(item.id),
+                }),
+            },
+          ),
       },
     ),
   ])
-  return { root, play, open }
+  return { root, play, open, more }
 }
 
 describe('SlotList, the game form', () => {
@@ -72,6 +87,14 @@ describe('SlotList, the game form', () => {
     })
     expect(flipFrom(new DOMRect(0, 0, 10, 10), new DOMRect(0, 0, 10, 10))).toBeUndefined()
     expect(flipFrom(undefined, new DOMRect())).toBeUndefined()
+    // A row hidden before or after (display: none measures 0 × 0 at the origin) does not move.
+    expect(flipFrom(new DOMRect(0, 0, 0, 0), new DOMRect(0, 180, 10, 10))).toBeUndefined()
+    expect(flipFrom(new DOMRect(0, 60, 10, 10), new DOMRect(0, 0, 0, 0))).toBeUndefined()
+    // Measured at an interface zoom of 2: the move in the page's CSS px.
+    expect(flipFrom(new DOMRect(0, 120, 10, 10), new DOMRect(0, 0, 10, 10), 2)).toEqual({
+      x: 0,
+      y: 60,
+    })
   })
 
   it('a list of rows, each a button «Open …» then ▷ «Play from here»; the 3 newest shown', async () => {
@@ -104,6 +127,7 @@ describe('SlotList, the game form', () => {
     await nextTick()
     expect(rows(root).every(r => !r.hidden)).toBe(true)
     expect(more.textContent).toBe('Show less')
+    expect(more.getAttribute('aria-label')).toBe('Mostra meno salvataggi rapidi')
     expect(more.getAttribute('aria-expanded')).toBe('true')
     document.body.innerHTML = ''
     const four = await gameList(4)
@@ -113,6 +137,33 @@ describe('SlotList, the game form', () => {
     document.body.innerHTML = ''
     const three = await gameList(3)
     expect(three.root.querySelector('[data-slot=ed-slotlist__more]')).toBeNull()
+  })
+
+  it('the controller steps from a row to ▷ and «…» and back (the hit holds only the words)', async () => {
+    const { root, play, more } = await gameList(3)
+    const row = rows(root)[0]!
+    const hit = row.querySelector<HTMLElement>('[data-slot=ed-slotrow__hit]')!
+    const [playBtn, moreBtn] = [
+      ...row.querySelectorAll<HTMLElement>('[data-slot=ed-slotrow__trail] button'),
+    ]
+    expect(hit.contains(playBtn!)).toBe(false)
+    place(hit, 0, 0)
+    place(playBtn!, 100, 0)
+    place(moreBtn!, 140, 0)
+    hit.focus()
+    dispatchNav('right')
+    expect(document.activeElement).toBe(playBtn)
+    dispatchNav('right')
+    expect(document.activeElement).toBe(moreBtn)
+    dispatchNav('left')
+    dispatchNav('left')
+    expect(document.activeElement).toBe(hit)
+    dispatchNav('right')
+    dispatchNav('confirm')
+    expect(play).toHaveBeenCalledWith('0')
+    dispatchNav('right')
+    dispatchNav('confirm')
+    expect(more).toHaveBeenCalledWith('0')
   })
 
   it('in TV, A on «Show more» takes the focus to the first slot it showed', async () => {
@@ -132,6 +183,7 @@ describe('SlotList, the quick menu', () => {
   async function menu(order: string[]) {
     const items = ref(order.map(id => ({ id, name: id === 'a' ? 'Automatico' : `Slot ${id}` })))
     const value = ref('1')
+    const quick = vi.fn()
     const root = await scope(() => [
       h(
         ChoiceGroup,
@@ -150,14 +202,27 @@ describe('SlotList, the quick menu', () => {
                   SlotRow,
                   { name: item.name, when: 'Oggi, 11:04', value: item.id },
                   item.id === '1'
-                    ? { tags: () => h(SlotTag, { kind: SlotTagKind.Quick }, () => 'Quick') }
+                    ? {
+                        tags: () => h(SlotTag, { kind: SlotTagKind.Quick }, () => 'Quick'),
+                        action: () =>
+                          h(
+                            Button,
+                            {
+                              emphasis: ButtonEmphasis.Low,
+                              size: ButtonSize.Small,
+                              icon: Zap,
+                              onClick: quick,
+                            },
+                            () => 'Make quick',
+                          ),
+                      }
                     : {},
                 ),
             },
           ),
       ),
     ])
-    return { root, items, value }
+    return { root, items, value, quick }
   }
 
   it('each row a radio named by the slot and its time; A chooses; the chosen one shows its check', async () => {
@@ -172,6 +237,27 @@ describe('SlotList, the quick menu', () => {
     hits[0]!.focus()
     dispatchNav('confirm')
     await nextTick()
+    expect(value.value).toBe('a')
+  })
+
+  it('«Make quick» under the words is its own button, reached by ↓ from the radio, and never chooses', async () => {
+    const { root, value, quick } = await menu(['a', '1', '2'])
+    const row = rows(root)[1]!
+    const hit = row.querySelector<HTMLElement>('[data-slot=ed-slotrow__hit]')!
+    const action = [...row.querySelectorAll<HTMLButtonElement>('button')].find(
+      b => b.textContent === 'Make quick',
+    )!
+    expect(hit.contains(action)).toBe(false)
+    place(hit, 0, 0)
+    place(action, 0, 40)
+    place(rows(root)[2]!.querySelector('[data-slot=ed-slotrow__hit]')!, 0, 90)
+    hit.focus()
+    dispatchNav('down')
+    expect(document.activeElement).toBe(action)
+    value.value = 'a'
+    await nextTick()
+    action.click()
+    expect(quick).toHaveBeenCalledTimes(1)
     expect(value.value).toBe('a')
   })
 

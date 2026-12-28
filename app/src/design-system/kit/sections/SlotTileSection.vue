@@ -10,7 +10,7 @@
 // with «Mostra altri», «Salva» reordering the list. The SlotTile blocks after them stay until the
 // screens move (R2-08, R2-10).
 import { ref } from 'vue'
-import { Ellipsis, History, Save, Trash2, Undo2 } from '@lucide/vue'
+import { Ellipsis, History, Save, Trash2, Undo2, Zap } from '@lucide/vue'
 import { RadioGroupItem } from 'reka-ui'
 import { Menu, MenuItem } from '@/design-system/components/menu'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
@@ -112,6 +112,16 @@ const menuSlots = ref<KitSlot[]>([
   { id: '4', name: 'Slot 4', empty: true },
 ])
 const menuChosen = ref('1')
+// «Rendi rapido» on the chosen slot: it takes the quick tag from the one that had it.
+function makeQuick(id: string) {
+  menuSlots.value = menuSlots.value.map(s =>
+    s.tag === SlotTagKind.Quick
+      ? { ...s, tag: undefined, tagText: undefined }
+      : s.id === id
+        ? { ...s, tag: SlotTagKind.Quick, tagText: 'Rapido' }
+        : s,
+  )
+}
 // «Salva nello slot 3» as the screen does it: the saved slot first, its time now.
 function saveThree() {
   const list = menuSlots.value
@@ -154,6 +164,17 @@ const did = (what: string) => (slotDid.value = what)
                 <template v-if="item.tag" #tags
                   ><SlotTag :kind="item.tag">{{ item.tagText }}</SlotTag></template
                 >
+                <template
+                  v-if="item.id === menuChosen && item.tag !== SlotTagKind.Quick && !item.empty"
+                  #action
+                  ><Button
+                    :emphasis="ButtonEmphasis.Low"
+                    :size="ButtonSize.Small"
+                    :icon="Zap"
+                    @click="makeQuick(item.id)"
+                    >Rendi rapido</Button
+                  ></template
+                >
               </SlotRow>
             </template>
           </SlotList>
@@ -161,7 +182,7 @@ const did = (what: string) => (slotDid.value = what)
         <Button :icon="Save" @click="saveThree">Salva nello slot 3</Button>
         <span :class="cap"
           >Radio, il chiaro con lo spigolo ink 2; «Salva» porta lo slot in cima (FLIP 280, niente
-          tocchi nel frattempo)</span
+          tocchi nel frattempo); sulla riga scelta «Rendi rapido»</span
         >
       </div>
       <div v-if="!is(KitDensity.Touch)" :class="ex">
@@ -193,6 +214,7 @@ const did = (what: string) => (slotDid.value = what)
         :form="SlotListForm.Game"
         labelledby="kit-slots-game"
         :more-label="(n: number) => `Mostra altri ${n} salvataggi rapidi`"
+        less-label="Mostra meno salvataggi rapidi"
         :style="w(is(KitDensity.Tv) ? 1100 : is(KitDensity.Touch) ? 328 : 560)"
       >
         <template #row="{ item, index, hidden }">
@@ -216,6 +238,7 @@ const did = (what: string) => (slotDid.value = what)
                 <template #trigger
                   ><Button
                     :emphasis="ButtonEmphasis.Low"
+                    :size="ButtonSize.Small"
                     :icon="Ellipsis"
                     :label="`Altre azioni: ${item.name}`"
                 /></template>

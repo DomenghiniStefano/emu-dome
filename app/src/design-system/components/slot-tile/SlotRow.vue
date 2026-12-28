@@ -3,11 +3,12 @@
 // `tags` slot: SlotTags), when, and a warning; full rows 52 · 64 · 104 tall, empty ones low.
 //
 // - In the quick menu (`value`): a radio over the whole row (Reka's RadioGroupItem, inside the
-//   caller's ChoiceGroup), named by the slot and its time; chosen: the `selected` veil, the 2 `ink`
+//   caller's ChoiceGroup; it holds the words, its click area the whole row), named by the slot and
+//   its time; chosen: the `selected` veil, the 2 `ink`
 //   edge, the check in `accent` at its end. `action` slot: «Rendi rapido», a Low under «quando» on
-//   the chosen row.
+//   the chosen row (a Small Low with the bolt, the screen's), above the radio.
 // - In the game's details (the list's `Game` form): the whole row a button that opens the slot
-//   (`open`, «Apri Slot 1, ieri, 13:15»), then «Gioca da qui» (`play`) and the `more` slot (the
+//   (`open`, «Apri Slot 1, ieri, 13:15»), then «Gioca da qui» (`play`, a Small Low icon) and the `more` slot (the
 //   screen's Menu behind «…», «Altre azioni: Slot 1»). Empty slots are not shown there.
 // - `shot` slot: the game's screen (an <img>), its middle kept, its top with `shotTop`. `empty`: «Slot 3 · Vuoto» on one line.
 // - `hidden`: past the game's list's 3 newest while it is closed (the list's `row` slot gives it).
@@ -15,7 +16,7 @@ import type { HTMLAttributes } from 'vue'
 import { computed, inject, ref } from 'vue'
 import { Check, Play, TriangleAlert } from '@lucide/vue'
 import { RadioGroupItem } from 'reka-ui'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { named } from '@/design-system/components/game'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -23,13 +24,14 @@ import { SLOT_LIST_FORM } from './slotList'
 import {
   SLOT_ROW_CHECK,
   SLOT_ROW_CHECK_GLYPH,
-  SLOT_ROW_HIT,
+  SLOT_ROW_ACTION,
   SLOT_ROW_NAME,
+  SLOT_ROW_TEXT,
   SLOT_ROW_WARN,
   SLOT_ROW_WARN_ICON,
   SLOT_ROW_WHEN,
   SlotListForm,
-  slotRowTextVariants,
+  slotRowHitVariants,
   slotRowShotVariants,
   slotRowTrailVariants,
   slotRowVariants,
@@ -57,6 +59,21 @@ const spoken = computed(() =>
     .filter(Boolean)
     .join(', '),
 )
+// The hit: a radio in the menu, the open button in the game's list, else the words alone.
+const hit = computed(() =>
+  choice.value
+    ? { is: RadioGroupItem, attrs: { value: props.value, 'aria-label': spoken.value } }
+    : game.value
+      ? {
+          is: 'button',
+          attrs: {
+            type: 'button',
+            'aria-label': named(texts.value.slotOpen, { name: props.name, when: props.when ?? '' }),
+            onClick: () => emit('open'),
+          },
+        }
+      : { is: 'span', attrs: {} },
+)
 </script>
 
 <template>
@@ -67,22 +84,6 @@ const spoken = computed(() =>
     :hidden="hidden || undefined"
     :class="cn(slotRowVariants({ empty, game }), hidden && 'hidden', props.class)"
   >
-    <button
-      v-if="game"
-      type="button"
-      data-slot="ed-slotrow__hit"
-      :aria-label="named(texts.slotOpen, { name, when: when ?? '' })"
-      :class="SLOT_ROW_HIT"
-      @click="emit('open')"
-    ></button>
-    <RadioGroupItem v-else-if="choice" :value="value!" as-child>
-      <button
-        type="button"
-        data-slot="ed-slotrow__hit"
-        :aria-label="spoken"
-        :class="SLOT_ROW_HIT"
-      ></button>
-    </RadioGroupItem>
     <span
       v-if="!empty"
       data-slot="ed-slotrow__shot"
@@ -90,22 +91,31 @@ const spoken = computed(() =>
       aria-hidden="true"
       ><slot name="shot"
     /></span>
-    <span data-slot="ed-slotrow__text" :class="slotRowTextVariants({ empty })">
-      <span data-slot="ed-slotrow__name" :class="SLOT_ROW_NAME"
-        >{{ name }}<slot name="tags"
-      /></span>
-      <span data-slot="ed-slotrow__when" :class="SLOT_ROW_WHEN">{{
-        empty ? texts.slotEmpty : when
-      }}</span>
-      <span v-if="warning" data-slot="ed-slotrow__warn" :class="SLOT_ROW_WARN"
-        ><TriangleAlert :class="SLOT_ROW_WARN_ICON" aria-hidden="true" />{{ warning }}</span
+    <span data-slot="ed-slotrow__text" :class="SLOT_ROW_TEXT">
+      <component
+        :is="hit.is"
+        v-bind="hit.attrs"
+        data-slot="ed-slotrow__hit"
+        data-ring="inner"
+        :class="slotRowHitVariants({ empty })"
       >
-      <slot name="action" />
+        <span data-slot="ed-slotrow__name" :class="SLOT_ROW_NAME"
+          >{{ name }}<slot name="tags"
+        /></span>
+        <span data-slot="ed-slotrow__when" :class="SLOT_ROW_WHEN">{{
+          empty ? texts.slotEmpty : when
+        }}</span>
+        <span v-if="warning" data-slot="ed-slotrow__warn" :class="SLOT_ROW_WARN"
+          ><TriangleAlert :class="SLOT_ROW_WARN_ICON" aria-hidden="true" />{{ warning }}</span
+        >
+      </component>
+      <span v-if="$slots.action" :class="SLOT_ROW_ACTION"><slot name="action" /></span>
     </span>
     <span data-slot="ed-slotrow__trail" :class="slotRowTrailVariants({ game })">
       <template v-if="game">
         <Button
           :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
           :icon="Play"
           :label="named(texts.slotPlayHere, { name })"
           @click="emit('play')"

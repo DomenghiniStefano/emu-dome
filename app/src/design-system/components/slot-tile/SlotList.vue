@@ -19,6 +19,7 @@ import { computed, nextTick, onBeforeUnmount, provide, ref, toRef, useId, watch 
 import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { cn } from '@/design-system/lib/cn'
+import { pageZoom } from '@/design-system/lib/zoomed'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { SLOT_LIST_FORM, flipFrom, slotHidden, slotsMore } from './slotList'
 import {
@@ -41,6 +42,8 @@ const props = withDefaults(
     labelledby?: string
     /** «Mostra altri N»'s full name («Mostra altri 2 salvataggi rapidi»): the screen's words. */
     moreLabel?: (n: number) => string
+    /** Open, its full name («Mostra meno salvataggi rapidi»): the screen's words. */
+    lessLabel?: string
     class?: HTMLAttributes['class']
   }>(),
   { form: SlotListForm.Menu },
@@ -74,7 +77,7 @@ watch(
     const was = new Map(rows.map(r => [r, r.getBoundingClientRect()]))
     void nextTick(() => {
       for (const row of [...(list.value?.children ?? [])] as HTMLElement[]) {
-        const from = flipFrom(was.get(row), row.getBoundingClientRect())
+        const from = flipFrom(was.get(row), row.getBoundingClientRect(), pageZoom())
         if (!from) continue
         row.style.setProperty('--slot-from-x', `${from.x}px`)
         row.style.setProperty('--slot-from-y', `${from.y}px`)
@@ -120,7 +123,7 @@ const listClass = computed(() =>
       :icon="open ? ChevronUp : ChevronDown"
       :aria-expanded="open ? 'true' : 'false'"
       :aria-controls="id"
-      :aria-label="open || !moreLabel ? undefined : moreLabel(more)"
+      :aria-label="open ? lessLabel : moreLabel?.(more)"
       :class="SLOT_LIST_MORE"
       @click="toggle"
       >{{ open ? texts.slotShowLess : texts.slotShowMore(more) }}</Button

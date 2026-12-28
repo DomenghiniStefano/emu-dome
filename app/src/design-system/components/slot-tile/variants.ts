@@ -116,13 +116,17 @@ export const slotListVariants = cva('m-0 flex list-none flex-col gap-(--d-slotli
   defaultVariants: { reordering: false },
 })
 /** «Mostra altri N» under the game's list, on its start (1614-1621); TV in `ink`. */
-export const SLOT_LIST_MORE = 'self-start tv:text-ink'
+// Open it is a button that showed and hides, not an open menu: no fill but the hover, press and
+// focus ones (the last slot rule of bundle-aggiunte-dal-v2.2.css).
+export const SLOT_LIST_MORE =
+  'self-start tv:text-ink aria-expanded:not-hover:not-active:not-focus-visible:not-data-nav-focus:bg-transparent'
 
 // A row (801-847): picture · words · end, on the tonal veil, the field's radius; chosen (a radio
 // checked inside it): the `selected` veil and a 2 `ink` edge in every theme, «quando» in `ink`
-// (994). Empty: low, no picture, a 1 `line` edge, «Slot 3 · Vuoto» on one line.
+// (994). Empty: low, no picture, a 1 `line` edge, «Slot 3 · Vuoto» on one line. The focus ring is
+// the row's while its hit has the focus (`slotrow-focus:`), as a game row's.
 export const slotRowVariants = cva(
-  'group/slotrow relative box-border grid min-h-(--d-slot-row) items-center rounded-(--d-r-field) font-sans text-ink has-data-[state=checked]:bg-selected has-data-[state=checked]:inset-ring-(length:--border-width-strong) has-data-[state=checked]:inset-ring-ink',
+  'group/slotrow relative box-border grid min-h-(--d-slot-row) items-center rounded-(--d-r-field) font-sans text-ink slotrow-focus:outline-solid slotrow-focus:outline-(length:--d-ring) slotrow-focus:outline-offset-(--d-ring-off) slotrow-focus:outline-focus-ring has-data-[state=checked]:bg-selected has-data-[state=checked]:inset-ring-(length:--border-width-strong) has-data-[state=checked]:inset-ring-ink',
   {
     variants: {
       empty: {
@@ -132,29 +136,37 @@ export const slotRowVariants = cva(
       },
       // The game's list: the row lit under a pointer and pressed (1521-1525).
       game: {
-        true: 'pointer-hover:has-[>[data-slot=ed-slotrow__hit]:hover]:bg-tonal-hover has-[>[data-slot=ed-slotrow__hit]:active]:bg-tonal-press',
+        true: 'pointer-hover:has-[[data-slot=ed-slotrow__hit]:hover]:bg-tonal-hover has-[[data-slot=ed-slotrow__hit]:active]:bg-tonal-press',
         false: '',
       },
     },
     defaultVariants: { empty: false, game: false },
   },
 )
-/** The whole row's hit (a radio in the menu, the open button in the game's list): over it all,
- * under the end's buttons, which come after it (813, 1520). */
-export const SLOT_ROW_HIT =
-  'absolute inset-0 m-0 cursor-pointer appearance-none rounded-(--d-r-field) border-0 bg-transparent p-0 font-inherit text-inherit'
+/** The row's hit (a radio in the menu, the open button in the game's list, 813, 1520): it holds the
+ * name, when and warning, so its focus box is the words alone and the controller steps from it to
+ * «Rendi rapido» below and to ▷ and «…» beside it (nav.ts refuses a target inside the source's box);
+ * its click area is the whole row (`before:inset-0` against the row), under the end's buttons and
+ * the action, which come after it. Its ring is the row's (`data-ring=inner`, `slotrow-focus:`). */
+export const slotRowHitVariants = cva(
+  'm-0 flex min-w-0 cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-inherit text-inherit before:absolute before:inset-0 before:rounded-(--d-r-field)',
+  {
+    variants: {
+      empty: { false: 'flex-col gap-0.5', true: 'flex-row items-baseline gap-2' },
+    },
+    defaultVariants: { empty: false },
+  },
+)
 /** A slot's picture (566-567): the game's screen covering it in whole pixels, its middle kept, or
  * its top (`top`, `ed-shot--top`: a DS game's upper screen). */
 export const slotRowShotVariants = cva(
   'pointer-events-none relative aspect-3/2 w-(--d-slot-thumb) overflow-hidden rounded-(--d-r-slot-shot) bg-letterbox *:block *:size-full *:object-cover *:pixelated',
   { variants: { top: { true: '*:object-top', false: '' } }, defaultVariants: { top: false } },
 )
-export const slotRowTextVariants = cva('pointer-events-none flex min-w-0', {
-  variants: {
-    empty: { false: 'flex-col gap-0.5', true: 'flex-row items-baseline gap-2' },
-  },
-  defaultVariants: { empty: false },
-})
+export const SLOT_ROW_TEXT = 'flex min-w-0 flex-col items-start gap-0.5'
+/** «Rendi rapido» under the words (bundle.css `.ed-slotrow__text > .ed-btn`): over the row's hit, at
+ * its own width, 2 lower, its pill's padding hanging into the margin so its icon lines up. */
+export const SLOT_ROW_ACTION = 'relative z-raised mt-0.5 -ml-(--d-pad-x-sm) flex self-start'
 export const SLOT_ROW_NAME =
   'm-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium'
 export const SLOT_ROW_WHEN =
@@ -203,7 +215,7 @@ export const slotCellVariants = cva(
       more: {
         false:
           'gap-(--d-slotcell-gap) px-(--d-slotcell-pad-x) pt-(--d-slotcell-pt) pb-(--d-slotcell-pb)',
-        true: 'items-center justify-center gap-1 text-center text-(length:--d-caption-fs) leading-stacked font-medium',
+        true: 'items-center justify-center gap-1 px-(--d-slotcell-pad-x) pt-(--d-slotcell-pt) pb-(--d-slotcell-pb) text-center text-(length:--d-caption-fs) leading-stacked font-medium',
       },
     },
     defaultVariants: { more: false },
