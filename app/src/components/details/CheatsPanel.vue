@@ -378,6 +378,8 @@ async function importFile() {
         </Button>
       </div>
     </template>
+    <!-- Not read (yet, or the read failed and said so): the tab keeps its sentence. -->
+    <Text v-else-if="titled" :tone="TextTone.Muted">{{ t('details.cheats.lead') }}</Text>
 
     <Dialog
       v-if="titled"

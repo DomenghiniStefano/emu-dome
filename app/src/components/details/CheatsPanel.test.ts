@@ -171,6 +171,13 @@ describe('CheatsPanel, the details’ tab', () => {
     expect(bridge.notify).toHaveBeenLastCalledWith('Code put back')
   })
 
+  it('the codes cannot be read: the error says so, the tab keeps its sentence', async () => {
+    bridge.get.mockRejectedValue({ code: 'cheatsReadFailed' })
+    const root = await show()
+    expect(bridge.failWith).toHaveBeenCalled()
+    expect(root.textContent).toContain('Add and edit codes here.')
+  })
+
   it('a delete that fails says nothing (the error says itself)', async () => {
     await show()
     bridge.set.mockRejectedValueOnce({ code: 'cheatsWriteFailed' })
