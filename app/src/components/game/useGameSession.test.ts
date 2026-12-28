@@ -254,10 +254,11 @@ describe('the start once the opening scene has dived', () => {
     }
   })
 
-  it('never asks when the newest save is a slot of the user’s own: the game plays', async () => {
+  it('asks too when the newest save is a slot of the user’s own: the game stays held', async () => {
     const { session } = setup()
     await session.begin({ ...game('gba:01', 1), resumable: true, newestSave: 2 }, null)
-    expect(bridge.setPaused).toHaveBeenLastCalledWith(false)
-    expect(flow.resumeAsk).toBe(false)
+    expect(bridge.setPaused).toHaveBeenLastCalledWith(true)
+    expect(flow.resumeAsk).toBe(true)
+    flow.resumeAsk = false
   })
 })

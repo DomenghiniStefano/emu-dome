@@ -137,8 +137,8 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     void loadSettings().then(s => {
       if (s) state.showFps.value = s.fpsCounter
     })
-    // «Riprendere da dove eri?» only without a choice, from an automatic save (resume.ts): the
-    // game stays held until the answer.
+    // «Riprendere da dove eri?» only without a choice, with a newest save (resume.ts): the game
+    // stays held until the answer.
     const ask = asksResume(info, by)
     try {
       if (by === 'newest' && info.newestSave !== null) await events.resumeFromSave(info.newestSave)

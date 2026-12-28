@@ -564,6 +564,15 @@ describe('useGameLaunch', () => {
     expect(session.close).not.toHaveBeenCalled()
   })
 
+  it('«Riprendi» from a newest save that is one of the user’s slots loads that slot', async () => {
+    const { launch, session } = setup()
+    session.game.value = { newestSave: 2 } as GameInfo
+    flow.resumeAsk = true
+    await launch.answerResume(ResumeAnswer.Resume)
+    expect(bridge.loadState).toHaveBeenCalledWith(2)
+    expect(bridge.setPaused).toHaveBeenCalledWith(false)
+  })
+
   it('«Torna alla libreria» closes the game writing nothing, loading nothing, never playing', async () => {
     const { launch, session } = setup()
     session.game.value = { newestSave: 103 } as GameInfo
