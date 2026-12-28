@@ -306,7 +306,8 @@
       "backupsTitle": "Backup",
       "backupNote": "EmuDome fa un backup quando apri il gioco e prima di ogni importazione, se il salvataggio è cambiato.",
       "noBackups": "Ancora nessun backup. EmuDome fa un backup quando apri il gioco e prima di ogni importazione.",
-      "brokenNote": "Il salvataggio del gioco non era leggibile. EmuDome ha messo da parte il file ({file}). Ripristina un backup qui sotto."
+      "brokenNote": "Il salvataggio del gioco non era leggibile. EmuDome ha messo da parte il file ({file}). Ripristina un backup qui sotto.",
+      "brokenNoBackup": "Il salvataggio del gioco non era leggibile. EmuDome ha messo da parte il file ({file})."
     },
     "settings": {
       "title": "Impostazioni di questo gioco",

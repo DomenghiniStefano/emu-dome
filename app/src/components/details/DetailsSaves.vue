@@ -183,7 +183,11 @@ watch(saves, async () => {
     >
       <!-- E04: the unreadable in-game save was set aside. -->
       <Banner v-if="saves.broken.length" :tone="BannerTone.Warning">
-        {{ t('details.saves.brokenNote', { file: saves.broken[0] }) }}
+        {{
+          t(hasBackups ? 'details.saves.brokenNote' : 'details.saves.brokenNoBackup', {
+            file: saves.broken[0],
+          })
+        }}
       </Banner>
       <List>
         <ListItem

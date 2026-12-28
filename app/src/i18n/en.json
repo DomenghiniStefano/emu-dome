@@ -306,7 +306,8 @@
       "backupsTitle": "Backups",
       "backupNote": "EmuDome makes a backup when you open the game and before every import, if the save has changed.",
       "noBackups": "No backups yet. EmuDome makes a backup when you open the game and before every import.",
-      "brokenNote": "The in-game save couldn’t be read. EmuDome set the file aside ({file}). Restore a backup below."
+      "brokenNote": "The in-game save couldn’t be read. EmuDome set the file aside ({file}). Restore a backup below.",
+      "brokenNoBackup": "The in-game save couldn’t be read. EmuDome set the file aside ({file})."
     },
     "settings": {
       "title": "Settings of this game",

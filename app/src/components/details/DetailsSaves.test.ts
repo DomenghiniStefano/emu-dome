@@ -127,6 +127,21 @@ describe('DetailsSaves', () => {
     w.unmount()
   })
 
+  it('a broken save: «Restore a backup below» only when there is one', async () => {
+    bridge.load.mockResolvedValue(saves({ broken: ['save.bad'] }))
+    const w = show()
+    await flushPromises()
+    expect(w.text()).toContain('Restore a backup below.')
+    w.unmount()
+
+    bridge.load.mockResolvedValue(saves({ broken: ['save.bad'], backups: [] }))
+    const none = show()
+    await flushPromises()
+    expect(none.text()).toContain('EmuDome set the file aside (save.bad).')
+    expect(none.text()).not.toContain('Restore a backup below.')
+    none.unmount()
+  })
+
   it('no backup: the note says so, no list under «Backups»', async () => {
     bridge.load.mockResolvedValue(saves({ backups: [] }))
     const w = show()
