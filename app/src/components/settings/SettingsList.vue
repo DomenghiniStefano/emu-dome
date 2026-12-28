@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The Settings' categories on the phone, upright and on its side (Screens r11 «Impostazioni» -p,
-// -l): «In primo piano», then a block per group with a row per page (its changed count, the
-// chevron); a row opens its page in the list's place. The search field over it is the host's
+// -l): «In primo piano», then a block per group with a row per page (its changed count under the
+// name, ModCount, the chevron); a row opens its page in the list's place. The search field over it is the host's
 // (SettingsView), kept mounted while the list turns into the results. The desk and TV have the
 // SideNav.
 import { useI18n } from '@/i18n/typed'
-import { Badge } from '@/design-system/components/badge'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
+import { ModCount } from '@/design-system/components/setting-row'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { msg } from '@/lib/settingsModel'
 import type { NavGroup, NavPage } from './settingsNav'
@@ -49,8 +49,9 @@ const texts = useDsTexts()
             :aria-current="p.id === page ? 'page' : undefined"
             @click="emit('pick', p.id)"
           >
-            <template v-if="changedOn(p.id) > 0" #trail>
-              <Badge :count="changedOn(p.id)" />
+            <!-- «● 2 modificate» under the name, as the SideNav's (DS.md «ed-modcount»). -->
+            <template v-if="changedOn(p.id) > 0" #below>
+              <ModCount :count="changedOn(p.id)" />
             </template>
           </ListItem>
         </List>

@@ -1,16 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import Badge from './Badge.vue'
-import { BadgeTone, badgeCount } from './variants'
+import { BadgeTone } from './variants'
 
 describe('Badge', () => {
-  it('a count writes 99+ past 99', () => {
-    expect(badgeCount(2)).toBe('2')
-    expect(badgeCount(99)).toBe('99')
-    expect(badgeCount(100)).toBe('99+')
-    const w = mount(Badge, { props: { count: 120 } })
-    expect(w.text()).toBe('99+')
-    w.unmount()
+  it('has no Count tone: a number of new things is the package count of its place', () => {
+    expect(Object.values(BadgeTone)).not.toContain('count')
   })
 
   it('a state draws its own icon, a neutral one none', () => {
