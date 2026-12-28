@@ -7,9 +7,9 @@
 // controller reaches; an unavailable one stays reachable by Tab, `aria-disabled`, its press stopped
 // before any listener.
 import type { Component } from 'vue'
-import { inject } from 'vue'
+import { inject, useId } from 'vue'
 import { DropdownMenuItem, Primitive, injectDropdownMenuRootContext } from 'reka-ui'
-import { Check } from '@lucide/vue'
+import { ArrowUpRight, Check } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { Kbd } from '@/design-system/components/kbd'
 import { SELECT_MARK, SELECT_MARK_GLYPH } from '@/design-system/components/select/variants'
@@ -20,6 +20,9 @@ import {
   MENU_END,
   MENU_HINT,
   MENU_ICON,
+  MENU_ITEM_JUMP,
+  MENU_JUMP,
+  MENU_JUMP_ICON,
   MENU_LABEL,
   MENU_TEXT,
   MenuItemTone,
@@ -30,6 +33,8 @@ import {
 // Ridisegno 29: `checked`, an item that stays on (the game toolbar's «Altro»: Muto, A schermo
 // intero): `menuitemcheckbox` with `aria-checked`, the Kit's chosen mark at its end while on. Absent: a plain action.
 // `shortcut`: the key that does the same, a Kbd pushed to the row's end.
+// Ridisegno 2 · 02: `jump`, the name of the section the item takes to (`ed-menu__jump`: «Gestisci
+// cartelle» → «Impostazioni» ↗), drawn at the row's end and describing the item.
 const props = withDefaults(
   defineProps<{
     icon?: Component
@@ -38,9 +43,11 @@ const props = withDefaults(
     hint?: string
     checked?: boolean
     shortcut?: string
+    jump?: string
   }>(),
   { tone: MenuItemTone.Neutral, checked: undefined },
 )
+const jumpId = useId()
 const emit = defineEmits<{ select: [] }>()
 
 const reka = injectDropdownMenuRootContext(null)
@@ -86,7 +93,8 @@ function enter(e: KeyboardEvent) {
       data-ring="inset"
       :aria-checked="checked === undefined ? undefined : checked"
       :aria-disabled="disabled || undefined"
-      :class="menuItemVariants({ tone })"
+      :aria-describedby="jump ? jumpId : undefined"
+      :class="cn(menuItemVariants({ tone }), jump && MENU_ITEM_JUMP)"
       @click.capture="choose"
       @keydown="enter"
     >
@@ -97,6 +105,10 @@ function enter(e: KeyboardEvent) {
         <span :class="MENU_TEXT"><slot /></span>
         <span v-if="disabled && hint" data-slot="ed-menu__hint" :class="MENU_HINT">{{ hint }}</span>
       </span>
+      <span v-if="jump" data-slot="ed-menu__jump" :class="MENU_JUMP"
+        ><span :id="jumpId">{{ jump }}</span
+        ><ArrowUpRight :class="MENU_JUMP_ICON" aria-hidden="true"
+      /></span>
       <span v-if="shortcut" :class="MENU_END"
         ><Kbd :class="TOOLTIP_KBD">{{ shortcut }}</Kbd></span
       >

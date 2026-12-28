@@ -960,3 +960,12 @@
   --d-banner-close-icon: var(--d-icon-solo);
   --d-banner-close-ml: 0px;
 }
+/* The phone's search (bundle.css 2045-2068, 2232-2235, DS.md §4 «CommandPalette e ricerca»): its
+   top row 8 under the safe area; a result's cover 30 × 40 with radius 6. Read only on the phone
+   (`results-touch`). Names not in the package. */
+[data-density='touch'] {
+  --d-palette-top-pt: calc(var(--spacing-safe-top-touch) + var(--spacing-2));
+  --d-results-cover-w: 30px;
+  --d-results-cover-h: 40px;
+  --d-results-cover-r: 6px;
+}

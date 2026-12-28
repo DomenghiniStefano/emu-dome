@@ -21,6 +21,8 @@ defineSlots<{
   // Ridisegno 27: TV's confirm / back keys of the connected controller (CommandPalettePanel).
   'confirm-key'?: () => unknown
   'back-key'?: () => unknown
+  /** Ridisegno 2 · 02: the empty state's illustration (CommandPalettePanel). */
+  empty?: () => unknown
 }>()
 
 const texts = useDsTexts()
@@ -79,6 +81,7 @@ function onOpen(e: Event) {
               ><slot name="confirm-key"
             /></template>
             <template v-if="$slots['back-key']" #back-key><slot name="back-key" /></template>
+            <template v-if="$slots.empty" #empty><slot name="empty" /></template>
           </CommandPalettePanel>
         </DialogContent>
       </DialogOverlay>

@@ -8,6 +8,7 @@ import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { Dialog } from '@/design-system/components/dialog'
 import Menu from './Menu.vue'
 import MenuItem from './MenuItem.vue'
+import MenuPanel from './MenuPanel.vue'
 import MenuSeparator from './MenuSeparator.vue'
 import { MenuItemTone } from './variants'
 
@@ -351,5 +352,39 @@ describe('Menu that gives no focus back', () => {
     expect(closed).toHaveBeenCalledOnce()
     expect(chosen.mock.invocationCallOrder[0]).toBeLessThan(closed.mock.invocationCallOrder[0]!)
     expect(document.activeElement).toBe(document.body)
+  })
+})
+
+describe('Ridisegno 2 · 02: an item that jumps to another section', () => {
+  it('ends with the section and its arrow, which describe it; the panel is at least 280', () => {
+    const w = track(
+      mount(MenuPanel, {
+        attachTo: document.body,
+        props: { label: 'Altro' },
+        slots: { default: () => h(MenuItem, { jump: 'Impostazioni' }, () => 'Gestisci cartelle') },
+      }),
+    )
+    const item = w.find('[role="menuitem"]')
+    const jump = item.find('[data-slot="ed-menu__jump"]')
+    expect(jump.text()).toBe('Impostazioni')
+    expect(jump.find('.lucide-arrow-up-right').exists()).toBe(true)
+    expect(document.getElementById(item.attributes('aria-describedby')!)?.textContent).toBe(
+      'Impostazioni',
+    )
+    expect(item.classes()).toContain('items-center')
+    expect(w.find('[data-slot="ed-menu"]').classes()).toContain(
+      'has-data-[slot=ed-menu__jump]:min-w-menu-jump',
+    )
+  })
+
+  it('a plain item has neither', () => {
+    const w = track(
+      mount(MenuPanel, {
+        props: { label: 'Altro' },
+        slots: { default: () => h(MenuItem, () => 'Rinomina') },
+      }),
+    )
+    expect(w.find('[data-slot="ed-menu__jump"]').exists()).toBe(false)
+    expect(w.find('[role="menuitem"]').attributes('aria-describedby')).toBeUndefined()
   })
 })

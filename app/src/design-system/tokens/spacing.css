@@ -322,4 +322,10 @@
    «Snackbar»: «fino a 560»). Not a package name. */
 @theme static {
   --container-snackbar-wide: 560px;
+  /* A Menu holding a row that jumps to another section is at least 280 wide (bundle.css 3566). */
+  --container-menu-jump: 280px;
+  /* The notifications' Popover (bundle.css 3549, DS.md §4 «Popover»): 400 wide, up to 600 tall and
+     32 from the window's edges. */
+  --container-notices: 400px;
+  --spacing-notices-max: min(600px, calc(100dvh - var(--spacing-16)));
 }

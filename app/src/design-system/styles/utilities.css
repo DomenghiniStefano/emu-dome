@@ -351,7 +351,7 @@
       background: var(--surface-highest);
     }
   }
-  &:where([data-surface='overlay'] *) {
+  &:where([data-surface='overlay'] *, [data-slot='ed-palette'] *) {
     background: var(--tonal);
     @media (hover: hover) {
       &:hover {
@@ -550,5 +550,86 @@
 @utility snackbar-from-top {
   & .ed-enter-snackbar {
     animation-name: ed-k-snack-in-top;
+  }
+}
+/* A list's last 24 fade out (the notifications' Popover body, bundle.css 3552). */
+@utility fade-end {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--spacing-6)), transparent);
+}
+/* The phone's search field (bundle.css 2048-2049): its lens 20 in `ink-muted`, over the Input's own
+   solo icon size. */
+@utility palette-field {
+  &:where([data-density='touch'] *) > svg {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    color: var(--ink-muted);
+  }
+}
+/* Results on the phone (`ed-results`, the search everywhere's and the settings' search, bundle.css
+   2057-2069, 2232-2235): edge to edge, 24 at the end; a group's name 15/600 `ink-muted` 24 above
+   (16 the first) and 4 under; rows 64, 8 · 16 in, 16 between their parts, square; the lead 40, an
+   icon alone 24 in a `surface-high` circle, a cover 30 × 40; the title 16/400, the sub and the
+   trail 14 `ink-muted`, the sub on one line. */
+@utility results-touch {
+  /* The list's and its groups' own gaps and padding are the element's `touch:` classes. */
+  &:where([data-density='touch'] *) {
+    & [data-slot='ed-group-label'] {
+      margin: var(--spacing-6) 0 var(--spacing-1);
+      padding: 0 var(--spacing-4);
+      font-size: var(--text-subhead);
+      line-height: var(--text-subhead--line-height);
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    & > :first-child [data-slot='ed-group-label'] {
+      margin-top: var(--spacing-4);
+    }
+    & [data-slot='ed-item'] {
+      min-height: var(--spacing-16);
+      padding: var(--spacing-2) var(--spacing-4);
+      gap: var(--spacing-4);
+      border-radius: 0;
+    }
+    & [data-slot='ed-item__lead'] {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: var(--spacing-10);
+      min-width: var(--spacing-10);
+      height: var(--spacing-10);
+    }
+    & [data-slot='ed-item__lead']:has(> svg:only-child) {
+      border-radius: var(--radius-full);
+      background: var(--surface-high);
+      color: var(--ink);
+    }
+    & [data-slot='ed-item__lead'] > svg {
+      width: var(--size-icon-lg);
+      height: var(--size-icon-lg);
+    }
+    & [data-slot='ed-item__lead'] > [data-slot='ed-cover'] {
+      width: var(--d-results-cover-w);
+      height: var(--d-results-cover-h);
+      aspect-ratio: auto;
+      border-radius: var(--d-results-cover-r);
+    }
+    & [data-slot='ed-item__title'] {
+      font-size: var(--text-body-touch);
+      line-height: var(--text-subhead-touch--line-height);
+      font-weight: 400;
+    }
+    & [data-slot='ed-item__sub'] {
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    & [data-slot='ed-item__trail'] {
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
+      color: var(--ink-muted);
+    }
   }
 }
