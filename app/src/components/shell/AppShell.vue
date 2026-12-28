@@ -75,7 +75,6 @@ import {
 import SettingsView from '@/components/settings/SettingsView.vue'
 import StorageWarning from '@/components/storage/StorageWarning.vue'
 import UpdateReadyCard from '@/components/updates/UpdateReadyCard.vue'
-import UpdateReadyDialog from '@/components/updates/UpdateReadyDialog.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { provideGameUnavailable } from '@/composables/useGameUnavailable'
 import { ShellNav } from '@/lib/phoneLayout'
@@ -337,6 +336,7 @@ const bar = (inner: boolean) =>
     details: details.value !== null,
     inner,
     action: !pageAction.value ? null : 'menu' in pageAction.value ? 'menu' : 'button',
+    notices: section.value === 'notifications',
   })
 
 // A button of a section that leads to another (#112): the place mounts for its arrival.
@@ -517,7 +517,6 @@ const hints = computed(() =>
     </Frame>
     <!-- X06: a new version ready to install (inside the nav scope: reachable by the steps). -->
     <UpdateReadyCard />
-    <UpdateReadyDialog />
     <!-- #195: a closed game's saves going up to Drive, at the bottom, inside the nav scope. -->
     <CloudPushBars />
     <!-- #386: a notification arriving, with its action (the shell's jumps reach it here). -->

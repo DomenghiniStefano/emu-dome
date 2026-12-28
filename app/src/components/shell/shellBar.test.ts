@@ -13,6 +13,11 @@ describe('barParts', () => {
     expect(p).toMatchObject({ menu: true, action: false, lens: true, field: false })
   })
 
+  it('the phone’s Notifiche root: its head’s actions, no lens (a13-006)', () => {
+    const p = barParts({ touch: true, details: false, inner: false, action: 'menu', notices: true })
+    expect(p).toMatchObject({ menu: true, lens: false, field: false })
+  })
+
   it('a game’s details: the pill alone, no search on any form', () => {
     for (const touch of [true, false]) {
       const p = barParts({ touch, details: true, inner: false, action: 'button' })
