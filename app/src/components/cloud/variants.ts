@@ -41,11 +41,8 @@ export const METER_NOTE = 'mt-1'
 export const BADGE_BELOW = 'mt-1 hidden touch:flex'
 export const BADGE_TRAIL = 'touch:hidden'
 
-/** Signed out (r10-y01): a 560 column in the middle of the desktop's page; on the phone at its
- * bottom, the button across it. */
-export const SIGNED_OUT_PLACE =
-  'grid flex-1 place-items-center pb-16 touch:flex touch:flex-col touch:justify-end touch:pb-2'
-export const SIGNED_OUT = 'flex w-library-empty max-w-full flex-col gap-6 touch:w-auto touch:gap-7'
+/** The «Collega Google Drive» card (a10-000, a10-002): its blocks 20 apart. */
+export const SIGNED_OUT = 'flex flex-col gap-5'
 export const SIGNED_OUT_POINTS = 'm-0 flex list-none flex-col gap-3 p-0'
 export const SIGNED_OUT_POINT = 'flex items-start gap-3'
 /** A point's check, as a row's lead (`ed-item__lead`: `ink-muted`, the solo icon's size). */

@@ -404,11 +404,11 @@
   },
   "cloud": {
     "signedOut": {
-      "title": "Play on the computer, carry on on the phone",
-      "lead": "EmuDome uses a folder in your Google Drive, with no server of its own: the files stay in your account.",
-      "saves": "In-game saves and quick saves, updated when each game starts and closes",
-      "settings": "Your settings, except the ones tied to one device",
-      "games": "If you want, the game files too, one by one, to download them on your other devices",
+      "title": "Connect Google Drive",
+      "lead": "Play on the computer and carry on on the phone. EmuDome keeps everything in a folder of your Google Drive.",
+      "saves": "In-game saves and quick saves, every time you open or close a game",
+      "settings": "Your settings, except the ones that stay on {here}",
+      "games": "The games you choose, one at a time",
       "signIn": "Sign in with Google",
       "privacy": "EmuDome only sees the files it creates.",
       "signingIn": "Finish signing in in the Google window that opened."
@@ -475,21 +475,19 @@
     },
     "banner": {
       "state": {
-        "synced": "Synced: ",
         "check": "To check: ",
         "choose": "{n} to choose: "
       },
-      "synced": "Everything is synced",
-      "last": "Last sync: {when}",
-      "lastGames": "Last sync: {when} · {n} game | Last sync: {when} · {n} games",
-      "rest": "The rest is synced · last sync: {when}",
+      "synced": "Synced {when}",
+      "last": "Last sync {when}",
+      "rest": "The rest is synced · {when}",
       "choose": "Choose the version",
       "chooseOf": "Choose the version of “{title}”",
       "signInAgain": "Sign in with Google again",
       "error": {
         "offline": {
           "title": "Google Drive can’t be reached",
-          "text": "Nothing changed. Your saves go up at the next sync: when you open or close a game, or with “Sync now”."
+          "text": "EmuDome tries again as soon as the connection is back."
         },
         "expired": {
           "title": "Your Google access expired",
@@ -510,7 +508,6 @@
     },
     "space": {
       "label": "Google Drive space",
-      "labelShort": "Drive space",
       "unlimited": "Google Drive space · no limit",
       "unknown": "Google Drive space · not measured yet",
       "compactUnlimited": "Unlimited space · EmuDome uses {emudome}",
@@ -524,6 +521,7 @@
       "upload": "Upload",
       "uploadTo": "Upload to Google Drive",
       "download": "Download",
+      "downloadHere": "Download to {here}",
       "more": "More actions",
       "remove": "Remove from Google Drive",
       "uploaded": "{title} is on Google Drive",
@@ -532,9 +530,9 @@
       "loading": "Reading the games on Google Drive…",
       "failed": "The games on Google Drive can’t be read",
       "place": {
-        "both": "On both",
-        "here": "Only here",
-        "drive": "Only on Drive",
+        "both": "Synced",
+        "here": "Only on {here}",
+        "drive": "Only on Google Drive",
         "conflict": "Two versions"
       },
       "refresh": "Refresh",
@@ -582,7 +580,7 @@
     },
     "conflict": {
       "title": "Two versions of the save of “{title}”",
-      "text": "Choose which one to keep: the other isn’t lost. If you keep this device’s, the other stays as a copy on Google Drive; if you keep the other, this one stays as a copy on this device, with the game’s saves.",
+      "text": "Choose which one to keep. The other stays among the backups.",
       "otherName": "Other device",
       "unknown": "—",
       "keepBoth": "Keep both",

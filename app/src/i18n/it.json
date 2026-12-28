@@ -404,11 +404,11 @@
   },
   "cloud": {
     "signedOut": {
-      "title": "Gioca sul computer, continua sul telefono",
-      "lead": "EmuDome usa una cartella del tuo Google Drive, senza server suoi: i file restano nel tuo account.",
-      "saves": "Salvataggi del gioco e salvataggi rapidi, aggiornati all’avvio e alla chiusura di ogni gioco",
-      "settings": "Le tue impostazioni, tranne quelle legate a un dispositivo",
-      "games": "Se vuoi, anche i file dei giochi, uno per uno, per scaricarli sugli altri dispositivi",
+      "title": "Collega Google Drive",
+      "lead": "Gioca sul computer e continua sul telefono. EmuDome salva tutto in una cartella del tuo Google Drive.",
+      "saves": "I salvataggi del gioco e quelli rapidi, ogni volta che apri o chiudi un gioco",
+      "settings": "Le tue impostazioni, tranne quelle che restano su {here}",
+      "games": "I giochi che scegli, uno alla volta",
       "signIn": "Accedi con Google",
       "privacy": "EmuDome vede solo i file che crea.",
       "signingIn": "Completa l’accesso nella finestra di Google che si è aperta."
@@ -475,21 +475,19 @@
     },
     "banner": {
       "state": {
-        "synced": "Sincronizzato: ",
         "check": "Da controllare: ",
         "choose": "{n} da scegliere: "
       },
-      "synced": "Tutto è sincronizzato",
-      "last": "Ultima sincronizzazione: {when}",
-      "lastGames": "Ultima sincronizzazione: {when} · {n} gioco | Ultima sincronizzazione: {when} · {n} giochi",
-      "rest": "Il resto è sincronizzato · ultima sincronizzazione: {when}",
+      "synced": "Sincronizzato {when}",
+      "last": "Ultima sincronizzazione {when}",
+      "rest": "Il resto è sincronizzato · {when}",
       "choose": "Scegli la versione",
       "chooseOf": "Scegli la versione di «{title}»",
       "signInAgain": "Accedi di nuovo con Google",
       "error": {
         "offline": {
           "title": "Google Drive non è raggiungibile",
-          "text": "Non è cambiato nulla. I salvataggi partono alla prossima sincronizzazione: quando apri o chiudi un gioco, o con «Sincronizza ora»."
+          "text": "EmuDome riprova appena torna la connessione."
         },
         "expired": {
           "title": "L’accesso a Google è scaduto",
@@ -510,7 +508,6 @@
     },
     "space": {
       "label": "Spazio su Google Drive",
-      "labelShort": "Spazio su Drive",
       "unlimited": "Spazio su Google Drive · senza limite",
       "unknown": "Spazio su Google Drive · non ancora misurato",
       "compactUnlimited": "Spazio senza limite · EmuDome usa {emudome}",
@@ -524,6 +521,7 @@
       "upload": "Carica",
       "uploadTo": "Carica su Google Drive",
       "download": "Scarica",
+      "downloadHere": "Scarica su {here}",
       "more": "Altre azioni",
       "remove": "Rimuovi da Google Drive",
       "uploaded": "{title} è su Google Drive",
@@ -532,9 +530,9 @@
       "loading": "Lettura dei giochi su Google Drive…",
       "failed": "I giochi su Google Drive non si leggono",
       "place": {
-        "both": "Su entrambi",
-        "here": "Solo qui",
-        "drive": "Solo su Drive",
+        "both": "Sincronizzato",
+        "here": "Solo su {here}",
+        "drive": "Solo su Google Drive",
         "conflict": "Due versioni"
       },
       "refresh": "Aggiorna",
@@ -582,7 +580,7 @@
     },
     "conflict": {
       "title": "Due versioni del salvataggio di «{title}»",
-      "text": "Scegli quale tenere: l’altra non va persa. Se tieni quella di questo dispositivo, l’altra resta come copia su Google Drive; se tieni l’altra, questa resta come copia su questo dispositivo, tra i salvataggi del gioco.",
+      "text": "Scegli quale tenere. L’altra resta tra i backup.",
       "otherName": "Altro dispositivo",
       "unknown": "—",
       "keepBoth": "Tieni entrambe",
