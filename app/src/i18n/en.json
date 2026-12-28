@@ -2795,7 +2795,6 @@
     "resume": "Resume the game",
     "undoLoad": "Undo load",
     "more": "More slots and saves",
-    "emptySlot": "Slot {slot} is empty",
     "row": {
       "screens": {
         "name": "Screens and picture"
@@ -2834,7 +2833,6 @@
     "restartAfterLoad": "A load is still running. Restart once it’s done.",
     "restarting": "The game is starting over…",
     "cancel": "Cancel",
-    "autoUpdates": "EmuDome updates the automatic slot",
     "saved": "Saved to slot {slot}",
     "undoSave": "Undo",
     "verb": {
@@ -3406,11 +3404,6 @@
     "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Open a game to use it",
-    "heldInGame": "Hold its shortcut while you play",
-    "pausedInMenu": "The game is already paused while the menu is open",
-    "twoScreensOnly": "Only for games with two screens",
-    "settingInLibrary": "With the game closed, in Settings › {page}",
-    "playingNow": "You’re playing it now",
     "key": {
       "ctrl": "Ctrl",
       "k": "K"

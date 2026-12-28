@@ -1,27 +1,23 @@
 // One search everywhere for the whole app (X01, #32): App.vue mounts SearchPalette once, and the
-// screen it opens over registers itself as the search's host while it is mounted: the shell (no
-// game) or the quick menu (a game open). The host says where the search is (`context`, what can
-// be chosen there) and what choosing a result does; the newest host mounted is the one in use.
+// screen it opens over (the shell) registers itself as the search's host while it is mounted. The
+// host says what choosing a result does; the newest host mounted is the one in use.
 //
 // Opening: the host's `openSearch` (the shell's top bar field, Y through its nav scope's `search`
 // step), or Ctrl + K (⌘ K) while the host's scope has the steps (a dialog or a menu open above it
-// keeps them). A host that goes (the game closes under the quick menu) closes the search with it.
+// keeps them). A host that goes (a game starts) closes the search with it.
 import { computed, onBeforeUnmount, onMounted, reactive, shallowReactive, type Ref } from 'vue'
 import type { LibraryGame, SettingKey } from '@/emu'
 import type { KeyAction } from '@/lib/keyboard'
 import { activeScopeRoot } from '@/nav'
-import type { SearchContext } from './searchContext'
 
 export interface SearchHost {
   /** The host's nav scope: Ctrl + K opens the search only while it has the steps. */
   root: Ref<HTMLElement | null>
-  /** Where the search is now (read reactively). */
-  context: () => SearchContext
   /** An action without a reason (searchContext.ts) was chosen. */
   action: (id: KeyAction) => void
-  /** A setting without a reason was chosen. */
+  /** A setting was chosen. */
   setting: (key: SettingKey) => void
-  /** A game without a reason was chosen; `start`: Ctrl + Enter. */
+  /** A game was chosen; `start`: Ctrl + Enter. */
   game: (game: LibraryGame, start: boolean) => void
   /** Whether the search opens here now (absent: always). The shell's game details have none
    * (package DS.md §4: no Y, no Ctrl + K there). */

@@ -889,8 +889,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          of the bars and the camera with «back» before the field (#214,
                          `DialogSize.Palette`), mounted once in App.vue, opens over its
                          host (useSearch.ts: the shell, Ctrl + K or Y); searchContext.ts
-                         what can be chosen there, search.ts the matching, both pure, tested;
-                         useSearchSources the actions, settings and games; a setting chosen in the shell remembers the query,
+                         which actions can run there (only fullscreen), search.ts the matching, both pure, tested;
+                         useSearchSources the actions, settings and games; a chosen setting remembers the query,
                          so Back on its page, asked first by SettingsView on the phone and by the shell's
                          back elsewhere, opens the results again (`reopenResults`), and any other move
                          forgets it (`forgetResults`)),
@@ -1344,7 +1344,7 @@ before changing it, and keep it current in the same commit.
   `flow.closePhase`; `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places it over a
   click shield). G14's scene (`components/game/GameScene.vue`, the DS `GameClose`, state from
   `sceneState.ts`'s `closeStateOf`) shows every close with a game open, the app's too.
-- «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (its top; «Chiudi» in the phone's sheet) and the search's other game ask first when the game moved since the user's last quick save or quick
+- «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (its top; «Chiudi» in the phone's sheet) asks first when the game moved since the user's last quick save or quick
   load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every
   frame run (rewinding too), a reset and an undone save or load, cleared by the user's quick save or load; the auto
   quick save the app writes does not clear it, a quick save whose write failed sets it again (`session/io.rs`).

@@ -261,8 +261,8 @@ before working on any area listed here, and update it in the same commit as a ch
   audio or input settings; `video.surroundImg` is picked in Settings only; the Game Boy palette is set for the game
   but applies when the game opens again, with no way to reopen it from the menu («Riavvia» resets the core, which
   keeps its restart options).
-- Search and notifications (#32): one palette opens from the shell only (Y, Ctrl + K), not from the quick menu
-  (`searchContext.ts` still has the rules of an open game, with no caller). The controller's shortcuts are disabled
+- Search and notifications (#32): one palette opens from the shell only (Y, Ctrl + K), not from the quick menu.
+  The controller's shortcuts are disabled
   with «Apri un gioco per usarla» (only fullscreen runs) and a setting opens at «Tutti i giochi». The notifications
   (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device, games found, an update
   ready, news, a part not working, and «sincronizzazione completata» (#329: files up and down, from «Sincronizza ora»

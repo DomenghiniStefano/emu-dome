@@ -2795,7 +2795,6 @@
     "resume": "Riprendi il gioco",
     "undoLoad": "Annulla il caricamento",
     "more": "Altri slot e salvataggi",
-    "emptySlot": "Slot {slot} vuoto",
     "row": {
       "screens": {
         "name": "Schermi e immagine"
@@ -2834,7 +2833,6 @@
     "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
     "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
-    "autoUpdates": "EmuDome aggiorna lo slot automatico",
     "saved": "Salvato nello slot {slot}",
     "undoSave": "Annulla",
     "verb": {
@@ -3406,11 +3404,6 @@
     "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Apri un gioco per usarla",
-    "heldInGame": "Tieni premuta la sua scorciatoia mentre giochi",
-    "pausedInMenu": "Il gioco è già in pausa mentre il menu è aperto",
-    "twoScreensOnly": "Solo per i giochi con due schermi",
-    "settingInLibrary": "A gioco chiuso, in Impostazioni › {page}",
-    "playingNow": "Ci stai giocando ora",
     "key": {
       "ctrl": "Ctrl",
       "k": "K"

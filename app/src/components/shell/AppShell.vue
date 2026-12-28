@@ -65,7 +65,6 @@ import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
-import { SHELL } from '@/components/search/searchContext'
 import {
   forgetResults,
   reopenResults,
@@ -220,7 +219,6 @@ function stepSection(dir: -1 | 1) {
 }
 const { openSearch } = useSearchHost({
   root,
-  context: () => SHELL,
   // Outside a game only the keyboard's fullscreen runs (the others carry a reason).
   action: id => {
     if (id === 'fullscreen') report(emu.toggleFullscreen())

@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { SettingEntry, SettingsSchema } from '@/emu'
 import { i18n } from '@/i18n'
-import { SHELL } from './searchContext'
 import { useSearchSources } from './useSearchSources'
 
 const ALL = ['cores.mgbaall', 'cores.mdsall', 'cores.azall']
@@ -50,7 +49,7 @@ it('says the block a setting is in, unless its title only repeats the page’s',
   let sources!: ReturnType<typeof useSearchSources>
   mount(
     defineComponent(() => {
-      sources = useSearchSources(() => SHELL)
+      sources = useSearchSources()
       return () => h('div')
     }),
     { global: { plugins: [i18n] } },
