@@ -89,8 +89,9 @@ describe('the queue', () => {
     expect(snackbarDuration({ text: 't', tone: SnackbarTone.Error })).toBe(8000)
     expect(snackbarDuration({ text: 't', tone: SnackbarTone.Error }, { game: true })).toBe(8000)
     expect(snackbarDuration({ text: 't', busy: true })).toBeNull()
-    // In TV it has no action to wait for.
-    expect(snackbarDuration({ text: 't', action: undo }, { tv: true })).toBe(4000)
+    // Fix round: in TV too, 4 s, 8 s with «Annulla» (its key).
+    expect(snackbarDuration({ text: 't' }, { tv: true })).toBe(4000)
+    expect(snackbarDuration({ text: 't', action: undo }, { tv: true })).toBe(8000)
   })
 })
 
@@ -277,10 +278,12 @@ describe('SnackbarHost', () => {
     expect(waiting).toHaveBeenCalledTimes(1)
   })
 
-  it('in TV it has no action and nothing to focus, and leaves after 4 s', async () => {
+  it('in TV it has no button and nothing to focus; with «Annulla» it leaves after 8 s', async () => {
     const { root, show, text } = await host(SnackbarHostForm.Tv)
     await show({ text: 'Slot 2 eliminato', action: undo })
     expect(root.querySelector('[data-slot="ed-snackbar"] button')).toBeNull()
+    await later(4000)
+    expect(text()).toContain('Slot 2 eliminato')
     await later(4000)
     await later(200)
     expect(text()).toBeUndefined()

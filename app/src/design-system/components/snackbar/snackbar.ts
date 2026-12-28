@@ -44,7 +44,7 @@ export interface SnackbarQueue {
 export const EMPTY_QUEUE: SnackbarQueue = { current: null, waiting: [] }
 
 /** How long `item` stays, in ms; null until it is closed. 4 s (over the game 3), 8 s with an action
- * (none in TV, where it has no action), held while the reader or «Tempi più lunghi» are on (`hold`).
+ * (in TV too, where its action is a key), held while the reader or «Tempi più lunghi» are on (`hold`).
  * An error stays until closed only with its «Riprova» (PATTERNS «l'errore recuperabile resta con
  * «Riprova»»); one without an action takes the longest time, 8 s, over the game too, so it never
  * holds the queue behind it where nobody can close it. */
@@ -53,7 +53,8 @@ export function snackbarDuration(
   where: { game?: boolean; tv?: boolean; hold?: boolean } = {},
 ): number | null {
   if (item.busy) return null
-  if (where.tv) return OUTCOME_MS
+  // TV draws no button (X is «Annulla», DS.md §3): one with an action keeps its 8 s all the same.
+  if (where.tv) return item.action ? OUTCOME_UNDO_MS : OUTCOME_MS
   if (item.tone === SnackbarTone.Error && item.action) return null
   if (item.action || item.tone === SnackbarTone.Error) return where.hold ? null : OUTCOME_UNDO_MS
   return where.game ? 3000 : OUTCOME_MS
