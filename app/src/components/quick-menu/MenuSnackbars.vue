@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The quick menu's outcomes (package DS.md «QuickMenu», «Esiti»): the Snackbars of what is done in
-// the menu («Salvato nello slot 2 · Annulla», «CRT applicato a questo gioco · Annulla»), inside
-// the menu 8 over its base (`ed-snackbar-host--base`), so their «Annulla» is in the menu's reach for
-// the controller and the keyboard. In TV there is no button: X runs it (the screen calls `act()`),
+// the menu («Salvato nello slot 2 · Annulla», «CRT applicato a questo gioco · Annulla»), over the
+// menu's edge in the game's room (`over`, QuickMenu.vue teleports it there); on the grown sheet
+// inside the menu, 8 over its base (`ed-snackbar-host--base`). X runs «Annulla» from either. In TV there is no button: X runs it (the screen calls `act()`),
 // and the words say the key. The menu's own toasts list feeds it (QuickMenu.vue provides it to
 // its pages); a toast with the key of the one shown takes its place (toasts.ts `key`). When the
 // menu closes, what is still shown or waiting moves to the app's toasts, over the game.
@@ -27,6 +27,8 @@ const props = defineProps<{
   game: string
   /** TV: the action is X, not a button. */
   tv: boolean
+  /** Drawn outside the panel, over its edge. */
+  over?: boolean
 }>()
 
 const { t } = useI18n()
@@ -96,5 +98,9 @@ defineExpose({
 </script>
 
 <template>
-  <SnackbarHost ref="host" :form="SnackbarHostForm.QuickMenu" :key-action="tv" />
+  <SnackbarHost
+    ref="host"
+    :form="over ? SnackbarHostForm.QuickMenuOver : SnackbarHostForm.QuickMenu"
+    :key-action="tv"
+  />
 </template>

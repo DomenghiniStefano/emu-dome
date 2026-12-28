@@ -21,6 +21,9 @@ export const SnackbarHostForm = {
   // Ridisegno 2 · 10, the quick menu's outcomes (`ed-snackbar-host--base`, bundle.css 3104-3107):
   // inside the menu, 8 over its base, across it inside its padding; it hides the cue meanwhile.
   QuickMenu: 'qm',
+  // The same outcomes over the menu's edge, in the game's free room (`ed-snackbar-host--above`,
+  // bundle.css 2952-2954): above the sheet, beside the side panel; centred, up to 560.
+  QuickMenuOver: 'qm-over',
 } as const
 export type SnackbarHostForm = (typeof SnackbarHostForm)[keyof typeof SnackbarHostForm]
 
@@ -36,6 +39,8 @@ export const snackbarHostVariants = cva(
         [SnackbarHostForm.Game]: 'inset-x-4 top-4 snackbar-from-top',
         [SnackbarHostForm.Tv]: 'inset-x-layout-margin-tv bottom-snackbar-tv-bottom',
         [SnackbarHostForm.QuickMenu]: 'inset-x-(--qm-pad) bottom-full mb-(--qm-over-base)',
+        [SnackbarHostForm.QuickMenuOver]:
+          'inset-x-4 bottom-3 tv:inset-x-12 tv:bottom-layout-margin-y-tv',
       },
     },
     defaultVariants: { form: SnackbarHostForm.Desk },
@@ -57,6 +62,8 @@ export const snackbarVariants = cva(
           'min-h-snackbar-game w-auto rounded-full py-0.5 text-(length:--text-body) leading-(--text-body--line-height)',
         [SnackbarHostForm.Tv]: 'w-auto',
         [SnackbarHostForm.QuickMenu]: '',
+        [SnackbarHostForm.QuickMenuOver]:
+          'w-auto max-w-snackbar-wide min-w-[min(var(--container-snackbar-min),100%)]',
       },
       action: { true: '', false: 'pr-4 tv:pr-8' },
     },
@@ -79,6 +86,7 @@ export const snackbarIconVariants = cva(
         [SnackbarHostForm.Game]: 'size-icon-sm',
         [SnackbarHostForm.Tv]: 'size-(--d-icon)',
         [SnackbarHostForm.QuickMenu]: 'size-(--d-icon)',
+        [SnackbarHostForm.QuickMenuOver]: 'size-(--d-icon)',
       },
     },
   },
@@ -100,6 +108,7 @@ export const snackbarActionVariants = cva(
         [SnackbarHostForm.Game]: 'h-snackbar-action-desk',
         [SnackbarHostForm.Tv]: '',
         [SnackbarHostForm.QuickMenu]: 'h-snackbar-action',
+        [SnackbarHostForm.QuickMenuOver]: 'h-snackbar-action',
       },
     },
   },
@@ -129,6 +138,7 @@ export const snackbarFromVariants = cva('opacity-0', {
       [SnackbarHostForm.Game]: 'motion-ok:-translate-y-full',
       [SnackbarHostForm.Tv]: 'motion-ok:translate-y-full',
       [SnackbarHostForm.QuickMenu]: 'motion-ok:translate-y-full',
+      [SnackbarHostForm.QuickMenuOver]: 'motion-ok:translate-y-full',
     },
   },
 })

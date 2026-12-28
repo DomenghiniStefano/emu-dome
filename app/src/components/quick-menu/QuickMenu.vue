@@ -207,6 +207,10 @@ const layer = computed(() =>
   sheet.value ? 'fixed inset-0 z-menu flex flex-col justify-end' : 'fixed inset-0 z-menu',
 )
 const panelStyle = computed(() => travelStyle(direction.value))
+/** The game's room around the panel, where the outcomes show (SCHERMATE «06»: over the sheet's
+ * edge); none on the grown sheet, which leaves no room: they stay inside it (a06-242). */
+const gameRoom = ref<HTMLElement | null>(null)
+const outcomesOver = computed(() => !!gameRoom.value && !(sheet.value && expanded.value))
 // Grown, the sheet leaves no game to fit: the game keeps the place it had (no report).
 const insetKind = computed<MenuInset>(() =>
   touchEditorShown.value || (sheet.value && expanded.value)
@@ -412,6 +416,16 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
   <!-- The layer takes every press over the game; on the phone a tap outside the panel resumes. -->
   <div v-else :class="layer" @pointerdown="tapOutside.down" @click="tapOutside.click">
+    <!-- Lets the taps through to the layer (a tap outside resumes). -->
+    <div
+      ref="gameRoom"
+      data-qm-game-room
+      :class="
+        sheet
+          ? 'pointer-events-none relative min-h-0 flex-1'
+          : 'pointer-events-none absolute inset-y-0 right-(--qm-drawer-w) left-0 z-overlay'
+      "
+    />
     <Panel
       :ref="bindRoot"
       v-model:expanded="expanded"
@@ -538,13 +552,16 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       </QuickMenuBody>
 
       <QuickMenuBase :row="landscape && home">
-        <MenuSnackbars
-          ref="outcomes"
-          :toasts="menuToasts"
-          :app="appToasts"
-          :game="game.id"
-          :tv="tv"
-        />
+        <Teleport :to="gameRoom ?? 'body'" :disabled="!outcomesOver">
+          <MenuSnackbars
+            ref="outcomes"
+            :toasts="menuToasts"
+            :app="appToasts"
+            :game="game.id"
+            :tv="tv"
+            :over="outcomesOver"
+          />
+        </Teleport>
         <SpeedSlider
           v-if="landscape && home"
           v-model="speedModel"
