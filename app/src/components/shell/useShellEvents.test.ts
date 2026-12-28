@@ -8,8 +8,8 @@ import type { PadInfo } from '@/emu'
 import { useShellEvents } from './useShellEvents'
 
 const pads = vi.hoisted(() => ({
-  connected: (_: unknown) => {},
-  gone: (_: unknown) => {},
+  connected: (() => {}) as (p: unknown) => void,
+  gone: (() => {}) as (p: unknown) => void,
 }))
 vi.mock('@/emu', () => {
   const off = async () => () => {}
