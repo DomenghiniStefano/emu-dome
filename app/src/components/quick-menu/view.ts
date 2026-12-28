@@ -13,8 +13,6 @@ export const QuickMenuView = {
   Cheats: 'cheats',
   /** «Riavvolgi» (#381, D1): the time bar over what the rewind keeps. */
   Rewind: 'rewind',
-  /** «Riavvia»'s confirmation: the basic Dialog over the menu. */
-  Restart: 'restart',
   /** C06, the touch controls editor over the game, in place of the menu (`touch/TouchEditor.vue`):
    * from the phone's «Controlli touch» or from «Schermi e immagine». */
   TouchEditor: 'touchEditor',

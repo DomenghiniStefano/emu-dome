@@ -79,13 +79,6 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
     void nextTick(() => focusOpener(step.from, step.opener))
   }
 
-  /** Back to the first level without moving the focus (Riavvia confirmed). */
-  function home() {
-    trail.length = 0
-    direction.value = -1
-    view.value = QuickMenuView.Home
-  }
-
   /** Opening the menu focuses «Riprendi» (else the chosen slot). */
   async function focusChosenSlot() {
     await nextTick()
@@ -93,5 +86,5 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
     target?.focus({ preventScroll: true })
   }
 
-  return { view, direction, open, back, home, focusChosenSlot, focusPage }
+  return { view, direction, open, back, focusChosenSlot, focusPage }
 }

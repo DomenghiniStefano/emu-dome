@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // G11 «Riavviare il gioco?» (frames a06-018, r06-g11-riavviare-il-gioco-*): the basic Dialog
-// (Ridisegno 2 · 10: centred on every device, text actions) over the paused game. «Annulla» (the
+// (Ridisegno 2 · 10: centred on every device, text actions) over the quick menu. «Annulla» (the
 // safe way out, the first focus) and «Riavvia» (DangerInk), which
 // loses the progress since the last save (on the phone above the safe one). While the core starts
 // over both wait and the note says so; the menu closes once it has. While a load is still running

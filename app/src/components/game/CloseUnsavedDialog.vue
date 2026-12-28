@@ -1,15 +1,21 @@
 <script setup lang="ts">
-// «Chiudere senza salvare?» (frames r06-g07-chiudere-senza-salvare-d / -l / -p / -t): the quick
-// menu's «Chiudi il gioco» with progress not in a quick save (closeAsk.ts, useGameEnding). A
-// Warning Dialog over the paused game: «Chiudi senza salvare» (Medium·Danger, it loses the
-// progress) closes leaving the auto quick save as it is; «Salva e chiudi» (the High, the first
-// focus) closes writing it. The text says which save the next open resumes from. The way out is
-// the ×, B and Esc (Esc is the menu's «back» while it is open, useGameKeys): «Annulla».
+// «Chiudere senza salvare?» (frames a06-031, a06-051; SCHERMATE «G07 · Chiudere il gioco»): the
+// quick menu's «Chiudi il gioco» with progress not in a quick save (closeAsk.ts, useGameEnding).
+// The basic Dialog centred over the menu on every device, with its warning: «Salva e chiudi» (the
+// first focus) closes writing the auto quick save, «Chiudi senza salvare» (DangerInk, it loses the
+// progress) closes leaving it as it is, «Annulla» stays; text actions, in a column on the phone.
+// The text says which save the next open resumes from. B and Esc are «Annulla» too (Esc is the
+// menu's «back» while it is open, useGameKeys).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Power, Save } from '@lucide/vue'
 import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
-import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
+import {
+  Dialog,
+  DialogForm,
+  DialogTone,
+  type DialogAction,
+} from '@/design-system/components/dialog'
 import { CloseAnswer, type ResumePoint } from './closeAsk'
 import { saveOnWhenLabel } from '@/i18n/labels'
 
@@ -37,18 +43,23 @@ function answer(a: CloseAnswer) {
 
 const actions = computed<DialogAction[]>(() => [
   {
+    label: t('flow.unsaved.save'),
+    icon: Save,
+    emphasis: ButtonEmphasis.Low,
+    run: () => answer(CloseAnswer.Save),
+  },
+  {
     label: t('flow.unsaved.discard'),
     icon: Power,
-    emphasis: ButtonEmphasis.Medium,
-    tone: ButtonTone.Danger,
+    emphasis: ButtonEmphasis.Low,
+    tone: ButtonTone.DangerInk,
     loses: true,
     run: () => answer(CloseAnswer.Discard),
   },
   {
-    label: t('flow.unsaved.save'),
-    icon: Save,
-    emphasis: ButtonEmphasis.High,
-    run: () => answer(CloseAnswer.Save),
+    label: t('qm.cancel'),
+    emphasis: ButtonEmphasis.Low,
+    run: () => answer(CloseAnswer.Cancel),
   },
 ])
 </script>
@@ -58,6 +69,7 @@ const actions = computed<DialogAction[]>(() => [
     :open="true"
     :title="t('flow.unsaved.title')"
     :text="text"
+    :form="DialogForm.Basic"
     :tone="DialogTone.Warning"
     :actions="actions"
     @update:open="open => !open && answer(CloseAnswer.Cancel)"

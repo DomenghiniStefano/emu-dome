@@ -206,6 +206,8 @@ const home = computed(() => view.value === QuickMenuView.Home)
 /** The quick menu action the core has not answered yet («Carica», «Annulla», «Riavvia»). */
 const menuAction = computed(() => flow.menuAction)
 const touchEditorShown = computed(() => view.value === QuickMenuView.TouchEditor)
+/** «Riavvia» asks first, in a Dialog over the menu. */
+const restartAsk = ref(false)
 
 const form = computed(() => (sheet.value ? QuickMenuForm.Sheet : QuickMenuForm.Drawer))
 const layer = computed(() =>
@@ -214,7 +216,7 @@ const layer = computed(() =>
 const panelStyle = computed(() => travelStyle(direction.value))
 // Grown, the sheet leaves no game to fit: the game keeps the place it had (no report).
 const insetKind = computed<MenuInset>(() =>
-  touchEditorShown.value || view.value === QuickMenuView.Restart || (sheet.value && expanded.value)
+  touchEditorShown.value || (sheet.value && expanded.value)
     ? MenuInset.Own
     : sheet.value
       ? MenuInset.Sheet
@@ -293,7 +295,8 @@ function runTool(tool: Tool, e: Event) {
     case ToolId.KeyTable:
       return emit('keyTable')
     case ToolId.Restart:
-      return open(QuickMenuView.Restart, e)
+      restartAsk.value = true
+      return
     case ToolId.SwapScreens:
       return emit('swapScreens')
     case ToolId.CloseLid:
@@ -375,16 +378,6 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       @close="back"
       @inset="px => emit('inset', px)"
       @placement="s => emit('placement', s)"
-    />
-  </div>
-
-  <!-- G11: the basic Dialog alone over the game, centred; back leads to the opener. -->
-  <div v-else-if="view === QuickMenuView.Restart" class="contents">
-    <RestartConfirm
-      :restarting="menuAction === 'restart'"
-      :waiting="menuAction !== null && menuAction !== 'restart'"
-      @cancel="back"
-      @confirm="emit('reset')"
     />
   </div>
 
@@ -569,5 +562,14 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         </ButtonBar>
       </QuickMenuBase>
     </Panel>
+    <!-- G11: the basic Dialog centred over the menu (SCHERMATE), the menu kept under it; «Annulla»
+         gives the focus back to «Riavvia». -->
+    <RestartConfirm
+      v-if="restartAsk"
+      :restarting="menuAction === 'restart'"
+      :waiting="menuAction !== null && menuAction !== 'restart'"
+      @cancel="restartAsk = false"
+      @confirm="emit('reset')"
+    />
   </div>
 </template>
