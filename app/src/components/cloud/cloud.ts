@@ -167,6 +167,16 @@ export function cloudStateOf(s: CloudStatus | null, p: CloudProgress | null): Cl
   return CloudState.Ok
 }
 
+/**
+ * What a screen reader is told when the Cloud's state changes (the shell's live region): a sync
+ * starting, and how it ended; nothing for other changes, nor while there is no Cloud.
+ */
+export function cloudToSay(before: CloudState | null, now: CloudState | null): CloudState | null {
+  if (now === null || now === before) return null
+  if (now === CloudState.Sync || before === CloudState.Sync) return now
+  return null
+}
+
 /** What a cover shows of a Drive game: the library's own row when this device has it, else its
  * title on the neutral surface (Drive knows no colour or picture). */
 export function coverOf(g: CloudGame, own: CoverGame | undefined): CoverGame {

@@ -16,6 +16,7 @@ import {
   spaceBar,
   statusLine,
   cloudStateOf,
+  cloudToSay,
   transferKey,
   transferShare,
   type TransferLine,
@@ -225,6 +226,16 @@ describe('transfers', () => {
     expect(cloudStateOf(status({ chooseFolder: true }), null)).toBe(CloudState.Attention)
     // Games not on Drive yet go up at the next sync: nothing to do.
     expect(cloudStateOf(status({ pending: [id('a')] }), null)).toBe(CloudState.Ok)
+  })
+
+  it('a screen reader hears a sync start and how it ended, nothing else', () => {
+    expect(cloudToSay(CloudState.Ok, CloudState.Sync)).toBe(CloudState.Sync)
+    expect(cloudToSay(CloudState.Sync, CloudState.Ok)).toBe(CloudState.Ok)
+    expect(cloudToSay(CloudState.Sync, CloudState.Offline)).toBe(CloudState.Offline)
+    expect(cloudToSay(CloudState.Sync, CloudState.Sync)).toBeNull()
+    expect(cloudToSay(CloudState.Ok, CloudState.Attention)).toBeNull()
+    expect(cloudToSay(CloudState.Sync, null)).toBeNull()
+    expect(cloudToSay(null, CloudState.Ok)).toBeNull()
   })
 
   it('finds the transfer of a phase and a game', () => {

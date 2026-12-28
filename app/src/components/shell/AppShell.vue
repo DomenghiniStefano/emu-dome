@@ -50,7 +50,7 @@ import { Navigation, NavigationEdge } from '@/design-system/components/navigatio
 import { gamepadName } from '@/i18n/labels'
 import { padGlyph } from '@/lib/padGlyphs'
 import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
-import { cloudStateOf } from '@/components/cloud/cloud'
+import { cloudStateOf, cloudToSay } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
 import { useNotifications } from '@/components/notifications/useNotifications'
 import { CloudStatus } from '@/design-system/components/cloud-status'
@@ -156,6 +156,13 @@ const insets = computed(() =>
 )
 // The Cloud's state (absent without a connected Cloud); a press opens the Cloud page.
 const cloudState = computed(() => cloudStateOf(cloud.status, cloud.progress))
+// A screen reader hears a sync start and how it ended (the old top-bar sign's `role="status"`), in
+// the Cloud button's own words; only on a change, never at mount.
+const cloudSaid = ref('')
+watch(cloudState, (now, before) => {
+  const say = cloudToSay(before ?? null, now)
+  if (say) cloudSaid.value = t('ds.cloud.name', { state: t(`ds.cloud.state.${say}`) })
+})
 const endShown = computed(() => {
   if (!touch.value && !uiMode.tv) return true
   if (!cloudState.value) return false
@@ -338,6 +345,8 @@ const hints = computed(() =>
   <!-- The system's insets on top and on the side of the notch (`insets`; 0 elsewhere); the
        Navigation keeps its own on the camera's side and at the bottom. -->
   <div ref="root" :class="insets">
+    <!-- Always there, empty at first, so its first message is announced. -->
+    <span role="status" class="sr-only">{{ cloudSaid }}</span>
     <Frame
       class="min-h-0 flex-1"
       :style="hazeStyle"
