@@ -21,6 +21,9 @@ export function useShellEvents(
   session: GameSession,
   toasts: Toasts,
   listenDragDrop: () => Promise<() => void>,
+  /** The first run is on screen: its controller step shows the pad itself, and a toast would cover
+   * its foot. */
+  firstRunUp: () => boolean,
 ) {
   const { t } = useI18n()
   const { game } = session
@@ -104,14 +107,14 @@ export function useShellEvents(
       // A game opened without the system files a setting asked for: it runs without them.
       emu.onBiosFallback(toasts.failWith),
       emu.onHealth(tellHealth),
-      // The toasts stay quiet when the TV question (TvModeDialog) or, on a phone, E14
-      // (components/touch) says it instead: never both.
+      // The toasts stay quiet when the TV question (TvModeDialog), on a phone E14
+      // (components/touch) or the first run says it instead: never both.
       emu.onGamepadConnected(p => {
-        if (!tvAsksFor('connected', p))
+        if (!firstRunUp() && !tvAsksFor('connected', p))
           toasts.notify(t('toast.gamepadConnected', { name: gamepadName(p) }), { system: true })
       }),
       emu.onGamepadDisconnected(p => {
-        if (!tvAsksFor('disconnected', p) && !touchSpeaksFor(p))
+        if (!firstRunUp() && !tvAsksFor('disconnected', p) && !touchSpeaksFor(p))
           toasts.notify(t('toast.gamepadDisconnected', { name: gamepadName(p) }), { system: true })
       }),
       listenDragDrop(),

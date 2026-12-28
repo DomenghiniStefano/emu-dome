@@ -74,7 +74,7 @@ const session = useGameSession(toast, coverRequest.ask)
 const { game, menuOpen, paused, stats, showFps, speed, settings, videoInset } = session
 const launch = useGameLaunch(session, toast)
 const drop = useDropTarget(game, toast)
-const events = useShellEvents(session, toast, drop.listen)
+const events = useShellEvents(session, toast, drop.listen, () => firstRun.value === true)
 const closing = useClosing(toast)
 // Google Drive sync (#31): the status, the transfers, G04 and G05 (CloudFlowOverlays).
 const cloudEvents = useCloudEvents(session)
