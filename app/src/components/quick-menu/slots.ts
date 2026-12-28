@@ -16,33 +16,6 @@ export function slotName(slot: number): Message {
   return isAutoSlot(slot) ? { key: 'qm.auto' } : { key: 'qm.slot', params: { slot } }
 }
 
-/** The line of a load that can be undone (G17): from the auto slot or from slot N. `resumed`:
- * the load was the game's start from its newest save (#411), not one the user asked for. */
-export function loadedLine(slot: number, resumed = false): Message {
-  if (resumed) {
-    return isAutoSlot(slot)
-      ? { key: 'toast.autoResumed' }
-      : { key: 'toast.resumed', params: { slot } }
-  }
-  return isAutoSlot(slot)
-    ? { key: 'toast.autoLoaded' }
-    : { key: 'toast.stateLoaded', params: { slot } }
-}
-
-/**
- * The slot after one step of «Slot successivo» / «Slot precedente» chosen from the search: the
- * numbered slots in order, wrapping around; from the auto slot (or one not listed) the first or
- * the last. With no numbered slot, `chosen` stays.
- */
-export function steppedSlot(slots: readonly number[], chosen: number, forward: boolean): number {
-  const numbered = slots.filter(s => !isAutoSlot(s))
-  const i = numbered.indexOf(chosen)
-  const n = numbered.length
-  if (n === 0) return chosen
-  if (i < 0) return (forward ? numbered[0] : numbered[n - 1]) ?? chosen
-  return numbered[(i + (forward ? 1 : n - 1)) % n] ?? chosen
-}
-
 /**
  * The menu's one «Slot libero» (DS.md «QuickMenu»): the chosen slot when it is a numbered one still
  * empty (F2 / F3 or a deleted save may pick it), else the free slot the menu opened with while it is

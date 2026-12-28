@@ -21,9 +21,6 @@ export function useQuickSlots(o: QuickSlotsOptions) {
   const chosen = ref(o.initial)
   /** The slot a save made here went to, while its «Annulla» is offered. */
   const savedSlot = ref<number | null>(null)
-  /** The slot of the last save seen while the menu is open (here or with a shortcut), until it is
-   * undone: the phone's «Annulla l'ultimo salvataggio». */
-  const lastSaved = ref<number | null>(null)
   /** The slot a save asked here is going to, until its event arrives (Salva turns meanwhile). */
   const savingSlot = ref<number | null>(null)
   const saving = computed(() => savingSlot.value !== null)
@@ -73,13 +70,11 @@ export function useQuickSlots(o: QuickSlotsOptions) {
   function onEvent(ev: EmuEvent) {
     if (ev.type === 'stateSaved') {
       if (ev.slot === savingSlot.value) savedSlot.value = ev.slot
-      if (!isAutoSlot(ev.slot)) lastSaved.value = ev.slot
       savingSlot.value = null
       void load()
     }
     if (ev.type === 'saveUndone') {
       savedSlot.value = null
-      lastSaved.value = null
       void load()
     }
     if (ev.type === 'error') savingSlot.value = null
@@ -93,7 +88,6 @@ export function useQuickSlots(o: QuickSlotsOptions) {
     chosenEmpty,
     autoChosen,
     savedSlot,
-    lastSaved,
     saving,
     undoing,
     load,

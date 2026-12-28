@@ -48,11 +48,9 @@ import {
   emu,
   type CustomScreen,
   type GameInfo,
-  type LibraryGame,
   type ScreenLayoutId,
   type ScreenStatus,
   type Speed,
-  type VideoMode,
 } from '@/emu'
 import TouchEditor from '@/components/touch/TouchEditor.vue'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
@@ -91,16 +89,10 @@ import { FocusMark, QuickMenuView, openerMark } from './view'
 const props = defineProps<{
   game: GameInfo
   speed: Speed
-  videoMode: VideoMode
-  nativeAvailable: boolean
-  /** Name of the controller in use, null with none. */
-  controller: string | null
   /** The slot the controller shortcuts save to and load from: selected when the menu opens. */
   currentSlot: number
   /** A quick save was loaded in this game and can be undone (`saves.undo`): the slot, else null. */
   undoLoadSlot: number | null
-  /** That load was the game's start from its newest save (#411). */
-  undoLoadResumed?: boolean
   /** That load was the start's and its line has been seen (#257): the base no longer offers its
    * «Annulla» on the first level, «Tutti gli slot» keeps it. */
   loadLineSeen?: boolean
@@ -110,11 +102,8 @@ const props = defineProps<{
   screens: ScreenStatus | null
   /** The seconds the rewind holds now (0: off or nothing yet): «Riavvolgi»'s length. */
   rewindSeconds: number
-  /** The game's inset when the menu opened (kept for App.vue; the sheet is 66 % now). */
-  playInset: InsetPx
 }>()
 const emit = defineEmits<{
-  videoMode: [VideoMode]
   resume: []
   speed: [Speed]
   save: [number]
@@ -137,10 +126,6 @@ const emit = defineEmits<{
   swapScreens: []
   toggleLid: []
   layout: [ScreenLayoutId]
-  /** Kept for App.vue: the menu's search is gone (package). */
-  fps: []
-  nextLayout: []
-  openGame: [LibraryGame]
   /** «Riavvolgi»: show the game this many seconds back (0: as it paused). */
   scrub: [number]
 }>()

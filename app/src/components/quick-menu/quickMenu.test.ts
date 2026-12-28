@@ -1,20 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ScreenStatus, SettingEntry, SettingRow } from '@/emu'
+import type { ScreenStatus, SettingRow } from '@/emu'
 import { backKeyLabel } from './hints'
-import {
-  cycleStartingAt,
-  layoutCard,
-  menuReason,
-  settingCard,
-  sourceLine,
-  stepper,
-  unavailableOptions,
-  videoPathCard,
-} from './screenCards'
+import { cycleStartingAt, layoutCard, sourceLine, stepper } from './screenCards'
 import { ScreenPickId, pickChanges, screenPicks } from './screenPicks'
-import { isEmptySlot, loadedLine, mainSlotCount, slotName } from './slots'
+import { isEmptySlot, mainSlotCount, slotName } from './slots'
 import { chosenSpeed, followedSpeed, modeSpeeds, speedChoices } from './speedChoices'
-import { ToolId, quickTools, toolReasons, toolsNotYet } from './tools'
+import { ToolId, menuTools } from './tools'
 
 // The bridge reads Tauri's internals when it loads; these pure functions need only its constant.
 vi.mock('@/emu', () => ({
@@ -25,24 +16,6 @@ vi.mock('@/emu', () => ({
 
 const x = (value: number) => ({ kind: 'factor', value }) as const
 const MAX = { kind: 'max' } as const
-
-const entry = (key: string, options: string[] | null, hidden: string[] = []): SettingEntry =>
-  ({
-    key,
-    page: key.split('.')[0],
-    kind: options
-      ? { type: 'choice', style: 'segments', options, moreAtRuntime: false }
-      : { type: 'toggle' },
-    default: options ? options[0] : true,
-    levels: ['default', 'global', 'console', 'game', 'session'],
-    perDevice: false,
-    platform: 'all',
-    phase: 0,
-    hiddenOptions: hidden,
-    synonyms: [],
-    mostUsed: false,
-    needsNativeVideo: false,
-  }) as unknown as SettingEntry
 
 const row = (key: string, value: unknown, source: SettingRow['source']): SettingRow =>
   ({ key, value, source, changed: source !== 'default' }) as SettingRow
@@ -63,13 +36,6 @@ describe('quick saves', () => {
   it('names the auto slot and the numbered ones', () => {
     expect(slotName(0)).toEqual({ key: 'qm.auto' })
     expect(slotName(3)).toEqual({ key: 'qm.slot', params: { slot: 3 } })
-  })
-  it('says the line of a load', () => {
-    expect(loadedLine(0)).toEqual({ key: 'toast.autoLoaded' })
-    expect(loadedLine(4)).toEqual({ key: 'toast.stateLoaded', params: { slot: 4 } })
-    // The start's resume (#411) says it resumed.
-    expect(loadedLine(0, true)).toEqual({ key: 'toast.autoResumed' })
-    expect(loadedLine(4, true)).toEqual({ key: 'toast.resumed', params: { slot: 4 } })
   })
   it('tells an empty slot from a saved one', () => {
     const empty = { slot: 1, savedAt: null, thumbUrl: null }
@@ -121,55 +87,54 @@ describe('tools', () => {
     phonePlacement: false,
     ...over,
   })
-  it('gives every game screenshot, mute, full screen, the key table and restart on desktop', () => {
-    expect(quickTools(base).map(t => t.id)).toEqual([
-      ToolId.Screenshot,
-      ToolId.Mute,
-      ToolId.Fullscreen,
-      ToolId.KeyTable,
+  it('gives every game Riavvia, Cattura, full screen on the computer and Muto', () => {
+    expect(menuTools(base).map(t => t.id)).toEqual([
       ToolId.Restart,
+      ToolId.Screenshot,
+      ToolId.Fullscreen,
+      ToolId.Mute,
     ])
-    expect(quickTools(base).find(t => t.id === ToolId.Fullscreen)?.pressed).toBe(true)
+    expect(menuTools(base).find(t => t.id === ToolId.Fullscreen)?.pressed).toBe(true)
   })
-  it('has no full screen and no key table on the phone; TV keeps the key table only', () => {
-    const phone = quickTools({ ...base, phone: true }).map(t => t.id)
-    expect(phone).not.toContain(ToolId.Fullscreen)
-    expect(phone).not.toContain(ToolId.KeyTable)
-    const tv = quickTools({ ...base, tv: true }).map(t => t.id)
-    expect(tv).toEqual([ToolId.Screenshot, ToolId.Mute, ToolId.KeyTable, ToolId.Restart])
+  it('has no full screen on the phone nor in TV, and no key table anywhere', () => {
+    for (const where of [{ phone: true }, { tv: true }]) {
+      const ids = menuTools({ ...base, ...where }).map(t => t.id)
+      expect(ids).not.toContain(ToolId.Fullscreen)
+      expect(ids).not.toContain(ToolId.KeyTable)
+    }
   })
-  it('puts «Riavvolgi» first while the rewind holds something', () => {
-    expect(quickTools({ ...base, rewind: true })[0]?.id).toBe(ToolId.Rewind)
-    expect(quickTools(base).map(t => t.id)).not.toContain(ToolId.Rewind)
+  it('puts «Riavvolgi» last while the rewind holds something', () => {
+    expect(menuTools({ ...base, rewind: true }).at(-1)?.id).toBe(ToolId.Rewind)
+    expect(menuTools(base).map(t => t.id)).not.toContain(ToolId.Rewind)
   })
-  it('adds swap and the lid for NDS and 3DS; the lid is named for what a tap does', () => {
-    const tools = quickTools({ ...base, dualScreen: true })
-    expect(tools).toHaveLength(7)
-    expect(toolsNotYet(tools)).toEqual([])
-    expect(toolReasons(tools)).toEqual([])
-    const on = quickTools({
+  it('puts swap and the lid first for NDS and 3DS; the lid is named for what a tap does', () => {
+    const tools = menuTools({ ...base, dualScreen: true })
+    expect(tools.slice(0, 2).map(t => t.id)).toEqual([ToolId.SwapScreens, ToolId.CloseLid])
+    const on = menuTools({
       ...base,
       dualScreen: true,
       screens: screens({ swapped: true, lidClosed: true }),
     })
     expect(on.find(t => t.id === ToolId.SwapScreens)?.pressed).toBe(true)
-    // Trello #163: closed, the tap opens it, and the row says so (no «pressed» state for the lid).
+    // Trello #163: closed, the tap opens it, and the tile says so (no «pressed» state for the lid).
     expect(on.find(t => t.id === ToolId.CloseLid)?.label).toBe('qm.openLid')
     expect(on.find(t => t.id === ToolId.CloseLid)?.pressed).toBeUndefined()
     expect(tools.find(t => t.id === ToolId.CloseLid)?.label).toBe('qm.closeLid')
-    expect(toolsNotYet(quickTools(base))).toEqual([])
   })
   it('disables the lid with the reason where the emulator has none (3DS)', () => {
-    const tools = quickTools({
+    const lid = menuTools({
       ...base,
       dualScreen: true,
       screens: screens({ lidSupported: false }),
-    })
-    const lid = tools.find(t => t.id === ToolId.CloseLid)
+    }).find(t => t.id === ToolId.CloseLid)
     expect(lid?.available).toBe(false)
-    expect(toolReasons(tools)).toEqual(['qm.lidUnsupported'])
-    // A reason, not «arrives in a future update».
-    expect(toolsNotYet(tools)).toEqual([])
+    expect(lid?.why).toBe('qm.lidUnsupported')
+  })
+  it('names Muto as its tile says it: «Audio spento» while on', () => {
+    const muted = menuTools({ ...base, muted: true }).find(t => t.id === ToolId.Mute)
+    expect(muted?.label).toBe('qm.tool.muted')
+    expect(muted?.pressed).toBe(true)
+    expect(menuTools(base).find(t => t.id === ToolId.Mute)?.label).toBe('qm.mute')
   })
 })
 
@@ -193,33 +158,6 @@ describe('G09 cards', () => {
     expect(card.trial).toBe(false)
     expect(card.prev).toBe(null)
     expect(card.next).toBe(null)
-  })
-
-  it('holds «Dimensione dell’immagine» while the touch layout places the screens (#140)', () => {
-    const base = {
-      entry: entry('video.scale', ['fit', 'integer', 'fill']),
-      row: undefined,
-      value: 'integer',
-      reason: null,
-      consoleName: 'DS',
-      set: vi.fn(),
-    }
-    const held = settingCard({ ...base, phonePlacement: true })
-    expect(held.name).toEqual({ key: 'settings.video.scale.name' })
-    expect(held.value).toEqual({ key: 'qm.layoutPhone.value' })
-    expect(held.sub).toEqual({ key: 'qm.layoutPhone.where' })
-    expect(held.prev).toBe(null)
-    expect(held.next).toBe(null)
-    // Without the placement, or another setting: as before.
-    expect(settingCard(base).next).not.toBe(null)
-    const filter = settingCard({
-      ...base,
-      entry: entry('video.filter', ['none', 'light', 'soft']),
-      value: 'none',
-      phonePlacement: true,
-    })
-    expect(filter.value).toEqual({ key: 'settings.video.filter.option.none' })
-    expect(filter.next).not.toBe(null)
   })
 
   it('steps the layout card through the cycle, from the layout shown', () => {
@@ -282,26 +220,6 @@ describe('G09 cards', () => {
     expect(stepper(['a', 'b'], 'b', set).next).toBeNull()
     expect(stepper([], 'z', set)).toEqual({ prev: null, next: null })
   })
-  it('steps into the list from a value it does not offer (#475: synced from another device)', () => {
-    const set = vi.fn()
-    const off = stepper(['a', 'b', 'c'], 'z', set)
-    off.next?.()
-    off.prev?.()
-    expect(set.mock.calls).toEqual([['a'], ['c']])
-    // «Immagine tua» chosen on the desktop, no image on this device: both arrows still work.
-    const card = settingCard({
-      entry: entry('video.surround', ['black', 'cover', 'image', 'builtin']),
-      row: row('video.surround', 'image', 'global'),
-      value: 'image',
-      reason: null,
-      unavailable: unavailableOptions('video.surround', () => ''),
-      consoleName: 'GBA',
-      set,
-    })
-    card.next?.()
-    card.prev?.()
-    expect(set.mock.calls.slice(2)).toEqual([['black'], ['builtin']])
-  })
   it('says where a value comes from', () => {
     expect(sourceLine(row('k', 1, 'session'), 'GBA')).toEqual({ key: 'qm.source.game' })
     expect(sourceLine(row('k', 1, 'game'), 'GBA')).toEqual({ key: 'qm.source.game' })
@@ -313,159 +231,6 @@ describe('G09 cards', () => {
       key: 'settingsUi.sameAs',
       level: { key: 'settingsUi.scope.global' },
     })
-  })
-  it('builds a setting card without hidden options, and none to step when locked', () => {
-    const set = vi.fn()
-    const e = entry('video.scale', ['fit', 'integer', 'fill'], ['integer'])
-    const card = settingCard({
-      entry: e,
-      row: row('video.scale', 'fit', 'session'),
-      value: 'fit',
-      reason: null,
-      consoleName: 'GBA',
-      set,
-    })
-    expect(card.value).toEqual({ key: 'settings.video.scale.option.fit' })
-    expect(card.trial).toBe(true)
-    card.next?.()
-    expect(set).toHaveBeenCalledWith('fill')
-    const locked = settingCard({
-      entry: e,
-      row: undefined,
-      value: null,
-      reason: 'settingsUi.lockedNeedsNative',
-      consoleName: 'GBA',
-      set,
-    })
-    expect(locked).toMatchObject({
-      value: null,
-      prev: null,
-      next: null,
-      trial: false,
-      locked: true,
-    })
-    expect(card.locked).toBe(false)
-    // A locked card says why instead of where its value comes from (X05): the effects wait for
-    // the Accelerated method, on this device or not (frame r06-g09-schermi-e-immagine-d).
-    expect(locked.sub).toEqual({ key: 'qm.needsNative' })
-    expect(menuReason('qm.noNative')).toBe('qm.needsNative')
-    expect(menuReason('settingsUi.lockedGlobal')).toBe('settingsUi.lockedGlobal')
-  })
-  it('steps a slider by its step, within its ends, and names the value with its unit (#475)', () => {
-    const set = vi.fn()
-    const slider = {
-      ...entry('fx.fxbright', null),
-      kind: { type: 'slider', min: 80, max: 150, step: 5, unit: 'percent' },
-    } as SettingEntry
-    const card = settingCard({
-      entry: slider,
-      row: row('fx.fxbright', 110, 'session'),
-      value: 110,
-      reason: null,
-      consoleName: 'GBA',
-      set,
-    })
-    expect(card.value).toEqual({ key: 'settingsUi.unit.percent', params: { v: 110 } })
-    expect(card.trial).toBe(true)
-    card.prev?.()
-    card.next?.()
-    expect(set.mock.calls).toEqual([[105], [115]])
-    const top = settingCard({
-      entry: slider,
-      row: undefined,
-      value: 150,
-      reason: null,
-      consoleName: 'GBA',
-      set,
-    })
-    expect(top.next).toBeNull()
-    top.prev?.()
-    expect(set).toHaveBeenLastCalledWith(145)
-    // A value off the grid steps back onto the end, never past it.
-    settingCard({
-      entry: slider,
-      row: undefined,
-      value: 82,
-      reason: null,
-      consoleName: 'GBA',
-      set,
-    }).prev?.()
-    expect(set).toHaveBeenLastCalledWith(80)
-    // A value off the grid snaps onto it in the pressed direction (#475): 112 -> 110 / 115.
-    const off = settingCard({
-      entry: slider,
-      row: undefined,
-      value: 112,
-      reason: null,
-      consoleName: 'GBA',
-      set,
-    })
-    off.prev?.()
-    off.next?.()
-    expect(set.mock.calls.slice(-2)).toEqual([[110], [115]])
-    const locked = settingCard({
-      entry: slider,
-      row: undefined,
-      value: 110,
-      reason: 'settingsUi.lockedNeedsNative',
-      consoleName: 'GBA',
-      set,
-    })
-    expect(locked).toMatchObject({ prev: null, next: null, locked: true })
-  })
-  it('skips an option not ready yet (#475: «Gioco sfocato»)', () => {
-    const set = vi.fn()
-    const card = settingCard({
-      entry: entry('video.surround', ['black', 'cover', 'blur', 'builtin']),
-      row: undefined,
-      value: 'cover',
-      reason: null,
-      consoleName: 'GBA',
-      set,
-    })
-    card.next?.()
-    expect(set).toHaveBeenCalledWith('builtin')
-  })
-  it('offers «Effetto da file» only once a file was chosen', () => {
-    const none = (key: string) => (key === 'fx.fxfile' ? '' : null)
-    const chosen = (key: string) => (key === 'fx.fxfile' ? 'C:/fx/crt.slangp' : null)
-    expect(unavailableOptions('fx.fxpick', none)).toEqual(['file'])
-    expect(unavailableOptions('fx.fxpick', chosen)).toEqual([])
-    expect(unavailableOptions('video.scale', none)).toEqual([])
-    // «Immagine tua» the same way, once an image was chosen (#475).
-    expect(unavailableOptions('video.surround', () => '')).toEqual(['image'])
-    expect(unavailableOptions('video.surround', () => 'bg.png')).toEqual([])
-    const set = vi.fn()
-    const card = settingCard({
-      entry: entry('fx.fxpick', ['none', 'crt', 'file']),
-      row: undefined,
-      value: 'crt',
-      reason: null,
-      unavailable: ['file'],
-      consoleName: 'GBA',
-      set,
-    })
-    expect(card.next).toBeNull()
-    card.prev?.()
-    expect(set).toHaveBeenCalledWith('none')
-  })
-  it('offers the accelerated method only where it exists', () => {
-    const set = vi.fn()
-    const only = videoPathCard({ mode: 'webview', nativeAvailable: false, phone: false, set })
-    expect(only).toMatchObject({
-      prev: null,
-      next: null,
-      locked: true,
-      sub: { key: 'qm.nativeMissing.desktop' },
-    })
-    expect(
-      videoPathCard({ mode: 'webview', nativeAvailable: false, phone: false, tv: true, set }).sub,
-    ).toEqual({ key: 'qm.nativeMissing.tv' })
-    const both = videoPathCard({ mode: 'native', nativeAvailable: true, phone: true, set })
-    expect(both.value).toEqual({ key: 'settings.video.path.option.accelerated' })
-    expect(both.sub).toEqual({ key: 'settingsUi.onlyHere.phone' })
-    both.next?.()
-    expect(set).toHaveBeenCalledWith('webview')
   })
 })
 
