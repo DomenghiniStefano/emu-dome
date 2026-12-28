@@ -149,6 +149,17 @@ function candidates(within: HTMLElement): HTMLElement[] {
 
 const shown = (el: HTMLElement) => getComputedStyle(el).visibility !== 'hidden'
 
+/**
+ * Where a step measures `el` from and to: its own box, or the box of its child marked
+ * `data-nav-box` for an element that lies over others it must reach (a settings row's link over
+ * the whole row, `ed-setting__go`, measured at its ›): a candidate inside the box it steps from
+ * is never in any direction (`score`), so the link and the control raised above it would not reach
+ * each other.
+ */
+function navRect(el: HTMLElement): DOMRect {
+  return (el.querySelector(':scope > [data-nav-box]') ?? el).getBoundingClientRect()
+}
+
 function focusables(root: HTMLElement): HTMLElement[] {
   return candidates(root).filter(shown)
 }
@@ -348,7 +359,7 @@ function nearest(
   for (const el of candidates(within)) {
     if (el === from || (bar && !follows(bar, el)) || (foot && !follows(el, foot))) continue
     if (skip?.contains(el)) continue
-    const to = el.getBoundingClientRect()
+    const to = navRect(el)
     const s = score(rect, to, dir)
     if (s !== null) scored.push({ el, to, s })
   }
@@ -417,7 +428,7 @@ function move(root: HTMLElement, dir: Direction) {
   const from = current(root)
   if (!from) return focusInitial(root)
   if (gridStep(from, dir)) return
-  const rect = from.getBoundingClientRect()
+  const rect = navRect(from)
   // ◀ ▶ look in the element's own line first (`data-nav-row`: a setting's row, whose «Ripristina»
   // sits under its name and its control at the top right), then in its scroll box, then anywhere.
   const line = dir === 'left' || dir === 'right' ? from.closest<HTMLElement>(NAV_ROW) : null
@@ -495,7 +506,7 @@ export function useNavGrid(root: Ref<HTMLElement | null>, step: GridStep) {
  * (`activeScopeRoot()`): once it is gone the focus is on the body and the newest scope would answer.
  */
 export function focusBelow(from: HTMLElement, within: HTMLElement) {
-  const rect = from.getBoundingClientRect()
+  const rect = navRect(from)
   focus(entering(nearest(from, rect, 'down', within) ?? nearest(from, rect, 'up', within), from))
 }
 
@@ -510,7 +521,7 @@ export function focusToward(
   within: HTMLElement,
   skip: Element | null = null,
 ): boolean {
-  const to = nearest(from, from.getBoundingClientRect(), dir, within, null, null, skip)
+  const to = nearest(from, navRect(from), dir, within, null, null, skip)
   if (!to) return false
   focus(entering(to, from))
   return true
