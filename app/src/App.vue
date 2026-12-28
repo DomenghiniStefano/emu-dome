@@ -253,8 +253,9 @@ onMounted(async () => {
       :key-table="keyTable"
       :input-display="inputDisplay"
     />
-    <!-- The quick menu opens rising while it fades in, and closes the same way, quicker
-         (lib/motion.ts); while it leaves it takes no press and no focus. -->
+    <!-- The quick menu comes in from its edge (the sheet from the bottom, the side panel from the
+         right) and leaves the same way, quicker (lib/motion.ts); while it leaves it takes no press
+         and no focus. -->
     <Transition
       :enter-active-class="PANEL_ENTER"
       :leave-active-class="PANEL_LEAVE"
