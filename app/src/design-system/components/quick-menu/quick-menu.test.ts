@@ -1,64 +1,33 @@
 import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
-import { Play, Save, Upload } from '@lucide/vue'
+import { Play } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
 import { Button } from '@/design-system/components/button'
 import { ActionBar } from '@/design-system/components/action-bar'
 import { scope, track, useNavHarness } from '@/design-system/components/navHarness'
 import QuickMenu from './QuickMenu.vue'
-import QuickMenuActions from './QuickMenuActions.vue'
-import QuickMenuFoot from './QuickMenuFoot.vue'
-import QuickMenuSection from './QuickMenuSection.vue'
-import QuickMenuTile from './QuickMenuTile.vue'
+import QuickMenuBase from './QuickMenuBase.vue'
+import { QuickMenuForm } from './variants'
 
 useNavHarness()
 
 describe('QuickMenu', () => {
-  it('is a modal dialog named «Quick menu», or by the game when it shows its name', () => {
-    const plain = track(mount(QuickMenu))
-    expect(plain.attributes('role')).toBe('dialog')
-    expect(plain.attributes('aria-modal')).toBe('true')
-    expect(plain.attributes('aria-label')).toBe('Quick menu')
-    const named = track(mount(QuickMenu, { props: { title: 'Dual Screen Tales' } }))
-    const id = named.attributes('aria-labelledby')
-    expect(named.get(`[id="${id}"]`).text()).toBe('Dual Screen Tales')
-    expect(named.attributes('aria-label')).toBeUndefined()
-  })
-
-  it('a section is named by its title, which the slot gets to name its group', () => {
-    const w = track(
-      mount(QuickMenuSection, {
-        props: { title: 'Strumenti' },
-        slots: { default: (p: { titleId: string }) => h('div', { 'aria-labelledby': p.titleId }) },
-      }),
-    )
-    const id = w.attributes('aria-labelledby')
-    expect(w.get(`[id="${id}"]`).text()).toBe('Strumenti')
-    expect(w.get('div[aria-labelledby]').attributes('aria-labelledby')).toBe(id)
-  })
-
-  it('the one High of the phone tiles is «Riprendi»; the others are Medium', () => {
-    const w = track(
-      mount(QuickMenuActions, {
-        props: { tiles: true },
-        slots: {
-          default: () => [
-            h(QuickMenuTile, { icon: Upload, label: 'Carica', note: 'Slot 1' }),
-            h(QuickMenuTile, { icon: Save, label: 'Salva', note: 'Slot 1' }),
-            h(QuickMenuTile, { icon: Play, label: 'Riprendi', high: true }),
-          ],
-        },
-      }),
-    )
-    const emphases = w.findAll('[data-slot="ed-btn"]').map(b => b.attributes('data-emphasis'))
-    expect(emphases).toEqual(['medium', 'medium', 'high'])
+  it('is a modal dialog named «Quick menu», the side panel unless told otherwise', () => {
+    const w = track(mount(QuickMenu))
+    expect(w.attributes('role')).toBe('dialog')
+    expect(w.attributes('aria-modal')).toBe('true')
+    expect(w.attributes('aria-label')).toBe('Quick menu')
+    expect(w.attributes('data-qm')).toBe(QuickMenuForm.Drawer)
   })
 
   it('the Medium buttons inside take the veil over the game (the overlay surface)', () => {
     const w = track(
       mount(QuickMenu, {
-        slots: { default: () => h(QuickMenuFoot, () => h(Button, () => 'Chiudi il gioco')) },
+        props: { form: QuickMenuForm.Sheet },
+        slots: {
+          default: () => h(QuickMenuBase, () => h(Button, { icon: Play }, () => 'Riprendi')),
+        },
       }),
     )
     expect(w.attributes('data-surface')).toBe('overlay')
