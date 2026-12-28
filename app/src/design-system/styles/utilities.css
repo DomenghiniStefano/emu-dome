@@ -180,23 +180,6 @@
     appearance: none;
   }
 }
-/* Ridisegno 04: a row that scrolls sideways fades over 24 px on the edge where it goes on (the
-   phone's Tabs, bundle.css `ed-tabs--scroll`): at the start, in the middle, at the end. */
-@utility mask-fade-end {
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-}
-@utility mask-fade-both {
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 24px,
-    #000 calc(100% - 24px),
-    transparent
-  );
-}
-@utility mask-fade-start {
-  mask-image: linear-gradient(to right, transparent, #000 24px);
-}
 /* Ridisegno 08: a touch control's key smaller than a finger takes the touch on 48 × 48 at every
    density, not only the phone's (bundle.css 789 `.ed-pad__shoulder::after`). */
 @utility pad-target {
