@@ -446,19 +446,27 @@
       "renamedHidden": "Folder renamed"
     },
     "page": {
-      "account": "Google account connected"
+      "account": "Google account connected",
+      "games": "Games on Google Drive",
+      "what": "What to sync",
+      "devices": "Devices",
+      "activity": "Activity",
+      "how": "How it works",
+      "synced": "{n} synced | {n} synced",
+      "two": "{n} with two versions",
+      "whatSub": {
+        "both": "Saves and settings",
+        "saves": "Saves",
+        "settings": "Settings",
+        "none": "Nothing"
+      },
+      "devicesSub": "{n} device | {n} devices",
+      "activitySub": "The latest syncs"
     },
     "header": {
       "account": "Google account: {name}",
       "accountUnknown": "your account",
       "signOut": "Sign out"
-    },
-    "tabs": {
-      "games": "Games",
-      "what": "What to sync",
-      "devices": "Devices",
-      "activity": "Activity",
-      "how": "How it works"
     },
     "here": {
       "desk": "this computer",
@@ -548,10 +556,10 @@
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
-      "when": "When you open a game, EmuDome downloads its newest saves; when you close it, it copies yours to Google Drive. “Sync now” does both for every game and syncs the settings.",
-      "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays as a copy where it was: on Google Drive or on this device.",
-      "device": "Settings tied to one device stay on that device.",
-      "games": "Game files go to Google Drive only when you upload them, one by one."
+      "when": "When you open a game, EmuDome gets the newest saves from Google Drive. When you close it, it uploads the new saves to Google Drive. “Sync now” does the same for every game and for the settings.",
+      "conflict": "If a save changes on two devices before the sync, EmuDome asks which version to keep. The other stays among the backups.",
+      "device": "The Cloud doesn’t copy the Video settings or the ones marked “Only on {here}”.",
+      "games": "EmuDome uploads to Google Drive only the games you choose."
     },
     "what": {
       "what": "What to sync",

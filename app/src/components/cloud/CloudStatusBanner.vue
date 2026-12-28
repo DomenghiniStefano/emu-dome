@@ -48,6 +48,7 @@ import {
   type StatusLine,
   type TransferLine,
 } from './cloud'
+import CloudAccount from './CloudAccount.vue'
 import { METER_NOTE, SR } from './variants'
 
 const props = defineProps<{
@@ -62,12 +63,15 @@ const props = defineProps<{
   choosing: GameId | null
   /** The browser is open for «Accedi di nuovo con Google». */
   signingIn: boolean
+  /** «Esci» is running. */
+  signingOut?: boolean
 }>()
 const emit = defineEmits<{
   syncNow: []
   choose: [GameId]
   cancel: [GameId | null]
   signIn: []
+  signOut: []
 }>()
 const { t } = useI18n()
 const { touchDensity } = useDeviceLayout()
@@ -279,6 +283,13 @@ const chooseOf = computed(() =>
         @click="emit('syncNow')"
         >{{ t('cloud.status.syncNow') }}</Button
       >
+    </template>
+    <template #foot>
+      <CloudAccount
+        :account="status.account"
+        :signing-out="signingOut ?? false"
+        @sign-out="emit('signOut')"
+      />
     </template>
   </Banner>
 </template>

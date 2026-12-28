@@ -446,19 +446,27 @@
       "renamedHidden": "Cartella rinominata"
     },
     "page": {
-      "account": "Account Google collegato"
+      "account": "Account Google collegato",
+      "games": "Giochi su Google Drive",
+      "what": "Cosa sincronizzare",
+      "devices": "Dispositivi",
+      "activity": "Attività",
+      "how": "Come funziona",
+      "synced": "{n} sincronizzato | {n} sincronizzati",
+      "two": "{n} con due versioni",
+      "whatSub": {
+        "both": "Salvataggi e impostazioni",
+        "saves": "Salvataggi",
+        "settings": "Impostazioni",
+        "none": "Niente"
+      },
+      "devicesSub": "{n} dispositivo | {n} dispositivi",
+      "activitySub": "Le ultime sincronizzazioni"
     },
     "header": {
       "account": "Account Google: {name}",
       "accountUnknown": "il tuo account",
       "signOut": "Esci"
-    },
-    "tabs": {
-      "games": "Giochi",
-      "what": "Cosa sincronizzare",
-      "devices": "Dispositivi",
-      "activity": "Attività",
-      "how": "Come funziona"
     },
     "here": {
       "desk": "questo computer",
@@ -548,10 +556,10 @@
     },
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
-      "when": "Quando apri un gioco, EmuDome scarica i suoi salvataggi più recenti; quando lo chiudi, copia i tuoi su Google Drive. «Sincronizza ora» fa entrambe le cose per tutti i giochi e sincronizza le impostazioni.",
-      "conflict": "Se un salvataggio cambia su due dispositivi prima che si sincronizzino, EmuDome ti chiede con quale continuare. L’altra versione resta come copia dov’era: su Google Drive o su questo dispositivo.",
-      "device": "Le impostazioni legate a un dispositivo restano su quel dispositivo.",
-      "games": "I file dei giochi vanno su Google Drive solo quando li carichi tu, uno per uno."
+      "when": "Quando apri un gioco, EmuDome prende da Google Drive i salvataggi più recenti. Quando lo chiudi, carica su Google Drive i salvataggi nuovi. «Sincronizza ora» fa lo stesso per tutti i giochi e per le impostazioni.",
+      "conflict": "Se un salvataggio cambia su due dispositivi prima della sincronizzazione, EmuDome ti chiede quale versione tenere. L’altra resta tra i backup.",
+      "device": "Il Cloud non copia le impostazioni di Video e quelle segnate «Solo su {here}».",
+      "games": "EmuDome carica su Google Drive solo i giochi che scegli."
     },
     "what": {
       "what": "Cosa sincronizzare",
