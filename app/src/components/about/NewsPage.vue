@@ -40,13 +40,7 @@ watch(reading, async () => {
 
 <template>
   <div ref="root" class="flex min-w-0 flex-col">
-    <SectionPage
-      as="div"
-      grow
-      :title="t('about.news.title')"
-      :back="t('settings.pages.about.name')"
-      @back="emit('close')"
-    >
+    <SectionPage as="div" grow :title="t('about.news.title')" back @back="emit('close')">
       <FieldNote v-if="reading">{{ t('about.reading') }}</FieldNote>
       <EmptyState
         v-else-if="!notes?.length"

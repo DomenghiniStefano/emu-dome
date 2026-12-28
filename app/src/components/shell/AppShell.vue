@@ -36,13 +36,13 @@
 // or Y on the controller open it; a setting chosen there opens its page with the row lit, a game
 // its details (Ctrl + Enter starts it), and of the actions only fullscreen runs.
 import { computed, nextTick, ref, watch } from 'vue'
-import { Search } from '@lucide/vue'
+import { ArrowLeft, Search } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
 import { ignore, report } from '@/lib/errors'
 import { dispatchNav, useEscapeBack, useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
-import { AppShell as Frame } from '@/design-system/components/app-shell'
+import { AppBarBack, AppShell as Frame } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { InputTrigger } from '@/design-system/components/input'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
@@ -259,9 +259,16 @@ watch(
  * the bell's sheet (frame r13-x03-p), no longer a page in the sections' room.
  */
 const lit = computed<Section | null>(() => (searchState.open ? null : sectionOf(section.value)))
-/** The phone's bar: the section's title. «Controller e tastiera» is a page of Settings: the bar
- * says «Impostazioni», the page draws its way back and its title (r09-c01-p, r09-c02-p). */
-const title = computed(() => t(`shell.${sectionOf(section.value)}`))
+/** Saves and Cloud: inner pages of Settings (their own place until #496 / #497). */
+const innerPlace = computed(
+  () => details.value === null && (section.value === 'saves' || section.value === 'cloud'),
+)
+/** The phone's bar: the section's title, an inner place's own; none on a game's details (the way
+ * back alone). «Controller e tastiera» and Settings' pages tell the shell their own (innerPage). */
+const title = computed(() => {
+  if (details.value !== null) return undefined
+  return t(`shell.${innerPlace.value ? section.value : sectionOf(section.value)}`)
+})
 
 /** A move: the place left goes onto the trail (route.ts `moved`). */
 function go(to: Route) {
@@ -323,12 +330,15 @@ const hints = computed(() =>
       class="min-h-0 flex-1"
       :style="hazeStyle"
       :title="title"
+      :back="innerPlace"
       :device="device"
       :rail="rail"
       :rail-end="railEnd"
       :game="details !== null"
+      @back="goBack"
     >
-      <template #nav>
+      <!-- The phone's Navigation only at the sections' roots: none on a game's details. -->
+      <template v-if="!(touch && details)" #nav>
         <Navigation
           ref="navigation"
           :items="items"
@@ -339,18 +349,32 @@ const hints = computed(() =>
           @pick="pick"
         />
       </template>
-      <template v-if="!uiMode.tv" #bar>
-        <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
-        <component :is="pageAction.menu" v-if="touch && pageAction && 'menu' in pageAction" bar />
+      <template v-if="!uiMode.tv" #bar="{ inner }">
+        <!-- A game's details: the way back to the Library alone, no search (DS.md §4). -->
         <Button
-          v-if="touch && pageAction && !('menu' in pageAction)"
+          v-if="details"
+          back
+          :emphasis="ButtonEmphasis.Medium"
+          :icon="ArrowLeft"
+          @click="goBack"
+          >{{ t('shell.library') }}</Button
+        >
+        <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
+        <component
+          :is="pageAction.menu"
+          v-else-if="touch && !inner && pageAction && 'menu' in pageAction"
+          bar
+        />
+        <Button
+          v-if="!details && touch && !inner && pageAction && !('menu' in pageAction)"
           :emphasis="ButtonEmphasis.Low"
           :icon="pageAction.icon"
           :label="pageAction.label"
           @click="pageAction.run"
         />
+        <!-- Inner pages have no lens on the phone (DS.md §4 «AppShell»). -->
         <Button
-          v-if="touch"
+          v-if="touch && !details && !inner"
           :emphasis="ButtonEmphasis.Low"
           :icon="Search"
           :label="t('shell.search')"
@@ -359,7 +383,7 @@ const hints = computed(() =>
           @click="openSearch"
         />
         <InputTrigger
-          v-else
+          v-else-if="!touch && !details"
           :placeholder="t('search.field')"
           aria-haspopup="dialog"
           aria-keyshortcuts="Control+K"
@@ -382,6 +406,14 @@ const hints = computed(() =>
       <!-- E13 (#29): the phone almost full, at the top of the page. -->
       <StorageWarning v-if="touch" />
       <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col" :style="travelStyle(pageTravel)">
+        <!-- Saves and Cloud are inner pages of Settings until #496 / #497 put them in its column:
+             on the desktop their way back on top (the phone's is the bar's, TV's is B). -->
+        <div
+          v-if="innerPlace && !touch && !uiMode.tv"
+          class="flex-none px-(--d-page-x) pt-(--d-shell-top)"
+        >
+          <AppBarBack @back="goBack" />
+        </div>
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
              picked again, mounts again at its root. Each page keeps its own margins and scrolls
              by itself; it comes in fading from the side it was reached from (PAGE_IN). The page

@@ -133,18 +133,14 @@ vi.mock('@/components/controls/ControlsView.vue', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     default: defineComponent({
-      props: { settingsBack: { type: String, default: undefined }, arrival: { default: null } },
+      props: { settingsBack: { type: Boolean, default: false }, arrival: { default: null } },
       emits: ['leave'],
       setup:
         (props, { emit }) =>
         () =>
           h('div', { 'data-setting-key': 'video.fps' }, [
             props.settingsBack
-              ? h(
-                  'button',
-                  { id: 'controls-back', onClick: () => emit('leave') },
-                  props.settingsBack,
-                )
+              ? h('button', { id: 'controls-back', onClick: () => emit('leave') }, 'Back')
               : null,
             h('button', { id: 'hosted' }, 'Own row'),
           ]),
@@ -228,8 +224,8 @@ describe('SettingsView', () => {
     item.click()
     await flushPromises()
     await nextTick()
-    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-hero__back')
-    expect(document.activeElement?.textContent).toContain(i18n.global.t('settingsUi.title'))
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-appbar__back')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(i18n.global.t('ds.appbar.back'))
     w.unmount()
   })
 
@@ -237,7 +233,6 @@ describe('SettingsView', () => {
     const w = show({ inControls: true })
     await flushPromises()
     const back = document.getElementById('controls-back')!
-    expect(back.textContent).toBe(i18n.global.t('settingsUi.title'))
     back.click()
     expect(w.findComponent(SettingsView).emitted('leaveControls')).toHaveLength(1)
     document.getElementById('hosted')!.focus()
@@ -296,7 +291,7 @@ describe('SettingsView', () => {
     expect(document.querySelector('h2')?.textContent).toContain(
       i18n.global.t('settings.pages.audio.name'),
     )
-    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-hero__back')
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-appbar__back')
     w.unmount()
   })
 
@@ -651,8 +646,10 @@ describe('SettingsView', () => {
     folders.querySelector<HTMLElement>('button')!.click()
     await flushPromises()
     const title = i18n.global.t('library.folders.title')
-    expect(document.querySelector('[data-slot="ed-page__title"]')?.textContent?.trim()).toBe(title)
-    document.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!.click()
+    expect(document.querySelector('[data-slot="ed-appbar__title"]')?.textContent?.trim()).toBe(
+      title,
+    )
+    document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
     await flushPromises()
     const back = document.querySelector('[data-setting-key="library.folders"] button')
     expect(document.activeElement).toBe(back)

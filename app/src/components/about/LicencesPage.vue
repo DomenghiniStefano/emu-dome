@@ -72,14 +72,7 @@ watch(rows, () => {
 
 <template>
   <div ref="root" class="flex min-w-0 flex-col">
-    <SectionPage
-      v-if="!opened"
-      as="div"
-      grow
-      :title="t('about.licences.title')"
-      :back="t('settings.pages.about.name')"
-      @back="back"
-    >
+    <SectionPage v-if="!opened" as="div" grow :title="t('about.licences.title')" back @back="back">
       <div class="flex flex-col gap-(--d-block-in)">
         <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.intro') }}</Text>
         <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.games') }}</Text>
@@ -110,7 +103,7 @@ watch(rows, () => {
       grow
       :title="name(opened)"
       :lead="say(licenceLine(opened))"
-      :back="t('about.licences.title')"
+      back
       @back="back"
     >
       <CardText :kind="CardTextKind.Path" tabindex="0" data-ring>

@@ -53,9 +53,9 @@ const props = defineProps<{
   /** Opened on C02 (the shell's route, read on mount): L07 «Rimappa i pulsanti per questo gioco»
    * for its `game`, or Settings' controller / keyboard rows at «Tutti i giochi» (`keyboard`). */
   arrival: { game: GameFocus | null; keyboard?: boolean } | null
-  /** On the phone, C01's way back to Settings: its words («Impostazioni»); `leave` when used.
-   * There the pages sit in Settings' one scrolling column: they grow, no margins of their own. */
-  settingsBack?: string
+  /** On the phone, C01 is an inner page of Settings with its way back; `leave` when used. There
+   * the pages sit in Settings' one scrolling column: they grow, no margins of their own. */
+  settingsBack?: boolean
 }>()
 const emit = defineEmits<{ leave: [] }>()
 const { t } = useI18n()
@@ -163,8 +163,8 @@ useNavSection(root, { tab: stepTabs, back })
       :width="SectionPageWidth.Wide"
       :title="deviceName(device)"
       :lead="deviceDetail(device)"
-      :grow="props.settingsBack !== undefined"
-      :back="t('shell.controls')"
+      :grow="props.settingsBack"
+      back
       @back="back"
     >
       <Tabs :model-value="tab" @update:model-value="chooseTab">

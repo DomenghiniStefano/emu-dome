@@ -42,10 +42,6 @@ export const heroVariants = cva(
 
 /** The haze behind the head (`.ed-hero::before`): none on the phone. */
 export const HERO_HAZE = 'haze-hero touch:hidden'
-/** «Libreria» with the arrow, `caption` in `ink-muted` (`ink` in Chiaro), not underlined (bundle.css
- * 913); none in TV (B goes back). */
-export const HERO_BACK =
-  'self-start no-underline text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted light:text-ink tv:hidden'
 /** Cover and text side by side, at their foot; on the phone the cover at the top beside the name,
  * the actions under both. */
 export const HERO_MAIN =

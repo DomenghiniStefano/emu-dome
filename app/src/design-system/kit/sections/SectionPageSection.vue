@@ -165,16 +165,16 @@ const scale = ref('integer')
     </div>
   </section>
 
-  <!-- Ridisegno 26: a page under another one, its way back on top (none in TV: B goes back). -->
+  <!-- Ridisegno 2 · 05: an inner page, its head the AppBar (none of the way back in TV). -->
   <section :class="block">
-    <h3 :class="head">Pagina sotto un’altra · back</h3>
+    <h3 :class="head">Pagina interna · back</h3>
     <div :class="ex">
       <div :class="stage" :style="size(360)">
         <SectionPage
           as="div"
           title="Salvataggi rapidi"
           lead="Scegli quelli da eliminare."
-          back="Spazio"
+          back
           @back="() => {}"
         >
           <List>
@@ -183,7 +183,8 @@ const scale = ref('integer')
         </SectionPage>
       </div>
       <span :class="cap"
-        >back="Spazio", as="div" dentro un’altra pagina; in TV il link non c’è</span
+        >back, as="div" dentro un’altra pagina: ed-appbar (Indietro tondo, titolo, azioni); in un
+        AppShell sul telefono la barra della shell fa da AppBar; in TV Indietro non c’è</span
       >
     </div>
   </section>

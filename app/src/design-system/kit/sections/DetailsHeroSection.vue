@@ -52,7 +52,6 @@ const HeroMenu = () => [
           resume
           :favourite
           :style="haze('#2f5d8a', '#3d4a8c', '#2c6e78')"
-          @back="last = 'Libreria'"
           @play="last = 'Riprendi'"
           @favourite="favourite = !favourite"
         >

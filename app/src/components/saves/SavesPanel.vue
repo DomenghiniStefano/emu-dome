@@ -8,15 +8,12 @@
 //   beside the blocks (232 · 1fr).
 // On the phone the panel is the page, its title the page's `h1` and shown (the shell's bar says
 // «Salvataggi»); beside the list it is an `h2` under the list's «Salvataggi».
+// Ridisegno 2 · 05: on the phone the panel is an inner page of Saves: inside the AppShell its way
+// back is the shell bar's (`ed-appbar__back`, innerPage); outside one, its own round «Indietro».
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Link, LinkPlacement } from '@/design-system/components/link'
-import {
-  PAGE_BACK,
-  PAGE_HEAD,
-  PAGE_LEAD,
-  PAGE_TITLE,
-} from '@/design-system/components/section-page/variants'
+import { AppBarBack, useInnerPage } from '@/design-system/components/app-shell'
+import { PAGE_HEAD, PAGE_LEAD, PAGE_TITLE } from '@/design-system/components/section-page/variants'
 import { cn } from '@/design-system/lib/cn'
 
 export type PanelForm = 'side' | 'page' | 'split'
@@ -25,6 +22,9 @@ const props = defineProps<{ title: string; lead?: string; form: PanelForm }>()
 const emit = defineEmits<{ back: [] }>()
 
 const { t } = useI18n()
+const inShell = useInnerPage(() =>
+  props.form === 'side' ? null : { title: t('shell.saves'), back: () => emit('back') },
+)
 const split = computed(() => props.form === 'split')
 const heading = computed(() => (props.form === 'side' ? 'h2' : 'h1'))
 const TITLE = cn(PAGE_TITLE, 'touch:block')
@@ -40,15 +40,7 @@ const TITLE = cn(PAGE_TITLE, 'touch:block')
     "
   >
     <div :class="split ? 'flex min-w-0 flex-col items-start gap-3' : 'contents'">
-      <Link
-        v-if="form !== 'side'"
-        :placement="LinkPlacement.Back"
-        :class="PAGE_BACK"
-        data-nav-initial
-        @click="emit('back')"
-      >
-        {{ t('shell.saves') }}
-      </Link>
+      <AppBarBack v-if="form !== 'side' && !inShell" data-nav-initial @back="emit('back')" />
       <div data-slot="ed-page__head" :class="split ? 'flex flex-col items-start gap-3' : PAGE_HEAD">
         <div
           :class="

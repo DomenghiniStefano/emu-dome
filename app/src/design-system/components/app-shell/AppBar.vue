@@ -12,6 +12,8 @@ defineProps<{
   back?: boolean
   /** The title's heading level (an inner page's is its `h1`). */
   level?: 1 | 2 | 3
+  /** The title's id, for the page it names (`aria-labelledby`). */
+  titleId?: string
 }>()
 const emit = defineEmits<{ back: [] }>()
 </script>
@@ -19,9 +21,13 @@ const emit = defineEmits<{ back: [] }>()
 <template>
   <div data-slot="ed-appbar" :class="APPBAR">
     <AppBarBack v-if="back" @back="emit('back')" />
-    <component :is="`h${level ?? 1}`" data-slot="ed-appbar__title" :class="APPBAR_TITLE">{{
-      title
-    }}</component>
+    <component
+      :is="`h${level ?? 1}`"
+      :id="titleId"
+      data-slot="ed-appbar__title"
+      :class="APPBAR_TITLE"
+      >{{ title }}</component
+    >
     <div v-if="$slots.default" data-slot="ed-appbar__actions" :class="APPBAR_ACTIONS">
       <slot />
     </div>

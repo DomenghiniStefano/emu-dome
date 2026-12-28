@@ -112,7 +112,8 @@ describe('LicencesPage', () => {
     await press('Beta')
     await flushPromises()
     expect(w.text()).toContain(t('about.reading'))
-    expect(focused()).toBe(t('about.licences.title'))
+    // The focus on the page's round way back, named «Indietro».
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-appbar__back')
     dispatchNav('back')
     await flushPromises()
     answer('late text')
@@ -171,7 +172,7 @@ describe('NewsPage', () => {
     const w = show(NewsPage)
     await flushPromises()
     // In TV the way back is not drawn: nothing in the page holds the focus while it reads.
-    const way = document.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!
+    const way = document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!
     way.style.visibility = 'hidden'
     way.blur()
     fail('unreadable')

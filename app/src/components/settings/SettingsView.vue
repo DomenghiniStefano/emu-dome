@@ -617,7 +617,7 @@ watchEffect(() => {
             v-else-if="page === PAD && !searching"
             :key="controlsVisit"
             :arrival="controlsArrival ?? null"
-            :settings-back="oneColumn ? t('settingsUi.title') : undefined"
+            :settings-back="oneColumn"
             @leave="emit('leaveControls')"
           />
           <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
@@ -648,7 +648,7 @@ watchEffect(() => {
             grow
             :title="pageTitle"
             :lead="pageLead"
-            :back="oneColumn && !searching ? t('settingsUi.title') : undefined"
+            :back="oneColumn && !searching"
             :own-title="searching"
             @back="showList"
           >
