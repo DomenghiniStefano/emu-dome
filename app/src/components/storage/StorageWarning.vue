@@ -7,13 +7,14 @@
 // the top of the page, where the button opens «Spazio» (the shell's jump); on «Spazio» itself off
 // the phone `freeUp` is the page's own action, taking the user to what frees room there. The room
 // is asked again whenever the shell shows (useStorageStatus.ts).
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Banner, BannerLayout, BannerTone } from '@/design-system/components/banner'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { sizeLabel } from '@/i18n/labels'
+import { focusInitial } from '@/nav'
 import { storageWarningClosed, useStorageStatus } from './useStorageStatus'
 import { STORAGE_WARNING_IN_SHELL } from './variants'
 
@@ -27,6 +28,16 @@ const jump = useShellJump()
 const free = computed(() =>
   status.value?.low && !storageWarningClosed.value ? sizeLabel(status.value.free) : null,
 )
+// × takes itself away: the page around it gets the focus (its marked first control), never the
+// page's body.
+const banner = useTemplateRef<{ $el: HTMLElement }>('banner')
+async function close() {
+  const box = banner.value?.$el.parentElement
+  const had = !!banner.value?.$el.contains(document.activeElement)
+  storageWarningClosed.value = true
+  await nextTick()
+  if (had && box) focusInitial(box)
+}
 function press() {
   if (props.freeUp) props.freeUp()
   else jump?.('manageSpace')
@@ -38,12 +49,13 @@ function press() {
        as the page's first child). -->
   <Banner
     v-if="free"
+    ref="banner"
     :title="t('storage.lowTitle')"
     :tone="BannerTone.Warning"
     :layout="BannerLayout.Inline"
     closable
     :class="props.freeUp ? undefined : STORAGE_WARNING_IN_SHELL"
-    @close="storageWarningClosed = true"
+    @close="close"
   >
     {{
       layout.touchDensity.value

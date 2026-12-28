@@ -3,7 +3,7 @@
 // mount (the shell shown again) keeps it closed.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import StorageWarning from './StorageWarning.vue'
@@ -63,5 +63,22 @@ describe('StorageWarning', () => {
     const again = await warning()
     expect(again.find('[data-slot="ed-banner"]').exists()).toBe(false)
     again.unmount()
+  })
+
+  it('× with the focus on it: the page’s next control takes the focus', async () => {
+    const w = mount(
+      defineComponent(
+        () => () =>
+          h('main', [h(StorageWarning, { freeUp: vi.fn() }), h('button', { id: 'next' }, 'Next')]),
+      ),
+      { global: { plugins: [i18n] }, attachTo: document.body },
+    )
+    await flushPromises()
+    const x = w.find<HTMLElement>('[data-slot="ed-banner__close"]')
+    x.element.focus()
+    await x.trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('next')
+    w.unmount()
   })
 })
