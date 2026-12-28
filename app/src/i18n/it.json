@@ -2645,6 +2645,8 @@
         "phone": "Queste impostazioni valgono per tutti i giochi e restano solo su questo telefono, anche se usi il Cloud."
       },
       "consoleLine": "Cambi solo i giochi {console}.",
+      "gameSearch": "Cerca un gioco",
+      "gameNoMatch": "Nessun gioco corrisponde",
       "gameLine": "Cambi solo «{title}»."
     },
     "sameAs": "Come in «{level}»",

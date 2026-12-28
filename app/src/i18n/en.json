@@ -2645,6 +2645,8 @@
         "phone": "These settings apply to all games and stay on this phone only, even if you use the Cloud."
       },
       "consoleLine": "You change only {console} games.",
+      "gameSearch": "Search for a game",
+      "gameNoMatch": "No game matches",
       "gameLine": "You change only “{title}”."
     },
     "sameAs": "Same as “{level}”",

@@ -1,17 +1,19 @@
 // The level the Settings section edits (the scope bar): «Tutti i giochi», «Giochi <console> ▾»
 // (the consoles with games in the library, starting on the open game's console, else the last
-// one played: design, #41) and, when the section opened from a game's details (L06), «Solo questo
-// gioco» for that game, chosen on arrival.
+// one played: design, #41) and «Un gioco»: the game the section opened for from its details (L06),
+// chosen on arrival, or one picked in the bar's own picker (package SCHERMATE «T01», a11-205…208),
+// among the library's games of the consoles the page is about.
 import { computed, ref, type Ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import {
   emu,
   type ConsoleId,
+  type LibraryGame,
   type SettingEntry,
   type SettingLevel,
   type SettingsScope,
 } from '@/emu'
-import type { GameFocus } from '@/lib/gameDetails'
+import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
 import { library } from '@/lib/library'
 import { pageLevels } from '@/lib/settingsModel'
 import {
@@ -33,12 +35,14 @@ export function useSettingsScope(pageEntries: Ref<SettingEntry[]>, gameFocus: Ga
   const chosenConsole = ref<ConsoleId | null>(null)
   /** The open game's console, when a game is open. */
   const openConsole = ref<ConsoleId | null>(null)
+  /** «Un gioco»'s game: the one the section opened for, else the one picked in the bar. */
+  const game = ref<GameFocus | null>(gameFocus)
 
   /** The consoles of this page's menu: with games, and among those its rows are for (#176). */
   const consoles = computed(() =>
     scopeConsoles(
       library.games,
-      [openConsole.value, gameFocus?.scope.console],
+      [openConsole.value, gameFocus?.scope.console, game.value?.scope.console],
       pageConsoles(pageEntries.value),
     ),
   )
@@ -68,18 +72,39 @@ export function useSettingsScope(pageEntries: Ref<SettingEntry[]>, gameFocus: Ga
     level.value = 'console'
   }
 
-  const forGame = !!gameFocus
+  /** The games «Un gioco» picks from: not hidden, of the consoles the page is about, by title. */
+  const pickable = computed(() => {
+    const offered = pageConsoles(pageEntries.value)
+    return library.games
+      .filter(g => !g.hidden && offered.includes(g.console))
+      .sort((a, b) => a.title.localeCompare(b.title))
+  })
+  /** «Un gioco» is offered: a game chosen already, or games to pick from. */
+  const forGame = computed(() => game.value !== null || pickable.value.length > 0)
   /** The page has settings per console or per game: the scope bar is shown. */
   const scoped = computed(
     () =>
-      pageLevels(pageEntries.value).has('console') || offersGameLevel(pageEntries.value, forGame),
+      pageLevels(pageEntries.value).has('console') ||
+      offersGameLevel(pageEntries.value, forGame.value),
   )
-  const levels = computed(() => scopeLevels(pageEntries.value, contextConsole.value, forGame))
-  /** The level in effect: the one chosen, when this page has it. */
-  const effective = computed(() => effectiveLevel(levels.value, level.value))
+  const levels = computed(() => scopeLevels(pageEntries.value, contextConsole.value, forGame.value))
+  /** The voice the bar shows chosen: the level chosen, when this page has it («Un gioco» too while
+   * its picker opens with no game yet). */
+  const shown = computed(() => effectiveLevel(levels.value, level.value))
+  /** The level in effect: the one shown, «Tutti i giochi» while «Un gioco» has no game. */
+  const effective = computed<EditLevel>(() =>
+    shown.value === 'game' && game.value === null ? 'global' : shown.value,
+  )
   const scope = computed<SettingsScope>(() =>
-    scopeAt(effective.value, contextConsole.value, gameFocus?.scope ?? null),
+    scopeAt(effective.value, contextConsole.value, game.value?.scope ?? null),
   )
+
+  /** A game picked in the bar: its voice, and its console the console's (ScopeBar's header). */
+  function pickGame(g: LibraryGame) {
+    game.value = { scope: gameScopeOf(g), title: g.title }
+    chosenConsole.value = g.console
+    level.value = 'game'
+  }
 
   /** The words of the scope bar for a level. */
   function levelName(l: SettingLevel): string {
@@ -103,8 +128,12 @@ export function useSettingsScope(pageEntries: Ref<SettingEntry[]>, gameFocus: Ga
     consoleOptions,
     findContextConsole,
     pickConsole,
+    game,
+    pickable,
+    pickGame,
     scoped,
     levels,
+    shown,
     effective,
     scope,
     levelName,

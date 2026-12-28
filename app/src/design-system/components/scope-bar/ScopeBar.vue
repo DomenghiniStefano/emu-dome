@@ -71,8 +71,8 @@ const props = withDefaults(
   defineProps<{
     consoles?: readonly SelectOption[]
     game?: string
-    /** The voices; none: the row that takes the bar's place, «Valgono per tutta l’app.»
-     * (`ed-scope--none`), with the filter if `filter`. */
+    /** The voices; none: the row that takes the bar's place, `note` or «Valgono per tutta
+     * l’app.» (`ed-scope--none`), with the filter if `filter`. */
     kinds?: readonly ScopeKind[]
     note?: string
     filter?: boolean
@@ -216,7 +216,9 @@ defineExpose({ step })
   >
     <div data-slot="ed-scope__top" data-nav-row :class="BAR_TOP">
       <p v-if="none" data-slot="ed-scope__note" :class="cn(SCOPE_NONE_NOTE, BAR_NONE_NOTE)">
-        <Info :class="SCOPE_NONE_ICON" aria-hidden="true" /><span>{{ texts.scopeAppWide }}</span>
+        <Info :class="SCOPE_NONE_ICON" aria-hidden="true" /><span>{{
+          note ?? texts.scopeAppWide
+        }}</span>
       </p>
       <p v-else :id="ids.label" data-slot="ed-scope__label" :class="BAR_LABEL">
         {{ texts.scopeFor }}

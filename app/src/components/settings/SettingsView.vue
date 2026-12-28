@@ -976,7 +976,6 @@ watchEffect(() => {
                       ref="scopeRef"
                       v-model:only-changed="onlyChanged"
                       :scope-bar="scopeBar"
-                      :game-focus="gameFocus"
                       :level-notes="oneColumn"
                       :filter="!NO_FILTER.has(page)"
                       :page-note="noteKey ? t(noteKey) : undefined"
