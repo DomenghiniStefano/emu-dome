@@ -3100,18 +3100,13 @@
   "saves": {
     "import": "Import…",
     "search": "Search your saves",
-    "noInGame": "This game hasn’t written a save yet.",
     "export": "Export…",
-    "backupsTitle": "In-game save backups",
-    "noBackups": "No backups yet.",
     "restore": "Restore",
     "reason": {
       "launch": "Game started",
       "import": "Before an import",
       "restore": "Before a restore"
     },
-    "backupNote": "EmuDome makes a backup every time the game starts and before every import, if the save changed since the last backup. Restoring makes one too.",
-    "brokenNote": "The in-game save couldn’t be read and was set aside ({file}). Restore a backup below.",
     "exported": "Save exported",
     "restored": "Backup restored",
     "imported": "Save imported",

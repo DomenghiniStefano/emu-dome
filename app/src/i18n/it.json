@@ -3100,18 +3100,13 @@
   "saves": {
     "import": "Importa…",
     "search": "Cerca nei salvataggi",
-    "noInGame": "Questo gioco non ha ancora scritto un salvataggio.",
     "export": "Esporta…",
-    "backupsTitle": "Backup del salvataggio del gioco",
-    "noBackups": "Ancora nessun backup.",
     "restore": "Ripristina",
     "reason": {
       "launch": "Avvio del gioco",
       "import": "Prima dell’importazione",
       "restore": "Prima di un ripristino"
     },
-    "backupNote": "EmuDome fa un backup a ogni avvio del gioco e prima di ogni importazione, se il salvataggio è cambiato dall’ultimo backup. Anche il ripristino ne fa uno.",
-    "brokenNote": "Il salvataggio del gioco non si leggeva ed è stato messo da parte ({file}). Ripristina un backup qui sotto.",
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",
     "imported": "Salvataggio importato",
