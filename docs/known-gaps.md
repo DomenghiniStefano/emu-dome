@@ -151,7 +151,9 @@ before working on any area listed here, and update it in the same commit as a ch
   first close or quit request of the run only (a close the user cancels still counts, so a resize after it is not kept;
   a crash keeps the one before; the position is not kept); `video.api` applies when the next
   game starts (the GPU opened again between games; the native renderer that could not start at all is not
-  tried again on the new API until the app restarts), and its «Automatic ({api})» names the API only once the GPU is in use (`video_graphics_api`: plain
+  tried again on the new API until the app restarts; not tried on a device yet, D3D12 then OpenGL on the same
+  window first: Windows restricts GDI presentation on a window that had a flip-model swapchain, which would be a
+  black picture with no error), and its «Automatic ({api})» names the API only once the GPU is in use (`video_graphics_api`: plain
   «Automatic» on the webview path before a game renders on the GPU); `audio.out`'s row asks for the devices every 3 s
   while it is shown, on every platform, Android included (cpal has no notice of a device coming or going).
 - `video.path` Compatibile (#472) starts in the canvas with the native renderer still made under it, so the quick

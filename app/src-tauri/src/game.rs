@@ -2,6 +2,7 @@
 //! settings and handed to the `GameSession` (`game_session.rs`), `close_game` / `abandon_game`.
 
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::RecvTimeoutError;
 
 use emudome_core::core_profile::{state_load_block, CoreId, Renderer, SaveModel, StateLoadBlock};
 use emudome_core::n3ds::fallback::FallbackWatch;
@@ -600,13 +601,22 @@ fn graphics_api_for_next_game(app: &tauri::AppHandle, state: &AppState) {
     if state.gpu.api_change(wanted) != ApiChange::Reopen {
         return;
     }
-    // Through the renderer when there is one: its surface and painter are made on the GPU. Its
-    // thread gone, nothing holds the GPU any more and the service is opened again directly.
-    let reopened = state
-        .renderer
-        .as_ref()
-        .and_then(|r| r.reopen(wanted))
-        .unwrap_or_else(|| state.gpu.reopen(wanted));
+    // Through the renderer when there is one: its surface and painter are made on the GPU.
+    let reopened = match state.renderer.as_ref().map(|r| r.reopen(wanted)) {
+        None => state.gpu.reopen(wanted),
+        Some(Ok(reopened)) => reopened,
+        // Its thread gone: nothing holds the GPU any more, the service is opened again directly.
+        Some(Err(RecvTimeoutError::Disconnected)) => state.gpu.reopen(wanted),
+        // Stuck (in the driver): it may still hold the surface, so the GPU is left to it (it
+        // opens the GPU again when it gets there) and the game opens meanwhile.
+        Some(Err(RecvTimeoutError::Timeout)) => {
+            log::warn!(
+                "video.api {}: the video thread did not answer in time",
+                wanted.id()
+            );
+            return;
+        }
+    };
     if let Reopened::Done(problem) = reopened {
         app.state::<SharedHealth>().set(Part::GraphicsApi, problem);
     }

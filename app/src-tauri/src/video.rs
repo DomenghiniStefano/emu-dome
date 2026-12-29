@@ -5,7 +5,7 @@
 //! and may take back (Android's `SurfaceView`): [`Renderer::attach`] / [`Renderer::detach`].
 //!
 //! The GPU outlives the surfaces ([`GpuService`]): instance, adapter, device and queue are made
-//! with the first surface and kept for the whole run, so a detach (Android going to the
+//! with the first surface and kept until `video.api` changes, so a detach (Android going to the
 //! background) or a new surface never destroys the device a running core may render with
 //! (hardware rendering, `docs/feasibility-hw-render.md`). Only a surface the current GPU cannot
 //! present to makes a new device. The painter (pipelines, game texture, effect chain) is kept
@@ -317,12 +317,14 @@ impl Renderer {
     }
 
     /// `video.api` changed, between games: the GPU is opened again on `api` and the surface made
-    /// again on it ([`GpuService::reopen`]); returns once that is done. `None` when the video
-    /// thread is gone: the caller opens the service again itself (no surface holds it then).
-    pub fn reopen(&self, api: GraphicsApi) -> Option<Reopened> {
+    /// again on it ([`GpuService::reopen`]); returns once that is done, waiting at most
+    /// [`REOPEN_WAIT`]. `Disconnected`: the video thread is gone, the caller opens the service
+    /// again itself (no surface holds it then). `Timeout`: the video thread is stuck (in the
+    /// driver); it may still hold the surface, so the caller leaves the GPU alone.
+    pub fn reopen(&self, api: GraphicsApi) -> Result<Reopened, mpsc::RecvTimeoutError> {
         let (done_tx, done_rx) = mpsc::channel();
         self.send(Msg::Reopen(api, done_tx));
-        done_rx.recv().ok()
+        done_rx.recv_timeout(REOPEN_WAIT)
     }
 
     /// Keeps the edges of `inset` clear: the game shrinks into the rest (the quick menu's bar,
@@ -407,6 +409,11 @@ const FPS_LOG_EVERY: Duration = Duration::from_secs(10);
 /// it is stuck, and the surface is reported as not usable instead of the video thread hanging.
 const MAIN_THREAD_WAIT: Duration = Duration::from_secs(10);
 
+/// How long a game's start waits for the video thread to open the GPU again
+/// ([`Renderer::reopen`]): its GPU wait (5 s) and two surfaces from the main thread
+/// ([`MAIN_THREAD_WAIT`] each) with some room. Longer, the open goes on without it.
+const REOPEN_WAIT: Duration = Duration::from_secs(30);
+
 /// Where the surface drawn on came from, to make it again on a GPU opened anew (`video.api`).
 enum SurfaceOrigin {
     /// Tauri's window (desktop): its surface is made on the main thread, the only one its
@@ -433,8 +440,22 @@ pub enum Reopened {
     Busy,
 }
 
+/// The main thread did not make a window's surface ([`surface_on_main_thread`]): not the
+/// graphics API's fault, so a reopen does not give the API up for it ([`Video::reopen`]).
+#[derive(Debug)]
+struct MainThreadBusy;
+
+impl std::fmt::Display for MainThreadBusy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the main thread did not make the window's surface in time")
+    }
+}
+
+impl std::error::Error for MainThreadBusy {}
+
 /// A surface for `window`, made on the main thread on the service's current instance (from
-/// another thread Tauri's window handle blocks). Waits at most [`MAIN_THREAD_WAIT`].
+/// another thread Tauri's window handle blocks). Waits at most [`MAIN_THREAD_WAIT`]; a main
+/// thread that does not answer is [`MainThreadBusy`].
 fn surface_on_main_thread(
     window: &tauri::Window,
     service: &Arc<GpuService>,
@@ -446,10 +467,13 @@ fn surface_on_main_thread(
             // Nobody waits any more after `MAIN_THREAD_WAIT`: the surface is then dropped.
             let _ = made_tx.send(service.create_surface(target.into()));
         })
-        .context("the main thread did not take the surface's making")?;
+        .map_err(|e| {
+            log::warn!("native video: the main thread did not take the surface's making: {e}");
+            MainThreadBusy
+        })?;
     made_rx
         .recv_timeout(MAIN_THREAD_WAIT)
-        .context("the main thread did not make the surface in time")?
+        .map_err(|_| MainThreadBusy)?
 }
 
 /// The video thread: the GPU, the surface (while there is one) and the game it shows.
@@ -585,6 +609,13 @@ impl Video {
                 if let Some(painter) = &mut self.painter {
                     painter.reset_game();
                 }
+                // A surface that could not be made again (after `video.api` changed, or with the
+                // main thread too slow) is tried again when a game comes: on the desktop nothing
+                // else would make it.
+                if self.source.is_some() && self.gpu.is_none() && self.attached.is_some() {
+                    let made = self.make_surface();
+                    self.report_surface(made);
+                }
             }
             Msg::Attach(surface) => {
                 // The old surface goes first; the GPU and the painter stay.
@@ -694,6 +725,15 @@ impl Video {
     /// makes the surface again on it. A surface the new API cannot draw on gives the API up for
     /// wgpu's own choice, as an API with no GPU does at startup (`graphicsApiUnavailable`).
     fn reopen(&mut self, api: GraphicsApi) -> Reopened {
+        // A game let go while it hung still renders on the device: nothing is touched, so the
+        // picture stays as it is (`GpuService::reopen` refuses the same way, under its lock).
+        if self.service.busy() {
+            log::warn!(
+                "video.api {}: a game still renders on the GPU, it stays as it is",
+                api.id()
+            );
+            return Reopened::Busy;
+        }
         self.finish_gpu_work("opening it again");
         self.gpu = None;
         self.painter = None;
@@ -706,7 +746,13 @@ impl Video {
         let made = self.make_surface();
         // Opened on the API asked for (not already given up for wgpu's choice, not refused).
         let on_new_api = api != GraphicsApi::Auto && matches!(reopened, Reopened::Done(None));
-        if !on_new_api || made.is_ok() {
+        // A main thread too slow to make the window's surface is not the API's fault: the API
+        // stays, and the next game's start makes the surface again (`Msg::Source`).
+        let main_thread = made
+            .as_ref()
+            .err()
+            .is_some_and(|e| e.is::<MainThreadBusy>());
+        if !on_new_api || made.is_ok() || main_thread {
             self.report_surface(made);
             return reopened;
         }
@@ -1222,6 +1268,12 @@ impl GpuService {
         self.reopen_as(api, api)
     }
 
+    /// Whether a game renders on the device now ([`VulkanLease`]): the GPU is not opened again
+    /// meanwhile.
+    fn busy(&self) -> bool {
+        self.games.load(Ordering::Acquire) > 0
+    }
+
     /// [`Self::reopen`] on `backend`'s instance, recorded as opened for `api`: the renderer gives
     /// an API whose surface it cannot use up for wgpu's own choice (`backend` automatic) without
     /// trying it again at every game's start.
@@ -1476,7 +1528,14 @@ impl Gpu {
             color_space: wgpu::SurfaceColorSpace::Auto,
             view_formats: vec![],
         };
+        // A swapchain the driver refuses (a window another API just presented to) is a wgpu
+        // validation error, a panic on a device with no handler yet (a new one): caught here and
+        // returned, so the caller can fall back (`Video::reopen`, `videoSurfaceFailed`).
+        let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
         surface.configure(device, &config);
+        if let Some(e) = pollster::block_on(scope.pop()) {
+            anyhow::bail!("the surface cannot be configured on this GPU: {e}");
+        }
         if painter.as_ref().map(|p| p.format) != Some(format) {
             *painter = Some(Painter::new(
                 device.clone(),
