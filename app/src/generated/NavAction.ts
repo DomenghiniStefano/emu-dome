@@ -3,4 +3,4 @@
 /**
  * One navigation step for the interface (payload of `emu://nav`).
  */
-export type NavAction = "up" | "down" | "left" | "right" | "confirm" | "back" | "prev" | "next" | "prevLevel" | "nextLevel" | "more" | "select" | "search" | "stickUp" | "stickDown" | "stickLeft" | "stickRight";
+export type NavAction = "up" | "down" | "left" | "right" | "confirm" | "back" | "prev" | "next" | "prevLevel" | "nextLevel" | "more" | "select" | "start" | "home" | "search" | "stickUp" | "stickDown" | "stickLeft" | "stickRight";

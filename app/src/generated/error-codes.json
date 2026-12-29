@@ -110,5 +110,6 @@
   "padMappingRefused",
   "padMappingsWriteFailed",
   "padMappingsReadFailed",
-  "cheatMalformed"
+  "cheatMalformed",
+  "libraryFolderDisconnected"
 ]

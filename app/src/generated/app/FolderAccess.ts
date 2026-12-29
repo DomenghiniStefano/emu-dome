@@ -4,4 +4,4 @@
  * Whether a library folder can be read now (E01), and why not.
  * TypeScript: `FolderAccess` (generated).
  */
-export type FolderAccess = "reachable" | "unreachable" | "permissionLost" | "blocked";
+export type FolderAccess = "reachable" | "unreachable" | "disconnected" | "permissionLost" | "blocked";

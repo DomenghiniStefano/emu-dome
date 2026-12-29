@@ -7,4 +7,10 @@ import type { SliderUnit } from "./SliderUnit";
 /**
  * The kind of an entry and its constraints. TypeScript: `SettingKind` (generated).
  */
-export type SettingKind = { "type": "toggle" } | { "type": "choice", style: ChoiceStyle, options: Array<string>, moreAtRuntime: boolean, } | { "type": "multi", options: Array<string>, } | { "type": "slider", min: number, max: number, step: number, unit: SliderUnit, } | { "type": "file" } | { "type": "folders" } | { "type": "colour", swatches: Array<string>, } | { "type": "text" } | { "type": "action", style: ActionStyle, } | { "type": "apply", options: Array<string>, } | { "type": "bindings", table: BindingTable, } | { "type": "screenLayout" } | { "type": "touchLayout" } | { "type": "touchScreens" } | { "type": "keyTable" } | { "type": "dateTime", minYear: number, maxYear: number, };
+export type SettingKind = { "type": "toggle" } | { "type": "choice", style: ChoiceStyle, options: Array<string>, moreAtRuntime: boolean, } | { "type": "multi", options: Array<string>, } | { "type": "slider", min: number, max: number, step: number, unit: SliderUnit, 
+/**
+ * The only values the interface offers, ascending from `min` to `max` (a core that
+ * takes only some, `saves.rtcdays`); empty: every step. A stored value between them
+ * stays valid and is kept as it is.
+ */
+values: Array<number>, } | { "type": "file" } | { "type": "folders" } | { "type": "colour", swatches: Array<string>, } | { "type": "text" } | { "type": "action", style: ActionStyle, } | { "type": "apply", options: Array<string>, } | { "type": "bindings", table: BindingTable, } | { "type": "screenLayout" } | { "type": "touchLayout" } | { "type": "touchScreens" } | { "type": "keyTable" } | { "type": "dateTime", minYear: number, maxYear: number, };
