@@ -3135,3 +3135,44 @@ async fn saves_that_cannot_be_used_are_left_alone_and_stay_pending() {
     s.push_game(&prefs, &game()).await.unwrap();
     assert!(s.status(ON).pending.is_empty());
 }
+
+/// Another folder of saves taken as it is (`saves_relocate`, not a move): its files are other
+/// bytes than the ones synced, so the base is forgotten and an older save there is a conflict
+/// the user answers, never pushed over Drive's newer one.
+#[tokio::test]
+async fn older_saves_taken_from_another_folder_are_a_conflict_never_a_push() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("relocated-pc");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"old");
+    let here = Arc::new(Mutex::new(Some(pc.dir.path("saves"))));
+    let root = here.clone();
+    let s = pc
+        .service(&drive, "PC")
+        .with_saves_root(Arc::new(move || root.lock().clone()));
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+    // The disk with these saves goes away; meanwhile the game is played on and pushed.
+    let disk = pc.dir.path("disk");
+    pc.dir.write("disk/gba/1a2b/game.sav", b"old");
+    pc.save("game.sav", b"newer");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"newer");
+
+    // The disk is chosen again as it is.
+    let held = s.hold_runs().expect("no run under way");
+    assert!(s.forget_game_bases().unwrap() >= 1);
+    *here.lock() = Some(disk.clone());
+    drop(held);
+    let library = [record(&pc.dir.path("game.gba"))];
+    s.sync_all(&prefs, &library, None).await.unwrap();
+
+    assert_eq!(
+        on_drive(&drive, "game.sav").unwrap(),
+        b"newer",
+        "Drive unchanged"
+    );
+    assert_eq!(fs::read(disk.join("gba/1a2b/game.sav")).unwrap(), b"old");
+    assert_eq!(s.status(ON).conflicts, vec![key()]);
+}

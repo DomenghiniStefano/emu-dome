@@ -1342,6 +1342,14 @@ impl<D: DriveApi> CloudService<D> {
         self.folder_gate.try_write().ok()
     }
 
+    /// The saves are taken from another folder as they are (`saves_relocate`): the base of every
+    /// game is forgotten, so a side that differs from Drive is a conflict, never a push of older
+    /// saves over newer ones ([`SyncIndex::forget_games`]). Called with [`Self::hold_runs`]
+    /// held. A move (a verified copy) keeps the base: the bytes are the same.
+    pub fn forget_game_bases(&self) -> Result<usize, SyncError> {
+        self.index.forget_games()
+    }
+
     /// EmuDome's folder is about to change (chosen, made, renamed, remembered at the first
     /// write): waits for the runs under way, and holds the new ones back until it is done.
     async fn lock_folder_change(&self) -> tokio::sync::RwLockWriteGuard<'_, ()> {
