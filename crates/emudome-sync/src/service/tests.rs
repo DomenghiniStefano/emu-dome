@@ -2731,7 +2731,7 @@ async fn the_retry_leaves_the_open_game_and_the_saves_kept_back_by_the_settings(
         ..Prefs::default()
     };
     assert!(retry(&s, Some(key()), prefs, later()).await.is_none());
-    assert!(retry(&s, None, off, later()).await.is_none());
+    assert!(retry(&s, None, off, later() + MAX_DELAY).await.is_none());
     assert_eq!(drive.calls(), calls);
     assert_eq!(s.status(ON).pending, vec![key()]);
 }

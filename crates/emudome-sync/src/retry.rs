@@ -181,6 +181,11 @@ impl Schedule {
         self.next = Some(now + FIRST_DELAY);
     }
 
+    /// Nothing that waits can be tried now: not looked at again for a while.
+    pub fn idle(&mut self, now: Instant) {
+        self.next = self.next.max(Some(now + FIRST_DELAY));
+    }
+
     /// Drive has the room again.
     pub fn room_made(&mut self) {
         if matches!(self.hold, Some(Hold::Room(_))) {

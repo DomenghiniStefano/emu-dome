@@ -2116,6 +2116,8 @@ impl<D: DriveApi> CloudService<D> {
                 }
         });
         if games.is_empty() && owed.is_none() && !self.unreachable_now() {
+            // Held back by the settings, say: not asked about at every tick.
+            self.live.lock().retry.idle(now);
             return None;
         }
         let reached = match due {
