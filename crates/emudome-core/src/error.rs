@@ -515,9 +515,13 @@ pub enum ErrorCode {
     /// A game was let go this run (E11, a close that timed out): its core may still write into
     /// the saves, so they do not move until EmuDome restarts.
     SavesMoveNeedsRestart,
-    /// «Scegli la cartella» of a missing saves' folder, while the saves can be used where they
-    /// are: they are moved, not looked for elsewhere.
+    /// «Usa la cartella di EmuDome» while the saves can be used where they are and that folder
+    /// holds no saves: they are moved there, not looked for there.
     SavesRelocateNotNeeded,
+    /// «Scegli dove sono…» on a folder that holds no EmuDome saves: a wrong pick is not taken.
+    SavesRelocateNoSaves,
+    /// «Scegli dove sono…» on the unfinished copy of a move (stamped): it lacks part of the saves.
+    SavesRelocateUnfinished,
 }
 
 impl crate::StartError {

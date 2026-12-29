@@ -993,7 +993,9 @@
     "savesFolderMissing": "The saves folder ({folder}) can’t be found. If it’s on an external drive, connect it, then try again. If it’s gone, choose it again in Settings › Saves.",
     "savesMoveRunning": "The saves are moving to another folder. Try again once the move ends.",
     "savesMoveNeedsRestart": "A game that was closed without answering may still be writing to the saves. Restart EmuDome, then move them.",
-    "savesRelocateNotNeeded": "The saves can be reached where they are: to change folder, move them."
+    "savesRelocateNotNeeded": "The saves can be reached where they are and EmuDome’s folder is empty: to put them there, move them.",
+    "savesRelocateNoSaves": "This folder holds no EmuDome saves. Choose the folder that holds them.",
+    "savesRelocateUnfinished": "This folder holds a copy of the saves that didn’t finish. Choose the folder the move started from."
   },
   "errorCauses": {
     "data": {
@@ -3323,7 +3325,10 @@
     "findHomeText": "From now on EmuDome looks for the saves in its own folder. No file is copied or removed.",
     "use": "Use this folder",
     "found": "EmuDome looks for the saves in the folder chosen.",
-    "foundHome": "EmuDome looks for the saves in its own folder."
+    "foundHome": "EmuDome looks for the saves in its own folder.",
+    "adoptTitle": "Use the saves in this folder?",
+    "adoptText": "{folder} already holds EmuDome saves. EmuDome can use those: the current saves stay where they are, neither copied nor removed.",
+    "adopt": "Use these saves"
   },
   "firstRun": {
     "stepOf": "Step {n} of {total}",

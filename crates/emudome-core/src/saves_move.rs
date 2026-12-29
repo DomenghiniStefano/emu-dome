@@ -7,11 +7,14 @@
 //! Storage Access Framework tree, not a path, and the cores take their save folder as a path (the
 //! shell refuses there, the row is shown disabled).
 //!
-//! What is EmuDome's in that folder ([`is_emudome_entry`]): every console's folder (one folder per
-//! game, [`crate::GameFiles`]: in-game save, quick saves, backups, cheats, patches, and what the
-//! core writes by itself there, Azahar's NAND), `screenshots/`, `cores.json`, and the old layout's
-//! `backups/`. Nothing else in a folder the user chose is ever moved, removed or overwritten: it
-//! stays where it is, and a move says how many such entries it left ([`Committed::others`]).
+//! What is EmuDome's in that folder: each game's folder, `<console>/<hex of its key>`
+//! ([`crate::GameFiles`]: in-game save, quick saves, backups, cheats, patches, and what the core
+//! writes by itself there, Azahar's NAND), its screenshots `screenshots/<console>/<hex>`,
+//! `cores.json`, and the old layout's `backups/`. Nothing else in a folder the user chose, not
+//! even a ROM put in `gba/`, is ever moved, removed or overwritten: it stays where it is, and a
+//! move says how many such entries it left ([`Committed::others`]). A chosen folder carries a
+//! [`MARKER`] whose id the location file records: a folder at that path without it (an empty
+//! mount point, another disk) is not the saves' folder.
 //!
 //! Before anything reads or writes a save, [`Located::ready`] says whether the saves can be used
 //! now: not while the location file is unreadable (rule 1: never treated as EmuDome's own folder
@@ -48,8 +51,11 @@
 //!   whose location had changed finishes this step ([`locate`]), unless the new folder is not
 //!   there or the location cannot be read: then the journal stays for a later start.
 //!
-//! When the folder chosen is gone for good, [`relocate`] points the saves at another folder that
-//! holds them (or at EmuDome's own): nothing is copied or removed.
+//! [`relocate`] points the saves at a folder that already holds them, nothing copied or removed:
+//! after the folder chosen went away for good, or for a move refused because the folder holds
+//! EmuDome saves of its own, and back to a disk after a while on EmuDome's own folder. Any folder
+//! that holds EmuDome saves is taken as it is; one that holds none is refused (a wrong pick is not
+//! taken for the saves), and so is the unfinished copy of a move (its [`STAMP`]).
 
 use std::collections::BTreeSet;
 use std::fs::{self, OpenOptions};
@@ -74,6 +80,10 @@ pub const JOURNAL_FILE: &str = "saves-move.json";
 /// The stamp of a folder the saves are being copied into; its content is the old folder's path.
 pub const STAMP: &str = ".emudome-saves-move";
 
+/// The mark of a folder the user chose for the saves; its content is an id the location file
+/// records too ([`Located::ready`]).
+pub const MARKER: &str = ".emudome-saves";
+
 /// The folder, beside EmuDome's own saves' folder, what a move back finds there is set aside in.
 pub const LEFTOVER_PREFIX: &str = "saves-leftover-";
 
@@ -85,14 +95,6 @@ const MTIME_SLACK: Duration = Duration::from_secs(2);
 
 /// The longest hex part of a 3DS game's key: a title id and its version ([`crate::game_key`]).
 const LONGEST_3DS_HEX: &str = "00000000000000000000";
-
-/// Whether an entry directly in the saves' folder is EmuDome's (see the module comment).
-pub fn is_emudome_entry(name: &str) -> bool {
-    name == "screenshots"
-        || name == "backups"
-        || name == crate::saves::CORE_VERSIONS
-        || ConsoleId::from_id(name).is_some()
-}
 
 /// The files that say where the saves are, and EmuDome's own folder.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -123,6 +125,9 @@ struct LocationData {
     #[serde(rename = "$schema")]
     schema: u64,
     dir: PathBuf,
+    /// The chosen folder's [`MARKER`] id (absent when the folder was not there to mark).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -146,18 +151,22 @@ pub struct Located {
     pub unfinished: Option<PathBuf>,
     /// What the user should know: the location file unreadable, the folder not there.
     pub problem: Option<ErrorCode>,
+    /// The id of the chosen folder's [`MARKER`], as the location file records it: a folder at
+    /// that path without it (an empty mount point, another disk at the same letter) is not the
+    /// saves' folder. `None` for EmuDome's own folder.
+    pub marker: Option<String>,
 }
 
 impl Located {
     /// The saves' folder if the saves can be read and written now: not while the location file
-    /// is unreadable, nor while the folder chosen is not there (looked at now, not at start: a
-    /// disk plugged in again makes it ready). EmuDome's own folder is ready even when not made
-    /// yet (no saves so far).
+    /// is unreadable, nor while the folder chosen is not there or is not the one chosen (its
+    /// marker missing or another one: looked at now, not at start, so a disk plugged in again
+    /// makes it ready). EmuDome's own folder is ready even when not made yet (no saves so far).
     pub fn ready(&self) -> Result<PathBuf, ErrorCode> {
         if let Some(unreadable @ ErrorCode::SavesLocationUnreadable { .. }) = &self.problem {
             return Err(unreadable.clone());
         }
-        if self.custom && !self.root.is_dir() {
+        if self.custom && !is_chosen_folder(&self.root, self.marker.as_deref()) {
             return Err(ErrorCode::SavesFolderMissing {
                 folder: self.root.to_string_lossy().into_owned(),
             });
@@ -166,13 +175,39 @@ impl Located {
     }
 }
 
+/// Whether `root` is there and carries the marker `id` (any folder, for a location recorded
+/// without one).
+fn is_chosen_folder(root: &Path, id: Option<&str>) -> bool {
+    root.is_dir() && id.is_none_or(|id| read_marker(root).as_deref() == Some(id))
+}
+
+/// The id in `root`'s [`MARKER`], if it has one.
+fn read_marker(root: &Path) -> Option<String> {
+    let text = fs::read_to_string(root.join(MARKER)).ok()?;
+    let id = text.trim();
+    (!id.is_empty()).then(|| id.to_owned())
+}
+
+/// `root`'s marker id, written first if it has none (a new id: the time and the process).
+fn ensure_marker(root: &Path) -> io::Result<String> {
+    if let Some(id) = read_marker(root) {
+        return Ok(id);
+    }
+    let nanos = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let id = format!("{nanos:x}-{:x}", std::process::id());
+    write_atomic(&root.join(MARKER), id.as_bytes())?;
+    Ok(id)
+}
+
 /// Where the saves are (see the module comment). Finishes the last step of a move that changed
 /// the location and stopped before its journal went.
 pub fn locate(places: &Places) -> Located {
     let read = read_location(places);
-    let (root, custom, mut problem) = match &read {
-        Ok(Some(dir)) => (dir.clone(), true, None),
-        Ok(None) => (places.default_root.clone(), false, None),
+    let (root, custom, marker, mut problem) = match &read {
+        Ok(Some((dir, id))) => (dir.clone(), true, id.clone(), None),
+        Ok(None) => (places.default_root.clone(), false, None, None),
         Err(e) => {
             log::warn!(
                 "saves location: {} unreadable: {e}; the saves are not used until it reads",
@@ -180,10 +215,10 @@ pub fn locate(places: &Places) -> Located {
             );
             let cause = IoCause::of(e);
             let code = ErrorCode::SavesLocationUnreadable { cause };
-            (places.default_root.clone(), false, Some(code))
+            (places.default_root.clone(), false, None, Some(code))
         }
     };
-    if custom && !root.is_dir() {
+    if custom && !is_chosen_folder(&root, marker.as_deref()) {
         log::warn!("saves location: {} is not there", root.display());
         problem = Some(ErrorCode::SavesFolderMissing {
             folder: root.to_string_lossy().into_owned(),
@@ -196,7 +231,7 @@ pub fn locate(places: &Places) -> Located {
         // The location changed: only the old copies were left to remove, once the new folder is
         // there to compare them with.
         Ok(Some(journal)) if same_path(&journal.to, &root) => {
-            if root.is_dir() {
+            if problem.is_none() && root.is_dir() {
                 let left = remove_copied(&journal.from, &journal.to);
                 log::info!(
                     "saves move to {} finished at start: {left} files left in {}",
@@ -226,7 +261,7 @@ pub fn locate(places: &Places) -> Located {
         }
     };
     // The folder in use holds the saves themselves: a stamp there is a leftover.
-    if read.is_ok() && root.join(STAMP).is_file() {
+    if problem.is_none() && root.join(STAMP).is_file() {
         log::info!(
             "saves location: a stale stamp in {} removed",
             root.display()
@@ -238,6 +273,7 @@ pub fn locate(places: &Places) -> Located {
         custom,
         unfinished,
         problem,
+        marker,
     }
 }
 
@@ -260,9 +296,9 @@ pub fn unfinished(places: &Places, root: &Path) -> Option<PathBuf> {
     }
 }
 
-/// The location file: the user's folder, or `None` for EmuDome's own. There but unreadable (not
-/// JSON, not an absolute path) is an error, never EmuDome's own folder.
-fn read_location(places: &Places) -> io::Result<Option<PathBuf>> {
+/// The location file: the user's folder and its marker id, or `None` for EmuDome's own. There
+/// but unreadable (not JSON, not an absolute path) is an error, never EmuDome's own folder.
+fn read_location(places: &Places) -> io::Result<Option<(PathBuf, Option<String>)>> {
     let bytes = match fs::read(places.location_file()) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -276,28 +312,36 @@ fn read_location(places: &Places) -> io::Result<Option<PathBuf>> {
             format!("{} is not an absolute path", data.dir.display()),
         ));
     }
-    Ok(Some(data.dir))
+    Ok(Some((data.dir, data.id)))
 }
 
 /// The saves are in `root` from now on: the location file written (atomic), or removed for
-/// EmuDome's own folder.
-pub fn write_location(places: &Places, root: &Path) -> io::Result<()> {
+/// EmuDome's own folder. A chosen folder that is there gets its [`MARKER`] first, and the
+/// location file records its id (returned).
+pub fn write_location(places: &Places, root: &Path) -> io::Result<Option<String>> {
     if places.is_default(root) {
         return match fs::remove_file(places.location_file()) {
             Ok(()) => {
                 sync_dir(&places.local);
-                Ok(())
+                Ok(None)
             }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e),
         };
     }
+    let id = if root.is_dir() {
+        Some(ensure_marker(root)?)
+    } else {
+        None
+    };
     let data = LocationData {
         schema: 1,
         dir: root.to_path_buf(),
+        id: id.clone(),
     };
     let bytes = serde_json::to_vec_pretty(&data).map_err(io::Error::other)?;
-    write_atomic(&places.location_file(), &bytes)
+    write_atomic(&places.location_file(), &bytes)?;
+    Ok(id)
 }
 
 fn read_journal(places: &Places) -> io::Result<Option<Journal>> {
@@ -367,6 +411,8 @@ pub struct Committed {
     pub others: u64,
     /// Where what EmuDome's own folder held before the move back was set aside, if anything.
     pub set_aside: Option<PathBuf>,
+    /// The marker id of the new folder (`None`: EmuDome's own), as the location file has it.
+    pub marker: Option<String>,
 }
 
 /// One file of the saves, by its path under their folder.
@@ -399,15 +445,22 @@ impl Plan {
 /// The refusals, before anything is written (see the module comment).
 pub fn check(request: &Move<'_>) -> Result<Plan, ErrorCode> {
     let (places, from, to) = (request.places, request.from, request.to);
-    if let Err(e) = read_location(places) {
-        log::warn!("saves move refused: the location file is unreadable: {e}");
-        return Err(ErrorCode::SavesLocationUnreadable {
-            cause: IoCause::of(&e),
-        });
-    }
-    // The saves are on a disk that is not there: nothing could be copied, and committing an
-    // empty move would leave them where nothing points at them any more.
-    if !places.is_default(from) && !from.is_dir() {
+    let read = match read_location(places) {
+        Ok(read) => read,
+        Err(e) => {
+            log::warn!("saves move refused: the location file is unreadable: {e}");
+            return Err(ErrorCode::SavesLocationUnreadable {
+                cause: IoCause::of(&e),
+            });
+        }
+    };
+    let marked = match &read {
+        Some((dir, id)) if same_path(dir, from) => id.as_deref(),
+        Some(_) | None => None,
+    };
+    // The saves are on a disk that is not there (or another disk is at its place): nothing could
+    // be copied, and committing an empty move would leave them where nothing points at them.
+    if !places.is_default(from) && !is_chosen_folder(from, marked) {
         log::warn!("saves move refused: {} is not there", from.display());
         return Err(ErrorCode::SavesFolderMissing {
             folder: from.to_string_lossy().into_owned(),
@@ -527,6 +580,9 @@ fn run_with(
             let modified = fs::metadata(&src).and_then(|m| m.modified());
             settle(modified, &dst).map_err(|e| failed(&dst, &e))?;
         } else {
+            // A differing copy of an earlier pass may be read-only (its original was): writable
+            // first, or the copy over it fails.
+            unlock(&dst).map_err(|e| failed(&dst, &e))?;
             copy(&src, &dst).map_err(|e| failed(&src, &e))?;
         }
         done.files += 1;
@@ -541,7 +597,8 @@ fn run_with(
     }
     sync_dir(to);
     // The moment the saves move.
-    write_location(request.places, to).map_err(|e| failed(&request.places.local, &e))?;
+    let marker =
+        write_location(request.places, to).map_err(|e| failed(&request.places.local, &e))?;
     log::info!("saves move: the saves are in {} now", to.display());
     Ok(Committed {
         from: from.to_path_buf(),
@@ -550,6 +607,7 @@ fn run_with(
         bytes: done.bytes,
         others: plan.others,
         set_aside,
+        marker,
     })
 }
 
@@ -568,33 +626,60 @@ pub fn finish(places: &Places, committed: &Committed) -> u64 {
     left
 }
 
-/// The folder chosen is gone for good (or the location file unreadable): the saves are looked
-/// for in `to` from now on, a folder that holds them already, or EmuDome's own folder. Nothing is
-/// copied or removed. An unreadable location file is set aside first, never written over.
-/// Refused while the saves can be used where they are (`from`, a move is for that).
-pub fn relocate(places: &Places, from: &Path, to: &Path, now_ms: u64) -> Result<(), ErrorCode> {
+/// The saves are looked for in `to` from now on: a folder that holds EmuDome saves (the disk
+/// chosen before, plugged in again; an older copy kept somewhere), whatever the state of the
+/// folder in use (`current`), or EmuDome's own folder while the saves cannot be used where they
+/// are (their folder gone, the location file unreadable). Nothing is copied or removed: the saves
+/// of the folder left stay in it. Refused: the folder in use (`savesMoveSameFolder`), a folder
+/// that is not there (`savesFolderMissing`), the unfinished copy of a move, stamped
+/// (`savesRelocateUnfinished`: it lacks part of the saves), a folder with no EmuDome saves in it
+/// (`savesRelocateNoSaves`: a wrong pick), and EmuDome's own folder, empty, while the saves can be
+/// used where they are (`savesRelocateNotNeeded`: a move is for that). An unreadable location
+/// file is copied aside first and then written over, so a location file is always there.
+pub fn relocate(
+    places: &Places,
+    current: &Located,
+    to: &Path,
+    now_ms: u64,
+) -> Result<(), ErrorCode> {
     let read = read_location(places);
-    if read.is_ok() && (places.is_default(from) || from.is_dir()) {
-        return Err(ErrorCode::SavesRelocateNotNeeded);
+    if read.is_ok() && same_path(&current.root, to) {
+        return Err(ErrorCode::SavesMoveSameFolder);
     }
-    if !places.is_default(to) && !to.is_dir() {
+    let home = places.is_default(to);
+    if !home && !to.is_dir() {
         return Err(ErrorCode::SavesFolderMissing {
             folder: to.to_string_lossy().into_owned(),
         });
+    }
+    if to.join(STAMP).is_file() {
+        log::warn!(
+            "saves location: {} is the unfinished copy of a move",
+            to.display()
+        );
+        return Err(ErrorCode::SavesRelocateUnfinished);
+    }
+    if !holds_saves(to).map_err(|e| failed(to, &e))? {
+        if !home {
+            return Err(ErrorCode::SavesRelocateNoSaves);
+        }
+        if current.ready().is_ok() {
+            return Err(ErrorCode::SavesRelocateNotNeeded);
+        }
     }
     if let Err(e) = &read {
         let aside = places
             .local
             .join(format!("saves-location.unreadable-{now_ms}.json"));
         log::warn!(
-            "saves location unreadable ({e}): set aside as {}",
+            "saves location unreadable ({e}): kept as {}",
             aside.display()
         );
-        fs::rename(places.location_file(), &aside)
+        fs::copy(places.location_file(), &aside)
             .map_err(|e| failed(&places.location_file(), &e))?;
     }
     write_location(places, to).map_err(|e| failed(&places.local, &e))?;
-    // A move from the folder that is gone will not go on.
+    // A move from the folder left will not go on.
     remove_journal(places);
     log::info!(
         "saves location: the saves are looked for in {}",
@@ -616,31 +701,99 @@ fn is_tmp(name: &str) -> bool {
     name.ends_with(TMP_SUFFIX)
 }
 
-/// The EmuDome entries directly in `root` (see the module comment), sorted, and how many others
-/// there are. None when it is not there.
-fn top_entries(root: &Path) -> io::Result<(Vec<fs::DirEntry>, u64)> {
-    let read = match fs::read_dir(root) {
+/// The entries of `dir` (name, path, type without following links), temporary files left out;
+/// none when it is not there.
+fn entries(dir: &Path) -> io::Result<Vec<(String, PathBuf, fs::FileType)>> {
+    let read = match fs::read_dir(dir) {
         Ok(read) => read,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok((Vec::new(), 0)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e),
     };
-    let mut ours = Vec::new();
-    let mut others = 0;
+    let mut out = Vec::new();
     for entry in read {
         let entry = entry?;
-        let name = entry.file_name();
-        let text = name.to_string_lossy();
-        if is_tmp(&text) || text == STAMP {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if is_tmp(&name) {
             continue;
         }
-        if is_emudome_entry(&text) {
-            ours.push(entry);
+        out.push((name, entry.path(), entry.file_type()?));
+    }
+    Ok(out)
+}
+
+/// A folder, not a link to one.
+fn real_dir(kind: fs::FileType) -> bool {
+    kind.is_dir() && !kind.is_symlink()
+}
+
+/// EmuDome's items in the saves' folder `root` (see the module comment), sorted: `cores.json`,
+/// the old layout's `backups/`, each game's folder (`<console>/<hex>`) and its screenshots
+/// (`screenshots/<console>/<hex>`); and how many entries beside them are not EmuDome's (a ROM
+/// put in `gba/`, the user's own folders): never moved nor removed. A link where an item would be
+/// is taken as the item, so that the move refuses it ([`take`]). Nothing when `root` is not there.
+fn owned(root: &Path) -> io::Result<(Vec<PathBuf>, u64)> {
+    let mut items = Vec::new();
+    let mut others = 0;
+    for (name, path, kind) in entries(root)? {
+        if name == STAMP || name == MARKER {
+            continue;
+        }
+        if name == crate::saves::CORE_VERSIONS || name == "backups" {
+            items.push(path);
+        } else if name == "screenshots" {
+            if kind.is_symlink() {
+                items.push(path);
+            } else if kind.is_dir() {
+                for (console, at, kind) in entries(&path)? {
+                    match ConsoleId::from_id(&console) {
+                        Some(_) if kind.is_symlink() => items.push(at),
+                        Some(id) if kind.is_dir() => {
+                            game_folders(id, &at, &mut items, &mut others)?
+                        }
+                        Some(_) | None => others += 1,
+                    }
+                }
+            } else {
+                others += 1;
+            }
         } else {
-            others += 1;
+            match ConsoleId::from_id(&name) {
+                Some(_) if kind.is_symlink() => items.push(path),
+                Some(id) if kind.is_dir() => game_folders(id, &path, &mut items, &mut others)?,
+                Some(_) | None => others += 1,
+            }
         }
     }
-    ours.sort_by_key(fs::DirEntry::file_name);
-    Ok((ours, others))
+    items.sort();
+    Ok((items, others))
+}
+
+/// The game folders of one console's folder `dir` (named by a game key's hex) into `items`; the
+/// rest counted in `others`.
+fn game_folders(
+    console: ConsoleId,
+    dir: &Path,
+    items: &mut Vec<PathBuf>,
+    others: &mut u64,
+) -> io::Result<()> {
+    for (name, path, kind) in entries(dir)? {
+        if (kind.is_dir() || kind.is_symlink()) && GameKey::new(console, &name).is_ok() {
+            items.push(path);
+        } else {
+            *others += 1;
+        }
+    }
+    Ok(())
+}
+
+/// The folders that hold EmuDome's items in `root`, deepest first: removed when a move leaves
+/// them empty (never `root` itself).
+fn holders(root: &Path) -> Vec<PathBuf> {
+    let shots = root.join("screenshots");
+    let mut out: Vec<PathBuf> = ConsoleId::ALL.iter().map(|c| shots.join(c.id())).collect();
+    out.push(shots);
+    out.extend(ConsoleId::ALL.iter().map(|c| root.join(c.id())));
+    out
 }
 
 /// The saves' files, and the entries left out.
@@ -649,33 +802,31 @@ struct Listing {
     others: u64,
 }
 
-/// Every EmuDome file of the saves' folder, sorted; none when it is not there yet. A link fails.
+/// Every file of EmuDome's items in the saves' folder, sorted; none when it is not there yet. A
+/// link fails.
 fn list(root: &Path) -> io::Result<Listing> {
-    let (entries, others) = top_entries(root)?;
+    let (items, others) = owned(root)?;
     let mut files = Vec::new();
-    for entry in entries {
-        take(root, &entry, &mut files)?;
+    for item in items {
+        take(root, &item, &mut files)?;
     }
     Ok(Listing { files, others })
 }
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<SavedFile>) -> io::Result<()> {
-    let mut entries = fs::read_dir(dir)?.collect::<io::Result<Vec<_>>>()?;
-    entries.sort_by_key(fs::DirEntry::file_name);
-    for entry in entries {
-        if is_tmp(&entry.file_name().to_string_lossy()) {
-            continue;
-        }
-        take(root, &entry, out)?;
+    let mut found = entries(dir)?;
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    for (_, path, _) in found {
+        take(root, &path, out)?;
     }
     Ok(())
 }
 
-/// One entry under `root`: a file listed, a folder walked, anything else refused.
-fn take(root: &Path, entry: &fs::DirEntry, out: &mut Vec<SavedFile>) -> io::Result<()> {
-    let path = entry.path();
-    // `DirEntry::file_type` does not follow links.
-    let kind = entry.file_type()?;
+/// One path under `root`: a file listed, a folder walked, anything else refused.
+fn take(root: &Path, path: &Path, out: &mut Vec<SavedFile>) -> io::Result<()> {
+    // Not following links.
+    let meta = fs::symlink_metadata(path)?;
+    let kind = meta.file_type();
     if kind.is_symlink() {
         return Err(io::Error::other(format!(
             "{}: a link (symbolic link or junction), not followed",
@@ -683,7 +834,7 @@ fn take(root: &Path, entry: &fs::DirEntry, out: &mut Vec<SavedFile>) -> io::Resu
         )));
     }
     if kind.is_dir() {
-        return walk(root, &path, out);
+        return walk(root, path, out);
     }
     if !kind.is_file() {
         return Err(io::Error::other(format!(
@@ -697,7 +848,7 @@ fn take(root: &Path, entry: &fs::DirEntry, out: &mut Vec<SavedFile>) -> io::Resu
         .to_path_buf();
     out.push(SavedFile {
         rel,
-        size: entry.metadata()?.len(),
+        size: meta.len(),
     });
     Ok(())
 }
@@ -738,12 +889,12 @@ fn target_state(to: &Path, from: &Path, journal: Option<&Journal>) -> io::Result
     })
 }
 
-/// Whether the EmuDome entries of `root` hold any file.
+/// Whether EmuDome's items in `root` hold any file.
 fn holds_saves(root: &Path) -> io::Result<bool> {
-    let (entries, _) = top_entries(root)?;
-    for entry in entries {
-        let kind = entry.file_type()?;
-        if !(kind.is_dir() && !kind.is_symlink()) || holds_files(&entry.path())? {
+    let (items, _) = owned(root)?;
+    for item in items {
+        let kind = fs::symlink_metadata(&item)?.file_type();
+        if !real_dir(kind) || holds_files(&item)? {
             return Ok(true);
         }
     }
@@ -753,36 +904,40 @@ fn holds_saves(root: &Path) -> io::Result<bool> {
 /// Whether `dir` holds anything but empty folders and temporary files. A link counts as
 /// something: it is not looked into.
 fn holds_files(dir: &Path) -> io::Result<bool> {
-    for entry in fs::read_dir(dir)? {
-        let entry = entry?;
-        if is_tmp(&entry.file_name().to_string_lossy()) {
-            continue;
-        }
-        let kind = entry.file_type()?;
-        if !(kind.is_dir() && !kind.is_symlink()) || holds_files(&entry.path())? {
+    for (_, path, kind) in entries(dir)? {
+        if !real_dir(kind) || holds_files(&path)? {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
-/// Moves the EmuDome entries of EmuDome's own folder `root` into `saves-leftover-<now_ms>` beside
-/// it, whole (a rename on the same disk). Where they went.
+/// Moves EmuDome's items of EmuDome's own folder `root` into `saves-leftover-<now_ms>` beside it,
+/// whole, at the same places under it (a rename on the same disk). Where they went.
 fn set_aside(root: &Path, now_ms: u64) -> io::Result<PathBuf> {
     let parent = root
         .parent()
         .ok_or_else(|| io::Error::other(format!("{} has no parent", root.display())))?;
     let aside = parent.join(format!("{LEFTOVER_PREFIX}{now_ms}"));
     fs::create_dir_all(&aside)?;
-    let (entries, _) = top_entries(root)?;
-    for entry in entries {
-        let to = aside.join(entry.file_name());
+    let (items, _) = owned(root)?;
+    for item in items {
+        let rel = item.strip_prefix(root).map_err(io::Error::other)?;
+        let to = aside.join(rel);
+        if let Some(folder) = to.parent() {
+            fs::create_dir_all(folder)?;
+        }
         log::info!(
             "saves move: {} set aside as {}",
-            entry.path().display(),
+            item.display(),
             to.display()
         );
-        fs::rename(entry.path(), &to)?;
+        fs::rename(&item, &to)?;
+    }
+    for folder in holders(root) {
+        if fs::remove_dir(&folder).is_ok() {
+            log::debug!("saves move: removed the empty {}", folder.display());
+        }
     }
     sync_dir(&aside);
     sync_dir(root);
@@ -817,26 +972,22 @@ fn check_3ds(
     Ok(())
 }
 
-/// Removes, in the EmuDome entries of the copy `root` (an earlier pass's, the journal and the
-/// stamp agree), every file the saves do not have (`kept`): copies of files removed from the old
-/// folder since that pass. Nothing outside EmuDome's entries is looked at.
+/// Removes, in EmuDome's items of the copy `root` (an earlier pass's, the journal and the stamp
+/// agree), every file the saves do not have (`kept`): copies of files removed from the old folder
+/// since that pass. Nothing outside EmuDome's items is looked at.
 fn remove_extra(root: &Path, kept: &BTreeSet<&Path>) -> io::Result<()> {
-    let (entries, _) = top_entries(root)?;
-    for entry in entries {
-        remove_extra_in(root, &entry, kept)?;
+    let (items, _) = owned(root)?;
+    for item in items {
+        remove_extra_in(root, &item, kept)?;
     }
     Ok(())
 }
 
-fn remove_extra_in(root: &Path, entry: &fs::DirEntry, kept: &BTreeSet<&Path>) -> io::Result<()> {
-    let path = entry.path();
-    if is_tmp(&entry.file_name().to_string_lossy()) {
-        return Ok(());
-    }
-    let kind = entry.file_type()?;
-    if kind.is_dir() && !kind.is_symlink() {
-        for inner in fs::read_dir(&path)? {
-            remove_extra_in(root, &inner?, kept)?;
+fn remove_extra_in(root: &Path, path: &Path, kept: &BTreeSet<&Path>) -> io::Result<()> {
+    let kind = fs::symlink_metadata(path)?.file_type();
+    if real_dir(kind) {
+        for (_, inner, _) in entries(path)? {
+            remove_extra_in(root, &inner, kept)?;
         }
         return Ok(());
     }
@@ -846,7 +997,8 @@ fn remove_extra_in(root: &Path, entry: &fs::DirEntry, kept: &BTreeSet<&Path>) ->
             "saves move: {} is not in the saves any more",
             path.display()
         );
-        fs::remove_file(&path)?;
+        unlock(path)?;
+        fs::remove_file(path)?;
     }
     Ok(())
 }
@@ -908,10 +1060,26 @@ fn settle(modified: io::Result<SystemTime>, to: &Path) -> io::Result<()> {
 
 #[expect(
     clippy::permissions_set_readonly_false,
-    reason = "only for the moment a read-only copy is flushed: its permissions are put back after"
+    reason = "only for a copy EmuDome made or is about to write over: a read-only one is flushed, \
+              copied over or removed"
 )]
 fn set_writable(permissions: &mut fs::Permissions) {
     permissions.set_readonly(false);
+}
+
+/// Makes `path` writable if it is there and read-only (a copy of a read-only original, about to
+/// be written over or removed).
+fn unlock(path: &Path) -> io::Result<()> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() && meta.permissions().readonly() => {
+            let mut permissions = meta.permissions();
+            set_writable(&mut permissions);
+            fs::set_permissions(path, permissions)
+        }
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }
 }
 
 /// Whether `copy` is there and equal to `original` (size and MD5).
@@ -945,10 +1113,10 @@ fn same_copy(original: &Path, copy: &Path) -> bool {
     }
 }
 
-/// Removes from the EmuDome entries of `from` every file `to` holds a copy of ([`same_copy`]),
-/// and the folders left empty under them (never `from` itself, nor anything not EmuDome's). How
-/// many EmuDome files stayed. Nothing at all when the two name one folder or one holds the other
-/// (a link swapped in since): each file would be its own copy.
+/// Removes from EmuDome's items of `from` every file `to` holds a copy of ([`same_copy`]), and
+/// the folders left empty under them and holding them (never `from` itself, nor anything not
+/// EmuDome's). How many EmuDome files stayed. Nothing at all when the two name one folder or one
+/// holds the other (a link swapped in since): each file would be its own copy.
 fn remove_copied(from: &Path, to: &Path) -> u64 {
     let (a, b) = (resolve(from), resolve(to));
     if a.starts_with(&b) || b.starts_with(&a) {
@@ -959,38 +1127,43 @@ fn remove_copied(from: &Path, to: &Path) -> u64 {
         );
         return 0;
     }
-    let entries = match top_entries(from) {
-        Ok((entries, _)) => entries,
+    let items = match owned(from) {
+        Ok((items, _)) => items,
         Err(e) => {
             log::warn!("saves move: {} not read: {e}", from.display());
             return 1;
         }
     };
     let mut left = 0;
-    for entry in entries {
-        left += remove_copied_entry(from, to, &entry);
+    for item in items {
+        left += remove_copied_entry(from, to, &item);
+    }
+    for folder in holders(from) {
+        if fs::remove_dir(&folder).is_ok() {
+            log::debug!("saves move: removed the empty {}", folder.display());
+        }
+    }
+    // The saves are not here any more: no longer the folder chosen.
+    match fs::remove_file(from.join(MARKER)) {
+        Ok(()) => {}
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => log::warn!("marker in {} not removed: {e}", from.display()),
     }
     sync_dir(from);
     left
 }
 
-fn remove_copied_entry(from: &Path, to: &Path, entry: &fs::DirEntry) -> u64 {
-    let path = entry.path();
-    if is_tmp(&entry.file_name().to_string_lossy()) {
-        return 0;
-    }
-    let Ok(kind) = entry.file_type() else {
+fn remove_copied_entry(from: &Path, to: &Path, path: &Path) -> u64 {
+    let Ok(meta) = fs::symlink_metadata(path) else {
         return 1;
     };
-    if kind.is_dir() && !kind.is_symlink() {
+    let kind = meta.file_type();
+    if real_dir(kind) {
         let mut left = 0;
-        match fs::read_dir(&path) {
+        match entries(path) {
             Ok(inner) => {
-                for e in inner {
-                    match e {
-                        Ok(e) => left += remove_copied_entry(from, to, &e),
-                        Err(_) => left += 1,
-                    }
+                for (_, at, _) in inner {
+                    left += remove_copied_entry(from, to, &at);
                 }
             }
             Err(e) => {
@@ -998,9 +1171,9 @@ fn remove_copied_entry(from: &Path, to: &Path, entry: &fs::DirEntry) -> u64 {
                 return 1;
             }
         }
-        sync_dir(&path);
+        sync_dir(path);
         // Still holding something: it stays.
-        if fs::remove_dir(&path).is_ok() {
+        if fs::remove_dir(path).is_ok() {
             log::debug!("saves move: removed the empty {}", path.display());
         }
         return left;
@@ -1008,11 +1181,11 @@ fn remove_copied_entry(from: &Path, to: &Path, entry: &fs::DirEntry) -> u64 {
     let copied = kind.is_file()
         && path
             .strip_prefix(from)
-            .is_ok_and(|rel| same_copy(&path, &to.join(rel)));
+            .is_ok_and(|rel| same_copy(path, &to.join(rel)));
     if !copied {
         return 1;
     }
-    match fs::remove_file(&path) {
+    match fs::remove_file(path) {
         Ok(()) => 0,
         Err(e) => {
             log::warn!("saves move: {} not removed: {e}", path.display());

@@ -993,7 +993,9 @@
     "savesFolderMissing": "La cartella dei salvataggi ({folder}) non si trova. Se è su un disco esterno, collegalo, poi riprova. Se non c’è più, sceglila di nuovo in Impostazioni › Salvataggi.",
     "savesMoveRunning": "I salvataggi si stanno spostando in un’altra cartella. Riprova quando lo spostamento è finito.",
     "savesMoveNeedsRestart": "Un gioco chiuso senza risposta potrebbe scrivere ancora nei salvataggi. Riavvia EmuDome, poi sposta i salvataggi.",
-    "savesRelocateNotNeeded": "I salvataggi si raggiungono dove sono: per cambiare cartella, spostali."
+    "savesRelocateNotNeeded": "I salvataggi si raggiungono dove sono e la cartella di EmuDome è vuota: per portarli lì, spostali.",
+    "savesRelocateNoSaves": "In questa cartella non ci sono salvataggi di EmuDome. Scegli la cartella che li contiene.",
+    "savesRelocateUnfinished": "Questa cartella contiene una copia dei salvataggi che non è finita. Scegli la cartella da cui è partito lo spostamento."
   },
   "errorCauses": {
     "data": {
@@ -3323,7 +3325,10 @@
     "findHomeText": "Da ora EmuDome cerca i salvataggi nella sua cartella. Nessun file viene copiato o tolto.",
     "use": "Usa questa cartella",
     "found": "EmuDome cerca i salvataggi nella cartella scelta.",
-    "foundHome": "EmuDome cerca i salvataggi nella sua cartella."
+    "foundHome": "EmuDome cerca i salvataggi nella sua cartella.",
+    "adoptTitle": "Usare i salvataggi di questa cartella?",
+    "adoptText": "In {folder} ci sono già salvataggi di EmuDome. EmuDome può usare quelli: i salvataggi di adesso restano dove sono, né copiati né tolti.",
+    "adopt": "Usa questi salvataggi"
   },
   "firstRun": {
     "stepOf": "Passo {n} di {total}",

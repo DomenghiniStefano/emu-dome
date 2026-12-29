@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime};
 use super::{
     check, copy_file, finish, locate, relocate, run, run_with, unfinished, verified,
     write_location, Committed, Move, Places, Progress, JOURNAL_FILE, LEFTOVER_PREFIX,
-    LOCATION_FILE, ROOM_MARGIN, STAMP,
+    LOCATION_FILE, MARKER, ROOM_MARGIN, STAMP,
 };
 use crate::save_path::{PathLimits, PathUnit};
 use crate::settings::test_dir::TestDir;
@@ -70,6 +70,10 @@ fn inventory(root: &Path) -> BTreeMap<String, Vec<u8>> {
         };
         for entry in entries {
             let path = entry.unwrap().path();
+            if path.file_name().is_some_and(|n| n == MARKER) {
+                // The chosen folder's mark: not the saves' (checked by its own tests).
+                continue;
+            }
             if path.is_dir() {
                 walk(root, &path, out);
             } else {
@@ -785,6 +789,7 @@ fn two_names_of_one_folder_never_remove_its_files() {
         bytes: 0,
         others: 0,
         set_aside: None,
+        marker: None,
     };
 
     assert_eq!(finish(&p, &committed), 0);
@@ -804,34 +809,117 @@ fn a_folder_gone_for_good_is_replaced_by_one_that_holds_the_saves() {
     // A folder that is not there either is refused.
     let nowhere = dir.path("G/saves");
     assert_eq!(
-        relocate(&p, &gone, &nowhere, 5),
+        relocate(&p, &locate(&p), &nowhere, 5),
         Err(ErrorCode::SavesFolderMissing {
             folder: nowhere.to_string_lossy().into_owned()
         })
     );
-    assert_eq!(relocate(&p, &gone, &found, 5), Ok(()));
+    assert_eq!(relocate(&p, &locate(&p), &found, 5), Ok(()));
     let located = locate(&p);
     assert_eq!(located.root, found);
     assert_eq!(located.ready(), Ok(found.clone()));
     // Nothing copied, nothing removed.
     assert!(found.join("gba/1a/game.sav").is_file());
 
-    // While the saves can be used where they are, they are moved instead.
+    // EmuDome's own folder, empty, while the saves can be used where they are: a move is for
+    // that.
     assert_eq!(
-        relocate(&p, &found, &p.default_root, 6),
+        relocate(&p, &located, &p.default_root, 6),
         Err(ErrorCode::SavesRelocateNotNeeded)
+    );
+    assert_eq!(
+        relocate(&p, &located, &found, 6),
+        Err(ErrorCode::SavesMoveSameFolder)
     );
 }
 
 #[test]
-fn an_unreadable_location_is_set_aside_when_the_saves_are_looked_for_elsewhere() {
+fn the_disk_chosen_before_can_be_chosen_again_after_emudomes_own_folder() {
+    let dir = TestDir::new("saves-move-relocate-back");
+    let p = places(&dir);
+    let disk = dir.path("E/saves");
+    user_saves(&disk);
+    write_location(&p, &disk).unwrap();
+    assert!(
+        disk.join(MARKER).is_file(),
+        "a folder that is there is marked"
+    );
+    let before = inventory(&disk);
+    // The disk is unplugged: the user plays from EmuDome's own folder meanwhile.
+    fs::rename(dir.path("E"), dir.path("E-away")).unwrap();
+    assert!(locate(&p).ready().is_err());
+    assert_eq!(relocate(&p, &locate(&p), &p.default_root, 1), Ok(()));
+    write_bytes(&p.default_root.join("gba/7c/game.sav"), b"played");
+    assert_eq!(locate(&p).ready(), Ok(p.default_root.clone()));
+
+    // Plugged in again: taken back as it is, whatever EmuDome's own folder holds now.
+    fs::rename(dir.path("E-away"), dir.path("E")).unwrap();
+    assert_eq!(relocate(&p, &locate(&p), &disk, 2), Ok(()));
+
+    let located = locate(&p);
+    assert_eq!(located.root, disk);
+    assert_eq!(located.ready(), Ok(disk.clone()));
+    assert_eq!(inventory(&disk), before);
+    // What was played meanwhile stays where it was.
+    assert!(p.default_root.join("gba/7c/game.sav").is_file());
+}
+
+#[test]
+fn a_folder_without_emudome_saves_is_not_taken_for_them() {
+    let dir = TestDir::new("saves-move-relocate-wrong");
+    let p = places(&dir);
+    let gone = dir.path("E/saves");
+    write_location(&p, &gone).unwrap();
+    // The disk's root instead of its saves folder: the user's files, no EmuDome saves.
+    let wrong = dir.path("F");
+    write_bytes(&wrong.join("photos/a.jpg"), b"jpeg");
+    write_bytes(&wrong.join("gba/Zelda.gba"), b"rom");
+
+    assert_eq!(
+        relocate(&p, &locate(&p), &wrong, 3),
+        Err(ErrorCode::SavesRelocateNoSaves)
+    );
+    assert_eq!(locate(&p).root, gone);
+}
+
+#[test]
+fn the_unfinished_copy_of_a_move_is_never_taken_for_the_saves() {
+    let dir = TestDir::new("saves-move-relocate-partial");
+    let p = places(&dir);
+    let usb = dir.path("usb");
+    let to = dir.path("new");
+    user_saves(&usb);
+    write_location(&p, &usb).unwrap();
+    // The move stops at its third file, then the source disk goes away.
+    let mut calls = 0;
+    let mut cut = |a: &Path, b: &Path| {
+        calls += 1;
+        if calls == 3 {
+            return Err(io::Error::new(io::ErrorKind::NotFound, "gone"));
+        }
+        copy_file(a, b)
+    };
+    let failed = run_with(&request(&p, &usb, &to, &no_limit), &mut ignore, &mut cut);
+    assert!(failed.is_err());
+    fs::rename(&usb, dir.path("usb-away")).unwrap();
+
+    assert_eq!(
+        relocate(&p, &locate(&p), &to, 4),
+        Err(ErrorCode::SavesRelocateUnfinished)
+    );
+    assert_eq!(locate(&p).root, usb);
+    assert!(to.join(STAMP).is_file());
+}
+
+#[test]
+fn an_unreadable_location_is_kept_aside_when_the_saves_are_looked_for_elsewhere() {
     let dir = TestDir::new("saves-move-relocate-unreadable");
     let p = places(&dir);
     write_bytes(&p.local.join(LOCATION_FILE), b"garbage");
 
-    assert_eq!(relocate(&p, &p.default_root, &p.default_root, 7), Ok(()));
+    assert_eq!(relocate(&p, &locate(&p), &p.default_root, 7), Ok(()));
 
-    // Never written over: kept beside, whole.
+    // Never written over before it is kept: whole, beside.
     assert_eq!(
         fs::read(p.local.join("saves-location.unreadable-7.json")).unwrap(),
         b"garbage".to_vec()
@@ -839,4 +927,147 @@ fn an_unreadable_location_is_set_aside_when_the_saves_are_looked_for_elsewhere()
     let located = locate(&p);
     assert_eq!(located.problem, None);
     assert_eq!(located.ready(), Ok(p.default_root.clone()));
+
+    // The same towards a folder of the user's: the location file is written over the copy kept.
+    let found = dir.path("found");
+    user_saves(&found);
+    write_bytes(&p.local.join(LOCATION_FILE), b"garbage again");
+    assert_eq!(relocate(&p, &locate(&p), &found, 8), Ok(()));
+    assert_eq!(
+        fs::read(p.local.join("saves-location.unreadable-8.json")).unwrap(),
+        b"garbage again".to_vec()
+    );
+    assert_eq!(locate(&p).ready(), Ok(found));
+}
+
+#[test]
+fn an_empty_folder_at_the_chosen_path_is_not_the_saves_folder() {
+    let dir = TestDir::new("saves-move-marker");
+    let p = places(&dir);
+    let mount = dir.path("mnt/usb");
+    user_saves(&mount);
+    write_location(&p, &mount).unwrap();
+    assert_eq!(locate(&p).ready(), Ok(mount.clone()));
+
+    // The disk is not mounted: the mount point is there, empty.
+    fs::rename(&mount, dir.path("mnt/usb-away")).unwrap();
+    fs::create_dir_all(&mount).unwrap();
+    let missing = Err(ErrorCode::SavesFolderMissing {
+        folder: mount.to_string_lossy().into_owned(),
+    });
+    assert_eq!(locate(&p).ready(), missing);
+    // A move from it is refused too: nothing there to copy.
+    let elsewhere = dir.path("elsewhere");
+    assert_eq!(
+        run(&request(&p, &mount, &elsewhere, &no_limit), &mut ignore).unwrap_err(),
+        ErrorCode::SavesFolderMissing {
+            folder: mount.to_string_lossy().into_owned()
+        }
+    );
+
+    // Mounted again: ready.
+    fs::remove_dir(&mount).unwrap();
+    fs::rename(dir.path("mnt/usb-away"), &mount).unwrap();
+    assert_eq!(locate(&p).ready(), Ok(mount));
+}
+
+#[test]
+fn what_the_user_puts_in_a_console_folder_is_never_moved() {
+    let dir = TestDir::new("saves-move-roms");
+    let p = places(&dir);
+    let emu = dir.path("D/Emu");
+    user_saves(&emu);
+    write_location(&p, &emu).unwrap();
+    // The user's own things inside EmuDome's folders: a ROM, a folder, screenshots of their own.
+    write_bytes(&emu.join("gba/Zelda.gba"), b"rom");
+    write_bytes(&emu.join("gba/My Hacks/hack.ips"), b"patch");
+    write_bytes(&emu.join("screenshots/wallpaper.png"), b"png");
+    let saves = without_tmp(inventory(&emu));
+    let next = dir.path("next");
+
+    let moved = run(&request(&p, &emu, &next, &no_limit), &mut ignore).unwrap();
+    assert_eq!(moved.others, 3);
+    assert_eq!(finish(&p, &moved), 0);
+
+    assert_eq!(
+        fs::read(emu.join("gba/Zelda.gba")).unwrap(),
+        b"rom".to_vec()
+    );
+    assert_eq!(
+        fs::read(emu.join("gba/My Hacks/hack.ips")).unwrap(),
+        b"patch".to_vec()
+    );
+    assert!(emu.join("screenshots/wallpaper.png").is_file());
+    assert!(!next.join("gba/Zelda.gba").exists());
+    let mut copied = saves;
+    for user in [
+        "gba/Zelda.gba",
+        "gba/My Hacks/hack.ips",
+        "screenshots/wallpaper.png",
+    ] {
+        copied.remove(user);
+    }
+    assert_eq!(inventory(&next), copied);
+}
+
+#[test]
+fn a_read_only_copy_of_an_earlier_pass_is_written_over() {
+    let dir = TestDir::new("saves-move-read-only");
+    let p = places(&dir);
+    let to = dir.path("to");
+    write_bytes(&p.default_root.join("gba/1a/game.sav"), b"newest");
+    // An earlier pass of this move left an older, read-only copy.
+    let old = to.join("gba/1a/game.sav");
+    write_bytes(&old, b"older");
+    let mut read_only = fs::metadata(&old).unwrap().permissions();
+    read_only.set_readonly(true);
+    fs::set_permissions(&old, read_only).unwrap();
+    write_bytes(&to.join(STAMP), p.default_root.to_string_lossy().as_bytes());
+    let journal = format!(
+        r#"{{"$schema":1,"from":{:?},"to":{:?},"started":1}}"#,
+        p.default_root.to_string_lossy(),
+        to.to_string_lossy()
+    );
+    write_bytes(&p.local.join(JOURNAL_FILE), journal.as_bytes());
+
+    let committed = run(&request(&p, &p.default_root, &to, &no_limit), &mut ignore).unwrap();
+
+    assert_eq!(fs::read(&old).unwrap(), b"newest".to_vec());
+    assert_eq!(finish(&p, &committed), 0);
+}
+
+#[test]
+fn a_chosen_folder_is_marked_and_its_mark_goes_with_the_saves() {
+    let dir = TestDir::new("saves-move-mark");
+    let p = places(&dir);
+    let a = dir.path("A");
+    let b = dir.path("B");
+    user_saves(&p.default_root);
+
+    let to_a = run(&request(&p, &p.default_root, &a, &no_limit), &mut ignore).unwrap();
+    finish(&p, &to_a);
+    let id = fs::read_to_string(a.join(MARKER)).unwrap();
+    assert_eq!(to_a.marker.as_deref(), Some(id.as_str()));
+    assert_eq!(locate(&p).marker.as_deref(), Some(id.as_str()));
+    let location = fs::read_to_string(p.local.join(LOCATION_FILE)).unwrap();
+    assert!(location.contains(&id));
+
+    // Another folder with a mark of its own at the same path is not the saves' folder.
+    fs::rename(&a, dir.path("A-away")).unwrap();
+    write_bytes(&a.join("gba/1a/game.sav"), b"another disk");
+    write_bytes(&a.join(MARKER), b"someone-else");
+    assert!(locate(&p).ready().is_err());
+    fs::remove_dir_all(&a).unwrap();
+    fs::rename(dir.path("A-away"), &a).unwrap();
+
+    let to_b = run(&request(&p, &a, &b, &no_limit), &mut ignore).unwrap();
+    finish(&p, &to_b);
+    assert!(b.join(MARKER).is_file());
+    assert!(!a.join(MARKER).exists(), "A no longer holds the saves");
+    // Back to EmuDome's own folder: no mark, no location file.
+    let home = run(&request(&p, &b, &p.default_root, &no_limit), &mut ignore).unwrap();
+    assert_eq!(home.marker, None);
+    finish(&p, &home);
+    assert!(!p.default_root.join(MARKER).exists());
+    assert!(!p.local.join(LOCATION_FILE).exists());
 }
