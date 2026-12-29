@@ -1572,7 +1572,7 @@
         "unit": "copie"
       },
       "autoexit": {
-        "name": "Salvataggio rapido automatico alla chiusura",
+        "name": "Salvataggio quando chiudi il gioco",
         "desc": "Spento, chiudere il gioco non salva. Gli automatici restano un backup ed EmuDome chiede se salvare. Acceso, la chiusura salva in un automatico."
       },
       "resume": {
@@ -1585,8 +1585,8 @@
         }
       },
       "undo": {
-        "name": "Permetti di annullare un caricamento",
-        "desc": "Tiene da parte la partita prima di ogni caricamento."
+        "name": "Annulla dopo un caricamento",
+        "desc": "«Annulla» resta nel menu finché non salvi di nuovo."
       },
       "backups": {
         "name": "Backup del salvataggio del gioco",

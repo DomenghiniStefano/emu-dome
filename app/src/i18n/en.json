@@ -1572,7 +1572,7 @@
         "unit": "copies"
       },
       "autoexit": {
-        "name": "Automatic quick save on close",
+        "name": "Save when you close the game",
         "desc": "Off, closing the game saves nothing. The automatic saves stay a backup and EmuDome asks whether to save. On, closing saves into an automatic one."
       },
       "resume": {
@@ -1585,8 +1585,8 @@
         }
       },
       "undo": {
-        "name": "Allow undoing a load",
-        "desc": "Keeps your game aside before every load."
+        "name": "Undo after a load",
+        "desc": "“Undo” stays in the menu until you save again."
       },
       "backups": {
         "name": "Backups of the in-game save",
