@@ -2024,7 +2024,10 @@ impl<D: DriveApi> CloudService<D> {
         match error {
             None if left => self.set_owed(|owed| owed.max(Some(kind))),
             None => self.set_owed(|owed| owed.filter(|o| *o > kind)),
-            Some(e) if retry::wait_after(e) == Wait::No => self.set_owed(|_| None),
+            // Stopped: what this kind covers is dropped, not a full sync owed behind a light one.
+            Some(e) if retry::wait_after(e) == Wait::No => {
+                self.set_owed(|owed| owed.filter(|o| *o > kind));
+            }
             Some(_) => self.set_owed(|owed| owed.max(Some(kind))),
         }
     }
