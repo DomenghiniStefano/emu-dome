@@ -1277,6 +1277,14 @@ SCENARIOS["notice-bell-todo"] = {
   steps: [openBell, `[...document.querySelectorAll('button')].find(b => /^Da fare/.test(b.textContent.trim())).click()`],
 };
 SCENARIOS["notice-phone"] = { ...NOTICE_PHONE, steps: [openBell] };
+// The filters' spacing at the edges (frame a13-012, the filter «Non lette» chosen), upright and on its side.
+const unreadFilter = `[...document.querySelectorAll('button')].find(b => /^Non lette/.test(b.textContent.trim())).click()`;
+SCENARIOS["notice-phone-unread"] = { ...NOTICE_PHONE, steps: [openBell, unreadFilter] };
+SCENARIOS["notice-phone-unread-empty"] = {
+  ...NOTICE_PHONE,
+  steps: [openBell, `window.__emit('notifications://changed', [{ id: 3, at: Date.now() - 60000, read: true, notice: { kind: 'gamesFound', count: 3 } }])`, unreadFilter],
+};
+SCENARIOS["notice-side-unread"] = { ...NOTICE_PHONE, width: 780, height: 360, steps: [openBell, unreadFilter] };
 // #386: «Elimina tutte» and its confirm, on the computer and the phone (upright and on its side);
 // TV's head with the bell, and its panel.
 const toClearAll = `([...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elimina tutte').scrollIntoView(), true)`;
