@@ -14,7 +14,7 @@ export function usedController() {
 
 /**
  * A physical keyboard has been used in this run (Trello #118): kept until the app quits. On the
- * phone the keyboard's keys (C01's «Tasti della tastiera», C03's keyboard tab, G06's Esc, the
+ * phone the keyboard's keys (the keyboard's hub in C01, C03's F11 row, G06's Esc, the
  * search's F11) show only once this is true.
  */
 export const keyboardSeen = ref(false)

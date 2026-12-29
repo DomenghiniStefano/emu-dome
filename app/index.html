@@ -13,6 +13,9 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <title>EmuDome</title>
+    <!-- From public/, not an import: Vite would inline so small a file as a data: URL, which the
+         CSP refuses. Made by scripts/app-icons.mjs. -->
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
     <!--
       The startup splash (Trello #101, the owner's mockup, option A): the mark alone, centred on
       the graphite ground with the amber glow, from the first paint, before any script runs;

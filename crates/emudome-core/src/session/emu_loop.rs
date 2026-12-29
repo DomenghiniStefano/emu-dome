@@ -5,7 +5,7 @@
 //! the pacing resets are tested without a real core.
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -16,6 +16,7 @@ use super::{
     write_on_exit, Command, Event, ExitSave, ExitWrites, Outbox, Resume, SessionOptions, Shared,
     Speed, Writer, AUTO_SLOT,
 };
+use crate::close_flow::ExitStep;
 use crate::core::GameFiles;
 use crate::core_profile::StateLoadBlock;
 use crate::error::ErrorCode;
@@ -110,8 +111,9 @@ pub(super) struct EmuLoop<C: Core> {
     /// How many automatic saves are kept in turn (`saves.autokeep`).
     autosave_keep: u8,
     autosave_on_exit: bool,
-    /// Held for «Riprendere da dove eri?» ([`Resume::Ask`]) until the first unpause: no automatic
-    /// save is written meanwhile, by an exit, a flush or the timer.
+    /// Held until the first unpause, for «Riprendere da dove eri?» ([`Resume::Ask`]) or behind the
+    /// shell's opening scene ([`SessionOptions::hold_until_shown`]): no automatic save is written
+    /// meanwhile, by an exit, a flush or the timer.
     held: bool,
     /// The game's quick slot: what «Salva e chiudi» writes ([`ExitSave::QuickSlot`]).
     quick_slot: u8,
@@ -223,7 +225,7 @@ impl<C: Core> EmuLoop<C> {
             autosave_every: opts.autosave_every,
             autosave_keep: opts.autosave_keep,
             autosave_on_exit: opts.autosave_on_exit,
-            held: opts.resume == Resume::Ask,
+            held: opts.hold_until_shown || opts.resume == Resume::Ask,
             cheats: Vec::new(),
             quick_slot: crate::quick_slot::clamp(opts.quick_slot),
             exit_save: ExitSave::Setting,
@@ -434,7 +436,7 @@ impl<C: Core> EmuLoop<C> {
             // No frame runs while paused, so no check either: a change not written yet goes now.
             self.write_sram_if_changed(now, true);
         } else {
-            // The resume question answered: the game is the user's from here.
+            // On screen, the resume question answered: the game is the user's from here.
             self.held = false;
         }
         self.paused = paused;
@@ -730,7 +732,7 @@ impl<C: Core> EmuLoop<C> {
     fn flush(&mut self, now: Instant, done: Option<std::sync::mpsc::Sender<()>>) {
         self.io.sync();
         // Failures are logged and sent as events; the next flush tries again.
-        let _ = self.exit_writes(ExitSave::Setting);
+        let _ = self.exit_writes(ExitSave::Setting, |_| {});
         self.sram.written(self.core.sram(), now);
         if let Some(done) = done {
             // Nobody waits any more (timed out): nothing to tell.
@@ -881,8 +883,8 @@ impl<C: Core> EmuLoop<C> {
 
     /// The in-game save, and the state `exit` asks for ([`ExitSave`]): one automatic save when
     /// `saves.autoexit` says so, the quick slot for «Salva e chiudi». Written here and waited
-    /// for: closing and [`Command::Flush`] only.
-    fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
+    /// for: closing and [`Command::Flush`] only. `starting` is told each write as it starts.
+    fn exit_writes(&self, exit: ExitSave, starting: impl Fn(ExitStep)) -> ExitWrites {
         let slot = match exit {
             // Nothing was played: EmuDome writes nothing, the in-game save included.
             ExitSave::Nothing => return Ok(()),
@@ -899,7 +901,15 @@ impl<C: Core> EmuLoop<C> {
                 )
             }),
         };
+        if self.core.sram().is_some() {
+            starting(ExitStep::GameSave);
+        }
         write_on_exit(&self.core, &self.writer(), slot, |core, slot| {
+            starting(if crate::is_auto(slot) {
+                ExitStep::AutoSave
+            } else {
+                ExitStep::QuickSlot
+            });
             self.save_state_now(core, slot)
         })
     }
@@ -964,7 +974,16 @@ impl<C: Core> EmuLoop<C> {
         self.end_rumble();
         let io = std::mem::replace(&mut self.io, io::Io::Finished);
         io.finish();
-        let written = self.exit_writes(self.exit_save);
+        let written = self.exit_writes(self.exit_save, |step| {
+            self.shared.exit_steps.lock().push(step);
+        });
+        // A core that keeps the save itself has no save RAM: its write is the unload, after the
+        // others.
+        if self.exit_save != ExitSave::Nothing
+            && self.shared.saves_on_unload.load(Ordering::Relaxed)
+        {
+            self.shared.exit_steps.lock().push(ExitStep::GameSave);
+        }
         let Self { core, events, .. } = self;
         core.end(false);
         let _ = events.send(Event::Stopped);
@@ -1227,6 +1246,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::{EmuLoop, Flow};
+    use crate::close_flow::ExitStep;
     use crate::core::GameFiles;
     use crate::core_profile::StateLoadBlock;
     use crate::error::ErrorCode;
@@ -1259,6 +1279,7 @@ mod tests {
             autosave_keep: 3,
             quick_slot: 1,
             resume: crate::session::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -2037,6 +2058,51 @@ mod tests {
     }
 
     #[test]
+    fn a_core_that_saves_as_it_unloads_has_that_write_named_last() {
+        for (name, exit, expected) in [
+            (
+                "loop-steps-unload",
+                ExitSave::Setting,
+                vec![ExitStep::GameSave, ExitStep::AutoSave, ExitStep::GameSave],
+            ),
+            ("loop-steps-unload-nothing", ExitSave::Nothing, Vec::new()),
+        ] {
+            let mut r = rig(name);
+            r.frames(2);
+            let shared = r.lp.shared.clone();
+            shared.saves_on_unload.store(true, Ordering::Relaxed);
+            let _kept = stop_as(r, exit);
+            assert_eq!(*shared.exit_steps.lock(), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn stopping_says_each_exit_write_and_a_flush_says_none() {
+        for (name, exit, expected) in [
+            (
+                "loop-steps-auto",
+                ExitSave::Setting,
+                vec![ExitStep::GameSave, ExitStep::AutoSave],
+            ),
+            (
+                "loop-steps-quick",
+                ExitSave::QuickSlot,
+                vec![ExitStep::GameSave, ExitStep::QuickSlot],
+            ),
+            ("loop-steps-skip", ExitSave::Skip, vec![ExitStep::GameSave]),
+            ("loop-steps-nothing", ExitSave::Nothing, Vec::new()),
+        ] {
+            let mut r = rig(name);
+            r.frames(2);
+            r.cmd(Command::Flush(None));
+            let shared = r.lp.shared.clone();
+            assert!(shared.exit_steps.lock().is_empty(), "{name}: a flush");
+            let _kept = stop_as(r, exit);
+            assert_eq!(*shared.exit_steps.lock(), expected, "{name}");
+        }
+    }
+
+    #[test]
     fn closing_with_skip_leaves_the_auto_quick_save_untouched_and_writes_the_in_game_save() {
         // `saves.autoexit` is on in the rig: skipping beats it.
         let mut r = rig("loop-exit-skip");
@@ -2132,6 +2198,38 @@ mod tests {
     fn after_the_first_unpause_a_held_session_saves_as_before() {
         let mut r = rig_with("loop-held-answered", |opts, _| {
             opts.resume = crate::session::Resume::Ask;
+        });
+        r.frames(2);
+        r.cmd(Command::SetPaused(true));
+        r.cmd(Command::SetPaused(false));
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.on_disk(&r.files.slot(AUTO_SLOT)), Some(5));
+    }
+
+    #[test]
+    fn held_behind_the_opening_scene_a_close_writes_no_automatic_save() {
+        // The shell's opening scene (`hold_until_shown`): paused, never seen, then the window
+        // closed. `saves.autoexit` is on in the rig.
+        let mut r = rig_with("loop-held-scene", |opts, _| {
+            opts.hold_until_shown = true;
+        });
+        std::fs::write(r.files.slot(AUTO_SLOT), b"the user's progress").unwrap();
+        let before = auto_files(&r.files);
+        r.frames(2);
+        r.cmd(Command::SetPaused(true));
+        r.cmd(Command::Flush(None));
+        assert_eq!(auto_files(&r.files), before);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        assert_eq!(auto_files(&files), before);
+        // The in-game save is written as always.
+        assert!(files.sram.is_file());
+    }
+
+    #[test]
+    fn once_the_shell_lets_the_shown_game_go_it_saves_as_before() {
+        let mut r = rig_with("loop-held-shown", |opts, _| {
+            opts.hold_until_shown = true;
         });
         r.frames(2);
         r.cmd(Command::SetPaused(true));
@@ -2262,6 +2360,7 @@ mod tests {
             let mut r = rig(name);
             let path = r.files.cheats();
             let cheats = vec![crate::cheats::Cheat {
+                format: crate::cheats::CheatFormat::Auto,
                 name: "Soldi".into(),
                 code: "02000000 00000063".into(),
                 enabled: true,

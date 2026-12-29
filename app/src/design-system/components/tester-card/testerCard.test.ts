@@ -94,4 +94,16 @@ describe('TesterCard', () => {
     expect(document.activeElement).toBe(root.querySelector('button'))
     expect(left).toBe(1)
   })
+
+  it('emits «enter» when the focus comes in and at a press, to start the test again', async () => {
+    let entered = 0
+    const root = await scope(() => [
+      h(TesterCard, { keys: KEYS, held: [], onEnter: () => entered++ }),
+    ])
+    const card = root.querySelector<HTMLElement>('[data-slot="ed-tester"]')!
+    card.focus()
+    expect(entered).toBe(1)
+    card.click()
+    expect(entered).toBe(2)
+  })
 })

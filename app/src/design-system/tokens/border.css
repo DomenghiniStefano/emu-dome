@@ -21,3 +21,8 @@
   --outline-offset-ring: var(--ring-offset);
   --outline-offset-ring-inset: var(--ring-offset-inset);
 }
+/* Ridisegno 2 · 03: the chosen check's edge in Chiaro, 1.5 inside (bundle.css
+   `.ed-card__check … box-shadow:inset 0 0 0 1.5px var(--accent-text)`). Name not in the package. */
+:root {
+  --border-width-check: 1.5px;
+}

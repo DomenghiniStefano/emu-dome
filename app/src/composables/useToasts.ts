@@ -20,11 +20,16 @@ export interface Toasts {
   failWith: (e: unknown) => void
   /** Takes a toast away (its time is up, or its action was pressed). */
   dismiss: (id: number) => void
+  /** Takes away the errors saying `text`, waiting or shown: a screen now says it itself. */
+  withdraw: (text: string) => void
+  /** The last `withdraw`, for the Snackbar host, which holds what left the list. */
+  readonly withdrawn: Readonly<Ref<{ text: string } | null>>
 }
 
 export function createToasts(): Toasts {
   const list = ref<Toast[]>([])
   let next = 0
+  const withdrawn = ref<{ text: string } | null>(null)
   const push = (text: string, kind: ToastKind, opts: ToastOptions = {}) => {
     list.value = [...list.value, { ...opts, id: next++, text, kind }]
   }
@@ -34,6 +39,11 @@ export function createToasts(): Toasts {
     fail: text => push(text, ToastKind.Error),
     failWith: e => push(errorText(e), ToastKind.Error),
     dismiss: id => (list.value = list.value.filter(t => t.id !== id)),
+    withdrawn,
+    withdraw: text => {
+      list.value = list.value.filter(t => t.kind !== ToastKind.Error || t.text !== text)
+      withdrawn.value = { text }
+    },
   }
 }
 

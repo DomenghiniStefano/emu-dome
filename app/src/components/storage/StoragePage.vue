@@ -7,7 +7,7 @@
 // (-d). Every deletion asks first (StorageConfirm); a game's saves are never deleted here.
 // Controller: the shell's nav scope; B goes back from the chooser or the gallery to the page, then
 // out (this part's own `back`, nav.ts `useNavSection`).
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Eraser, Trash2 } from '@lucide/vue'
 import type { StorageGame } from '@/emu'
@@ -21,10 +21,10 @@ import { sizeLabel } from '@/i18n/labels'
 import { focusInitial, useNavSection } from '@/nav'
 import QuickSavesChooser from './QuickSavesChooser.vue'
 import ScreenshotsGallery from './ScreenshotsGallery.vue'
-import StorageWarning from './StorageWarning.vue'
 import SpaceCard from './SpaceCard.vue'
 import StorageConfirm from './StorageConfirm.vue'
 import StorageGameRow from './StorageGameRow.vue'
+import { coverStorageWarning } from './useStorageStatus'
 import { focusAfterRemoval } from './storage'
 import { useStorage } from './useStorage'
 
@@ -33,6 +33,8 @@ const { t } = useI18n()
 const store = useStorage()
 // The owner's words are the phone's («Togli dal telefono»); a computer says «computer».
 const { device, touchDensity } = useDeviceLayout()
+// This page says the room is low itself (SpaceCard): E13's banner stays off it (a12-001).
+onBeforeUnmount(coverStorageWarning())
 const onPhone = computed(() => device.value === 'phone')
 const removeLabel = computed(() =>
   onPhone.value ? t('storage.page.remove') : t('storage.page.removeHere'),
@@ -55,10 +57,7 @@ const heading = computed(() =>
 // r12-t01-spazio-d draws the page as a Settings entry with no way back on top (the phone's frame has
 // one): the desktop shows it only on the two lists under the page, which a mouse could not leave
 // otherwise. B / Esc go back everywhere.
-const backTo = computed(() => {
-  if (view.value !== 'page') return t('storage.page.title')
-  return touchDensity.value ? t('settingsUi.title') : undefined
-})
+const backTo = computed(() => view.value !== 'page' || touchDensity.value)
 /** «Altri dati» before the games on the phone (upright or on its side), after them elsewhere. */
 const otherFirst = computed(() => touchDensity.value)
 
@@ -96,13 +95,6 @@ useNavSection(root, {
   },
 })
 onMounted(() => root.value && focusInitial(root.value))
-
-/** The low-room warning's action: the games list, the heaviest first, is where room is freed. */
-function goToGames() {
-  const block = root.value?.querySelector<HTMLElement>('[data-storage-games]')
-  block?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-  block?.querySelector<HTMLElement>('[data-storage-game] button')?.focus({ preventScroll: true })
-}
 
 function askRemove(game: StorageGame) {
   removedAt = store.games.value.indexOf(game)
@@ -147,8 +139,6 @@ function closed() {
       @back="back"
     >
       <template v-if="view === 'page'">
-        <!-- The phone has E13's own warning at the top of the shell. -->
-        <StorageWarning v-if="!onPhone" :free-up="goToGames" />
         <template v-if="store.breakdown.value">
           <SpaceCard :breakdown="store.breakdown.value" :phone="onPhone" />
           <template
@@ -235,7 +225,7 @@ function closed() {
                   as="div"
                   :title="t('storage.page.temp')"
                   :sub="
-                    t('storage.page.tempLine', {
+                    t(onPhone ? 'storage.page.tempLine' : 'storage.page.tempLineHere', {
                       size: sizeLabel(store.breakdown.value.tempBytes),
                     })
                   "

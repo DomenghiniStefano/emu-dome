@@ -16,6 +16,8 @@
 //   works on the two-screen consoles only («Solo DS e 3DS»); `ndsOnly`: on the Nintendo DS alone
 //   («Solo DS», the microphone).
 // - `fixed`: a keyboard-only key, read and never changed («F11 solo da tastiera»); not in TV.
+// - Ridisegno 2 · 13: `desc`, a line under the name (`ed-setting__desc`, package a09-012: «Puoi
+//   usare anche il pulsante Home.» under the quick menu's shortcut), describing the field.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Undo2 } from '@lucide/vue'
 import { Badge } from '@/design-system/components/badge'
@@ -31,6 +33,7 @@ import {
   SETTING_ORIGIN,
   SETTING_RESET,
 } from '@/design-system/components/setting'
+import { settingDescVariants } from '@/design-system/components/setting-row/variants'
 import { useDsTexts } from '@/design-system/lib/texts'
 import {
   BINDING_ANNOUNCE,
@@ -51,9 +54,9 @@ const props = defineProps<{
   where?: string
   listening?: boolean
   countdown?: number
-  /** The user is on a controller: the listening is cancelled with a button held, not Esc. */
+  /** The user is on a controller: the listening is cancelled with its Home, not Esc. */
   controller?: boolean
-  /** On a controller, the name of the button held to cancel (the menu's back): «B» by default. */
+  /** On a controller, the name of the button that cancels: «Home» by default. */
   cancelKey?: string
   modified?: boolean
   /** Another row uses the same key: «L lo usa anche Select.» */
@@ -66,6 +69,10 @@ const props = defineProps<{
   ndsOnly?: boolean
   /** A keyboard-only key: its name, read in place of the field. */
   fixed?: string
+  /** A line under the name: what else does it («Puoi usare anche il pulsante Home.»). */
+  desc?: string
+  /** The page's first focus is this row's field (C02 in TV and on the desktop, a09-016). */
+  initial?: boolean
 }>()
 const emit = defineEmits<{
   capture: []
@@ -83,6 +90,7 @@ const ids = {
   field: `${id}-field`,
   mark: `${id}-mark`,
   badge: `${id}-badge`,
+  desc: `${id}-desc`,
   warning: `${id}-warning`,
   origin: `${id}-origin`,
   resolve: `${id}-resolve`,
@@ -98,7 +106,7 @@ const badge = computed(() =>
 )
 const cancelHint = computed(() =>
   props.controller
-    ? texts.value.captureCancelController.replace('{key}', props.cancelKey ?? 'B')
+    ? texts.value.captureCancelController.replace('{key}', props.cancelKey ?? 'Home')
     : texts.value.captureCancelKeyboard,
 )
 const showReset = computed(() => props.modified && !props.listening)
@@ -108,6 +116,7 @@ const describedby = computed(
     [
       props.modified && ids.mark,
       badge.value && ids.badge,
+      props.desc && ids.desc,
       props.warning && ids.warning,
       origin.value && ids.origin,
     ]
@@ -117,6 +126,13 @@ const describedby = computed(
 
 const resolveEl = ref<HTMLElement | null>(null)
 const field = ref<{ $el: HTMLElement } | null>(null)
+
+// X in TV (nav.ts's `contextmenu`) puts the default key back, as on a SettingRow.
+function more(e: MouseEvent) {
+  if (document.documentElement.dataset.layout !== 'tv' || !showReset.value || e.button === 2) return
+  e.preventDefault()
+  emit('reset')
+}
 
 function start() {
   if (!props.soon) emit('capture')
@@ -147,6 +163,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
     data-slot="ed-bind"
     :data-soon="soon ? 'true' : undefined"
     :class="bindingVariants({ fixed: fixed !== undefined })"
+    @contextmenu="more"
   >
     <div data-slot="ed-setting" :class="BINDING_ROW">
       <div
@@ -162,6 +179,14 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
           }}</span>
           <Badge v-if="badge" :id="ids.badge" :class="SETTING_BADGE">{{ badge }}</Badge>
         </div>
+        <p
+          v-if="desc"
+          :id="ids.desc"
+          data-slot="ed-setting__desc"
+          :class="settingDescVariants({ soon })"
+        >
+          {{ desc }}
+        </p>
         <FieldNote v-if="warning" :id="ids.warning" :tone="NoteTone.Warning">{{
           warning
         }}</FieldNote>
@@ -188,11 +213,13 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
           v-else
           :id="ids.field"
           ref="field"
+          :data-nav-initial="initial ? '' : undefined"
           :class="BINDING_CAPTURE"
           :labelledby="`${ids.title} ${ids.field}`"
           :aria-describedby="describedby"
           :aria-disabled="soon ? 'true' : undefined"
           :listening="listening"
+          :controller="controller"
           :countdown="countdown"
           :conflict="warning !== undefined || resolve !== undefined"
           @start="start"

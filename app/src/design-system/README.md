@@ -44,7 +44,15 @@ design-system/
     focus.css        the app's one focus ring while `data-nav` is on <html>, at the density's
                      `--d-ring`; `[data-ring]` moves it inside, around a group or row, or off
     motion.css       a busy spinner three times slower under «reduce motion» (unlayered, to beat the
-                     app's own switch in styles.css)
+                     app's own switch in styles.css); the package's enter / exit classes
+                     (`ed-enter-sheet` … `ed-stagger`) with their 120 ms fades under «reduce motion»
+    (scenes)         the designer's scenes.css, split by family (Ridisegno 2 · 04): Domì's core in
+                     components/domi/domi.css (global, imported last, recoloured by its own
+                     properties); the others beside the component that draws them and imported by
+                     it (empty-state/illo.css, scan/scan.css, game-open/game-open.css with the plain colours for its
+                     `oklch(from …)`,
+                     onboarding/onboarding.css), out of the startup CSS; reduced motion from the app's switch
+                     (`data-motion`); not Prettier-formatted
   lib/
     cn.ts            merges class lists, knowing the token names (read from tokens/ by themeKeys.ts)
     themeKeys.ts     the token names each Tailwind namespace declares, read from the CSS itself
@@ -66,7 +74,11 @@ design-system/
   components/        the components, one folder each, on Reka UI (button, link, kbd, badge, tooltip,
                      dialog, menu, select… every Kit card); `tag.ts` what Badge and Kbd share;
                      `navHarness.ts` the tests' stubbed layout, keyboard and nav scope
-  brand/             the app's mark (SVG; the startup splash in index.html shows it)
+  brand/             the mark, «Domì spento»: `emudome-mark.svg` (with its glow, above 40 px; the startup
+                     splash in index.html) and `-40` … `-16.svg`, redrawn for those sizes; the desktop
+                     and Android icons and the favicon come from them (scripts/app-icons.mjs). domiWake.ts
+                     (pure: springs, timeline) and domiWakeMount.ts wake it into Domì in the first run's
+                     splash
 ```
 
 ## A component: the pattern
@@ -267,8 +279,10 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   roving item, taken only when it chooses) and its `contextmenu` (X)), SettingOrder (an
   ordered choice with its Dialog), Swatches (the accent circles). Drawn only: the screens give the
   catalogue's data (cards 24 and 25).
-- `components/scope-bar/`: ScopeBar (the level the Settings change, the Segmented's look; the
-  console's Select; «Solo le modificate»; the row with no levels; `step(dir)` for L2 / R2).
+- `components/scope-bar/`: ScopeBar (Ridisegno 2 · 03, the package's `ed-scope`: «Valgono per» over
+  the voices `Tutti i giochi · <Console ⌄> · Un gioco ⌄` as radios, a second press on the chosen
+  console or game opens its list under the voice (ScopeMenu) or a sheet on the phone; the note
+  under them; «Solo le modificate»; the row with no levels; `step(dir)` for L2 / R2).
 - `components/setting.ts`: what SettingRow and BindingRow share (the name's line, «Modificato», the
   origin line and its Button).
 - A slot whose name has `__` is selected in index.css (`lead-after-lead:`, `in-popover-body:`),

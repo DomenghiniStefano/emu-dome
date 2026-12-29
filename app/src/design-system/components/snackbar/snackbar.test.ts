@@ -19,35 +19,54 @@ useNavHarness()
 const undo = { label: 'Annulla', run: () => {} }
 
 describe('the queue', () => {
-  it('shows one at a time, the others waiting in order', () => {
-    const a = { text: 'Slot 2 eliminato' }
+  it('Ridisegno 2 · 02: one at a time, the new replaces a plain one', () => {
+    const a = { text: 'Copertina cambiata' }
     const b = { text: '3 giochi aggiunti' }
     const q = enqueue(enqueue(EMPTY_QUEUE, a), b)
+    expect(q.current).toBe(b)
+    expect(q.waiting).toEqual([])
+    expect(dequeue(q).current).toBeNull()
+  })
+
+  it('fix round: one with «Annulla», in progress or an error is never replaced: the new one waits', () => {
+    const later = { text: '3 giochi aggiunti' }
+    for (const shown of [
+      { text: 'Slot 2 eliminato', action: undo },
+      { text: 'Salvataggio in corso', busy: true },
+      { text: 'Audio non disponibile', tone: SnackbarTone.Error },
+    ]) {
+      const q = enqueue(enqueue(EMPTY_QUEUE, shown), later)
+      expect(q.current).toBe(shown)
+      expect(q.waiting).toEqual([later])
+    }
+  })
+
+  it('fix round: one not drawn yet (`fresh`) is not replaced: both are shown, in order', () => {
+    const a = { text: 'Copertina cambiata' }
+    const b = { text: '3 giochi aggiunti' }
+    const q = enqueue(enqueue(EMPTY_QUEUE, a), b, true)
     expect(q.current).toBe(a)
-    expect(q.waiting).toEqual([b])
     expect(dequeue(q).current).toBe(b)
-    expect(dequeue(dequeue(q)).current).toBeNull()
   })
 
   it('an item with the key of one shown or waiting updates it in place', () => {
-    const q = enqueue(enqueue(EMPTY_QUEUE, { key: 'scan', text: '1 gioco aggiunto' }), {
-      key: 'sync',
-      text: 'Copia in corso',
-    })
-    const three = { key: 'scan', text: '3 giochi aggiunti' }
-    expect(enqueue(q, three).current).toBe(three)
-    const done = { key: 'sync', text: 'Copia completata' }
-    expect(enqueue(q, done).waiting).toEqual([done])
+    const saving = { key: 'save', text: 'Salvataggio in corso', busy: true }
+    const pad = { key: 'pad', text: 'Controller collegato', system: true }
+    const q = enqueue(enqueue(EMPTY_QUEUE, saving), pad)
+    const saved = { key: 'save', text: 'Salvato' }
+    expect(enqueue(q, saved).current).toBe(saved)
+    const gone = { key: 'pad', text: 'Controller scollegato', system: true }
+    expect(enqueue(q, gone).waiting).toEqual([gone])
   })
 
-  it('a system event replaces one with no action and waits only behind those with one', () => {
+  it('a system event replaces one with no action and waits behind one with an action', () => {
     const plain = { text: '3 giochi aggiunti' }
     const pad = { text: 'Controller collegato', system: true }
     expect(enqueue(enqueue(EMPTY_QUEUE, plain), pad).current).toBe(pad)
     const withAction = { text: 'Slot 2 eliminato', action: undo }
-    const q = enqueue(enqueue(enqueue(EMPTY_QUEUE, withAction), plain), pad)
+    const q = enqueue(enqueue(EMPTY_QUEUE, withAction), pad)
     expect(q.current).toBe(withAction)
-    expect(q.waiting).toEqual([pad, plain])
+    expect(q.waiting).toEqual([pad])
   })
 
   it('a system event waits behind an outcome in progress or an error, never replacing it', () => {
@@ -70,8 +89,12 @@ describe('the queue', () => {
     expect(snackbarDuration({ text: 't', tone: SnackbarTone.Error })).toBe(8000)
     expect(snackbarDuration({ text: 't', tone: SnackbarTone.Error }, { game: true })).toBe(8000)
     expect(snackbarDuration({ text: 't', busy: true })).toBeNull()
-    // In TV it has no action to wait for.
-    expect(snackbarDuration({ text: 't', action: undo }, { tv: true })).toBe(4000)
+    // Fix round: in TV too, 4 s, 8 s with «Annulla» (its key).
+    expect(snackbarDuration({ text: 't' }, { tv: true })).toBe(4000)
+    expect(snackbarDuration({ text: 't', action: undo }, { tv: true })).toBe(8000)
+    // Its «Annulla» elsewhere (the menu, a key): the same 8 s with no button.
+    expect(snackbarDuration({ text: 't', undoable: true }, { tv: true })).toBe(8000)
+    expect(snackbarDuration({ text: 't', undoable: true })).toBe(8000)
   })
 })
 
@@ -91,23 +114,33 @@ describe('SnackbarHost', () => {
       await nextTick()
     }
     const text = () => root.querySelector('[data-slot="ed-snackbar"]')?.textContent?.trim()
-    return { root, show, text }
+    // Several in one tick, as a source that tells all its news at once.
+    const showAll = async (...items: SnackbarItem[]) => {
+      items.forEach(i => api.value!.show(i))
+      await nextTick()
+    }
+    return { root, show, showAll, text }
   }
   const later = async (ms: number) => {
     vi.advanceTimersByTime(ms)
     await nextTick()
   }
 
-  it('shows them one at a time, each for its time', async () => {
+  it('shows one at a time for its time; a new one takes its place at once', async () => {
     const { show, text } = await host()
-    await show({ text: 'Slot 2 eliminato' })
+    const first = vi.fn()
+    await show({ text: 'Slot 2 eliminato', gone: first })
+    await later(1000)
     await show({ text: '3 giochi aggiunti' })
-    expect(text()).toBe('Slot 2 eliminato')
-    await later(3999)
-    expect(text()).toBe('Slot 2 eliminato')
-    await later(1)
     await later(200)
     expect(text()).toBe('3 giochi aggiunti')
+    expect(first).toHaveBeenCalledTimes(1)
+    // Its own full time from now: 4 s.
+    await later(3799)
+    expect(text()).toBe('3 giochi aggiunti')
+    await later(1)
+    await later(200)
+    expect(text()).toBeUndefined()
   })
 
   it('held while the pointer is on it, then the time left', async () => {
@@ -142,6 +175,38 @@ describe('SnackbarHost', () => {
     await later(200)
     expect(run).toHaveBeenCalledTimes(1)
     expect(text()).toBeUndefined()
+    expect(document.activeElement).toBe(before)
+  })
+
+  it('fix round: two health errors told together are both shown, in turn', async () => {
+    const { showAll, text } = await host()
+    await showAll(
+      { text: 'Nessun dispositivo audio', tone: SnackbarTone.Error },
+      { text: 'Controller non disponibili', tone: SnackbarTone.Error },
+    )
+    expect(text()).toContain('Nessun dispositivo audio')
+    await later(8000)
+    await later(200)
+    expect(text()).toContain('Controller non disponibili')
+  })
+
+  it('fix round: two plain outcomes told together are both shown, in order', async () => {
+    const { showAll, text } = await host()
+    await showAll({ text: 'Copertina cambiata' }, { text: '3 giochi aggiunti' })
+    expect(text()).toBe('Copertina cambiata')
+    await later(4000)
+    await later(200)
+    expect(text()).toBe('3 giochi aggiunti')
+  })
+
+  it('fix round: the focused one updated by its key loses its button: the focus goes back', async () => {
+    const { root, show } = await host()
+    const before = root.querySelector<HTMLElement>('[data-before]')!
+    await show({ key: 'sync', text: 'Copia non riuscita', tone: SnackbarTone.Error, action: undo })
+    ;[...root.querySelectorAll<HTMLElement>('button')]
+      .find(b => b.textContent?.trim() === 'Annulla')!
+      .focus()
+    await show({ key: 'sync', text: 'Copia completata' })
     expect(document.activeElement).toBe(before)
   })
 
@@ -190,13 +255,14 @@ describe('SnackbarHost', () => {
     expect(text()).toContain('B')
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).not.toHaveBeenCalled()
-    // A waiting one replaced, and one updated in place bringing its own `gone` again.
-    const waiting = vi.fn()
-    await show({ key: 'w', text: 'Copia in corso', gone: waiting })
-    await show({ key: 'w', text: 'Copia completata', gone: waiting })
-    expect(waiting).not.toHaveBeenCalled()
+    // A waiting one (behind one with «Annulla») updated in place bringing its own `gone` again,
+    // then replaced by its key.
+    const updated = vi.fn()
+    await show({ key: 'w', text: 'Copia in corso', gone: updated })
+    await show({ key: 'w', text: 'Copia completata', gone: updated })
+    expect(updated).not.toHaveBeenCalled()
     await show({ key: 'w', text: 'Copia non riuscita', gone: vi.fn() })
-    expect(waiting).toHaveBeenCalledTimes(1)
+    expect(updated).toHaveBeenCalledTimes(1)
     expect(second).not.toHaveBeenCalled()
   })
 
@@ -215,10 +281,12 @@ describe('SnackbarHost', () => {
     expect(waiting).toHaveBeenCalledTimes(1)
   })
 
-  it('in TV it has no action and nothing to focus, and leaves after 4 s', async () => {
+  it('in TV it has no button and nothing to focus; with «Annulla» it leaves after 8 s', async () => {
     const { root, show, text } = await host(SnackbarHostForm.Tv)
     await show({ text: 'Slot 2 eliminato', action: undo })
     expect(root.querySelector('[data-slot="ed-snackbar"] button')).toBeNull()
+    await later(4000)
+    expect(text()).toContain('Slot 2 eliminato')
     await later(4000)
     await later(200)
     expect(text()).toBeUndefined()

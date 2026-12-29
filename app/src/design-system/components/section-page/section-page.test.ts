@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
+import { AppShell } from '@/design-system/components/app-shell'
 import { dispatchNav } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
 import { Button } from '@/design-system/components/button'
@@ -24,17 +25,45 @@ describe('SectionPage', () => {
     expect(root.querySelector('h2')?.textContent).toBe('Immagine')
   })
 
-  it('Ridisegno 26: a page under another: its way back first, pressed with A; `as` its element', async () => {
+  it('Ridisegno 2 · 05: an inner page: its head the AppBar, the round way back first, pressed with A', async () => {
     const back = vi.fn()
     const root = await scope(() => [
-      h(SectionPage, { title: 'Spazio', back: 'Impostazioni', as: 'div', onBack: back }),
+      h(SectionPage, {
+        title: 'Spazio',
+        lead: 'Cosa occupa.',
+        back: true,
+        as: 'div',
+        onBack: back,
+      }),
     ])
     expect(root.querySelector('main')).toBeNull()
-    const link = root.querySelector('[data-slot="ed-hero__back"]')
-    expect(link?.textContent).toContain('Impostazioni')
-    expect(link?.classList).toContain('no-underline')
-    expect(document.activeElement).toBe(link)
+    const bar = root.querySelector('[data-slot="ed-appbar"]')
+    const way = bar?.querySelector('[data-slot="ed-appbar__back"]')
+    expect(way?.getAttribute('aria-label')).toBe('Back')
+    // The AppBar's title names the page; the lead stays under it.
+    const id = root.querySelector('[data-slot="ed-page"]')?.getAttribute('aria-labelledby') ?? ''
+    expect(bar?.querySelector(`[id="${id}"]`)?.textContent?.trim()).toBe('Spazio')
+    expect(root.querySelector('[data-slot="ed-page__lead"]')?.textContent).toBe('Cosa occupa.')
+    expect(document.activeElement).toBe(way)
     dispatchNav('confirm')
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
+  it('an inner page inside an AppShell tells it, and hides its own AppBar on the phone', async () => {
+    const back = vi.fn()
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        h(AppShell, { title: 'Impostazioni' }, () =>
+          h(SectionPage, { title: 'Spazio', back: true, onBack: back }),
+        ),
+      ]),
+    ])
+    await nextTick()
+    const shellBar = root.querySelector('[data-slot="ed-shell__bar"]')
+    expect(shellBar?.querySelector('[data-slot="ed-appbar__title"]')?.textContent).toBe('Spazio')
+    const pageBar = root.querySelector('[data-slot="ed-page"] [data-slot="ed-appbar"]')
+    expect(pageBar?.classList).toContain('touch:hidden')
+    shellBar?.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')?.click()
     expect(back).toHaveBeenCalledTimes(1)
   })
 

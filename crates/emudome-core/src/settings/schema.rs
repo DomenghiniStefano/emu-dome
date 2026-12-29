@@ -4,7 +4,7 @@
 //! Every entry has a stable key `<prefix>.<key>` (e.g. `video.scale`), and its texts live in the
 //! interface under `settings.<key>.name|desc` and `settings.<key>.option.<id>`. The page it is
 //! shown on is its own field: usually the key's prefix, but not always (the «Avanzate» page holds
-//! the `perf.*`, `cores.*` and `adv.*` keys, which never change).
+//! the `perf.*` and `cores.*` keys, which never change).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -196,6 +196,10 @@ pub enum Kind {
         max: i64,
         step: i64,
         unit: Unit,
+        /// The only values the interface offers, ascending from `min` to `max` (a core that
+        /// takes only some, `saves.rtcdays`); empty: every step. A stored value between them
+        /// stays valid and is kept as it is.
+        values: &'static [i64],
     },
     /// A file path, empty for none. Value: text.
     File,
@@ -412,6 +416,9 @@ pub struct Entry {
     /// The consoles whose games the entry is about (the DS / 3DS screens: the two-screen ones);
     /// empty: every console. A page's console level offers only the consoles of its entries.
     pub consoles: &'static [super::ConsoleId],
+    /// Read when a game starts, not while it runs: the row says «Vale dal prossimo avvio di un
+    /// gioco.» (DS.md §3, class C).
+    pub next_game: bool,
 }
 
 impl Entry {
@@ -592,12 +599,17 @@ pub fn page_entries(page: &str) -> impl Iterator<Item = &'static Entry> + '_ {
         .filter(move |e| e.page() == page)
 }
 
-/// A group of pages in the category list («GIOCO», «CONTROLLI», …).
+/// A group of pages in the category list («Gioco», «Controlli», …).
 #[derive(Clone, Copy, Debug, Serialize, TS)]
 #[ts(rename = "SettingPageGroup")]
 pub struct PageGroup {
     pub id: &'static str,
     pub pages: &'static [&'static str],
+    /// Drawn without its title (the list's first rows: Cloud).
+    pub untitled: bool,
+    /// Drawn as one row of its own (`settings.groups.<id>`, «Avanzate») at the end of the group
+    /// before it; its pages open from that row's page.
+    pub folded: bool,
 }
 
 /// A heading of a settings page and the entries under it, in order.
@@ -680,6 +692,11 @@ pub struct EntryDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub count: Option<u32>,
+    /// Read when a game starts: the row says «Vale dal prossimo avvio di un gioco.». Absent
+    /// elsewhere.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub next_game: Option<bool>,
 }
 
 /// An option of a choice that the games of `consoles` cannot use. TypeScript: `SettingOptionConsoles`
@@ -766,6 +783,7 @@ pub fn schema(device: Device) -> SchemaDto {
                 wired: e.wired,
                 unavailable_options: Some(unavailable_options(e.key)).filter(|u| !u.is_empty()),
                 count: crate::core_profile::row_count(e.key),
+                next_game: e.next_game.then_some(true),
             })
             .collect(),
     }

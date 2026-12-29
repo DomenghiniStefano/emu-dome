@@ -7,7 +7,7 @@
 // the window is in the background. `hold` (the screen reader, «Tempi più lunghi»): one with an
 // action stays. Pressing its action runs it and dismisses it; the focus, if it was there, goes back
 // where it came from. `role="status"`: a reader hears it.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   EMPTY_QUEUE,
   type SnackbarItem,
@@ -17,21 +17,20 @@ import {
   snackbarDuration,
 } from './snackbar'
 import Snackbar from './Snackbar.vue'
-import {
-  SNACKBAR_ENTER,
-  SNACKBAR_LEAVE,
-  SnackbarHostForm,
-  snackbarFromVariants,
-  snackbarHostVariants,
-} from './variants'
+import { SnackbarHostForm, SnackbarMotion, snackbarHostVariants } from './variants'
 
-const props = withDefaults(defineProps<{ form?: SnackbarHostForm; hold?: boolean }>(), {
-  form: SnackbarHostForm.Desk,
-})
+const props = withDefaults(
+  defineProps<{
+    form?: SnackbarHostForm
+    hold?: boolean
+    /** The action is a key, not a button (the quick menu in TV): the screen calls `act()`. */
+    keyAction?: boolean
+  }>(),
+  { form: SnackbarHostForm.Desk },
+)
 
 const queue = ref<SnackbarQueue>(EMPTY_QUEUE)
 const current = computed(() => queue.value.current)
-const from = computed(() => snackbarFromVariants({ form: props.form }))
 
 // The time left of the one shown, counting only while nothing holds it.
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -56,7 +55,7 @@ function arm() {
   left = item
     ? snackbarDuration(item, {
         game: props.form === SnackbarHostForm.Game,
-        tv: props.form === SnackbarHostForm.Tv,
+        tv: props.form === SnackbarHostForm.Tv || props.keyAction,
         hold: props.hold,
       })
     : null
@@ -82,12 +81,22 @@ function replaced(before: SnackbarQueue, kept: SnackbarItem) {
     (i): i is SnackbarItem => !!i && !now.has(i) && i.gone !== kept.gone,
   )
 }
+/** The one shown came in this tick and was never drawn: it is not replaced (snackbar.ts). */
+let fresh = false
 /** Shows `item`, or queues it behind the one shown. One it replaces (the same key, or a plain
- * outcome a system event takes the place of) is gone. */
+ * outcome) is gone; the focus, if it was on the one replaced, goes back where it came from. */
 function show(item: SnackbarItem) {
   const before = queue.value
-  queue.value = enqueue(queue.value, item)
-  if (queue.value.current !== before.current) arm()
+  queue.value = enqueue(queue.value, item, fresh)
+  if (queue.value.current !== before.current) {
+    if (before.current && root.value?.contains(document.activeElement)) {
+      holds.delete('focus')
+      if (cameFrom?.isConnected) cameFrom.focus()
+    }
+    arm()
+    fresh = true
+    void nextTick(() => (fresh = false))
+  }
   replaced(before, item).forEach(i => i.gone?.())
 }
 /** The one shown leaves; the next comes. */
@@ -110,10 +119,18 @@ function withdraw(gone: (item: SnackbarItem) => boolean) {
   dropped.forEach(w => w.gone?.())
   if (shown && gone(shown)) dismiss()
 }
-function act(item: SnackbarItem) {
-  item.action?.run()
-  dismiss()
-}
+// The handlers are made at render for the item drawn: the bar leaving (`out-in`) stays clickable
+// for its exit, and its «Annulla» must not run the action of the one that replaced it.
+const handlersOf = (item: SnackbarItem) => ({
+  onAction() {
+    if (queue.value.current !== item) return
+    item.action?.run()
+    dismiss()
+  },
+  onClose() {
+    if (queue.value.current === item) dismiss()
+  },
+})
 function focusIn(e: FocusEvent) {
   if (!holds.has('focus') && e.relatedTarget instanceof HTMLElement) cameFrom = e.relatedTarget
   pause('focus')
@@ -132,7 +149,18 @@ onBeforeUnmount(() => {
   ;[current, ...waiting].forEach(i => i?.gone?.())
 })
 
-defineExpose({ show, dismiss, withdraw })
+/** Runs the action of the one shown, as its button would (a key in its place): false with none. */
+function act(): boolean {
+  const item = queue.value.current
+  if (!item?.action) return false
+  item.action.run()
+  dismiss()
+  return true
+}
+/** Whether the one shown has an action (the screen shows its key). */
+const acting = computed(() => !!queue.value.current?.action)
+
+defineExpose({ show, dismiss, withdraw, act, acting })
 </script>
 
 <template>
@@ -148,10 +176,8 @@ defineExpose({ show, dismiss, withdraw })
   >
     <Transition
       mode="out-in"
-      :enter-active-class="SNACKBAR_ENTER"
-      :leave-active-class="SNACKBAR_LEAVE"
-      :enter-from-class="from"
-      :leave-to-class="from"
+      :enter-active-class="SnackbarMotion.Enter"
+      :leave-active-class="SnackbarMotion.Exit"
     >
       <Snackbar
         v-if="current"
@@ -161,8 +187,8 @@ defineExpose({ show, dismiss, withdraw })
         :busy="current.busy"
         :action="current.action"
         :form
-        @action="act(current)"
-        @close="dismiss"
+        :key-action
+        v-bind="handlersOf(current)"
       />
     </Transition>
   </div>

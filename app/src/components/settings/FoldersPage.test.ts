@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { useRescan } from '@/composables/useRescan'
@@ -7,7 +7,7 @@ import type { LibraryFolder, LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
 import { library } from '@/lib/library'
 import { streamerMode } from '@/lib/streamerMode'
-import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import FoldersPage from './FoldersPage.vue'
 import { folderRows } from './folders'
 
@@ -45,12 +45,11 @@ const unlinkOf = (name: string) =>
   ) ?? undefined
 const byText = (text: string) =>
   [...document.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.trim() === text)
-const addButton = () => byText(t('library.folders.add'))
+const addButton = () => byText(t('library.addGamesMenu'))
 async function press(el: HTMLElement | undefined) {
   el?.focus()
-  nextMillisecond()
   el?.click()
-  await flushPromises()
+  await settle()
 }
 
 let toasts: Toasts
@@ -65,7 +64,7 @@ async function show() {
       { attachTo: document.body, global: { plugins: [i18n] } },
     ),
   )
-  await flushPromises()
+  await settle()
 }
 
 beforeEach(() => {
@@ -149,10 +148,10 @@ describe('FoldersPage (#471)', () => {
     expect(bridge.restoreFolder).toHaveBeenCalledExactlyOnceWith('D:/B')
     toast?.gone?.()
     // The release waits for «Annulla»'s answer.
-    await flushPromises()
+    await settle()
     expect(bridge.releaseFolder).not.toHaveBeenCalled()
     answer()
-    await flushPromises()
+    await settle()
     expect(bridge.releaseFolder).toHaveBeenCalledExactlyOnceWith('D:/B')
   })
 
@@ -195,17 +194,17 @@ describe('FoldersPage (#471)', () => {
     expect(button?.getAttribute('aria-busy')).toBe('true')
     // An older scan ending now is not this one: nothing said, still busy.
     library.lastScan = { run: library.scans, added: 5 }
-    await flushPromises()
+    await settle()
     expect(toasts.list.value).toHaveLength(0)
     expect(button?.getAttribute('aria-busy')).toBe('true')
     // Its scan: one game in, another gone (the list is as long as before), and says 1.
     library.scans++
     library.scanning = true
-    await flushPromises()
+    await settle()
     library.games = [{ folder: 'D:/B' }] as LibraryGame[]
     library.scanning = false
     library.lastScan = { run: library.scans, added: 1 }
-    await flushPromises()
+    await settle()
     expect(toasts.list.value.map(x => x.text)).toEqual([t('library.folders.found', { n: 1 }, 1)])
     expect(button?.getAttribute('aria-busy')).toBeNull()
   })
@@ -230,7 +229,7 @@ describe('FoldersPage (#471)', () => {
     await rescan()
     library.scans++
     library.lastScan = { run: library.scans, added: 2 }
-    await flushPromises()
+    await settle()
     expect(toasts.list.value).toHaveLength(0)
   })
 

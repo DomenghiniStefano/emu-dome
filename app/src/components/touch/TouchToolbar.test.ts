@@ -4,6 +4,7 @@ import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import TouchToolbar from './TouchToolbar.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
@@ -23,7 +24,6 @@ afterEach(() => {
   delete document.documentElement.dataset.density
 })
 
-const settle = () => new Promise(r => setTimeout(r, 0))
 const base = {
   where: 'Nintendo DS, in verticale',
   turnHint: 'Gira il telefono per sistemare anche la disposizione in orizzontale.',
@@ -82,8 +82,21 @@ describe('TouchToolbar', () => {
     // «Aggiungi» keeps its place, with why it cannot act.
     expect(items()[2]!.textContent).toContain('Non hai tolto nessun pulsante.')
     expect(document.querySelector('[data-slot="ed-dialog__note"]')?.textContent?.trim()).toBe(
-      'Gli schermi si possono solo spostare e ridimensionare.',
+      'Puoi solo spostare e ridimensionare lo schermo.',
     )
+  })
+
+  it('× «Esci senza salvare» leads the toolbar; it waits while a save is on its way', async () => {
+    const w = await open({ busy: true })
+    const first = w.find('[role="toolbar"]').element.querySelector('button')!
+    expect(first.getAttribute('aria-label')).toBe('Esci senza salvare')
+    first.click()
+    await settle()
+    expect(w.emitted('discard')).toBeUndefined()
+    await w.setProps({ busy: false })
+    first.click()
+    await settle()
+    expect(w.emitted('discard')).toHaveLength(1)
   })
 
   it('a tool that cannot act does nothing; one that can says so to the editor', async () => {
@@ -114,7 +127,6 @@ describe('TouchToolbar', () => {
       items()
         .find(i => word(i) === name)!
         .click()
-      await settle()
       await settle()
       expect(w.emitted(event)).toHaveLength(1)
     }

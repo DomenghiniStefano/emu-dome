@@ -50,8 +50,8 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 
             :href="`#kit/${s.id}`"
             class="inline-flex items-center gap-1 text-label text-accent-text"
             @click.prevent="go(s.id)"
-            >{{ s.title }}<Badge v-if="s.open > 0" :count="s.open"
-          /></a>
+            >{{ s.title }}<Badge v-if="s.open > 0">{{ s.open }}</Badge></a
+          >
         </div>
       </div>
     </div>

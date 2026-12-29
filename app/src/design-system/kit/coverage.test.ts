@@ -15,6 +15,7 @@ const sections = Object.keys(import.meta.glob('./sections/*Section.vue')).map(f 
 // own for them.
 const SHOWN_IN: Record<string, string> = {
   'action-bar': 'QuickMenu', // the quick menu's action row
+  'cloud-status': 'AppShell', // Ridisegno 2 · 02: the Cloud's state is part of the package's AppShell
   field: 'Input', // Field, FieldNote, Unavailable: the Input card's field
   list: 'ListItem',
   text: 'Foundations', // the text roles

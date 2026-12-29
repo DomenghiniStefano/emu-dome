@@ -70,6 +70,9 @@ async function refresh() {
 
 /** Applies the appearance settings now and follows their changes and the system's. */
 export function startAppearance() {
+  // At once with the system's preferences, before the app mounts: the first run's splash
+  // and scenes honour a system «reduce» from their first frame, not after the settings arrive.
+  apply()
   void refresh()
   systemMotion.addEventListener('change', apply)
   systemTransp.addEventListener('change', apply)

@@ -20,14 +20,62 @@ export type EditLevel = 'global' | 'console' | 'game'
 /** Every console, in the order the scope menu lists them. */
 export const CONSOLES: ConsoleId[] = ['gb', 'gbc', 'gba', 'nds', '3ds']
 
-/** T01 «In primo piano»: not a page of the schema, the section's first screen. */
+/** T01 «Impostazioni più usate»: not a page of the schema, the section's first screen. */
 export const OVERVIEW = 'overview'
 
 /** Pages too short for «Solo le modificate»: «Online e integrazioni» (r11 frames draw none). */
 export const NO_FILTER: ReadonlySet<string> = new Set(['online'])
 
+/** A row on a page leading to where its settings moved («Altrove», a11-008, a11-048): `to` the page,
+ * at the top of the page or at its end. */
+export interface Elsewhere {
+  to: string
+  title: MessageKey
+  sub: MessageKey
+  top: boolean
+}
+export const ELSEWHERE: ReadonlyMap<string, Elsewhere> = new Map([
+  [
+    'video',
+    {
+      to: 'screens',
+      title: 'settingsUi.elsewhere.video.title',
+      sub: 'settingsUi.elsewhere.video.sub',
+      top: true,
+    },
+  ],
+  [
+    'audio',
+    {
+      to: 'speed',
+      title: 'settingsUi.elsewhere.audio.title',
+      sub: 'settingsUi.elsewhere.audio.sub',
+      top: false,
+    },
+  ],
+])
+
 /** Pages that open with an explanation of their own (`settingsUi.intro.<page>`). */
 export const INTROS: ReadonlyMap<string, MessageKey> = new Map([['bios', 'settingsUi.intro.bios']])
+
+/**
+ * The line of a page with one level, in the scope bar's place (a11-008, a11-038, a11-059): its rows
+ * all of this device, «…e restano solo su questo computer / telefono, anche se usi il Cloud.»; a page
+ * of the «App» group, the app-wide line (none here: the bar's own); any other, «Queste impostazioni
+ * valgono per tutti i giochi.».
+ */
+export function pageNote(
+  schema: SettingsSchema,
+  page: string,
+  entries: SettingEntry[],
+): MessageKey | undefined {
+  if (entries.length > 0 && entries.every(e => e.perDevice))
+    return schema.device === 'phone'
+      ? 'settingsUi.scope.pageNote.phone'
+      : 'settingsUi.scope.pageNote.desktop'
+  if (schema.groups.some(g => g.id === 'app' && g.pages.includes(page))) return undefined
+  return 'settingsUi.scope.pageNote.games'
+}
 
 /** Settings › Libreria's block «Ricerca» (the catalogue's `library` / `search`): drawn on the page
  * «Cartelle dei giochi» (#471), not on its own page; a search still finds its rows. */
@@ -144,6 +192,53 @@ export interface ShownSection {
   id: string
   page: string
   entries: SettingEntry[]
+}
+
+/** «Lento e Veloce (scorciatoie)»: `speed.slow` and `speed.ffval` drawn on one range row. */
+export const RANGE_SLOW = 'speed.slow'
+export const RANGE_FAST = 'speed.ffval'
+
+/**
+ * The block draws the two speeds on one range row (SpeedRangeRow, a11-049) when it holds both and
+ * neither is locked at the level edited (`locked`: the row's lock, lockReason): `speed.slow` is a
+ * «Tutti i giochi» setting only, `speed.ffval` also a game's. Else each keeps its own row and lock.
+ */
+export function rangedSpeeds(sec: ShownSection, locked: (e: SettingEntry) => boolean): boolean {
+  const slow = sec.entries.find(e => e.key === RANGE_SLOW)
+  const fast = sec.entries.find(e => e.key === RANGE_FAST)
+  return !!slow && !!fast && !locked(slow) && !locked(fast)
+}
+
+/**
+ * A block whose every row is about other consoles' games (the catalogue's `consoles`): left out at
+ * a console's or a game's level of a console it is not about (package «Livello console»: the
+ * screen layout and «Schermi di DS e 3DS» only at Tutti i giochi, DS and 3DS; a11-025, a11-222).
+ */
+export const aboutOtherConsoles = (sec: ShownSection, console: ConsoleId | null): boolean =>
+  console !== null && sec.entries.every(e => !e.consoles.includes(console))
+
+/**
+ * «Schermi e immagine»'s layout rows drawn in the «Schermi di DS e 3DS» block (a11-035, 046), one
+ * block: first at a DS or 3DS console's level (and its games'), else where that block stands.
+ */
+export function withScreenBlock(
+  sections: ShownSection[],
+  console: ConsoleId | null,
+): ShownSection[] {
+  const is = (id: string) => (sec: ShownSection) => sec.page === 'screens' && sec.id === id
+  const layout = sections.find(is('layout'))
+  if (!layout) return sections
+  const own = sections.find(is('screens'))
+  const merged: ShownSection = {
+    page: 'screens',
+    id: 'screens',
+    entries: [...layout.entries, ...(own?.entries ?? [])],
+  }
+  const rest = sections.filter(sec => sec !== layout && sec !== own)
+  const first = console !== null && layout.entries.some(e => e.consoles.includes(console))
+  const image = rest.findIndex(is('image'))
+  const at = first ? 0 : image < 0 ? rest.length : image + 1
+  return [...rest.slice(0, at), merged, ...rest.slice(at)]
 }
 
 /** The search's sections have this id: their heading is the page's name. */

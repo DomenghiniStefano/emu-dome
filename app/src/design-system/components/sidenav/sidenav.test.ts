@@ -59,8 +59,13 @@ describe('SideNav', () => {
     ])
     const current = [...root.querySelectorAll('[aria-current]')]
     expect(current.map(e => e.getAttribute('aria-current'))).toEqual(['true'])
-    expect(current[0]?.textContent).toBe('Video1')
-    expect(root.querySelector('[data-slot="ed-badge"]')?.textContent).toBe('1')
+    // The changed settings under the name: the short words on screen, the whole ones for a screen
+    // reader («1 impostazione modificata»).
+    const count = current[0]?.querySelector('[data-slot="ed-modcount"]')
+    expect(count?.querySelector('[aria-hidden="true"]')?.textContent).toBe('1 changed')
+    expect(count?.querySelector('.sr-only')?.textContent).toBe('1 setting changed')
+    // No count, no line.
+    expect(root.querySelectorAll('[data-slot="ed-modcount"]')).toHaveLength(1)
   })
 
   it('scrolls only its own list to the current item, never the page', async () => {
@@ -75,7 +80,7 @@ describe('SideNav', () => {
     )
     await nextTick()
     const list = (w.element as HTMLElement).querySelector<HTMLElement>(
-      '[data-slot="ed-sidenav__groups"]',
+      '[data-slot="ed-sidenav__scroll"]',
     )!
     Object.defineProperty(list, 'clientHeight', { value: 100 })
     list.getBoundingClientRect = () => ({ top: 0 }) as DOMRect
@@ -86,7 +91,8 @@ describe('SideNav', () => {
     Object.defineProperty(cloud, 'offsetHeight', { value: 30 })
     await w.setProps({ current: 'cloud' })
     await nextTick()
-    expect(list.scrollTop).toBe(230)
+    // Down to the item and 32 more, clear of the fade at the bottom (300 + 30 + 32 - 100).
+    expect(list.scrollTop).toBe(262)
     expect(outer.scrollTop).toBe(0)
     expect(intoView).not.toHaveBeenCalled()
     intoView.mockRestore()

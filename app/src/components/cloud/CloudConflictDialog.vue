@@ -1,12 +1,13 @@
 <script setup lang="ts">
-// G04 «Due versioni del salvataggio» (Trello #31; frames r10-v06-g04): the game's save changed here
+// G04 «Due versioni del salvataggio» (Trello #31; a10-016, a10-017, a10-019): the game's save changed here
 // and on another device since the last sync. A wide Dialog with the two versions side by side (on
 // the phone one under the other, Kit «SaveConflict»): where each comes from («Questo computer» /
 // «Questo telefono» / «Questa TV», the other device's name), «Più recente» on the newer one, when
 // it was saved, the play time («—» when not known) and the size; «Tieni questa» on each keeps
 // that one and turns while Drive answers, the other side waiting. The other is never lost
-// (sync.rs `resolve_conflict`): this device's kept, Drive's stays as a copy on Drive; Drive's kept,
-// this device's stays as a copy on this device. «Tieni entrambe» (Low, not in the frame: the
+// (sync.rs `Syncer::resolve`): this device's kept, Drive's stays as a copy on Drive and, the in-game
+// save, on this device too, listed with the game's backups; Drive's kept, this device's stays as a
+// copy on this device. «Tieni entrambe» (Low, not in the frame: the
 // choice the old G04 had) keeps this device's and copies Drive's here too. «Decidi dopo» (Low,
 // the first focus), B, Esc and the × put the question off: it stays in the status card. One
 // choice at a time: the one sent turns, the others wait. Shown outside the game only

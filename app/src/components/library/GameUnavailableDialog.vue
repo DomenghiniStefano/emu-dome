@@ -4,7 +4,8 @@
 // - its folder is one Android no longer lets EmuDome read nor pick again (Download): «Scegli
 //   un’altra cartella…», «Scegli i file» (the High);
 // - its folder's permission was taken back: «Scegli di nuovo la cartella», the picker on it;
-// - its folder cannot be reached (moved, a disk unplugged): «Scegli un’altra cartella…»;
+// - its folder cannot be reached (moved or deleted), or is on a disk or card that is not there:
+//   «Scegli un’altra cartella…»;
 // - its file is gone: «Aggiungi il file».
 // Esc, B and the «×» are its safe way out. The dialog closes once the picker answered (the scan
 // then says what it found, L11) and stays while it is open, the action that opened it busy and the

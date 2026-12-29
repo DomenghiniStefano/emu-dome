@@ -1,5 +1,5 @@
 // V01: what every library game has saved (`saves_summary`), the games that have saves, and the
-// line the list shows for one («3 salvataggi rapidi · 1,3 MB»).
+// line the list shows for one («Gioco + 3 rapidi · 1,3 MB»).
 import { computed, ref, type Ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type LibraryGame, type SavesSummary } from '@/emu'
@@ -35,15 +35,6 @@ export function useSavesOverview(slotCount: Ref<number>, fail: ErrorSink) {
 
   const withSaves = computed(() => gamesWithSaves(library.games, summaries.value))
 
-  function detailOf(g: LibraryGame): string {
-    const s = summaries.value[g.id]
-    if (!s) return ''
-    const size = sizeLabel(s.bytes)
-    return s.quickCount > 0
-      ? t('saves.metaQuick', { n: s.quickCount, size }, s.quickCount)
-      : t('saves.metaInGame', { size })
-  }
-
   /** The list's line (V01): «Gioco + 3 rapidi · 1,3 MB», «Gioco · 128 kB», «2 rapidi · 768 kB». */
   function rowOf(g: LibraryGame): string {
     const s = summaries.value[g.id]
@@ -56,5 +47,5 @@ export function useSavesOverview(slotCount: Ref<number>, fail: ErrorSink) {
 
   const isBroken = (g: LibraryGame) => !!summaries.value[g.id]?.broken
 
-  return { loaded, withSaves, load, detailOf, rowOf, isBroken }
+  return { loaded, withSaves, load, rowOf, isBroken }
 }

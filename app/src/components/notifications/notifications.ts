@@ -1,6 +1,6 @@
 // X03, the notification centre (#386): what each notification says (its code and values from
-// Rust, `Notice`, turned into words here), its icon, tone and action, the «Da fare» / Oggi / Ieri
-// / Prima sections, the filters, when it happened, and the bell's count. Pure.
+// Rust, `Notice`, turned into words here), its icon, tone and action, the Oggi / Prima groups,
+// the filters, when it happened, and the bell's count. Pure.
 import type { GameId, Notification, SettingDevice } from '@/emu'
 import type { useI18n } from '@/i18n/typed'
 
@@ -42,6 +42,11 @@ export type NoticeIcon =
   | 'video'
   | 'controller'
   | 'data'
+  // The lines of the Cloud's «Attività» alone (`isHistory`).
+  | 'upload'
+  | 'download'
+  | 'settings'
+  | 'failed'
 
 /** One notification in words. */
 export interface NoticeView {
@@ -79,6 +84,26 @@ function syncDoneText(uploaded: number, downloaded: number, t: Words['t']): stri
   }
   if (uploaded > 0) return t('notifications.kind.syncDone.uploaded', { n: uploaded }, uploaded)
   return t('notifications.kind.syncDone.downloaded', { n: downloaded }, downloaded)
+}
+
+type Kind = Notification['notice']['kind']
+const HISTORY: ReadonlySet<Kind> = new Set<Kind>(['savesSynced', 'settingsSynced', 'syncFailed'])
+
+/** A line of the sync's history (Rust's `Notice::is_log`): «Attività» shows it, the bell does not. */
+export const isHistory = (n: Notification) => HISTORY.has(n.notice.kind)
+
+/** What a game's saves moved, in words with no full stop, as «Attività» draws them. */
+function savesMovedText(uploaded: number, downloaded: number, t: Words['t']): string {
+  if (uploaded > 0 && downloaded > 0) {
+    return t('notifications.kind.savesSynced.both', { uploaded, downloaded })
+  }
+  if (uploaded > 0) return t('notifications.kind.savesSynced.uploaded', { n: uploaded }, uploaded)
+  return t('notifications.kind.savesSynced.downloaded', { n: downloaded }, downloaded)
+}
+
+function movedIcon(uploaded: number, downloaded: number): NoticeIcon {
+  if (uploaded > 0 && downloaded > 0) return 'sync'
+  return uploaded > 0 ? 'upload' : 'download'
 }
 
 /** `device`: the schema's; on a phone the no-audio notice says what its button does there (no
@@ -141,6 +166,36 @@ export function noticeView(
         tone: NoticeTone.Faint,
         action: null,
       }
+    case 'savesSynced': {
+      const moved = savesMovedText(notice.uploaded, notice.downloaded, t)
+      return {
+        title: moved,
+        game: notice.game,
+        gameTitle: notice.title,
+        text: moved,
+        icon: movedIcon(notice.uploaded, notice.downloaded),
+        tone: NoticeTone.Faint,
+        action: null,
+      }
+    }
+    case 'settingsSynced': {
+      const files = notice.uploaded + notice.downloaded
+      return {
+        ...none,
+        title: t('notifications.kind.settingsSynced.title'),
+        text: t('notifications.kind.settingsSynced.text', { n: files }, files),
+        icon: 'settings',
+        tone: NoticeTone.Faint,
+      }
+    }
+    case 'syncFailed':
+      return {
+        ...none,
+        title: t('notifications.kind.syncFailed.title'),
+        text: t(`notifications.kind.syncFailed.reason.${notice.reason}`),
+        icon: 'failed',
+        tone: NoticeTone.Warning,
+      }
     case 'updateReady':
       return {
         ...none,
@@ -201,6 +256,9 @@ export function isToDo(n: Notification): boolean {
     case 'syncDone':
     case 'news':
     case 'controllerConnected':
+    case 'savesSynced':
+    case 'settingsSynced':
+    case 'syncFailed':
       return false
   }
 }
@@ -226,7 +284,7 @@ export const filterCounts = (list: readonly Notification[]): Record<NoticeFilter
   unread: unreadCount(list),
 })
 
-export type NoticeSectionKey = 'todo' | 'today' | 'yesterday' | 'earlier'
+export type NoticeSectionKey = 'today' | 'earlier'
 export interface NoticeSection {
   key: NoticeSectionKey
   items: Notification[]
@@ -236,8 +294,9 @@ export interface NoticeSection {
 export const localDay = (ms: number) => new Date(ms).toDateString()
 
 /**
- * «Da fare» first (however old), then the rest by the day it happened: today, yesterday,
- * earlier; newest first as the list is, empty sections left out. `dayOf` names a time's day.
+ * Ridisegno 2 · 14 (package SCHERMATE.md «13», `a13-006`): two groups by the day it happened,
+ * «Oggi» and «Prima» (what is to do is a filter, no longer a section); newest first as the list
+ * is, an empty group left out. `dayOf` names a time's day.
  */
 export function noticeSections(
   list: readonly Notification[],
@@ -245,14 +304,8 @@ export function noticeSections(
   dayOf: (ms: number) => string = localDay,
 ): NoticeSection[] {
   const today = dayOf(now)
-  const yesterday = dayOf(now - 86_400_000)
-  const keyOf = (n: Notification): NoticeSectionKey => {
-    if (isToDo(n)) return 'todo'
-    const day = dayOf(n.at)
-    if (day === today) return 'today'
-    return day === yesterday ? 'yesterday' : 'earlier'
-  }
-  const order: NoticeSectionKey[] = ['todo', 'today', 'yesterday', 'earlier']
+  const keyOf = (n: Notification): NoticeSectionKey => (dayOf(n.at) === today ? 'today' : 'earlier')
+  const order: NoticeSectionKey[] = ['today', 'earlier']
   return order
     .map(key => ({ key, items: list.filter(n => keyOf(n) === key) }))
     .filter(s => s.items.length > 0)

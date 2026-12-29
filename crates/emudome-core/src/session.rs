@@ -22,6 +22,7 @@ use parking_lot::Mutex;
 pub use emu_loop::{Core, CoreInfo};
 
 use crate::audio::AudioRing;
+use crate::close_flow::ExitStep;
 use crate::core::{GameFiles, StartError};
 use crate::error::ErrorCode;
 use crate::frame::Frame;
@@ -278,6 +279,12 @@ pub struct Shared {
     /// This session's save writes in progress ([`Writing`]): closing waits while one is
     /// ([`Session::close`]).
     pub(crate) writing: AtomicUsize,
+    /// The exit writes started by the ending session, in order, until the close flow takes them
+    /// ([`Session::take_exit_steps`]).
+    pub(crate) exit_steps: Mutex<Vec<ExitStep>>,
+    /// The core keeps the game's save itself and writes it as it unloads
+    /// ([`Session::saves_on_unload`]).
+    pub(crate) saves_on_unload: AtomicBool,
 }
 
 /// A save write in progress, counted in [`Shared::writing`] while this lives: its end, an error
@@ -351,6 +358,12 @@ pub struct SessionOptions {
     pub quick_slot: u8,
     /// What the session loads right after the game starts ([`Resume`]).
     pub resume: Resume,
+    /// Held until the first unpause, whatever [`SessionOptions::resume`] says: the shell keeps the
+    /// game paused behind its opening scene and lets it go once the game is on screen. Until then
+    /// no exit, flush or timer writes an automatic save (the game was never seen, and one would
+    /// become the newest save over the user's progress); the in-game save is written as always.
+    /// [`Resume::Ask`] holds the same way on its own.
+    pub hold_until_shown: bool,
     /// EmuDome's version, recorded beside every quick save with the core's
     /// ([`crate::saves::SlotMeta`]).
     pub app_version: String,
@@ -608,6 +621,12 @@ pub fn core_needs_restart(core_path: &Path) -> bool {
     CORES_NEEDING_RESTART.lock().contains(&core_key(core_path))
 }
 
+/// Whether any game was let go in this run of the app: its thread may still write into the saves
+/// (the saves' folder does not move then, `savesMoveNeedsRestart`).
+pub fn any_core_let_go() -> bool {
+    !CORES_NEEDING_RESTART.lock().is_empty()
+}
+
 fn mark_core_needs_restart(core_path: &Path) {
     let key = core_key(core_path);
     let mut cores = CORES_NEEDING_RESTART.lock();
@@ -779,6 +798,19 @@ impl Session {
             }
         }
         Some(written)
+    }
+
+    /// Says that this session's core keeps the game's save in files of its own
+    /// ([`crate::core_profile::SaveModel::CoreFiles`]): unloading it is then an exit write too,
+    /// named to the close flow.
+    pub fn saves_on_unload(&self) {
+        self.shared.saves_on_unload.store(true, Ordering::Relaxed);
+    }
+
+    /// The exit writes started since the last call, in order: the close flow reads them while
+    /// it waits after [`Session::stop`]. A [`Command::Flush`] reports none.
+    pub fn take_exit_steps(&self) -> Vec<ExitStep> {
+        std::mem::take(&mut *self.shared.exit_steps.lock())
     }
 
     /// Lets go of an emulation thread that stopped answering (E11) without waiting for it, since
@@ -1469,6 +1501,7 @@ mod tests {
                 autosave_keep: 3,
                 quick_slot: 1,
                 resume: crate::session::Resume::Off,
+                hold_until_shown: false,
                 app_version: "test".into(),
                 core_options: Vec::new(),
                 rewind_seconds: None,
@@ -1503,6 +1536,7 @@ mod tests {
             autosave_keep: 3,
             quick_slot: 1,
             resume: crate::session::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -1550,6 +1584,7 @@ mod tests {
             autosave_keep: 3,
             quick_slot: 1,
             resume: crate::session::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,

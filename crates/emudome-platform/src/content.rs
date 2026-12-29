@@ -85,6 +85,21 @@ pub fn document_tree_label(tree: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The storage volume of a picked tree of Android's device storage, when it is a removable one
+/// (`content://com.android.externalstorage.documents/tree/1A2B-3C4D%3AGames` is `1A2B-3C4D`);
+/// `None` for the built-in storage and for any other provider.
+pub(crate) fn removable_tree_volume(tree: &str) -> Option<String> {
+    let rest = tree.strip_prefix("content://com.android.externalstorage.documents/tree/")?;
+    let id = percent_decode(rest.split('/').next().unwrap_or_default());
+    let (volume, _) = id.split_once(':')?;
+    let removable = volume.len() == 9
+        && volume
+            .chars()
+            .enumerate()
+            .all(|(i, c)| (i == 4 && c == '-') || (i != 4 && c.is_ascii_hexdigit()));
+    removable.then(|| volume.to_owned())
+}
+
 /// The file name of a document as its URI spells it, for when the provider cannot be asked: the
 /// last part of the document id (`content://…/document/primary%3AGames%2FPokemon%20Ruby.gba` is
 /// `Pokemon Ruby.gba`). The URI's last `/document/` wins, so a tree URI names its document, not

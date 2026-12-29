@@ -15,7 +15,9 @@
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
-use emudome_core::close_flow::{wait_for_pushes, Action, CloseFlow, Input, Purpose, SAVED_VISIBLE};
+use emudome_core::close_flow::{
+    saved_hold, wait_for_pushes, Action, CloseFlow, ExitStep, Input, Purpose,
+};
 use emudome_core::{Closed, ErrorCode, ExitSave, CLOSE_TIMEOUT};
 use parking_lot::{Condvar, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
@@ -210,7 +212,7 @@ fn feed(app: &AppHandle, state: &AppState, input: Input, exit: ExitSave) -> bool
             }
             Action::StartClose => start(app, state, exit),
             Action::WaitAgain => *closer.wait_from.lock() = Instant::now(),
-            Action::HoldSaved => after(app, SAVED_VISIBLE, Input::SavedShown),
+            Action::HoldSaved(purpose) => after(app, saved_hold(purpose), Input::SavedShown),
             Action::Abandon => abandon(app, state),
             Action::Finish(purpose) => {
                 closer.finished.notify_all();
@@ -248,12 +250,25 @@ fn start(app: &AppHandle, state: &AppState, exit: ExitSave) {
     tauri::async_runtime::spawn_blocking(move || worker(&app));
 }
 
+/// What the close flow is told after one wait: the exit writes started since the last one, in
+/// the order they started, then the end once the thread answered (`written`).
+fn after_wait(steps: Vec<ExitStep>, written: Option<Result<(), ErrorCode>>) -> Vec<Input> {
+    let end = written.map(|written| match written {
+        Ok(()) => Input::Written,
+        Err(error) => {
+            log::warn!("the closing game's saves were not all written: {error:?}");
+            Input::Failed(error)
+        }
+    });
+    steps.into_iter().map(Input::Writing).chain(end).collect()
+}
+
 /// The worker: waits for the closing game's thread, `POLL` at a time, and reports a timeout
 /// each time `CLOSE_TIMEOUT` passes since the wait began.
 fn worker(app: &AppHandle) {
     let state = app.state::<AppState>();
     loop {
-        let (written, after_end) = {
+        let (written, steps, after_end) = {
             let mut closing = state.closer.closing.lock();
             let Some(current) = closing.as_mut() else {
                 // Let go («Close anyway») or closed by the last resort: nothing to report.
@@ -261,33 +276,27 @@ fn worker(app: &AppHandle) {
             };
             // Once it answers, the game's files are free again (the Saves screen refused them).
             let written = current.wait(POLL);
+            // Taken after the wait, so a thread that ended has said all of its writes.
+            let steps = current.take_exit_steps();
             let after_end = match written {
                 Some(_) => closing.take().and_then(|mut ended| ended.take_after_end()),
                 None => None,
             };
-            (written, after_end)
+            (written, steps, after_end)
         };
         // What the session left behind is looked at once its thread ended, off the lock.
         if let Some(check) = after_end {
             check();
         }
-        match written {
-            Some(written) => {
-                let input = match written {
-                    Ok(()) => Input::Written,
-                    Err(error) => {
-                        log::warn!("the closing game's saves were not all written: {error:?}");
-                        Input::Failed(error)
-                    }
-                };
-                feed(app, &state, input, ExitSave::Setting);
-                return;
-            }
-            None => {
-                if state.closer.wait_from.lock().elapsed() >= CLOSE_TIMEOUT {
-                    feed(app, &state, Input::TimedOut, ExitSave::Setting);
-                }
-            }
+        let ended = written.is_some();
+        for input in after_wait(steps, written) {
+            feed(app, &state, input, ExitSave::Setting);
+        }
+        if ended {
+            return;
+        }
+        if state.closer.wait_from.lock().elapsed() >= CLOSE_TIMEOUT {
+            feed(app, &state, Input::TimedOut, ExitSave::Setting);
         }
     }
 }
@@ -301,5 +310,32 @@ fn abandon(app: &AppHandle, state: &AppState) {
         let core = closing.core();
         closing.abandon();
         crate::say_core_needs_restart(app, core.name());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use emudome_core::close_flow::{ExitStep, Input};
+    use emudome_core::{ErrorCode, IoCause};
+
+    use super::after_wait;
+
+    #[test]
+    fn each_exit_write_is_told_in_order_and_before_the_end() {
+        let steps = vec![ExitStep::GameSave, ExitStep::AutoSave, ExitStep::GameSave];
+        let writing: Vec<Input> = steps.iter().copied().map(Input::Writing).collect();
+        assert_eq!(after_wait(steps.clone(), None), writing);
+        assert_eq!(
+            after_wait(steps.clone(), Some(Ok(()))),
+            [writing.clone(), vec![Input::Written]].concat()
+        );
+        let error = ErrorCode::SaveFileFailed {
+            cause: IoCause::Other,
+        };
+        assert_eq!(
+            after_wait(steps, Some(Err(error.clone()))),
+            [writing, vec![Input::Failed(error)]].concat()
+        );
+        assert_eq!(after_wait(Vec::new(), None), Vec::new());
     }
 }

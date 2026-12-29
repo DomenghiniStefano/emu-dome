@@ -429,7 +429,7 @@ pub async fn storage_delete_quick(
     crate::blocking(app, move |app| {
         crate::migration::wait(app);
         refuse_open(app, picked.iter().map(|p| &p.game))?;
-        let saves = app.state::<AppState>().save_dir();
+        let saves = app.state::<AppState>().saves_ready()?;
         let picked: Vec<(GameKey, u8)> = picked.into_iter().map(|p| (p.game, p.slot)).collect();
         let result = files::delete_quick_saves(&saves, &picked).map_err(delete_failed);
         // Whether it finished or stopped halfway, some files are gone: no old size after this.
@@ -447,7 +447,7 @@ pub async fn storage_delete_screenshots(
     names: Vec<String>,
 ) -> Result<usize, ErrorCode> {
     crate::blocking(app, move |app| {
-        let saves = app.state::<AppState>().save_dir();
+        let saves = app.state::<AppState>().saves_ready()?;
         let result = files::delete_screenshots(&saves, &game, &names).map_err(delete_failed);
         SIZES.forget(&saves);
         result

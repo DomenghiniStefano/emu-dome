@@ -38,6 +38,13 @@ pub(super) static TABLE: CoreTable = CoreTable {
                     ],
                 ),
                 (
+                    "gray",
+                    &[
+                        ("mgba_gb_colors", "Grayscale"),
+                        ("mgba_gb_colors_preset", "0"),
+                    ],
+                ),
+                (
                     "pocket",
                     &[
                         ("mgba_gb_colors", "GB Pocket"),

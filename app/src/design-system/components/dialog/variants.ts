@@ -22,6 +22,22 @@ export const DialogTone = {
 } as const
 export type DialogTone = (typeof DialogTone)[keyof typeof DialogTone]
 
+// Ridisegno 2 · 02: its form (DS.md §3 «quale contenitore», §4 «Dialog»).
+export const DialogForm = {
+  // The window on the desktop, the sheet from the bottom on the phone (no handle unless `drag`),
+  // the centred panel in TV.
+  Sheet: 'sheet',
+  // A confirmation or a notice that blocks (`ed-dialog--basic`): centred on the phone too, at most
+  // 560 (phone 400, TV 880), radius 28, an alertdialog; text actions on the right, the confirmation
+  // last (stacked: one under the other, the confirmation on top). No ×, no handle.
+  Basic: 'basic',
+  // A short task that needs attention (`ed-dialog--fullscreen`): on the phone the whole screen,
+  // its head 56 with the × «Annulla» on the left, the title, a small High on the right; no foot.
+  // The same head in the large window on the desktop and in the full-height panel in TV.
+  Fullscreen: 'fullscreen',
+} as const
+export type DialogForm = (typeof DialogForm)[keyof typeof DialogForm]
+
 // Its width.
 export const DialogSize = {
   // 512 on the desktop, the whole width on the phone, 896 in TV (512 holding a Menu).
@@ -52,16 +68,25 @@ export const dialogOverlayVariants = cva(
         [DialogSize.Fit]: 'touch:items-end',
         [DialogSize.Landscape]: 'touch:items-center',
       },
+      // Ridisegno 2 · 02: the basic one centred on the phone within the page's margin; the
+      // full-screen one fills it.
+      form: {
+        [DialogForm.Sheet]: '',
+        [DialogForm.Basic]:
+          'touch:items-center touch:p-layout-margin touch:landscape:py-layout-margin-touch',
+        [DialogForm.Fullscreen]: 'touch:items-stretch',
+      },
     },
-    defaultVariants: { size: DialogSize.Normal },
+    defaultVariants: { size: DialogSize.Normal, form: DialogForm.Sheet },
   },
 )
 
-// The panel. On the phone the sheet's radius only on top, its handle's room above (12) and the
-// system's bar below, the floating shadow (bundle.css: the sheet's own shadow loses to the
-// overlays' `shadow-lg` rule). It enters fading in from `scale-enter`, the sheet rising.
+// The panel. On the phone the sheet's radius only on top, the system's bar below, the floating
+// shadow (bundle.css: the sheet's own shadow loses to the overlays' `shadow-lg` rule). Its entry and
+// exit are the package's motion classes (`ed-enter-dialog`, `ed-enter-sheet`…), put on it bare by
+// DialogPanel (motion.css's reduced-motion rules match the bare class only).
 export const dialogVariants = cva(
-  'relative z-dialog flex max-h-(--d-dialog-max-h) w-(--d-dialog-w) max-w-full flex-col gap-(--d-gap-lg) rounded-(--d-r-sheet) bg-surface-high p-(--d-dialog-pad) font-sans text-ink shadow-dialog motion-ok:animate-dialog-in touch:rounded-b-none touch:bg-surface-sheet touch:pt-(--d-sheet-pad-top) touch:pb-(--d-sheet-pad-bottom) touch:shadow-lg touch:motion-ok:animate-sheet-in tv:has-[[data-slot=ed-menu]]:w-lg',
+  'relative z-dialog flex max-h-(--d-dialog-max-h) w-(--d-dialog-w) max-w-full flex-col gap-(--d-gap-lg) rounded-(--d-r-sheet) bg-surface-high p-(--d-dialog-pad) font-sans text-ink shadow-dialog touch:rounded-b-none touch:bg-surface-sheet touch:pb-(--d-sheet-pad-bottom) touch:shadow-lg tv:has-[[data-slot=ed-menu]]:w-lg',
   {
     variants: {
       size: {
@@ -69,15 +94,26 @@ export const dialogVariants = cva(
         [DialogSize.Wide]: 'w-4xl touch:w-full',
         [DialogSize.Fit]: 'w-fit max-w-dialog-fit touch:w-full touch:max-w-full',
         [DialogSize.Landscape]:
-          'touch:w-dialog-landscape touch:rounded-(--d-r-sheet) touch:p-(--d-dialog-pad) touch:motion-ok:animate-dialog-in',
+          'touch:w-dialog-landscape touch:rounded-(--d-r-sheet) touch:p-(--d-dialog-pad)',
       },
-      // Without a safe exit the sheet has no handle: its padding on top is the plain 24.
-      locked: { true: 'touch:pt-(--d-dialog-pad)', false: '' },
+      // Ridisegno 2 · 02: only a sheet that is dragged has the handle (`ed-dialog--drag`), and its
+      // room above the head (24 + 12); the others the plain 24.
+      drag: { true: 'touch:pt-(--d-sheet-pad-top)', false: 'touch:pt-(--d-dialog-pad)' },
+      form: {
+        [DialogForm.Sheet]: '',
+        [DialogForm.Basic]:
+          'max-h-(--d-dialog-basic-max-h) w-(--d-dialog-basic-w) min-w-(--d-dialog-basic-min) shadow-lg touch:rounded-(--d-r-sheet) touch:pb-(--d-dialog-pad)',
+        [DialogForm.Fullscreen]:
+          'w-4xl tv:h-full touch:h-full touch:max-h-none touch:w-full touch:gap-5 touch:rounded-none touch:pr-(--d-dialog-full-pr) touch:pl-(--d-dialog-full-pl) touch:pt-(--d-dialog-full-pt) touch:pb-(--d-dialog-full-pb) touch:shadow-none',
+      },
     },
-    defaultVariants: { size: DialogSize.Normal, locked: false },
+    defaultVariants: { size: DialogSize.Normal, drag: false, form: DialogForm.Sheet },
   },
 )
 export type DialogVariants = VariantProps<typeof dialogVariants>
+
+/** A basic Dialog whose text actions carry icons: TV wider, so they stay on one row. */
+export const DIALOG_BASIC_ICONS = 'tv:w-(--d-dialog-basic-w-icons)'
 
 export const DIALOG_HEAD = 'flex items-start gap-3 tv:gap-4'
 /** The tone's icon sits on the title's first line: as tall as `heading`'s line. */
@@ -109,6 +145,8 @@ export const DIALOG_FILE = `${DIALOG_TEXT} wrap-anywhere`
 export const DIALOG_THUMB = 'aspect-4/5 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
 /** The ×: desktop only, pulled into the padding's corner. */
 export const DIALOG_CLOSE = '-mr-1 touch:hidden tv:hidden'
+/** A list sheet in the phone's landscape window: it has no handle there, so the × stays. */
+export const DIALOG_CLOSE_SIDE = 'touch:inline-flex'
 /** The body scrolls; it keeps room for the focus ring of what is at its edges, at its sides that of
  * a choice row too, which hangs out of the column (`--d-dialog-room`, Ridisegno 25f). In the phone's
  * landscape window it grows to its content instead: the scroller around the head scrolls it. */
@@ -117,23 +155,29 @@ export const dialogBodyVariants = cva(
   {
     variants: {
       landscape: { true: 'touch:shrink-0 touch:overflow-visible', false: '' },
+      basic: { true: 'shrink-0 overflow-visible', false: '' },
     },
-    defaultVariants: { landscape: false },
+    defaultVariants: { landscape: false, basic: false },
   },
 )
 
 /** UX decision 57 (name not in the Kit, `ed-dialog__scroll`): around the head and the body. No box
  * of its own (`contents`) except in the phone's landscape window, where the 360 px height left the
  * body a sliver: there the title, the text and the body scroll together and only the actions stay
- * fixed. It keeps the ring's room like the body. */
+ * fixed. It keeps the ring's room like the body. The basic Dialog does it at every density: its
+ * long text is in the head, and its foot stays. */
 export const dialogScrollVariants = cva('contents', {
   variants: {
     landscape: {
       true: 'touch:-mx-(--d-dialog-room) touch:-my-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-x-hidden touch:overflow-y-auto touch:overscroll-contain touch:px-(--d-dialog-room) touch:py-(--d-ring-room) touch:touch-pan-y',
       false: '',
     },
+    basic: {
+      true: '-mx-(--d-dialog-room) -my-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-x-hidden overflow-y-auto overscroll-contain px-(--d-dialog-room) py-(--d-ring-room) touch:touch-pan-y',
+      false: '',
+    },
   },
-  defaultVariants: { landscape: false },
+  defaultVariants: { landscape: false, basic: false },
 })
 
 // The actions: on the right, the High last; on the phone one under the other, full width; in TV on
@@ -153,6 +197,35 @@ export const dialogFootVariants = cva('mt-2 tv:mt-4', {
   },
   defaultVariants: { stack: false, landscape: false },
 })
+/** Ridisegno 2 · 02: the basic Dialog's text actions on the right, 4 apart, on every density (their
+ * own width on the phone too); stacked (`ed-dialog__foot--stack`), one under the other on the
+ * right, the confirmation on top (bundle.css 2962-2965). */
+export const DIALOG_FOOT_BASIC = 'mt-2 flex flex-wrap items-center justify-end gap-1 tv:mt-4'
+export const DIALOG_FOOT_BASIC_STACK = 'mt-2 flex flex-col items-end gap-1 tv:mt-4'
+/** The full-screen Dialog's head (bundle.css 3268-3272): at least 56, its items centred 8 apart,
+ * the title at `subhead`, the metadata at `caption`, the × and the action at their size. */
+export const DIALOG_HEAD_FULL = 'flex min-h-14 items-center gap-2'
+export const DIALOG_TITLE_FULL =
+  'm-0 text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium'
+export const DIALOG_META_FULL =
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
+export const DIALOG_HEAD_ACTION = 'flex-none'
+/** Its body takes the rest of the screen. */
+export const DIALOG_BODY_FULL = 'flex-1'
+
+/** Ridisegno 2 · 02: the package's motion classes (DS.md §4 «Motion», styles/motion.css), bare
+ * on the element: the window fades in from 0.96, the phone's sheet and full-screen Dialog rise
+ * from the bottom; their exits are shorter. A dragged sheet let go settles. */
+export const DialogMotion = {
+  EnterDialog: 'ed-enter-dialog',
+  ExitDialog: 'ed-exit-dialog',
+  EnterSheet: 'ed-enter-sheet',
+  ExitSheet: 'ed-exit-sheet',
+  Settle: 'ed-sheet-settle',
+  EnterScrim: 'ed-enter-scrim',
+  ExitScrim: 'ed-exit-scrim',
+} as const
+
 /** An action on the phone's sheet: the whole width (not on its side). */
 export const DIALOG_ACTION_SHEET = 'touch:w-full'
 /** The note above the actions, on a line of its own. */

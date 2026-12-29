@@ -1,24 +1,37 @@
 <script setup lang="ts">
-// The full-window scene while a game starts (G01, G03) or closes (G14), frames r04-g01-scena-di-
-// avvio-d / -p / -t and r04-g14-chiusura-p: the Kit's centred Scene (`ed-hero--center`), the game's
-// name over the haze of its colour, and under it the state (default slot: a Progress, and the
-// buttons of a wait). `label` / `value`: the scene's own Progress (none with `label` unset: the
-// slot draws its own). The bar stays under a question asked meanwhile (closing's failure or slow
-// save: the frames r04-g14 -p draw it behind the Dialog).
+// G14, the full-window scene while a game closes (package a04-015 / -016 / -017 / -024 P, a04-018
+// D): the package's centred hero (`ed-hero--center`) with the closing scene (GameClose: Domì takes
+// the cover back as the real steps go) as its first child, «Chiusura di …», and under it the state
+// as a Progress. The bar stays under a question asked meanwhile (ClosingAsk: slow or failed save),
+// as a04-016 / -017 draw it.
 import { useId } from 'vue'
-import { Progress } from '@/design-system/components/progress'
-import { HERO_HAZE, heroTitleVariants } from '@/design-system/components/details-hero/variants'
+import { Progress, ProgressOutcome } from '@/design-system/components/progress'
+import { CloseState, GameClose } from '@/design-system/components/game-open'
+import { heroTitleVariants } from '@/design-system/components/details-hero/variants'
 import { SCENE, SCENE_BAR, SCENE_COLUMN, sceneHaze } from './scene'
 
 withDefaults(
   defineProps<{
     title: string
-    /** The cover's colour; none: the design's fallback spots. */
+    state: CloseState
+    /** The cover's colour; none: the design's fallback colours. */
     colour?: string | null
+    /** The cover's picture the pixels are cut from; none: the game's colour. */
+    src?: string
     label?: string
+    /** «1 di 2», on the bar's right. */
+    detail?: string
     value?: number | null
+    outcome?: ProgressOutcome
   }>(),
-  { colour: null, label: undefined, value: null },
+  {
+    colour: null,
+    src: undefined,
+    label: undefined,
+    detail: undefined,
+    value: null,
+    outcome: ProgressOutcome.Running,
+  },
 )
 const titleId = useId()
 </script>
@@ -31,11 +44,10 @@ const titleId = useId()
     :class="SCENE"
     :style="sceneHaze(colour)"
   >
-    <span :class="HERO_HAZE" aria-hidden="true" />
+    <GameClose :state :src />
     <h1 :id="titleId" data-slot="ed-hero__title" :class="heroTitleVariants()">{{ title }}</h1>
     <div :class="SCENE_COLUMN">
-      <Progress v-if="label" :label :value :class="SCENE_BAR" />
-      <slot />
+      <Progress v-if="label" :label :detail :value :outcome :class="SCENE_BAR" />
     </div>
   </section>
 </template>

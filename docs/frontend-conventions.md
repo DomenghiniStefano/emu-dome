@@ -16,12 +16,13 @@ System v2.1) and the Screens artifact linked from `CLAUDE.md` «Interface and to
   `quick-menu/QuickMenu.vue`…), its parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their
   tests. A screen composes panels, a panel composes primitives. A component another feature reuses stays
   with the feature it belongs to and is imported from there (`settings/SettingRow.vue`,
-  `cover/GameCover.vue`, `saves/SlotTile.vue`). Features today: `cloud`, `controls`, `cover`, `details`,
-  `first-run`, `game`, `library`, `notifications`, `quick-menu`, `saves`, `screen-editor`,
-  `search`, `settings`, `shell`, `storage`, `toasts`, `touch`. Tailwind reads classes from the whole of `app/src`
+  `saves/SettingsSubpage.vue`). Features today: `about`, `closing`, `cloud`, `controls`, `cover`,
+  `details`, `first-run`, `game`, `input-display`, `key-table`, `library`, `notifications`,
+  `quick-menu`, `saves`, `screen-editor`, `search`, `settings`, `shell`, `storage`, `toasts`, `toolbar`,
+  `touch`, `tv-mode`, `updates`. Tailwind reads classes from the whole of `app/src`
   (`@source` in `design-system/index.css`), so a new folder needs no line there.
 - `composables/`: the `useX` functions used by two or more features or by the app root (`useDeviceLayout`,
-  `useListeners`, `useSettingsChanged`, `useToasts` with `useErrorSink`, `useUiMode`); `lib/`: plain modules and
+  `useItemFocusKept`, `useListeners`, `useSettingsChanged`, `useToasts` with `useErrorSink`, `useUiMode`); `lib/`: plain modules and
   helpers shared the same way (`cycle`, `settingsModel`, `controls`, `theme`, `appearance`…). A
   module only one feature uses moves into that feature's folder.
 - The root holds the app's wiring only: `main.ts`, `App.vue`, `emu.ts` (the only file that calls
@@ -126,7 +127,7 @@ One file per family, imported by `design-system/index.css`:
 | `border.css` | edges, the focus ring | `border`, `border-strong`, `outline-ring`, `outline-offset-ring` |
 | `shadow.css` | elevation (per theme), blurs | `shadow-lg`, `backdrop-blur-glass` |
 | `opacity.css` | `disabled`, `muted`; the haze's opacity per theme | `opacity-disabled` |
-| `motion.css` | durations, curves, the enter / press / TV focus transforms (variables) | `duration-fast`, `ease-out`, `scale-(--scale-press)` |
+| `motion.css` | durations, curves, the enter / press / TV focus transforms (variables); the package's `--dur-1..4`, `--stagger`, `--dur-outcome*` and its four curves | `duration-fast`, `ease-out`, `scale-(--scale-press)`, `duration-(--dur-2)`, `ease-enter` |
 | `layers.css` | stacking order (named utilities: z-index has no theme namespace) | `z-menu`, `z-dialog` |
 
 - **Every visual value is a token**, the Kit's: colours, edges, margins, paddings, gaps, radii, shadows, opacity,
@@ -211,6 +212,10 @@ come from `lib/padGlyphs.ts` (by position and `pad.confirm`; the d-pad's ◀ ▶
   arrows that move nothing; the controller's steps never pass that check.
   A component that handles an arrow in a capture listener and still wants nav.ts to step calls
   `keyToNav` before `preventDefault` (`card/ChoiceGroup.vue`).
+- A slider owns its arrows except the one past its end (`aria-valuenow` at `aria-valuemin` / `-max`), which
+  moves the focus spatially; a held (repeated) ◀ ▶ stops at the end, only a new press leaves the slider.
+- An element with a child marked `data-nav-box` is measured at that child, not at its own box: a setting row's
+  link covers the whole row and is measured at its ›, so ◀ ▶ reach the row's control.
 - Tested in Vitest (`nav.test.ts`, and each component's test through `design-system/components/navHarness.ts`) and in a real browser
   (`scripts/headless/kit-nav.mjs`).
 

@@ -4,11 +4,14 @@
 // for), a List of the consoles: C09 the two-screen ones, C06 every console with touch controls
 // (layoutEditors.ts). The first row takes the focus; B, Esc, the × and a press outside leave
 // (the Dialog's safe exit), as the old «Annulla» did.
+// Ridisegno 2 · 13 (package a07-010 phone, a07-013 desktop): the phone's sheet has no handle and no
+// «Annulla», the desktop's window its ×; the rows are choices inside a Dialog, so no › (DS.md «Segni
+// in coda alla riga»).
 import { useI18n } from '@/i18n/typed'
 import { Gamepad2 } from '@lucide/vue'
 import type { ConsoleId } from '@/emu'
 import { Dialog } from '@/design-system/components/dialog'
-import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
+import { List, ListItem } from '@/design-system/components/list'
 import { EDITOR_CONSOLES, type LayoutEditor } from './layoutEditors'
 
 defineProps<{ editor: LayoutEditor }>()
@@ -30,7 +33,6 @@ const { t } = useI18n()
         :key="c"
         :icon="Gamepad2"
         :title="t(`console.${c}`)"
-        :trail="ListItemTrail.Page"
         :data-nav-initial="i === 0 ? '' : undefined"
         @click="emit('choose', c)"
       />

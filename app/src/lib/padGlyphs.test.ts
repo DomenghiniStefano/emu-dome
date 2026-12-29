@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionPos, confirmSide, padGlyph } from './padGlyphs'
+import { actionPos, confirmSide, padGlyph, padWordsKey } from './padGlyphs'
 
 describe('actionPos', () => {
   it('confirms on the right face button by default, goes back on the bottom one', () => {
@@ -15,6 +15,7 @@ describe('actionPos', () => {
   it('puts the other actions where the routing reads them', () => {
     expect(actionPos('more', 'right')).toBe('north')
     expect(actionPos('search', 'right')).toBe('west')
+    expect(actionPos('start', 'bottom')).toBe('start')
     expect(actionPos('prev', 'bottom')).toBe('l1')
     expect(actionPos('next', 'bottom')).toBe('r1')
     expect(actionPos('prevLevel', 'right')).toBe('l2')
@@ -40,6 +41,7 @@ describe('padGlyph', () => {
     expect(padGlyph('playstation', 'west')).toEqual({ shape: 'square' })
     expect(padGlyph('playstation', 'north')).toEqual({ shape: 'triangle' })
     expect(padGlyph('playstation', 'r1')).toEqual({ key: 'controls.pos.common.r1' })
+    expect(padGlyph('playstation', 'start')).toEqual({ key: 'controls.pos.playstation.start' })
   })
 
   it('gives a generic controller and none the Nintendo letters of the positions', () => {
@@ -58,5 +60,14 @@ describe('padGlyph', () => {
     expect(padGlyph('xbox', 'left')).toEqual({ shape: 'left' })
     expect(padGlyph('playstation', 'right')).toEqual({ shape: 'right' })
     expect(padGlyph(null, 'left')).toEqual({ shape: 'left' })
+  })
+})
+
+describe('padWordsKey', () => {
+  it('names a button in words, a PlayStation shape by its name', () => {
+    expect(padWordsKey('xbox', 'north')).toBe('controls.pos.xbox.north')
+    expect(padWordsKey(null, 'north')).toBe('controls.button.x')
+    expect(padWordsKey('playstation', 'north')).toBe('controls.pos.playstation.north')
+    expect(padWordsKey('playstation', 'left')).toBe('controls.pos.common.left')
   })
 })

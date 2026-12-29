@@ -30,4 +30,11 @@ describe('Link', () => {
     const inline = track(mount(Link))
     expect(inline.find('svg').exists()).toBe(false)
   })
+
+  it('Ridisegno 2 · 02: its icon is 16 on the phone; on its own it is a Low pill in TV, in a sentence not', () => {
+    const w = track(mount(Link, { props: { placement: LinkPlacement.Standalone } }))
+    expect(w.find('svg').classes()).toContain('touch:size-4')
+    expect(w.classes()).toEqual(expect.arrayContaining(['tv:rounded-full', 'tv:no-underline']))
+    expect(track(mount(Link)).classes()).not.toContain('tv:rounded-full')
+  })
 })

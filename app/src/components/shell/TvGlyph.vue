@@ -3,7 +3,7 @@
 // «ButtonBar»): the position comes from the routing and `pad.confirm`, its words from the
 // controller's family (lib/padGlyphs.ts): a letter or a name, PlayStation's shapes and the d-pad's
 // arrows as icons named for a screen reader. Its shape is the object's: a face button a circle,
-// a shoulder a pill, the d-pad a square.
+// a shoulder or Start a pill, the d-pad a square.
 import { computed } from 'vue'
 import { backendKey, useI18n } from '@/i18n/typed'
 import { Kbd, KbdShape, KbdTone } from '@/design-system/components/kbd'
@@ -23,11 +23,11 @@ const { t } = useI18n()
 
 const pos = computed(() => actionPos(props.action, uiMode.confirm))
 const glyph = computed(() => padGlyph(uiMode.pad?.family ?? null, pos.value))
-const dpad = computed(() => pos.value === 'left' || pos.value === 'right')
+const dpad = computed(() => ['left', 'right', 'down'].includes(pos.value))
 const shape = computed(() =>
   dpad.value
     ? KbdShape.Dpad
-    : ['l1', 'r1', 'l2', 'r2'].includes(pos.value)
+    : ['l1', 'r1', 'l2', 'r2', 'start'].includes(pos.value)
       ? KbdShape.Shoulder
       : KbdShape.Face,
 )

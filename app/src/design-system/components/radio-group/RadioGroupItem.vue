@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // An option of a RadioGroup: its words in the slot, an optional `hint` line (the description), its
-// circle filled with `surface-inverse` and the dot when chosen. `disabled`: this option only.
+// circle filled with the accent and the `on-accent` dot when chosen. `disabled`: this option only.
 import { computed, inject } from 'vue'
 import { cn } from '@/design-system/lib/cn'
 import {

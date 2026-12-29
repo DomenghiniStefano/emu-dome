@@ -129,6 +129,8 @@ export function useCoverCrop(o: CoverCropOptions, frame: Ref<HTMLElement | null>
       case 'stickDown':
       case 'stickLeft':
       case 'stickRight':
+      case 'start':
+      case 'home':
       case 'up':
       case 'down':
       case 'left':

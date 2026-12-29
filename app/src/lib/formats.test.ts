@@ -6,6 +6,7 @@ import {
   dayText,
   daysBefore,
   durationText,
+  midDateTimeText,
   sizeText,
   speedText,
 } from './formats'
@@ -44,6 +45,15 @@ describe('dateTimeText', () => {
   it('speaks the language it is given', () => {
     const ctx = { locale: 'en', timeZone: ROME, now: NOW }
     expect(dateTimeText(Date.UTC(2026, 11, 17, 17, 32), ctx, t)).toBe('Today, 06:32 PM')
+  })
+})
+
+describe('midDateTimeText', () => {
+  it('starts today and yesterday in lower case, a date as it is', () => {
+    i18n.global.locale.value = 'it'
+    expect(midDateTimeText(Date.UTC(2026, 11, 17, 17, 32), it_(ROME), t)).toBe('oggi, 18:32')
+    expect(midDateTimeText(Date.UTC(2026, 11, 16, 21, 10), it_(ROME), t)).toBe('ieri, 22:10')
+    expect(midDateTimeText(Date.UTC(2026, 10, 3, 8, 5), it_(ROME), t)).toBe('3 nov, 09:05')
   })
 })
 

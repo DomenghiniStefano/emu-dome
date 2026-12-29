@@ -29,6 +29,9 @@ export interface SnackbarItem {
    * until it is replaced or dismissed. */
   busy?: boolean
   action?: SnackbarAction
+  /** Its «Annulla» is somewhere else (the quick menu, in TV the X key): it keeps the time of one
+   * with an action, 8 s, though it draws none. */
+  undoable?: boolean
   /** A system event («Controller collegato»): it replaces a plain outcome (no action, not in
    * progress, not an error) and waits behind any other. */
   system?: boolean
@@ -44,7 +47,7 @@ export interface SnackbarQueue {
 export const EMPTY_QUEUE: SnackbarQueue = { current: null, waiting: [] }
 
 /** How long `item` stays, in ms; null until it is closed. 4 s (over the game 3), 8 s with an action
- * (none in TV, where it has no action), held while the reader or «Tempi più lunghi» are on (`hold`).
+ * (in TV too, where its action is a key), held while the reader or «Tempi più lunghi» are on (`hold`).
  * An error stays until closed only with its «Riprova» (PATTERNS «l'errore recuperabile resta con
  * «Riprova»»); one without an action takes the longest time, 8 s, over the game too, so it never
  * holds the queue behind it where nobody can close it. */
@@ -53,22 +56,35 @@ export function snackbarDuration(
   where: { game?: boolean; tv?: boolean; hold?: boolean } = {},
 ): number | null {
   if (item.busy) return null
-  if (where.tv) return 4000
+  // TV draws no button (X is «Annulla», DS.md §3): one with an action keeps its 8 s all the same.
+  if (where.tv) return item.action || item.undoable ? OUTCOME_UNDO_MS : OUTCOME_MS
   if (item.tone === SnackbarTone.Error && item.action) return null
-  if (item.action || item.tone === SnackbarTone.Error) return where.hold ? null : 8000
-  return where.game ? 3000 : 4000
+  if (item.action || item.undoable || item.tone === SnackbarTone.Error)
+    return where.hold ? null : OUTCOME_UNDO_MS
+  return where.game ? 3000 : OUTCOME_MS
 }
+
+/** Ridisegno 2 · 02: an outcome's time and one with «Annulla»'s, the package's `--dur-outcome` and
+ * `--dur-outcome-undo` (tokens/motion.css: 4 s, 8 s; a timer needs the number). */
+export const OUTCOME_MS = 4000
+export const OUTCOME_UNDO_MS = 8000
 
 /** An outcome a system event may replace: no action, not in progress, not an error. */
 const plain = (item: SnackbarItem) => !item.action && !item.busy && item.tone !== SnackbarTone.Error
 
-/** The queue with `item` added. */
-export function enqueue(q: SnackbarQueue, item: SnackbarItem): SnackbarQueue {
+/** The queue with `item` added. Ridisegno 2 · 02 (DS.md §4 «Snackbar»: «una alla volta, la nuova
+ * sostituisce la vecchia»): a new item takes the place of a plain outcome shown. One with an
+ * action, in progress or an error is never replaced (CLAUDE.md rule 6: an error nobody saw must not
+ * vanish; an «Annulla» or a «non spegnere» must not be hidden): the new one waits its turn, a system
+ * event before the plain outcomes waiting. `fresh`: the one shown arrived in this same tick and was
+ * never drawn (the host says it): it is not replaced either, so several pushed together are all
+ * shown, in order. */
+export function enqueue(q: SnackbarQueue, item: SnackbarItem, fresh = false): SnackbarQueue {
   const same = (other: SnackbarItem) => item.key !== undefined && other.key === item.key
   if (!q.current || same(q.current)) return { current: item, waiting: q.waiting }
   if (q.waiting.some(same))
     return { current: q.current, waiting: q.waiting.map(w => (same(w) ? item : w)) }
-  if (item.system && plain(q.current)) return { current: item, waiting: q.waiting }
+  if (!fresh && plain(q.current)) return { current: item, waiting: q.waiting }
   const at = item.system ? q.waiting.findIndex(plain) : -1
   const waiting = [...q.waiting]
   waiting.splice(at < 0 ? waiting.length : at, 0, item)

@@ -24,6 +24,8 @@ defineProps<{
   labelledby?: string
   describedby?: string
   disabled: boolean
+  /** Why no card can be chosen, said on each (a single choice). */
+  why?: string
 }>()
 const emit = defineEmits<{ set: [string]; apply: [string] }>()
 const { t } = useI18n()
@@ -67,7 +69,7 @@ function cardDesc(o: RowOption): string | undefined {
     :model-value="value"
     :aria-labelledby="labelledby"
     :aria-describedby="describedby"
-    class="grid w-full grid-cols-5 gap-3 touch:grid-cols-2"
+    class="grid w-full grid-cols-5 gap-3 touch:grid-cols-2 qm-drawer-desk:grid-cols-1"
     @update:model-value="v => typeof v === 'string' && emit('set', v)"
   >
     <RadioGroupItem
@@ -77,7 +79,7 @@ function cardDesc(o: RowOption): string | undefined {
       :disabled="disabled || o.notYet || !!o.why"
       as-child
     >
-      <ChoiceCard :title="o.text" :text="cardDesc(o)">
+      <ChoiceCard :title="o.text" :text="cardDesc(o)" :why="why">
         <template #media>
           <span
             class="block size-full"

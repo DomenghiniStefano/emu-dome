@@ -7,22 +7,25 @@
 // Pure: the component turns a message key into text and a shape into its Lucide icon
 // (`PAD_SHAPE_ICONS`).
 import type { Component } from 'vue'
-import { ChevronLeft, ChevronRight, Circle, Square, Triangle, X } from '@lucide/vue'
+import { ChevronDown, ChevronLeft, ChevronRight, Circle, Square, Triangle, X } from '@lucide/vue'
 import type { PadFamily, Pos } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 
-/** What the TV layout names a button for (`left` / `right`: the d-pad's, a TV setting's ◀ ▶). */
+/** What the TV layout names a button for (`left` / `right`: the d-pad's, a TV setting's ◀ ▶;
+ * `down`: the quick menu's way to «Chiudi il gioco»). */
 export type PadAction =
   | 'confirm'
   | 'back'
   | 'more'
   | 'search'
+  | 'start'
   | 'prev'
   | 'next'
   | 'prevLevel'
   | 'nextLevel'
   | 'left'
   | 'right'
+  | 'down'
 
 /** `pad.confirm`: the right face button confirms (Nintendo's way) or the bottom one (Xbox's). */
 export type ConfirmSide = 'right' | 'bottom'
@@ -42,6 +45,8 @@ export function actionPos(action: PadAction, confirm: ConfirmSide): Pos {
       return 'north'
     case 'search':
       return 'west'
+    case 'start':
+      return 'start'
     case 'prev':
       return 'l1'
     case 'next':
@@ -54,11 +59,13 @@ export function actionPos(action: PadAction, confirm: ConfirmSide): Pos {
       return 'left'
     case 'right':
       return 'right'
+    case 'down':
+      return 'down'
   }
 }
 
 /** PlayStation's face shapes, and the d-pad's arrows every family draws alike. */
-export type PadShape = 'cross' | 'circle' | 'square' | 'triangle' | 'left' | 'right'
+export type PadShape = 'cross' | 'circle' | 'square' | 'triangle' | 'left' | 'right' | 'down'
 
 /** Each shape's Lucide icon: the one map TvGlyph and the controls' TesterCard draw them from. */
 export const PAD_SHAPE_ICONS: Record<PadShape, Component> = {
@@ -68,6 +75,7 @@ export const PAD_SHAPE_ICONS: Record<PadShape, Component> = {
   triangle: Triangle,
   left: ChevronLeft,
   right: ChevronRight,
+  down: ChevronDown,
 }
 
 /** A glyph: a message key for a letter or a name, or a shape drawn as an icon. */
@@ -96,11 +104,15 @@ const isPrinted = (pos: Pos): pos is (typeof PRINTED)[number] =>
 
 /** How the controller of `family` prints `pos`; null for no controller. */
 export function padGlyph(family: PadFamily | null, pos: Pos): PadGlyph {
-  if (pos === 'left' || pos === 'right') return { shape: pos }
+  if (pos === 'left' || pos === 'right' || pos === 'down') return { shape: pos }
   switch (family) {
     case 'playstation': {
       const shape = SHAPES[pos]
-      return shape ? { shape } : { key: `controls.pos.common.${pos}` }
+      if (shape) return { shape }
+      // Its Start is printed with a word of its own, «Options».
+      return {
+        key: pos === 'start' ? 'controls.pos.playstation.start' : `controls.pos.common.${pos}`,
+      }
     }
     case 'xbox':
     case 'switch':
@@ -115,4 +127,14 @@ export function padGlyph(family: PadFamily | null, pos: Pos): PadGlyph {
       return { key: letter ? `controls.button.${letter}` : `controls.pos.common.${pos}` }
     }
   }
+}
+
+/** The words of `pos` as the controller of `family` prints it, as a message key (a shape has its
+ * name: «Triangolo»): a hint that is text only («Annulla con X»). */
+export function padWordsKey(family: PadFamily | null, pos: Pos): string {
+  const glyph = padGlyph(family, pos)
+  if ('key' in glyph) return glyph.key
+  return pos === 'left' || pos === 'right' || pos === 'down'
+    ? `controls.pos.common.${pos}`
+    : `controls.pos.playstation.${pos}`
 }

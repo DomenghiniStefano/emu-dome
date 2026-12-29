@@ -35,6 +35,10 @@ fn generate() -> Result<Generated, String> {
     g.ts::<crate::cheats::CheatsDto>()?;
     g.ts::<crate::saves::ExportWhat>()?;
     g.ts::<crate::saves::FolderSavesDto>()?;
+    // «Cartella dei salvataggi» (#511).
+    g.ts::<crate::saves_folder::LocationDto>()?;
+    g.ts::<crate::saves_folder::MoveProgress>()?;
+    g.ts::<crate::saves_folder::MovedDto>()?;
     g.ts::<crate::settings::Changed<'static>>()?;
     g.ts::<crate::theme::Theme>()?;
     g.ts::<crate::pads::PadInfo>()?;
@@ -52,6 +56,7 @@ fn generate() -> Result<Generated, String> {
     g.ts::<crate::push_notices::NoticePressed>()?;
     g.ts::<emudome_sync::service::AccountDto>()?;
     g.ts::<emudome_sync::service::CloudGame>()?;
+    g.ts::<emudome_sync::service::CloudDevice>()?;
     g.ts::<emudome_sync::service::GameState>()?;
     g.ts::<emudome_sync::service::FolderRef>()?;
     g.ts::<emudome_sync::service::FolderDto>()?;
@@ -61,7 +66,6 @@ fn generate() -> Result<Generated, String> {
     g.ts::<emudome_sync::service::Choice>()?;
     g.ts::<emudome_sync::service::GameSaves>()?;
     g.ts::<emudome_sync::service::SavesState>()?;
-    g.ts::<emudome_sync::service::SavesSummary>()?;
     g.ts::<emudome_sync::service::Progress>()?;
     g.ts::<emudome_sync::service::Phase>()?;
     g.ts::<emudome_sync::service::InUseEvent>()?;

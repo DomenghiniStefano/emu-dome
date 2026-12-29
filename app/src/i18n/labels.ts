@@ -8,6 +8,7 @@ import {
   type DateContext,
   dateTimeText,
   dayText,
+  midDateTimeText,
   daysBefore,
   durationText,
   shortDateText,
@@ -73,7 +74,7 @@ export function errorText(e: unknown): string {
       const option = backendKey(`settings.fx.fxpick.option.${e.params.name}`)
       params.name = known(option) ? t(option) : e.params.name
     }
-    if (e.code === 'cloudDownloadNoRoom') {
+    if (e.code === 'cloudDownloadNoRoom' || e.code === 'savesMoveNoRoom') {
       params.needed = sizeLabel(e.params.needed)
       params.free = sizeLabel(e.params.free)
     }
@@ -192,9 +193,20 @@ export function settingDateTimeLabel(text: string): string {
   return format(ms, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+/** The time alone, «18:32», under a heading that already says the day (the notifications'
+ * «Oggi», Ridisegno 2 · 14). */
+export function clockLabel(ms: number, now = Date.now()): string {
+  return timeText(ms, dateContext(now))
+}
+
 /** When something was saved, on a line of its own: «Oggi, 18:32», «Ieri, 22:10», «3 nov, 09:05». */
 export function whenLabel(ms: number, now = Date.now()): string {
   return dateTimeText(ms, dateContext(now), t)
+}
+
+/** `whenLabel` inside a sentence: «ultima partita ieri, 14:40», «Sincronizzato oggi, 11:06». */
+export function whenMidLabel(ms: number, now = Date.now()): string {
+  return midDateTimeText(ms, dateContext(now), t)
 }
 
 /** When a save was written, inside a sentence: «oggi alle 08:12», «12 nov alle 19:02». The
@@ -209,7 +221,7 @@ export function saveWhenLabel(ms: number, now = Date.now()): string {
 }
 
 /** When a save was written, in a sentence that names the save by its time («Il salvataggio
- * automatico è {when}»): «di oggi alle 08:12», «del 12 nov alle 19:02» (item 116). */
+ * automatico è {when}»): «di oggi, 08:12», «del 12 nov, 19:02» (item 116). */
 export function saveOfWhenLabel(ms: number, now = Date.now()): string {
   const ctx = dateContext(now)
   const time = timeText(ms, ctx)
@@ -240,6 +252,15 @@ export function saveOnWhenLabel(ms: number, now = Date.now()): string {
   return elided(date)
     ? t('saves.whenOn.dateElided', { date, time })
     : t('saves.whenOn.date', { date, time })
+}
+
+/** «aggiornato oggi», «aggiornato ieri», «aggiornato il 7 dic» (Dispositivi). */
+export function updatedLabel(ms: number, now = Date.now()): string {
+  const ctx = dateContext(now)
+  const days = daysBefore(ms, ctx)
+  if (days <= 0) return t('cloud.devices.updated.today')
+  if (days === 1) return t('cloud.devices.updated.yesterday')
+  return t('cloud.devices.updated.on', { date: shortDateText(ms, ctx) })
 }
 
 /** When a setting was last changed, the day alone: «oggi», «ieri», «7 dic». */

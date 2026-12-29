@@ -34,9 +34,11 @@
 //!   again just before); a failed upload leaves Drive's copy as it was;
 //! - the index records a file only after its transfer succeeded, and is written after each one;
 //! - a conflict is never touched by [`Syncer::run`]; [`Syncer::resolve`] keeps the side not
-//!   chosen as a copy under `conflicts/<when>-<device>/` on the side it lived on;
-//! - nothing is ever deleted, on either side (the old device caches go to Drive's trash, and
-//!   nothing else does).
+//!   chosen as a copy under `conflicts/<when>-<device>/`: this device's on this device,
+//!   Drive's on Drive and here, so this device's list of backups has it, whatever the file;
+//! - nothing is ever deleted, on either side, but this device's conflict copies of a file past
+//!   the newest [`CONFLICT_COPIES`] that Drive also holds (the old device caches go to Drive's
+//!   trash, and nothing else does).
 //!
 //! Drive has no conditional write on a checksum: between the check and the upload (a second
 //! for a save) another device can still write the same file; the next sync then sees both
@@ -49,6 +51,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use emudome_core::core_profile::{CoreId, CoreProfile};
+use emudome_core::saves::{conflict_stamp, ON_DRIVE_NOTE, UNKNOWN_DEVICE};
 use emudome_core::{GameKey, IoCause};
 use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
@@ -62,8 +65,11 @@ use crate::layout;
 use crate::marker::{self, InUse, Marker, Phase, CLOSING_REFRESH};
 use crate::root::{self, Want};
 use crate::SyncError;
-/// Where a conflict's kept copies go, in an area (local and on Drive).
-pub const CONFLICTS: &str = "conflicts";
+/// Where a conflict's kept copies go, in an area (local and on Drive): the game's saves list the
+/// local ones with the backups (`emudome_core::saves`).
+pub const CONFLICTS: &str = emudome_core::saves::CONFLICTS;
+/// How many conflict copies of one file, among those Drive also holds, stay on this device.
+const CONFLICT_COPIES: usize = 10;
 /// Files at most this big are read whole to be uploaded; bigger ones are streamed from the disk.
 const READ_WHOLE: u64 = crate::drive::rest::MULTIPART_MAX;
 /// The small files ([`READ_WHOLE`]) of one push that go up at the same time. The bigger ones
@@ -497,8 +503,7 @@ async fn send_push<D: DriveApi>(
 pub enum Keep {
     Local,
     Remote,
-    /// This device's goes on (as `Local`), and Drive's copy is kept on both sides: under
-    /// `conflicts/` on Drive and in this device's game folder («Tieni entrambe»).
+    /// «Tieni entrambe»: as `Local`, which keeps Drive's copy of every file on both sides too.
     Both,
 }
 
@@ -633,6 +638,20 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             started.elapsed().saturating_sub(scanned).as_millis(),
         );
         Ok(steps)
+    }
+
+    /// Whether `area` holds a file here that is not what was last synced: a save not on Drive
+    /// yet, as this device alone can tell (no Drive call).
+    pub async fn unsent(&mut self, area: &Area) -> Result<bool, SyncError> {
+        self.index.readable()?;
+        let mut local = scan_local(&area.local, area.core).await?;
+        area.filter_quick(&mut local, &mut BTreeMap::new());
+        let prefix = area.prefix();
+        Ok(local.iter().any(|(rel, file)| {
+            self.index
+                .get(&format!("{prefix}{rel}"))
+                .is_none_or(|synced| synced.md5 != file.md5)
+        }))
     }
 
     /// Plans `area` and carries out the steps of `direction`. Conflicts are listed, not touched.
@@ -872,8 +891,9 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// Settles the conflict on `rel` keeping `keep`; the other side's content stays as a copy
-    /// under `conflicts/<now>-<device>/<rel>` on the side it was on. `Ok(false)`: the file is
-    /// no longer in conflict (it changed since the question): nothing was done, plan again.
+    /// under `conflicts/<now>-<device>/<rel>`: this device's here, Drive's on Drive and here,
+    /// whatever the file, so the game's backups list it. `Ok(false)`: the file is no longer in
+    /// conflict (it changed since the question): nothing was done, plan again.
     pub async fn resolve(
         &mut self,
         area: &Area,
@@ -896,22 +916,23 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 let who = remote
                     .app_properties
                     .get("deviceName")
-                    .map_or("drive", String::as_str);
-                if keep == Keep::Both {
-                    // The other side's copy comes here too, under `conflicts/`, beside this one.
-                    let bytes = self.drive.download(&remote.id).await?;
-                    if remote.md5.as_deref() != Some(md5_hex(&bytes).as_str()) {
-                        return Err(SyncError::Request(format!(
-                            "{rel}: the download does not match Drive's checksum"
-                        )));
-                    }
-                    let to = area.local_path(&format!("{CONFLICTS}/{}/{rel}", stamp(now, who)));
-                    write_file(&to, bytes).await?;
+                    .map_or(UNKNOWN_DEVICE, String::as_str);
+                // The other side's copy comes here too, under `conflicts/`, where the game's
+                // backups list it.
+                let bytes = self.drive.download(&remote.id).await?;
+                if remote.md5.as_deref() != Some(md5_hex(&bytes).as_str()) {
+                    return Err(SyncError::Request(format!(
+                        "{rel}: the download does not match Drive's checksum"
+                    )));
                 }
-                let mut folder = vec![CONFLICTS.to_owned(), stamp(now, who)];
-                folder.extend(dir.iter().map(|s| (*s).to_owned()));
-                let target = self.ensure_in_area(area, &folder).await?;
-                self.drive.copy(&remote.id, &target, name).await?;
+                let brought = keep_copy(area, &conflict_stamp(now, who), rel, bytes).await?;
+                if !self.copied_already(area, rel, remote).await? {
+                    let mut folder = vec![CONFLICTS.to_owned(), conflict_stamp(now, who)];
+                    folder.extend(dir.iter().map(|s| (*s).to_owned()));
+                    let target = self.ensure_in_area(area, &folder).await?;
+                    self.drive.copy(&remote.id, &target, name).await?;
+                }
+                note_and_trim(area, rel, brought).await;
                 // Drive's copy is now the one decided over: push over it.
                 let mut over = step.clone();
                 over.remote = Some(remote.clone());
@@ -921,16 +942,12 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 log::info!("{}", transfer.line());
             }
             Keep::Remote => {
-                let from = area.local_path(rel);
-                let to = area.local_path(&format!(
-                    "{CONFLICTS}/{}/{rel}",
-                    stamp(now, &self.device.name)
-                ));
-                let bytes = read_file(&from).await?;
+                let bytes = read_file(&area.local_path(rel)).await?;
                 if md5_hex(&bytes) != local.md5 {
                     return Ok(false);
                 }
-                write_file(&to, bytes).await?;
+                let stamp = conflict_stamp(now, &self.device.name);
+                keep_copy(area, &stamp, rel, bytes).await?;
                 let Some(transfer) = self.pull(area, &step).await? else {
                     return Ok(false);
                 };
@@ -938,6 +955,26 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             }
         }
         Ok(true)
+    }
+
+    /// Whether a folder under `area`'s `conflicts/` on Drive already holds `rel` with what
+    /// `file` holds: an answer whose push failed after its copy was made is given again.
+    async fn copied_already(
+        &mut self,
+        area: &Area,
+        rel: &str,
+        file: &RemoteFile,
+    ) -> Result<bool, SyncError> {
+        let (Some(md5), Some(base)) = (&file.md5, self.area_folder(area, false).await?) else {
+            return Ok(false);
+        };
+        let Some(conflicts) = self.drive.find(&base, CONFLICTS).await? else {
+            return Ok(false);
+        };
+        let kept = self.list_tree(&conflicts.id, None).await?;
+        Ok(kept.files.iter().any(|(path, f)| {
+            path.split_once('/').is_some_and(|(_, at)| at == rel) && f.md5.as_ref() == Some(md5)
+        }))
     }
 
     /// Whether the game of `area` is open on another device.
@@ -1676,20 +1713,97 @@ fn split_rel(rel: &str) -> (Vec<&str>, &str) {
     (parts, name)
 }
 
-/// `<ms>-<device>`, the device's name kept to letters, digits, `-` and `_`.
-fn stamp(now: u64, device: &str) -> String {
-    let clean: String = device
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
+/// Keeps `bytes`, the side of a conflict on `rel` that an answer leaves, as
+/// `conflicts/<stamp>/<rel>`, unless a copy of `rel` there already holds them: an answer that
+/// fails further on (the upload, the download) is given again, and writes none twice. The path
+/// of the copy holding them.
+async fn keep_copy(
+    area: &Area,
+    stamp: &str,
+    rel: &str,
+    bytes: Vec<u8>,
+) -> Result<PathBuf, SyncError> {
+    let (conflicts, rel_owned, md5) = (area.local_path(CONFLICTS), rel.to_owned(), md5_hex(&bytes));
+    let held = tokio::task::spawn_blocking(move || {
+        copies_of(&conflicts, &rel_owned)
+            .into_iter()
+            .find(|copy| std::fs::read(copy).is_ok_and(|b| md5_hex(&b) == md5))
+    })
+    .await
+    .map_err(SyncError::local_other)?;
+    if let Some(copy) = held {
+        return Ok(copy);
+    }
+    let copy = area.local_path(&format!("{CONFLICTS}/{stamp}/{rel}"));
+    write_file(&copy, bytes).await?;
+    Ok(copy)
+}
+
+/// The copies of `rel` kept under the folders of `conflicts`; none when it cannot be listed.
+fn copies_of(conflicts: &Path, rel: &str) -> Vec<PathBuf> {
+    std::fs::read_dir(conflicts)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|folder| rel.split('/').fold(folder.path(), |p, s| p.join(s)))
+        .filter(|copy| copy.is_file())
+        .collect()
+}
+
+/// Notes that Drive holds what `copy`, a local conflict copy of `rel`, holds, then removes the
+/// oldest so noted copies of `rel` past [`CONFLICT_COPIES`]. A copy with no note may be its
+/// version's only one and is never removed, nor is `copy`. A failure is logged: the answer
+/// stands either way.
+async fn note_and_trim(area: &Area, rel: &str, copy: PathBuf) {
+    let (conflicts, rel) = (area.local_path(CONFLICTS), rel.to_owned());
+    let trimmed = tokio::task::spawn_blocking(move || {
+        if let Err(e) = std::fs::write(on_drive_note(&copy), b"") {
+            log::warn!("cloud: {} not noted as on Drive: {e}", copy.display());
+        }
+        let mut noted: Vec<(u64, PathBuf)> = copies_of(&conflicts, &rel)
+            .into_iter()
+            .filter(|c| on_drive_note(c).is_file())
+            .map(|c| (kept_at(&conflicts, &c), c))
+            .collect();
+        noted.sort();
+        for (_, old) in noted.iter().rev().skip(CONFLICT_COPIES) {
+            if *old == copy {
+                continue;
             }
-        })
-        .take(40)
-        .collect();
-    format!("{now}-{clean}")
+            if let Err(e) = std::fs::remove_file(old) {
+                log::warn!(
+                    "cloud: old conflict copy {} not removed: {e}",
+                    old.display()
+                );
+                continue;
+            }
+            let _ = std::fs::remove_file(on_drive_note(old));
+            // The folders it leaves empty: one still holding a file is not removed.
+            for dir in old.ancestors().skip(1).take_while(|d| *d != conflicts) {
+                if std::fs::remove_dir(dir).is_err() {
+                    break;
+                }
+            }
+        }
+    })
+    .await;
+    if let Err(e) = trimmed {
+        log::warn!("cloud: conflict copies not trimmed: {e}");
+    }
+}
+
+fn on_drive_note(copy: &Path) -> PathBuf {
+    let mut name = copy.as_os_str().to_owned();
+    name.push(ON_DRIVE_NOTE);
+    PathBuf::from(name)
+}
+
+/// When the conflict copy at `copy` was kept, as its folder under `conflicts` says.
+fn kept_at(conflicts: &Path, copy: &Path) -> u64 {
+    copy.strip_prefix(conflicts)
+        .ok()
+        .and_then(|p| p.iter().next()?.to_str()?.split('-').next()?.parse().ok())
+        .unwrap_or(0)
 }
 
 async fn read_file(path: &Path) -> Result<Vec<u8>, SyncError> {
@@ -1700,10 +1814,11 @@ async fn read_file(path: &Path) -> Result<Vec<u8>, SyncError> {
 
 async fn write_file(path: &Path, bytes: Vec<u8>) -> Result<(), SyncError> {
     let target = path.to_path_buf();
+    let needed = bytes.len() as u64;
     tokio::task::spawn_blocking(move || emudome_core::write_atomic(&target, &bytes))
         .await
         .map_err(SyncError::local_other)?
-        .map_err(|e| SyncError::local(path, &e))
+        .map_err(|e| SyncError::local_write(path, needed, &e))
 }
 
 /// Sets `path`'s mtime to `modified_ms` (Unix ms); a failure is logged: the file is whole either

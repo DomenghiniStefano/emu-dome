@@ -7,6 +7,7 @@ import { DS_TEXTS } from '@/design-system/lib/texts'
 import SettingsScope from './SettingsScope.vue'
 import type { EditLevel } from './settingsPage'
 import type { useSettingsScope } from './useSettingsScope'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({ emu: {} }))
 
@@ -21,6 +22,10 @@ function scopeBar(at: EditLevel) {
     pickConsole: () => {},
     scoped: computed(() => true),
     levels: computed<EditLevel[]>(() => ['global', 'console', 'game']),
+    game: ref({ scope: { level: 'game', console: 'gba', game: 'gba:1' }, title: 'Kirby' }),
+    pickable: computed(() => []),
+    pickGame: () => {},
+    shown: computed(() => level.value),
     effective: computed(() => level.value),
     scope: computed(() => ({ level: 'global' as const })),
     levelName: (l: string) => l,
@@ -33,7 +38,6 @@ const note = (at: EditLevel, levelNotes: boolean) => {
   const w = mount(SettingsScope, {
     props: {
       scopeBar: scopeBar(at),
-      gameFocus: null,
       levelNotes,
       filter: true,
       onlyChanged: false,
@@ -41,7 +45,8 @@ const note = (at: EditLevel, levelNotes: boolean) => {
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
   })
   const text = w.find('[data-slot="ed-scope__note"]')
-  return text.exists() ? text.text() : null
+  // The bar keeps its (empty) status line where there is nothing to say.
+  return text.exists() && text.text() ? text.text() : null
 }
 
 describe('SettingsScope', () => {
@@ -53,5 +58,57 @@ describe('SettingsScope', () => {
     expect(note('global', true)).toBe(t('settingsUi.scope.globalLine'))
     expect(note('console', true)).toContain(t('console.gba'))
     expect(note('game', true)).not.toBeNull()
+  })
+})
+
+describe('SettingsScope, «Un gioco» and the pages with one level', () => {
+  it('the picker lists the page’s games and a pick goes to the scope', async () => {
+    const bar = scopeBar('global')
+    const picked: string[] = []
+    const games = [
+      { id: 'gba:1', title: 'Kirby', console: 'gba' },
+      { id: 'nds:2', title: 'Mario Kart', console: 'nds' },
+    ]
+    Object.assign(bar, {
+      game: ref(null),
+      pickable: computed(() => games),
+      pickGame: (g: { id: string }) => picked.push(g.id),
+    })
+    i18n.global.locale.value = 'en'
+    const w = mount(SettingsScope, {
+      props: { scopeBar: bar, levelNotes: false, filter: false, onlyChanged: false },
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+      attachTo: document.body,
+    })
+    await settle()
+    await w.find('[data-scope="game"] input').trigger('click')
+    const items = () => [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="ed-scope__menu"] button'),
+    ]
+    expect(items().map(b => b.textContent)).toEqual([
+      expect.stringContaining('Kirby'),
+      expect.stringContaining('Mario Kart'),
+    ])
+    items()[1]!.click()
+    expect(picked).toEqual(['nds:2'])
+    w.unmount()
+  })
+
+  it('a page with one level: its note in the bar’s place', () => {
+    const bar = scopeBar('global')
+    Object.assign(bar, { scoped: computed(() => false) })
+    i18n.global.locale.value = 'en'
+    const w = mount(SettingsScope, {
+      props: {
+        scopeBar: bar,
+        levelNotes: false,
+        filter: false,
+        onlyChanged: false,
+        pageNote: 'Only on this computer',
+      },
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+    })
+    expect(w.find('[data-slot="ed-scope__note"]').text()).toBe('Only on this computer')
+    expect(w.find('[data-slot="ed-scope__opts"]').exists()).toBe(false)
   })
 })

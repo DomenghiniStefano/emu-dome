@@ -88,7 +88,7 @@ export function menuTools(more: readonly RowTool[], s: ToolState): RowTool[] {
 const SCREEN_LOCKED: readonly RowTool[] = ['opacity', 'behaviour', 'remove']
 
 /** The row's tools that are off only because a screen is picked: those the reason under the row
- * («Gli schermi si possono solo spostare e ridimensionare.») is tied to. None with a control or
+ * («Puoi solo spostare e ridimensionare lo schermo.») is tied to. None with a control or
  * nothing picked, or when the row shows none of them (they are in «Altro», whose note says it). */
 export const lockedForScreen = (shown: readonly RowTool[], screenPicked: boolean): RowTool[] =>
   screenPicked ? shown.filter(tool => SCREEN_LOCKED.includes(tool)) : []

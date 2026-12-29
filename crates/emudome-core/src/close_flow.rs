@@ -4,7 +4,9 @@
 //! A pure state machine: [`CloseFlow::step`] takes what happened and returns what to do. The
 //! shell (`app/src-tauri/src/closing.rs`) carries the actions out: it stops the session, waits
 //! for its thread on a worker (never in the event loop), tells the interface each [`Progress`]
-//! (`emu://closing`) and exits the app or lets the waiting command return.
+//! (`emu://closing`) and exits the app or lets the waiting command return. The shell also feeds
+//! each exit write as the game's thread starts it ([`Input::Writing`]), for the interface to say
+//! which one runs ([`Progress::step`]).
 //!
 //! ```text
 //! Idle ──request──▶ Saving ──written──▶ Saved ──after SAVED_VISIBLE──▶ finish (exit / back)
@@ -26,8 +28,23 @@ use ts_rs::TS;
 
 use crate::ErrorCode;
 
-/// How long «Saved» stays on screen before the app exits (or the game goes), so it is read.
+/// How long «Saved» stays on screen before the game goes, so it is read. The interface keeps its
+/// closing scene up longer by itself, for its party (`CLOSE_DONE_MS`, game-open's `variants.ts`).
 pub const SAVED_VISIBLE: Duration = Duration::from_millis(600);
+
+/// How long «Saved» stays before the app exits: the closing scene's whole party (`is-done`), since
+/// the window is gone after it and nothing else can keep the scene up. The one source of that
+/// length: the contract writes it (`close-flow.json`, `savedPartyMs`), the design system reads it
+/// as `CLOSE_DONE_MS`, and its test holds it against game-open.css (the second ring's burst).
+pub const SAVED_PARTY: Duration = Duration::from_millis(3950);
+
+/// How long «Saved» stays for a close for `purpose` ([`Action::HoldSaved`]).
+pub fn saved_hold(purpose: Purpose) -> Duration {
+    match purpose {
+        Purpose::Game => SAVED_VISIBLE,
+        Purpose::Quit => SAVED_PARTY,
+    }
+}
 
 /// How long quitting waits, its window already hidden, for a closed game's saves still going up
 /// to Google Drive (#195): a push of a few quick saves takes seconds; past this the app exits
@@ -68,6 +85,22 @@ pub enum Phase {
     Closed,
 }
 
+/// The exit write a closing game is doing (`emu://closing`'s `step`), in the order they run: the
+/// in-game save first, then the state when one is written; a core that keeps the save in files of
+/// its own (Azahar) writes it as it unloads, so its `gameSave` comes last. The push to Drive is
+/// not one: it runs after the close, in the background, and says so on `cloud://push`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "ClosingStep")]
+pub enum ExitStep {
+    /// The game's own save (the `.sav`).
+    GameSave,
+    /// The automatic save (`saves.autoexit`).
+    AutoSave,
+    /// The quick slot («Salva e chiudi»).
+    QuickSlot,
+}
+
 /// One step of the close for the interface: the payload of `emu://closing`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -77,6 +110,11 @@ pub struct Progress {
     pub purpose: Purpose,
     /// What failed, with [`Phase::Failed`].
     pub error: Option<ErrorCode>,
+    /// The write in progress, with [`Phase::Saving`] and [`Phase::Timeout`]; absent until the
+    /// first one starts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub step: Option<ExitStep>,
 }
 
 /// What happened.
@@ -85,13 +123,15 @@ pub enum Input {
     /// The window's X, a quit, closing the game or opening another one. `game_open`: whether a
     /// game is open now (nothing to wait for otherwise).
     Request { purpose: Purpose, game_open: bool },
+    /// The game's thread started this exit write.
+    Writing(ExitStep),
     /// The game's thread ended with every exit write done.
     Written,
     /// The game's thread ended, and this write failed.
     Failed(ErrorCode),
     /// The thread is still writing after [`crate::CLOSE_TIMEOUT`].
     TimedOut,
-    /// «Saved» has been on screen for [`SAVED_VISIBLE`].
+    /// «Saved» has been on screen for its [`saved_hold`].
     SavedShown,
     /// The user chose «Wait».
     Wait,
@@ -110,8 +150,8 @@ pub enum Action {
     StartClose,
     /// Wait up to [`crate::CLOSE_TIMEOUT`] again before the next [`Input::TimedOut`].
     WaitAgain,
-    /// Feed [`Input::SavedShown`] after [`SAVED_VISIBLE`].
-    HoldSaved,
+    /// Feed [`Input::SavedShown`] after [`saved_hold`] of this purpose.
+    HoldSaved(Purpose),
     /// Let the session's thread go: it writes nothing more, its core is refused until restart.
     Abandon,
     /// The close is over: [`Purpose::Quit`] exits the app, [`Purpose::Game`] lets the commands
@@ -134,6 +174,8 @@ enum State {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CloseFlow {
     state: State,
+    /// The last exit write said to have started, while the game still writes.
+    step: Option<ExitStep>,
 }
 
 impl Default for CloseFlow {
@@ -147,12 +189,16 @@ fn show(phase: Phase, purpose: Purpose, error: Option<ErrorCode>) -> Action {
         phase,
         purpose,
         error,
+        step: None,
     })
 }
 
 impl CloseFlow {
     pub fn new() -> Self {
-        Self { state: State::Idle }
+        Self {
+            state: State::Idle,
+            step: None,
+        }
     }
 
     /// Whether a close is running (requested, not finished): commands that need the game closed
@@ -171,8 +217,22 @@ impl CloseFlow {
 
     /// One step: the new state is kept, the actions are returned in the order to carry them out.
     pub fn step(&mut self, input: Input) -> Vec<Action> {
+        if let Input::Writing(step) = &input {
+            self.step = Some(*step);
+        }
         let state = std::mem::replace(&mut self.state, State::Idle);
-        let (next, actions) = transition(state, input);
+        let (next, mut actions) = transition(state, input);
+        match next {
+            // Everything shown while the game still writes names the write in progress.
+            State::Saving(_) | State::Stuck(_) => {
+                for action in &mut actions {
+                    if let Action::Show(progress) = action {
+                        progress.step = self.step;
+                    }
+                }
+            }
+            State::Idle | State::Saved(_) | State::Failed(..) | State::Exiting => self.step = None,
+        }
         self.state = next;
         actions
     }
@@ -253,10 +313,23 @@ fn transition(state: State, input: Input) -> (State, Vec<Action>) {
             vec![show(Phase::Failed, Purpose::Quit, Some(error))],
         ),
 
+        // An exit write started: the same phase again, naming it.
+        (State::Saving(purpose), Input::Writing(_)) => (
+            State::Saving(purpose),
+            vec![show(Phase::Saving, purpose, None)],
+        ),
+        (State::Stuck(purpose), Input::Writing(_)) => (
+            State::Stuck(purpose),
+            vec![show(Phase::Timeout, purpose, None)],
+        ),
+
         // The thread ended (late, from Stuck, too).
         (State::Saving(purpose) | State::Stuck(purpose), Input::Written) => (
             State::Saved(purpose),
-            vec![show(Phase::Saved, purpose, None), Action::HoldSaved],
+            vec![
+                show(Phase::Saved, purpose, None),
+                Action::HoldSaved(purpose),
+            ],
         ),
         (State::Saving(purpose) | State::Stuck(purpose), Input::Failed(error)) => (
             State::Failed(purpose, error.clone()),
@@ -290,7 +363,10 @@ fn transition(state: State, input: Input) -> (State, Vec<Action>) {
 mod tests {
     use std::time::Duration;
 
-    use super::{wait_for_pushes, Action, CloseFlow, Input, Phase, Progress, Purpose, PUSH_GRACE};
+    use super::{
+        saved_hold, wait_for_pushes, Action, CloseFlow, ExitStep, Input, Phase, Progress, Purpose,
+        PUSH_GRACE, SAVED_PARTY, SAVED_VISIBLE,
+    };
     use crate::ErrorCode;
 
     fn shown(phase: Phase, purpose: Purpose) -> Action {
@@ -298,6 +374,16 @@ mod tests {
             phase,
             purpose,
             error: None,
+            step: None,
+        })
+    }
+
+    fn writing(phase: Phase, purpose: Purpose, step: ExitStep) -> Action {
+        Action::Show(Progress {
+            phase,
+            purpose,
+            error: None,
+            step: Some(step),
         })
     }
 
@@ -342,7 +428,10 @@ mod tests {
         assert!(flow.busy());
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
         assert_eq!(
             flow.step(Input::SavedShown),
@@ -365,7 +454,10 @@ mod tests {
         // Still the one close: its end goes on as before.
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
         assert_eq!(flow.step(request(Purpose::Quit)), Vec::new());
     }
@@ -385,7 +477,10 @@ mod tests {
         );
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
     }
 
@@ -410,7 +505,10 @@ mod tests {
         flow.step(Input::TimedOut);
         assert_eq!(
             flow.step(Input::Written),
-            vec![shown(Phase::Saved, Purpose::Quit), Action::HoldSaved]
+            vec![
+                shown(Phase::Saved, Purpose::Quit),
+                Action::HoldSaved(Purpose::Quit)
+            ]
         );
         // The question is gone: a late «Close anyway» does not let anything go.
         assert_eq!(flow.step(Input::CloseAnyway), Vec::new());
@@ -425,6 +523,7 @@ mod tests {
                 phase: Phase::Failed,
                 purpose: Purpose::Quit,
                 error: Some(disk_full()),
+                step: None,
             })]
         );
         // Nothing is left to wait for.
@@ -437,6 +536,23 @@ mod tests {
                 Action::Finish(Purpose::Quit)
             ]
         );
+    }
+
+    #[test]
+    fn saved_holds_for_the_party_only_when_the_app_quits() {
+        // The window goes after a quit's hold: the whole party plays first. A game closing to the
+        // library keeps its scene up in the interface, so its hold stays short.
+        let mut game = saving(Purpose::Game);
+        assert_eq!(
+            game.step(Input::Written),
+            vec![
+                shown(Phase::Saved, Purpose::Game),
+                Action::HoldSaved(Purpose::Game)
+            ]
+        );
+        assert_eq!(saved_hold(Purpose::Game), SAVED_VISIBLE);
+        assert_eq!(saved_hold(Purpose::Quit), SAVED_PARTY);
+        assert!(SAVED_PARTY > SAVED_VISIBLE);
     }
 
     #[test]
@@ -490,7 +606,61 @@ mod tests {
                 phase: Phase::Failed,
                 purpose: Purpose::Quit,
                 error: Some(disk_full()),
+                step: None,
             })]
+        );
+    }
+
+    #[test]
+    fn each_exit_write_is_named_as_it_starts() {
+        let (game, quit) = (Purpose::Game, Purpose::Quit);
+        let mut flow = saving(game);
+        assert_eq!(
+            flow.step(Input::Writing(ExitStep::GameSave)),
+            vec![writing(Phase::Saving, game, ExitStep::GameSave)]
+        );
+        assert_eq!(
+            flow.step(Input::Writing(ExitStep::AutoSave)),
+            vec![writing(Phase::Saving, game, ExitStep::AutoSave)]
+        );
+        // The question, «Aspetta» and a quit arriving keep saying which write runs.
+        assert_eq!(
+            flow.step(Input::TimedOut),
+            vec![writing(Phase::Timeout, game, ExitStep::AutoSave)]
+        );
+        assert_eq!(
+            flow.step(request(quit)),
+            vec![writing(Phase::Timeout, quit, ExitStep::AutoSave)]
+        );
+        assert_eq!(
+            flow.step(Input::Wait),
+            vec![
+                writing(Phase::Saving, quit, ExitStep::AutoSave),
+                Action::WaitAgain
+            ]
+        );
+        flow.step(Input::TimedOut);
+        assert_eq!(
+            flow.step(Input::Writing(ExitStep::QuickSlot)),
+            vec![writing(Phase::Timeout, quit, ExitStep::QuickSlot)]
+        );
+        // Everything written: no write is in progress, and a late one changes nothing.
+        assert_eq!(
+            flow.step(Input::Written),
+            vec![shown(Phase::Saved, quit), Action::HoldSaved(quit)]
+        );
+        assert_eq!(flow.step(Input::Writing(ExitStep::GameSave)), Vec::new());
+    }
+
+    #[test]
+    fn the_next_close_starts_with_no_write_named() {
+        let mut flow = saving(Purpose::Game);
+        flow.step(Input::Writing(ExitStep::GameSave));
+        flow.step(Input::Written);
+        flow.step(Input::SavedShown);
+        assert_eq!(
+            flow.step(request(Purpose::Game)),
+            vec![shown(Phase::Saving, Purpose::Game), Action::StartClose]
         );
     }
 
@@ -503,6 +673,7 @@ mod tests {
             Input::TimedOut,
             Input::SavedShown,
             Input::Written,
+            Input::Writing(ExitStep::GameSave),
         ] {
             assert_eq!(flow.step(input), Vec::new());
         }
@@ -515,10 +686,21 @@ mod tests {
             phase: Phase::Timeout,
             purpose: Purpose::Quit,
             error: None,
+            step: None,
         };
         assert_eq!(
-            serde_json::to_value(progress).unwrap(),
+            serde_json::to_value(&progress).unwrap(),
             serde_json::json!({ "phase": "timeout", "purpose": "quit", "error": null })
+        );
+        let named = Progress {
+            step: Some(ExitStep::AutoSave),
+            ..progress
+        };
+        assert_eq!(
+            serde_json::to_value(named).unwrap(),
+            serde_json::json!({
+                "phase": "timeout", "purpose": "quit", "error": null, "step": "autoSave"
+            })
         );
     }
 

@@ -11,6 +11,7 @@ import CrashDialog from './CrashDialog.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   LAST_SLOT: 105,
@@ -55,7 +56,6 @@ async function open(component: Component, props: Record<string, unknown>) {
   await new Promise(r => setTimeout(r, 0))
 }
 
-const settle = () => new Promise(r => setTimeout(r, 0))
 const dialog = () => document.querySelector('[role="dialog"], [role="alertdialog"]')
 const focused = () => document.activeElement?.textContent?.trim()
 async function esc() {
@@ -149,7 +149,7 @@ describe('the game flow’s Dialogs', () => {
     expect(wrapper?.emitted('answer')).toEqual([['resume']])
     wrapper?.unmount()
     await open(ResumeDialog, pocketQuest)
-    press('Start from the beginning')
+    press('Restart from the in-game save')
     expect(wrapper?.emitted('answer')).toEqual([['gameSave']])
   })
 
@@ -161,7 +161,7 @@ describe('the game flow’s Dialogs', () => {
     await open(ResumeDialog, pocketQuest)
     const bar = document.querySelector('[data-slot="ed-hints"]')
     expect(bar?.textContent).toContain('Choose')
-    expect(bar?.textContent).toContain('Back to the library')
+    expect(bar?.textContent).toContain('Back to the Library')
   })
 
   it('E11 with a save: Esc leaves it, two presses resume once, then B does nothing more', async () => {
@@ -178,7 +178,7 @@ describe('the game flow’s Dialogs', () => {
 
   it('E11 without a save: B goes back to the library, once with the × too', async () => {
     await open(CrashDialog, { consoleId: 'gba', savedAt: null })
-    expect(focused()).toBe('Back to the library')
+    expect(focused()).toBe('Back to the Library')
     await esc()
     expect(wrapper?.emitted()).not.toHaveProperty('library')
     await back()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readyCovers, showsSearch, stepTiles } from './library'
+import { readyCovers, stepTiles } from './library'
 
 describe('stepTiles', () => {
   it('has Game Boy and Color first, together, then GBA, DS and 3DS, zeros included', () => {
@@ -14,28 +14,18 @@ describe('stepTiles', () => {
 })
 
 describe('readyCovers', () => {
-  it('takes three visible games by title', () => {
-    const games = [
-      { title: 'Delta', hidden: false },
-      { title: 'Alpha', hidden: true },
-      { title: 'Charlie', hidden: false },
-      { title: 'Bravo', hidden: false },
-      { title: 'Echo', hidden: false },
-    ]
-    expect(readyCovers(games).map(g => g.title)).toEqual(['Bravo', 'Charlie', 'Delta'])
-  })
-})
-
-describe('showsSearch', () => {
-  const none = { scanning: false, folders: [], games: [] }
-
-  it('shows the search as soon as it runs, before the first folder is listed', () => {
-    expect(showsSearch({ ...none, scanning: true })).toBe(true)
-  })
-
-  it('stays once there are folders or games, and hides before anything was added', () => {
-    expect(showsSearch({ ...none, folders: [{}] })).toBe(true)
-    expect(showsSearch({ ...none, games: [{}] })).toBe(true)
-    expect(showsSearch(none)).toBe(false)
+  it('takes up to five visible games by title', () => {
+    const games = ['Golf', 'Delta', 'Alpha', 'Charlie', 'Bravo', 'Echo', 'Foxtrot'].map(title => ({
+      title,
+      hidden: title === 'Alpha',
+    }))
+    expect(readyCovers(games).map(g => g.title)).toEqual([
+      'Bravo',
+      'Charlie',
+      'Delta',
+      'Echo',
+      'Foxtrot',
+    ])
+    expect(readyCovers(games, 2).map(g => g.title)).toEqual(['Bravo', 'Charlie'])
   })
 })

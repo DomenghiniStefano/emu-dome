@@ -169,6 +169,13 @@ impl FakeDrive {
         state.log.push((id.to_owned(), false));
     }
 
+    /// Damages what a download of `id` gives: new bytes, the listed checksum unchanged.
+    pub fn corrupt(&self, id: &str, content: &[u8]) {
+        if let Some(e) = self.state.lock().files.get_mut(id) {
+            e.content = content.to_vec();
+        }
+    }
+
     /// How many calls were made so far (each one request on the real Drive, a listing's pages
     /// aside).
     pub fn calls(&self) -> usize {

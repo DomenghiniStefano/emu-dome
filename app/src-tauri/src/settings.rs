@@ -4,8 +4,8 @@
 
 use emudome_core::settings::presets::{Preset, PresetChange};
 use emudome_core::settings::{
-    keys, CommitTarget, ConsoleId, Device, GameKey, GameOverride, Level, PageValue, RecentChange,
-    SchemaDto, Scope, Settings, Value,
+    keys, ConsoleId, Device, GameKey, GameOverride, Level, PageValue, RecentChange, SchemaDto,
+    Scope, Settings, Value,
 };
 use emudome_core::speed_audio::FastAudio;
 use emudome_core::ErrorCode;
@@ -402,29 +402,6 @@ pub fn settings_preset_apply(
         crate::library::on_setting_changed(&app, key);
     }
     Ok(changes)
-}
-
-/// Saves the changes «in prova» for this game, or for every game of its console and this one too.
-#[tauri::command]
-pub fn settings_session_commit(
-    app: AppHandle,
-    state: State<'_, SettingsState>,
-    target: CommitTarget,
-) -> Result<(), ErrorCode> {
-    let (level, keys) = state.0.lock().commit_session(target)?;
-    emit_changed(&app, &keys, level);
-    Ok(())
-}
-
-/// Drops the changes «in prova», keeping the game open.
-#[tauri::command]
-pub fn settings_session_discard(
-    app: AppHandle,
-    state: State<'_, SettingsState>,
-) -> Result<(), ErrorCode> {
-    let keys = state.0.lock().discard_session()?;
-    emit_changed(&app, &keys, Level::Session);
-    Ok(())
 }
 
 // ---- «Immagine tua» (`video.surroundImg`): the user's own background around the game ----

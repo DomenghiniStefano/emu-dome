@@ -12,7 +12,6 @@ import type { CoverKind } from '@/generated/CoverKind'
 import type { CoverView } from '@/generated/CoverView'
 import type { EmuEvent } from '@/generated/EmuEvent'
 import type { ErrorCode } from '@/generated/ErrorCode'
-import type { FirstRunStep } from '@/generated/FirstRunStep'
 import type { FolderImport } from '@/generated/FolderImport'
 import type { GameId } from '@/generated/GameId'
 import type { GameOverride } from '@/generated/GameOverride'
@@ -41,10 +40,10 @@ import type { Speed } from '@/generated/Speed'
 import type { BiosRow } from '@/generated/app/BiosRow'
 import type { CloudChoice } from '@/generated/app/CloudChoice'
 import type { CloudFolders } from '@/generated/app/CloudFolders'
+import type { CloudDevice } from '@/generated/app/CloudDevice'
 import type { CloudGame } from '@/generated/app/CloudGame'
 import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 import type { CloudSaves } from '@/generated/app/CloudSaves'
-import type { CloudSavesSummary } from '@/generated/app/CloudSavesSummary'
 import type { CloudNoticeTexts } from '@/generated/app/CloudNoticeTexts'
 import type { NoticePressed } from '@/generated/app/NoticePressed'
 import type { CloudInUse } from '@/generated/app/CloudInUse'
@@ -69,6 +68,8 @@ import type { HotkeyEvent } from '@/generated/app/HotkeyEvent'
 import type { ImportCandidate } from '@/generated/app/ImportCandidate'
 import type { GameCheats } from '@/generated/app/GameCheats'
 import type { Cheat } from '@/generated/Cheat'
+import type { CheatFormat } from '@/generated/CheatFormat'
+import type { CheatProblem } from '@/generated/CheatProblem'
 import type { Library } from '@/generated/app/Library'
 import type { LibraryChanged } from '@/generated/app/LibraryChanged'
 import type { LibraryGame } from '@/generated/app/LibraryGame'
@@ -89,6 +90,9 @@ import type { TouchControlId } from '@/generated/TouchControlId'
 import type { SaveExport } from '@/generated/app/SaveExport'
 import type { SaveMatch } from '@/generated/app/SaveMatch'
 import type { SavesMigration } from '@/generated/app/SavesMigration'
+import type { SavesLocation } from '@/generated/app/SavesLocation'
+import type { SavesMoveProgress } from '@/generated/app/SavesMoveProgress'
+import type { SavesMoved } from '@/generated/app/SavesMoved'
 import type { SavesSummary } from '@/generated/app/SavesSummary'
 import type { SettingsChanged } from '@/generated/app/SettingsChanged'
 import type { SlotInfo } from '@/generated/app/SlotInfo'
@@ -138,13 +142,12 @@ export type { ChoiceStyle } from '@/generated/ChoiceStyle'
 export type { ClosingPhase } from '@/generated/ClosingPhase'
 export type { ClosingProgress } from '@/generated/ClosingProgress'
 export type { ClosingPurpose } from '@/generated/ClosingPurpose'
-export type { CommitTarget } from '@/generated/CommitTarget'
+export type { ClosingStep } from '@/generated/ClosingStep'
 export type { ConsoleId } from '@/generated/ConsoleId'
 export type { CoverKind } from '@/generated/CoverKind'
 export type { CoverView } from '@/generated/CoverView'
 export type { EmuEvent } from '@/generated/EmuEvent'
 export type { ErrorCode } from '@/generated/ErrorCode'
-export type { FirstRunStep } from '@/generated/FirstRunStep'
 export type { FolderImport } from '@/generated/FolderImport'
 export type { GameId } from '@/generated/GameId'
 export type { InputDisplayState } from '@/generated/InputDisplayState'
@@ -183,6 +186,7 @@ export type { SettingsScope } from '@/generated/SettingsScope'
 export type { SettingValue } from '@/generated/SettingValue'
 export type { SliderUnit } from '@/generated/SliderUnit'
 export type { ExitSave } from '@/generated/ExitSave'
+export type { SaveSlotKind } from '@/generated/SaveSlotKind'
 export type { Speed } from '@/generated/Speed'
 export type { StateLoadBlock } from '@/generated/StateLoadBlock'
 export type { UpdateState } from '@/generated/UpdateState'
@@ -216,12 +220,12 @@ export type { CloudConflict } from '@/generated/app/CloudConflict'
 export type { CloudFolder } from '@/generated/app/CloudFolder'
 export type { CloudFolderRef } from '@/generated/app/CloudFolderRef'
 export type { CloudFolders } from '@/generated/app/CloudFolders'
+export type { CloudDevice } from '@/generated/app/CloudDevice'
 export type { CloudGame } from '@/generated/app/CloudGame'
 export type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 export type { CloudSaves } from '@/generated/app/CloudSaves'
 export type { CloudNoticeTexts } from '@/generated/app/CloudNoticeTexts'
 export type { CloudSavesState } from '@/generated/app/CloudSavesState'
-export type { CloudSavesSummary } from '@/generated/app/CloudSavesSummary'
 export type { CloudGameState } from '@/generated/app/CloudGameState'
 export type { CloudInUse } from '@/generated/app/CloudInUse'
 export type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
@@ -255,6 +259,9 @@ export type { HotkeyEvent } from '@/generated/app/HotkeyEvent'
 export type { ImportCandidate } from '@/generated/app/ImportCandidate'
 export type { GameCheats } from '@/generated/app/GameCheats'
 export type { Cheat } from '@/generated/Cheat'
+export type { CheatFormat } from '@/generated/CheatFormat'
+export type { CheatProblem } from '@/generated/CheatProblem'
+export type { CheatProblemReason } from '@/generated/CheatProblemReason'
 export type { Library } from '@/generated/app/Library'
 export type { FolderAccess } from '@/generated/app/FolderAccess'
 export type { LibraryFolder } from '@/generated/app/LibraryFolder'
@@ -272,6 +279,9 @@ export type { SaveExport } from '@/generated/app/SaveExport'
 export type { SaveFile } from '@/generated/app/SaveFile'
 export type { SaveMatch } from '@/generated/app/SaveMatch'
 export type { SavesMigration } from '@/generated/app/SavesMigration'
+export type { SavesLocation } from '@/generated/app/SavesLocation'
+export type { SavesMoveProgress } from '@/generated/app/SavesMoveProgress'
+export type { SavesMoved } from '@/generated/app/SavesMoved'
 export type { SavesSummary } from '@/generated/app/SavesSummary'
 export type { SettingsChanged } from '@/generated/app/SettingsChanged'
 export type { SlotInfo } from '@/generated/app/SlotInfo'
@@ -485,10 +495,6 @@ export const emu = {
       invoke<void>('settings_set', { key, scope, value }),
     reset: (key: SettingKey, scope: SettingsScope) =>
       invoke<void>('settings_reset', { key, scope }),
-    /** Saves the changes «in prova» for this game, or for every game of its console and this one too. */
-    commitSession: (target: 'game' | 'console') =>
-      invoke<void>('settings_session_commit', { target }),
-    discardSession: () => invoke<void>('settings_session_discard'),
     /** «Scegli un’immagine…» of `video.surroundImg`: an image picker, the image copied into the
      * app's backgrounds and stored at `scope`. Resolves false if the picker was cancelled. */
     chooseBackground: (scope: SettingsScope) =>
@@ -601,10 +607,26 @@ export const emu = {
     /** The one-time move ended (`saves://migration`). */
     onMigration: (cb: (e: SavesMigration) => void): Promise<UnlistenFn> =>
       listen<SavesMigration>('saves://migration', e => cb(e.payload)),
+    /** «Cartella dei salvataggi» (#511): where this device's saves are. */
+    location: () => invoke<SavesLocation>('saves_location'),
+    /** The folder dialog for the saves' new folder (the computer only); null = cancelled. */
+    pickFolder: () => invoke<string | null>('saves_pick_folder'),
+    /** Moves the saves to `to` (null: back to EmuDome's own folder): copied, every file checked,
+     * then the old copies removed. Refused while a game is open or a Drive sync runs. */
+    move: (to: string | null) => invoke<SavesMoved>('saves_move', { to }),
+    /** The saves' folder is gone for good (or the file saying where it is unreadable): the saves
+     * are looked for in `to` (null: EmuDome's own folder), nothing copied or removed. */
+    relocate: (to: string | null) => invoke<SavesLocation>('saves_relocate', { to }),
+    /** How far the move is (`saves://move-progress`). */
+    onMoveProgress: (cb: (e: SavesMoveProgress) => void): Promise<UnlistenFn> =>
+      listen<SavesMoveProgress>('saves://move-progress', e => cb(e.payload)),
   },
   cheats: {
     /** The game's cheats, and whether its console's emulator takes any (L08, #287). */
     get: (game: GameId) => invoke<GameCheats>('cheats_get', { game }),
+    /** The lines of a code being typed that are not of `format` for the game's console. */
+    check: (game: GameId, format: CheatFormat, code: string) =>
+      invoke<CheatProblem[]>('cheats_check', { game, format, code }),
     /** `list` becomes the game's cheats (the open game gets them at once); resolves what was saved. */
     set: (game: GameId, list: Cheat[]) => invoke<Cheat[]>('cheats_set', { game, list }),
     /** Picks a RetroArch .cht file and adds its cheats; resolves the new list, null = cancelled. */
@@ -613,8 +635,6 @@ export const emu = {
   firstRun: {
     /** Whether to start with the first run (not done on this device, library not set up). */
     show: () => invoke<boolean>('first_run_show'),
-    /** The steps, given whether a controller is connected now. */
-    steps: (controller: boolean) => invoke<FirstRunStep[]>('first_run_steps', { controller }),
     /** «Vai alla libreria»: never again on this device. */
     done: () => invoke<void>('first_run_done'),
   },
@@ -740,6 +760,9 @@ export const emu = {
     /** The games here and on Drive: one listing of Drive plus one download per device's list,
      * never one per game. Read through `cloudState.ts` (`ensureGames`), shared by every screen. */
     games: () => invoke<CloudGame[]>('cloud_games'),
+    /** «Dispositivi»: the devices of the last `games` list, with when each wrote its library
+     * list; no call to Drive. */
+    devices: () => invoke<CloudDevice[]>('cloud_devices'),
     /** «Carica»: the game file goes to Drive (`cloudQuotaFull` when it does not fit). Each action
      * answers its row without reading Drive again (as it was when stopped by its X); null:
      * nothing of the game is left to list. */
@@ -752,10 +775,6 @@ export const emu = {
     conflict: (id: GameId) => invoke<CloudGameConflict | null>('cloud_conflict', { id }),
     /** The details' Cloud row: a game's saves as this device knows them (no Drive call). */
     gameSaves: (id: GameId) => invoke<CloudSaves>('cloud_game_saves', { id }),
-    /** The Cloud section's saves summary: the last sync, how many games wait or are in conflict
-     * (this device's own files, no Drive call). Not shown by any screen yet: the Cloud redesign
-     * (#190) uses it; the games themselves are in `status` (`pending`, `conflicts`). */
-    savesSummary: () => invoke<CloudSavesSummary>('cloud_saves_summary'),
     /** The details' «Sincronizza ora» / «Invia ora»: one game's saves both ways. */
     gameSync: (id: GameId) => invoke<CloudStatus>('cloud_game_sync', { id }),
     /** G04's answer (`saveGameOpen` while the game is open). */

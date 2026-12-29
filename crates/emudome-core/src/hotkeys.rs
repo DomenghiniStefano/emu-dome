@@ -59,6 +59,13 @@ pub enum Nav {
     More,
     /// Select: a screen's own toggle (the C09 screens editor folds its panel).
     Select,
+    /// Start: the focused item's other actions («…»), or the page its row opens (TV's «Vai alla
+    /// pagina»). In the interface only: in game Start is the game's button, and L3 + Start the
+    /// quick menu.
+    Start,
+    /// Guide / Home while the interface reads the buttons itself ([`Router::listen`]: a button's
+    /// capture, the button test), its way out. Anywhere else Home opens or closes the quick menu.
+    Home,
     /// Y: open the search (X01, the shell's palette over games, actions and settings). In the
     /// interface only: in game Y is the game's button, and L3 + Y swaps the screens.
     Search,
@@ -93,6 +100,8 @@ impl Nav {
             | Nav::NextLevel
             | Nav::More
             | Nav::Select
+            | Nav::Start
+            | Nav::Home
             | Nav::Search => false,
         }
     }
@@ -111,6 +120,7 @@ const NAV_BUTTONS: &[(Button, Nav)] = &[
     (Button::R2, Nav::NextLevel),
     (Button::X, Nav::More),
     (Button::Select, Nav::Select),
+    (Button::Start, Nav::Start),
     (Button::Y, Nav::Search),
 ];
 
@@ -457,13 +467,23 @@ impl Router {
         self.bindings = bindings;
     }
 
-    /// A poll the router must not act on (the Controls section is capturing a button):
-    /// nothing fires, the game gets nothing, and the buttons held now stay away from the game
-    /// and from the menu until released, so the button just assigned does not also click.
+    /// A poll the router must not act on (a controller is being set up): nothing fires, the game
+    /// gets nothing, and the buttons held now stay away from the game and from the menu until
+    /// released, so the button just assigned does not also click.
     pub fn absorb(&mut self, input: PadInput) {
         self.suppressed |= input.buttons;
         self.repeat = None;
         self.prev = input;
+    }
+
+    /// [`Router::absorb`] while the interface reads the buttons itself (a button's capture, the
+    /// button test): Guide / Home alone still reaches it, as [`Nav::Home`] at its press (no button
+    /// that can be assigned or tried is left to get out with). It opens no quick menu meanwhile,
+    /// nor at its release once the interface stops listening.
+    pub fn listen(&mut self, input: PadInput) -> Vec<Action> {
+        let home = input.guide && !self.prev.guide;
+        self.absorb(input);
+        home.then_some(Action::Nav(Nav::Home)).into_iter().collect()
     }
 
     /// Routes one poll. `ui_has_input` is true while the interface takes the controller
@@ -680,6 +700,8 @@ mod tests {
     fn the_new_steps_have_the_names_the_interface_reads() {
         for (nav, name) in [
             (Nav::Select, "select"),
+            (Nav::Start, "start"),
+            (Nav::Home, "home"),
             (Nav::StickUp, "stickUp"),
             (Nav::StickDown, "stickDown"),
             (Nav::StickLeft, "stickLeft"),
@@ -1092,6 +1114,101 @@ mod tests {
             r.step(pad(&[Button::A]), false, t).game_mask,
             Button::A.bit()
         );
+    }
+
+    fn guide() -> PadInput {
+        PadInput {
+            guide: true,
+            ..PadInput::default()
+        }
+    }
+
+    #[test]
+    fn while_the_interface_listens_home_is_its_way_out_and_nothing_else_fires() {
+        let mut r = router();
+        let t = Instant::now();
+        r.step(pad(&[]), true, t);
+        // Every button is the capture's or the test's: no step, no combo, no quick menu.
+        assert!(r
+            .listen(pad(&[Button::A, Button::B, Button::Start]))
+            .is_empty());
+        assert!(r.listen(pad(&[])).is_empty());
+        assert!(r.listen(pad(&[Button::L3, Button::Start])).is_empty());
+        assert!(r.listen(pad(&[])).is_empty());
+        // Home: once at its press, as a step of the interface, never the quick menu.
+        assert_eq!(r.listen(guide()), vec![Action::Nav(Nav::Home)]);
+        assert!(r.listen(guide()).is_empty());
+        assert!(r.listen(pad(&[])).is_empty());
+        assert_eq!(r.listen(guide()), vec![Action::Nav(Nav::Home)]);
+    }
+
+    #[test]
+    fn home_held_as_the_interface_stops_listening_opens_no_menu() {
+        let mut r = router();
+        let t = Instant::now();
+        r.step(pad(&[]), true, t);
+        assert_eq!(r.listen(guide()), vec![Action::Nav(Nav::Home)]);
+        // The test ended with Home still down.
+        assert!(r.step(guide(), true, t).actions.is_empty());
+        assert!(r.step(pad(&[]), true, t).actions.is_empty());
+        // Pressed again, it is the quick menu's button as everywhere.
+        assert_eq!(
+            r.step(guide(), true, t).actions,
+            vec![Action::Press(Hotkey::ToggleMenu)]
+        );
+    }
+
+    #[test]
+    fn after_listening_home_and_the_combos_work_in_game() {
+        let mut r = router();
+        let t = Instant::now();
+        r.listen(guide());
+        r.listen(pad(&[]));
+        r.step(pad(&[]), false, t);
+        assert_eq!(
+            r.step(guide(), false, t).actions,
+            vec![Action::Press(Hotkey::ToggleMenu)]
+        );
+        r.step(pad(&[]), false, t);
+        r.step(pad(&[Button::L3]), false, t);
+        assert_eq!(
+            r.step(pad(&[Button::L3, Button::R]), false, t).actions,
+            vec![Action::Press(Hotkey::SaveState)]
+        );
+    }
+
+    #[test]
+    fn start_is_a_step_in_the_interface_only() {
+        let mut r = router();
+        let t = Instant::now();
+        r.step(pad(&[]), true, t);
+        let out = r.step(pad(&[Button::Start]), true, t);
+        assert_eq!(out.actions, vec![Action::Nav(Nav::Start)]);
+        assert_eq!(out.game_mask, 0);
+        // Held: no repeat.
+        assert!(r
+            .step(pad(&[Button::Start]), true, t + REPEAT_DELAY * 2)
+            .actions
+            .is_empty());
+        // In game it is the game's button.
+        let mut game = router();
+        game.step(pad(&[]), false, t);
+        let out = game.step(pad(&[Button::Start]), false, t);
+        assert!(out.actions.is_empty());
+        assert_eq!(out.game_mask, Button::Start.bit());
+        // With the modifier it is the quick menu's combo, never the step too.
+        let mut combo = router();
+        combo.step(pad(&[Button::L3]), true, t);
+        assert_eq!(
+            combo
+                .step(pad(&[Button::L3, Button::Start]), true, t)
+                .actions,
+            vec![Action::Press(Hotkey::ToggleMenu)]
+        );
+        assert!(combo
+            .step(pad(&[Button::Start]), true, t)
+            .actions
+            .is_empty());
     }
 
     #[test]

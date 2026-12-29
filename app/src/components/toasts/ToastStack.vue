@@ -12,6 +12,7 @@ import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import {
   SnackbarHost,
   SnackbarHostForm,
+  SnackbarTone,
   type SnackbarItem,
 } from '@/design-system/components/snackbar'
 import { useToasts } from '@/composables/useToasts'
@@ -58,6 +59,9 @@ function hand() {
 }
 onMounted(hand)
 watch(toasts.list, hand)
+watch(toasts.withdrawn, w =>
+  host.value?.withdraw(item => item.tone === SnackbarTone.Error && item.text === w?.text),
+)
 watch(
   () => props.game,
   // The host keeps its items in a ref: compare the raw objects.

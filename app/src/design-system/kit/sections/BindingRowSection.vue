@@ -98,6 +98,12 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
       <div :class="ex">
         <BindingGroup label="Scorciatoie" :style="w(720)">
           <BindingHead :kind="BindingHeadKind.Shortcuts" />
+          <!-- Ridisegno 2 · 13: a line under the name (package a09-012). -->
+          <BindingRow title="Apri o chiudi il menu rapido" desc="Puoi usare anche il pulsante Home."
+            ><KbdRow
+              ><Kbd :shape="Shoulder">L3</Kbd><Kbd :shape="Shoulder">Start</Kbd></KbdRow
+            ></BindingRow
+          >
           <BindingRow title="Salva nello slot rapido"
             ><KbdRow
               ><Kbd :shape="Shoulder">L3</Kbd><Kbd :shape="Shoulder">R</Kbd></KbdRow

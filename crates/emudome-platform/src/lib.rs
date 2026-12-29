@@ -31,7 +31,7 @@ pub use content::{
 pub use cores::{shipped_cores, CoreLookupError, ShippedCore};
 pub use export::{SaveFileError, SaveRequest, SaveTarget};
 pub use paths::{long_paths_enabled, long_paths_policy, path_limits, PathLimits};
-pub use storage::{disk_space, same_volume, DiskSpace};
+pub use storage::{disk_space, same_volume, volume_missing, DiskSpace};
 
 #[cfg(target_os = "android")]
 mod android;
@@ -297,7 +297,10 @@ pub const EXTERNAL_SURFACE: bool = imp::EXTERNAL_SURFACE;
 pub const PHONE: bool = imp::PHONE;
 
 /// A drawing surface handed over by the system outside Tauri's window.
-/// It keeps the system object alive until dropped.
+/// It keeps the system object alive until dropped; a clone is another reference to the same
+/// system object (Android: `ANativeWindow_acquire`), so a renderer can make a surface on it again
+/// (the GPU opened anew for `video.api`).
+#[derive(Clone)]
 pub struct ExternalSurface {
     window: imp::SurfaceWindow,
     width: u32,

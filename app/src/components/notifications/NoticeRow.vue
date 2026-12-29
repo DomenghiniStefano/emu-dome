@@ -1,62 +1,30 @@
 <script setup lang="ts">
-// One notification of X03 (Ridisegno 27, frame r13-x03: a ListItem of the Popover's List): the
-// game's cover with the type's icon on its corner (or the type's icon alone when it is about no
-// game in this library), the icon in the notice's tone; the title, its line (the game, the words,
-// when: «GamePad Ultra 2C · Oggi, 11:01»), and under it its action («Riprova», «Scegli»,
-// «Aggiorna»…) and, while unread, «Da leggere» (the accent's dot and word, as a setting's
-// «Modificato»). At its end, while unread, «Segna come letta», then × that removes it. The phone:
-// a drag to the left removes it too (swipe.ts; the row leaves sideways drags to it, `touch-pan-y`).
-// Controller: the action, «Segna come letta» and × are the list's stops (the row does nothing
-// itself, so its controls are never inside a button).
+// One notification of X03 (Ridisegno 2 · 14, frames a13-006, a13-008): the design system's
+// NoticeItem (`ed-item--notice`): the type's icon in its round head, the title, the text (the game
+// first when it is about one), the time; its action («Leggi», «Riprova», «Scegli»…, Medium small)
+// under the text; check «Segna come letta» while unread, then × «Elimina». The phone: a drag to the
+// left removes it too (swipe.ts; the row leaves sideways drags to it, `touch-pan-y`).
+// Controller: the action, check and × are the list's stops (the row does nothing itself).
 import { computed, ref } from 'vue'
-import { Check, X } from '@lucide/vue'
-import type { LibraryGame, Notification } from '@/emu'
-import { useI18n } from '@/i18n/typed'
-import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
-import { CoverSize, GameCover } from '@/design-system/components/game-cover'
-import { ListItem } from '@/design-system/components/list'
-import { ITEM_LEAD_ICON } from '@/design-system/components/list/variants'
-import { SETTING_MARK } from '@/design-system/components/setting'
-import { cn } from '@/design-system/lib/cn'
-import { coverOf } from '@/components/cover/coverOf'
+import type { Component } from 'vue'
+import { Button, ButtonSize } from '@/design-system/components/button'
+import { NoticeItem } from '@/design-system/components/list'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
-import { NOTICE_ACTION_ICON, NOTICE_ICON } from './noticeIcons'
-import type { NoticeAction, NoticeView } from './notifications'
 import { swipeOffset, swipeRemoves } from './swipe'
-import {
-  NOTICE_BADGE,
-  NOTICE_BADGE_ICON,
-  NOTICE_BELOW,
-  NOTICE_LEAD,
-  NOTICE_ROW,
-  noticeToneVariants,
-} from './variants'
+import { NOTICE_ACTION_LABEL, NOTICE_ROW } from './variants'
 
-const props = defineProps<{
-  n: Notification
-  view: NoticeView
+defineProps<{
+  icon: Component
+  title: string
+  text: string
   when: string
-  cover: LibraryGame | null
-  action: NoticeAction | null
+  unread: boolean
+  /** Its action's words and icon, null with none. */
+  action: { label: string; icon: Component; name?: string } | null
   /** Its action is running: the button turns. */
   busy: boolean
-  /** The list's first row: its first control takes the focus when the list opens. */
-  first?: boolean
 }>()
-const emit = defineEmits<{ open: []; act: [NoticeAction]; remove: [] }>()
-const { t } = useI18n()
-
-const sub = computed(() =>
-  [props.view.gameTitle, props.view.text, props.when].filter(Boolean).join(' · '),
-)
-const cover = computed(() => (props.cover ? coverOf(props.cover) : null))
-const icon = computed(() => NOTICE_ICON[props.view.icon])
-const tone = computed(() => noticeToneVariants({ tone: props.view.tone }))
-/** Which control the list's first focus lands on: the first one the row has. */
-const initial = computed(() =>
-  !props.first ? null : props.action ? 'act' : !props.n.read ? 'read' : 'remove',
-)
-const mark = (part: 'act' | 'read' | 'remove') => (initial.value === part ? '' : undefined)
+const emit = defineEmits<{ read: []; act: []; remove: [] }>()
 
 // The phone: a drag to the left deletes it (swipe.ts); a scroll up or down is the list's.
 const layout = useDeviceLayout()
@@ -87,58 +55,31 @@ const moved = computed(() =>
 </script>
 
 <template>
-  <ListItem
-    as="div"
-    :title="view.title"
-    :sub="sub"
+  <NoticeItem
+    :icon
+    :title
+    :text="text || undefined"
+    :time="when"
+    :unread
     :class="NOTICE_ROW"
     :style="moved"
+    @read="emit('read')"
+    @remove="emit('remove')"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="up"
     @pointercancel="cancel"
   >
-    <template #lead>
-      <span v-if="cover" :class="NOTICE_LEAD">
-        <GameCover v-bind="cover" :size="CoverSize.Thumb" aria-hidden="true" />
-        <span :class="NOTICE_BADGE"
-          ><component :is="icon" :class="cn(NOTICE_BADGE_ICON, tone)" aria-hidden="true"
-        /></span>
-      </span>
-      <component :is="icon" v-else :class="cn(ITEM_LEAD_ICON, tone)" aria-hidden="true" />
-    </template>
-    <template v-if="action || !n.read" #below>
-      <span :class="NOTICE_BELOW">
-        <Button
-          v-if="action"
-          :size="ButtonSize.Small"
-          :icon="NOTICE_ACTION_ICON[action]"
-          :busy="busy"
-          :data-nav-initial="mark('act')"
-          @click="emit('act', action)"
-          >{{ t(`notifications.action.${action}`) }}</Button
-        >
-        <span v-if="!n.read" :class="SETTING_MARK">{{ t('notifications.unread') }}</span>
-      </span>
-    </template>
-    <template #trail>
+    <template v-if="action" #default>
       <Button
-        v-if="!n.read"
-        :emphasis="ButtonEmphasis.Low"
         :size="ButtonSize.Small"
-        :icon="Check"
-        :label="t('notifications.markRead')"
-        :data-nav-initial="mark('read')"
-        @click="emit('open')"
-      />
-      <Button
-        :emphasis="ButtonEmphasis.Low"
-        :size="ButtonSize.Small"
-        :icon="X"
-        :label="t('notifications.remove')"
-        :data-nav-initial="mark('remove')"
-        @click="emit('remove')"
-      />
+        :icon="action.icon"
+        :busy
+        shrink
+        :aria-label="action.name ?? action.label"
+        @click="emit('act')"
+        ><span :class="NOTICE_ACTION_LABEL">{{ action.label }}</span></Button
+      >
     </template>
-  </ListItem>
+  </NoticeItem>
 </template>

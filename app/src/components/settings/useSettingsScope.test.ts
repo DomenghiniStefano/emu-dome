@@ -21,8 +21,9 @@ const entry = (key: string, levels: SettingEntry['levels'], consoles = EVERY) =>
 const perConsole = entry('video.fps', ['default', 'global', 'console', 'game'])
 const globalOnly = entry('general.theme', ['default', 'global'])
 const twoScreens = entry('screens.custom', ['default', 'console', 'game'], ['nds', '3ds'])
+let made = 0
 const game = (console: ConsoleId, lastPlayed: number | null = null) =>
-  ({ console, lastPlayed }) as LibraryGame
+  ({ id: `${console}:${++made}`, title: `Game ${made}`, console, lastPlayed }) as LibraryGame
 const focus: GameFocus = {
   scope: { level: 'game', console: 'nds', game: 'nds:01' },
   title: 'Kirby',
@@ -201,5 +202,34 @@ describe('useSettingsScope', () => {
     await scope.findContextConsole()
     expect(scope.consoleOptions.value).toEqual([])
     expect(scope.levels.value).toEqual(['global'])
+  })
+
+  it('«Un gioco» without a game from its details: offered with the page’s games, edits all games until one is picked', async () => {
+    library.games = [game('gba', 9), game('nds'), game('gb')]
+    const { scope, page } = setup()
+    await scope.findContextConsole()
+    expect(scope.levels.value).toContain('game')
+    expect(scope.pickable.value.map(g => g.console).sort()).toEqual(['gb', 'gba', 'nds'])
+    // The picker opening: the voice shows chosen, the rows still edit «Tutti i giochi».
+    scope.level.value = 'game'
+    expect(scope.shown.value).toBe('game')
+    expect(scope.effective.value).toBe('global')
+    expect(scope.scope.value).toEqual({ level: 'global' })
+    const nds = library.games[1]!
+    scope.pickGame(nds)
+    expect(scope.effective.value).toBe('game')
+    expect(scope.scope.value).toEqual({ level: 'game', console: 'nds', game: nds.id })
+    expect(scope.contextConsole.value).toBe('nds')
+    expect(scope.game.value?.title).toBe(nds.title)
+    // A page about DS / 3DS picks among their games only.
+    page.value = [twoScreens]
+    expect(scope.pickable.value.map(g => g.console)).toEqual(['nds'])
+  })
+
+  it('no games of the page’s consoles and none chosen: no «Un gioco»', async () => {
+    library.games = [game('gba', 9)]
+    const { scope } = setup([twoScreens])
+    await scope.findContextConsole()
+    expect(scope.levels.value).not.toContain('game')
   })
 })

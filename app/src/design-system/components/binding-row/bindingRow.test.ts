@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import {
@@ -48,7 +48,9 @@ describe('BindingRow', () => {
     expect(root.querySelector('[data-slot="ed-setting__origin"]')!.textContent).toBe(
       'Esc to cancel',
     )
-    expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe('Listening: press a key')
+    expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe(
+      'Listening. Press a button or a key',
+    )
     key('Escape')
     await nextTick()
     expect(aborted).toBe(1)
@@ -56,14 +58,14 @@ describe('BindingRow', () => {
     expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe('')
   })
 
-  it('on a controller the listening is cancelled with the back button held', async () => {
+  it('on a controller the listening says which button cancels it', async () => {
     const root = await scope(() => [
       h(BindingRow, { title: 'Start', listening: true, controller: true }),
       h(BindingRow, { title: 'Select', listening: true, controller: true, cancelKey: 'A' }),
     ])
     expect(
       [...root.querySelectorAll('[data-slot="ed-setting__origin"]')].map(e => e.textContent),
-    ).toEqual(['Hold B to cancel', 'Hold A to cancel'])
+    ).toEqual(['Home to cancel', 'A to cancel'])
   })
 
   it('the field is named by the row and its content, described by its states', async () => {
@@ -87,6 +89,18 @@ describe('BindingRow', () => {
       'Reset',
     ])
     expect(f.dataset.state).toBe('conflict')
+  })
+
+  it('a line under the name describes the field', async () => {
+    const root = await scope(() => [
+      h(BindingRow, { title: 'Open the quick menu', desc: 'The Home button works too.' }, () =>
+        h(Kbd, () => 'Start'),
+      ),
+    ])
+    const described = field(root).getAttribute('aria-describedby')!.split(' ')
+    expect(described.map(id => document.getElementById(id)!.textContent!.trim())).toEqual([
+      'The Home button works too.',
+    ])
   })
 
   it('Reset is named for its row and emits reset', async () => {
@@ -210,5 +224,24 @@ describe('BindingHead', () => {
       ['In the game', 'On the keyboard'],
       ['Action', 'Key'],
     ])
+  })
+})
+
+describe('BindingRow in TV', () => {
+  it('`initial` takes the first focus on its field; X resets a changed row, TV only', async () => {
+    const reset = vi.fn()
+    const root = await scope(() => [
+      h(BindingRow, { title: 'A', modified: true, initial: true, onReset: reset }, () => 'B'),
+    ])
+    expect(document.activeElement).toBe(field(root))
+    dispatchNav('more')
+    expect(reset).not.toHaveBeenCalled()
+    document.documentElement.dataset.layout = 'tv'
+    try {
+      dispatchNav('more')
+      expect(reset).toHaveBeenCalledTimes(1)
+    } finally {
+      delete document.documentElement.dataset.layout
+    }
   })
 })

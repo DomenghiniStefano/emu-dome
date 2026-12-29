@@ -5,7 +5,7 @@ import { place, scope, useNavHarness } from '@/design-system/components/navHarne
 import Tabs from './Tabs.vue'
 import TabsList from './TabsList.vue'
 import TabsTrigger from './TabsTrigger.vue'
-import { scrollEdges } from './tabs'
+import { TabsOverflow } from './variants'
 
 useNavHarness()
 
@@ -86,11 +86,55 @@ describe('Tabs', () => {
   })
 })
 
-describe('scrollEdges', () => {
-  it('at the start, in the middle, at the end', () => {
-    expect(scrollEdges(0, 300, 600)).toEqual({ scrolled: false, end: false })
-    expect(scrollEdges(150, 300, 600)).toEqual({ scrolled: true, end: false })
-    expect(scrollEdges(300, 300, 600)).toEqual({ scrolled: true, end: true })
-    expect(scrollEdges(0, 300, 300)).toEqual({ scrolled: false, end: true })
+describe('Tabs rows (Ridisegno 2 · 03)', () => {
+  async function row(overflow: TabsOverflow) {
+    const current = ref('b')
+    const root = await scope(() => [
+      h(
+        Tabs,
+        {
+          modelValue: current.value,
+          'onUpdate:modelValue': (v: string | number) => (current.value = String(v)),
+        },
+        () =>
+          h(TabsList, { overflow, 'aria-label': 'Schede' }, () =>
+            ['a', 'b', 'c', 'd', 'e'].map(v => h(TabsTrigger, { key: v, value: v }, () => v)),
+          ),
+      ),
+    ])
+    return { current, root }
+  }
+
+  it('the rail holds the tablist, which keeps the row’s name and one Tab stop', async () => {
+    const { root } = await row(TabsOverflow.Scroll)
+    const rail = root.querySelector('[data-slot="ed-tabrail"]')!
+    const list = rail.querySelector('[role="tablist"]')!
+    expect(rail.hasAttribute('aria-label')).toBe(false)
+    expect(list.getAttribute('aria-label')).toBe('Schede')
+    const stops = [...list.querySelectorAll('[role="tab"]')].filter(
+      t => t.getAttribute('tabindex') === '0',
+    )
+    expect(stops).toHaveLength(1)
+  })
+
+  it('a row that fits is the tablist itself, no rail', async () => {
+    const { root } = await row(TabsOverflow.Fit)
+    expect(root.querySelector('[data-slot="ed-tabrail"]')).toBeNull()
+    expect(root.querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe('Schede')
+  })
+
+  it('opening a tab scrolls the rail to show it whole', async () => {
+    const { current, root } = await row(TabsOverflow.Scroll)
+    const list = root.querySelector<HTMLElement>('[role="tablist"]')!
+    list.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 40 })
+    const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')]
+    tabs.forEach((t, i) => {
+      t.getBoundingClientRect = () =>
+        DOMRect.fromRect({ x: i * 100 - list.scrollLeft, y: 0, width: 90, height: 40 })
+    })
+    current.value = 'e'
+    await nextTick()
+    await nextTick()
+    expect(list.scrollLeft).toBe(4 * 100 + 90 - 200)
   })
 })

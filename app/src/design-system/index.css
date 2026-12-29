@@ -82,29 +82,45 @@
 @custom-variant lead-after-lead ([data-slot='ed-item']:has(> [data-slot='ed-item__lead']) + &:has(> [data-slot='ed-item__lead']));
 @custom-variant in-popover-body ([data-slot='ed-popover__body'] &);
 
-/* Ridisegno 11: the patterns' places, by slots with `__` (see above). `in-shell-main:` a page right
-   inside the AppShell's content (`.ed-shell__main > .ed-page`, its TV top); `in-shell-bar:` inside
+/* Ridisegno 11: the patterns' places, by slots with `__` (see above). `in-shell-main:` a page inside
+   the AppShell's content (`.ed-shell__main > .ed-page`, its TV top; the app has boxes of its own in
+   between); `in-shell-bar:` inside
    its top bar (`.ed-shell__bar > .ed-input--trigger`, the search's size and ground);
    `in-palette-results:` a row of the search's results (`.ed-palette .ed-item`). */
-@custom-variant in-shell-main ([data-slot='ed-shell__main'] > &);
+@custom-variant in-shell-main ([data-slot='ed-shell__main'] &);
 @custom-variant in-shell-bar ([data-slot='ed-shell__bar'] &);
+/* Slots with `__` (see above): the Menu's jumps, the ScopeBar's top and last voice, a SettingRow that
+   opens a page, a slot row's pressable area. */
+@custom-variant has-menu-jump (&:has([data-slot='ed-menu__jump']));
+@custom-variant scope-top (& > [data-slot='ed-scope__top']);
+@custom-variant in-last-scope-voice ([data-slot='ed-scope__opt']:last-child &);
+@custom-variant has-setting-go-hover (&:has(> [data-slot='ed-setting__go']:hover));
+/* A row holding a Segmented (the quick menu's rows put it under the name). */
+@custom-variant has-data-seg (&:has([data-slot='ed-seg']));
+@custom-variant setting-text (& > [data-slot='ed-setting__text']);
+@custom-variant setting-control (& > [data-slot='ed-setting__control']);
+@custom-variant setting-origin-btn (& [data-slot='ed-setting__origin'] [data-slot='ed-btn']);
+@custom-variant has-slotrow-hover (&:has([data-slot='ed-slotrow__hit']:hover));
+@custom-variant has-slotrow-press (&:has([data-slot='ed-slotrow__hit']:active));
 @custom-variant in-palette-results ([data-slot='ed-palette__results'] &);
 
-/* Ridisegno 10, same reason: `seg-opts:` every Segmented option inside (the phone's stacked options
-   in the quick menu, bundle.css 1010); `qm-actions:` the saves' actions right inside (TV's column,
-   1908); `in-qm-foot:` inside the quick menu's foot (the status in its middle, 1252). */
-@custom-variant seg-opts (& [data-slot='ed-seg__opt']);
-/* `seg-track:` every Segmented's track inside (it grows with the stacked options on the phone, as
-   bundle.css's `.ed-seg`, which has no height of its own). */
-@custom-variant seg-track (& [data-slot='ed-seg']);
-/* `seg-hinted-opts:` the options inside holding a quick menu's factor (QuickMenuHint): only those
-   break their line on the phone. */
-@custom-variant seg-hinted-opts (& [data-slot='ed-seg__opt']:has([data-slot='ed-qm__hint']));
+/* Ridisegno 2 · 10, same reason: a list row's parts, from a box around the rows (the quick menu's
+   page cards). */
+@custom-variant item-lead (& [data-slot='ed-item__lead']);
+@custom-variant item-text (& [data-slot='ed-item__text']);
+@custom-variant item-title (& [data-slot='ed-item__title']);
+@custom-variant item-sub (& [data-slot='ed-item__sub']);
+@custom-variant item-trail (& [data-slot='ed-item__trail']);
+
+/* Ridisegno 10, same reason: `qm-actions:` the saves' actions right inside (TV's column, 1908). */
 @custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
-@custom-variant in-qm-foot ([data-slot='ed-qm__foot'] &);
-/* Ridisegno 25f: `qm-foot:` the quick menu's foot right inside (TV's side panel carries its ground
-   down to the panel's end). */
-@custom-variant qm-foot (& > [data-slot='ed-qm__foot']);
+/* The quick menu's body with its page cards (the phone on its side). */
+@custom-variant qm-has-pages (&:has(> [data-slot='ed-qm__pages']));
+/* Ridisegno 2 · 10 (bundle.css 2798-2802): inside the side panel on the desktop, the choice cards
+   are one column of rows, the preview small at their start. */
+@custom-variant qm-drawer-desk (&:where([data-qm='drawer']:not([data-density='touch'] *, [data-layout='tv'] *) *));
+/* Ridisegno 2 · 10: the cue gives its place to an outcome shown over the base (bundle.css 3107). */
+@custom-variant qm-outcome-shown ([data-slot='ed-qm__base']:has([data-slot='ed-snackbar']) > &);
 
 /* Ridisegno 09: the games' components (game-cover/, cover-tile/, game-row/, continue-card/,
    details-hero/). A cover tile's open button is a sibling of its cover, a game row's and a continue
@@ -112,18 +128,34 @@
    button has the focus (`tile-focus:` on the cover, `gamerow-focus:` / `continue-focus:` on the
    row). `cover-one:` / `cover-tiny:` are the cover's own width (it is a size container): the
    generated cover's initial from 45 to 79 px, no name nor badges under 80 (bundle.css
-   R7, `@container (max-width:79px)`). `light:` the Chiaro theme. The «scene + list» of «Continua a
-   giocare» on the desktop (bundle.css R8): `continues-scene:` the row with two cards or more,
-   `continue-lead:` / `continue-rest:` its first card and the others, `in-continue-lead:` /
-   `in-continue-rest:` their parts. */
+   R7, `@container (max-width:79px)`). `light:` the Chiaro theme (the desktop's «Continua a giocare»: below,
+   Ridisegno 2 · 04). */
 @custom-variant tile-focus (:root[data-nav] [data-slot='ed-tile']:has([data-slot='ed-tile__open']:is(:focus, [data-nav-focus])) &);
 @custom-variant gamerow-focus (:root[data-nav] &:has([data-slot='ed-gamerow__open']:is(:focus, [data-nav-focus])));
 @custom-variant continue-focus (:root[data-nav] &:has([data-slot='ed-continue__open']:is(:focus, [data-nav-focus])));
+/* A cheat's row is its Switch's focus (a06-104): the switch alone draws no ring of its own. */
+@custom-variant cheat-focus (:root[data-nav] &:has([role='switch']:is(:focus, [data-nav-focus])));
 @custom-variant cover-one (@container (min-width: 45px) and (max-width: 139.98px));
 @custom-variant cover-tiny (@container (max-width: 79px));
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
-@custom-variant continues-scene (&:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)));
-@custom-variant continue-lead ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > &:first-child);
-@custom-variant continue-rest ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > &:not(:first-child));
-@custom-variant in-continue-lead ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > [data-slot='ed-continue']:first-child &);
-@custom-variant in-continue-rest ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > [data-slot='ed-continue']:not(:first-child) &);
+/* Ridisegno 2 · 04: «Continua a giocare» on the computer is a carousel of equal cards (DS.md §4
+   ContinueCard, bundle-aggiunte-dal-v2.2.css 134-161), whatever their number: `continues-desk:` the
+   row, `in-continues-desk:` what is inside it, outside the phone and TV. */
+@custom-variant continues-desk (&:not(:where([data-density='touch'] *, [data-layout='tv'] *)));
+@custom-variant in-continues-desk ([data-slot='ed-continues']:not(:where([data-density='touch'] *, [data-layout='tv'] *)) &);
+/* Ridisegno 2 · 04: a slot row draws the ring while its hit (the radio or the open button, which holds
+   only the words) has the focus, as a game row (`slotrow-focus:`). */
+@custom-variant slotrow-focus (:root[data-nav] &:has([data-slot='ed-slotrow__hit']:is(:focus, [data-nav-focus])));
+
+/* Ridisegno 2 · 01: the designer's scenes (DS.md §2, the package's css/scenes.css, generated by the
+   designer and vendored byte for byte): Domì, the game opening and closing, the games search, the
+   live empty states and the first run (`ed-domi`, `ed-open`, `ed-close`, `ed-scan`, `ed-illo`,
+   `ed-splash`, `ed-onb`, `cs-*`). Its own classes, written by the scenes' markup. Unlayered, so its rules beat
+   the utilities where they meet; main.ts loads the app's base, styles.css, after this whole file, so
+   styles.css's unlayered rules still come after them. */
+/* Ridisegno 2 · 04: scenes.css split by family. Domì stays global (every scene puts it in its
+   markup; components/domi/), last in this file; the other families are loaded by the component
+   that draws them (empty-state/illo.css, scan/scan.css, game-open/game-open.css with the plain
+   fallbacks of its relative colours, onboarding/onboarding.css), so Vite keeps them out of the
+   startup CSS. */
+@import './components/domi/domi.css';

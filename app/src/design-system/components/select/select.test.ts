@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { dispatchNav, useNavScope } from '@/nav'
 import {
   key,
@@ -9,6 +9,7 @@ import {
   scope,
   track,
   useNavHarness,
+  settle,
 } from '@/design-system/components/navHarness'
 import Select from './Select.vue'
 import { SelectForm } from './variants'
@@ -19,9 +20,6 @@ beforeAll(() => {
   HTMLElement.prototype.releasePointerCapture = () => {}
 })
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const options = [
   { value: 'system', label: 'As the system' },
   { value: 'it', label: 'Italiano' },

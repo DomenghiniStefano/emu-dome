@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// «In primo piano» (Screens r11 «Impostazioni»): «Usate più spesso», the entries flagged
-// `mostUsed` in the schema, as rows at «Tutti i giochi» with the page they are on (a cards choice
-// does not fit a row: its current option, a ListItem to its page); «Modificate di recente»
+// «Impostazioni più usate» (SCHERMATE.md «11 · Impostazioni», a11-002, a11-003): the entries
+// flagged `mostUsed` in the schema, as rows at «Tutti i giochi» that open their page (the whole
+// row, › at the top right, `ed-setting--go`), the control still working in place; `speed.ffval` as
+// the range of Lento and Veloce (SpeedRangeRow); a cards choice does not fit a row: its current
+// option, a ListItem to its page. «Modificate di recente»
 // (`settings_recent`, newest first): one at «Tutti i giochi» its full row, one for a console or a
 // game a line that opens its page at that level.
 import { computed } from 'vue'
@@ -19,6 +21,7 @@ import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { changedWhenLabel } from '@/i18n/labels'
 import { isShown, msg } from '@/lib/settingsModel'
 import SettingRowView from './SettingRow.vue'
+import SpeedRangeRow from './SpeedRangeRow.vue'
 import { jumpPlace } from './rowJumps'
 import type { PageValues } from './settingsPage'
 
@@ -33,12 +36,17 @@ const emit = defineEmits<{
   openRecent: [SettingRecent]
   set: [key: SettingKey, value: SettingValue]
   reset: [key: SettingKey]
+  /** A recent row's link to Video (SettingRow `openVideo`). */
+  openVideo: []
 }>()
 const { t } = useI18n()
 
 const mostUsed = computed(() =>
   props.schema.entries.filter(e => e.mostUsed && isShown(e, props.schema)),
 )
+/** `speed.ffval` with `speed.slow`: one range row. */
+const slowOf = (e: SettingEntry) =>
+  e.key === 'speed.ffval' ? props.schema.entries.find(x => x.key === 'speed.slow') : undefined
 const isCards = (e: SettingEntry) => e.kind.type === 'choice' && e.kind.style === 'cards'
 const storedValue = (e: SettingEntry) => props.values[e.page]?.[e.key]?.value
 
@@ -72,10 +80,8 @@ function recentLine(r: SettingRecent): string {
 </script>
 
 <template>
-  <LabelledBlock
-    :title="t('settingsUi.overview.mostUsed')"
-    :aside="t('settingsUi.overview.mostUsedNote')"
-  >
+  <!-- The page's lead says what they are for (a11-002): the block's title is for screen readers. -->
+  <LabelledBlock :title="t('settingsUi.overview.mostUsed')" hide-title>
     <List>
       <template v-for="e in mostUsed" :key="e.key">
         <ListItem
@@ -86,6 +92,18 @@ function recentLine(r: SettingRecent): string {
           :trail="ListItemTrail.Page"
           @click="emit('pick', e.page)"
         />
+        <SpeedRangeRow
+          v-else-if="slowOf(e)"
+          :slow="slowOf(e)!"
+          :fast="e"
+          :slow-row="values[e.page]?.['speed.slow']"
+          :fast-row="values[e.page]?.[e.key]"
+          level="global"
+          :go="t(msg.page(e.page))"
+          @set="(k, v) => emit('set', k, v)"
+          @reset="k => emit('reset', k)"
+          @go="emit('pick', e.page)"
+        />
         <SettingRowView
           v-else
           :entry="e"
@@ -95,9 +113,11 @@ function recentLine(r: SettingRecent): string {
           :level-name="levelName"
           :scoped="false"
           compact
-          :sub="t(msg.page(e.page))"
+          sub=""
+          :go="t(msg.page(e.page))"
           @set="v => emit('set', e.key, v)"
           @reset="emit('reset', e.key)"
+          @go="emit('pick', e.page)"
         />
       </template>
     </List>
@@ -119,8 +139,10 @@ function recentLine(r: SettingRecent): string {
           :level-name="levelName"
           :scoped="false"
           :sub="t(msg.page(rowOf(r)!.page))"
+          video-link
           @set="v => emit('set', r.key, v)"
           @reset="emit('reset', r.key)"
+          @open-video="emit('openVideo')"
         />
         <ListItem
           v-else

@@ -17,10 +17,11 @@ export interface DsTexts {
   captureEmpty: string
   /** A CaptureField listening: «Premi un tasto». */
   captureListening: string
+  captureListeningPad: string
   /** The Button beside a CaptureField that holds a key: «Cambia». */
   captureChange: string
-  /** The help under a CaptureField listening: Esc held on the keyboard, the back button held on
-   * the controller (its name in `{key}`, BindingRow's `cancelKey`). */
+  /** The help under a CaptureField listening: Esc held on the keyboard, «Home per annullare» on
+   * the controller (the button's name in `{key}`, BindingRow's `cancelKey`). */
   captureCancelKeyboard: string
   captureCancelController: string
   /* Ridisegno 05: the overlays. */
@@ -78,13 +79,9 @@ export interface DsTexts {
   orderDown: string
   /** ScopeBar: «Stai cambiando le impostazioni di», «Solo le modificate», the row with no levels
    * («Valgono per tutta l'app.»), the console's Select («Console: {name}»). */
-  scopeLabel: string
-  scopeChangedOnly: string
   scopeAppWide: string
   scopeConsole: string
   // Ridisegno 11: the patterns (AppShell, GameHud, CommandPalette).
-  /** The phone's back in the top bar on its side: «Indietro: {name}», the page it goes back to. */
-  shellBack: string
   /** GameHud: «In pausa»; the quick menu's hint «{keys} per il menu rapido», its keys joined by
    * «o» (`hudOr`). */
   hudPaused: string
@@ -110,6 +107,19 @@ export interface DsTexts {
   // Ridisegno 10: the quick menu's and the saves' words.
   /** A slot that holds nothing, in place of when it was saved: «Vuoto». */
   slotEmpty: string
+  // Ridisegno 2 · 04: the slot list and row (DS.md §4 «SlotTile · SlotRow · SlotStrip»).
+  /** A game's slot row, the whole row's name: «Apri {name}, {when}» («Apri Slot 1, ieri, 13:15»). */
+  slotOpen: string
+  /** Its ▷: «Gioca da qui: {name}». */
+  slotPlayHere: string
+  /** Under the game's 3 newest slots: «Mostra un altro» / «Mostra altri {n}»; open «Mostra meno». */
+  slotShowMore: (n: number) => string
+  slotShowLess: string
+  /** A free slot in the quick menu's strip: «Libero». */
+  slotFree: string
+  /** «Continua a giocare»'s arrows on the computer: «Scorri indietro», «Scorri avanti». */
+  carouselBack: string
+  carouselForward: string
   /** A quick setting's ‹ and ›, the setting's name in `{name}`: «Valore precedente: {name}». */
   qsetPrevious: string
   qsetNext: string
@@ -136,6 +146,8 @@ export interface DsTexts {
   gameVersions: (n: number) => string
   /** A game only on Google Drive: «Su Google Drive · {size}». */
   gameRemote: string
+  /** On a Drive-only game's cover: «Su Google Drive». */
+  gameRemoteBadge: string
   /** Why a game cannot be reached: its folder («Cartella non raggiungibile»), its file (what to do). */
   gameFolderMissing: string
   gameFileMissing: string
@@ -143,8 +155,7 @@ export interface DsTexts {
    * {from}»). */
   continueOpen: string
   continueFrom: string
-  /** The details head: the way back («Libreria»), the favourites, «Altre azioni». */
-  heroBack: string
+  /** The details head: the favourites, «Altre azioni». */
   heroFavAdd: string
   heroFavRemove: string
   heroMore: string
@@ -156,6 +167,76 @@ export interface DsTexts {
   paletteEmptyHint: string
   // UX stream 4: a two-screen shortcut that acts on the Nintendo DS alone (the microphone): «Solo DS».
   bindNdsOnly: string
+  // Ridisegno 2 · 02: the shell, the navigation, the containers and the outcomes.
+  /** An inner page's way back (`ed-appbar__back`): «Indietro». */
+  appbarBack: string
+  /** The Cloud's state (CloudStatus): its accessible name «Cloud: {state}», the state's words in it
+   * (`cloudState`, «sincronizzato»), and TV's label (`cloudLabel`, «Sincronizzato»). */
+  cloudName: string
+  cloudState: CloudTexts
+  cloudLabel: CloudTexts
+  /** A section with things waiting (Navigation's badge): «{name}: {n} da leggere». */
+  navBadgeName: string
+  /** The full-screen Dialog's × on the phone (`ed-dialog--fullscreen`): «Annulla». */
+  dialogCancel: string
+  /** A Banner's × (`ed-banner__close`): «Chiudi l’avviso». */
+  bannerClose: string
+  // Ridisegno 2 · 03: a row that opens a page (`ed-setting__go`, its page's name in `{page}`):
+  // «Cambia in {page}» as its tooltip, «{name}: cambia in {page}» as its name.
+  settingGo: string
+  settingGoName: string
+  // Ridisegno 2 · 03: a notice of the notification centre (`ed-item--notice`): «Da leggere · »
+  // before its time for a screen reader, and its two buttons (the notice's title and time in
+  // `{name}` for their names).
+  noticeUnread: string
+  noticeRead: string
+  noticeReadName: string
+  noticeDelete: string
+  noticeDeleteName: string
+  // Ridisegno 2 · 03: the package's ScopeBar. «Valgono per», its voices («Tutti i giochi», «Un
+  // gioco»; a chosen game's name in `{name}`: «Gioco: {name}», the console's `scopeConsole`), what
+  // a second press does, said to a screen reader, the filter, and its pickers' names.
+  scopeFor: string
+  scopeAll: string
+  scopeGame: string
+  scopeGameName: string
+  scopeConsoleAgain: string
+  scopeGameOpens: string
+  scopeGameAgain: string
+  scopeShowChanged: string
+  scopeConsoles: string
+  scopeGamePick: string
+  scopeGamePickText: string
+  // Ridisegno 2 · 03: SpeedSlider: «Velocità», the three modes, and a range knob's name («Velocità
+  // di {mode}»).
+  speedLabel: string
+  speedSlow: string
+  speedNormal: string
+  speedFast: string
+  speedOf: string
+  // Ridisegno 2 · 03: a category's count of changed settings, shown («2 modificate») and read
+  // («2 impostazioni modificate»).
+  modCount: (n: number) => string
+  modCountName: (n: number) => string
+  // Ridisegno 2 · 14: the phone's search field says less than its name (a13-000: «Cerca giochi e
+  // impostazioni», named «Cerca giochi, azioni e impostazioni», `palettePlaceholder`).
+  palettePlaceholderTouch: string
+  // Ridisegno 2 · 10: the quick menu sheet's handle («Allarga il menu» / «Riduci il menu») and the
+  // cue over its base («Tira su per vedere tutto» on the sheet, «Altre voci sotto»).
+  qmExpand: string
+  qmCollapse: string
+  qmPullUp: string
+  qmMoreBelow: string
+  /** The quick menu's button over the game (`ed-menu-btn`): «Apri il menu rapido». */
+  qmOpen: string
+}
+
+/** One text per state of the Cloud (CloudStatus' `CloudState`). */
+export interface CloudTexts {
+  ok: string
+  sync: string
+  offline: string
+  attention: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

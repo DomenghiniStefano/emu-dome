@@ -14,6 +14,7 @@ import {
   useNavScope,
   useNavSection,
   type GridStep,
+  onHomeButton,
 } from './nav'
 import type { NavAction } from './emu'
 
@@ -73,10 +74,27 @@ describe('focusInitial', () => {
     expect(document.activeElement?.id).toBe('c')
   })
 
+  it('takes the first focus without scrolling the page to it', () => {
+    const r = root('<button id="a" data-nav-initial data-nav-still></button>')
+    const scroll = vi.fn()
+    r.querySelector<HTMLElement>('#a')!.scrollIntoView = scroll
+    focusInitial(r)
+    expect(document.activeElement?.id).toBe('a')
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
   it('skips a disabled mark for the first focusable', () => {
     const r = root('<button id="a"></button><button id="b" data-nav-initial disabled></button>')
     focusInitial(r)
     expect(document.activeElement?.id).toBe('a')
+  })
+
+  it('skips a mark inside inert: the page a transition is taking away', () => {
+    const r = root(
+      '<div inert><button id="leaving" data-nav-initial></button></div><button id="arriving" data-nav-initial></button>',
+    )
+    focusInitial(r)
+    expect(document.activeElement?.id).toBe('arriving')
   })
 
   it('unlessMoved: takes the focus from nowhere or from the rail, never from elsewhere', () => {
@@ -682,11 +700,11 @@ describe('where a step lands', () => {
     expect(box.scrollTop).toBe(200)
   })
 
-  it('a bar that scrolls with the page changes nothing', async () => {
+  it('↑ onto the first element of the box brings the box to its top, the title with it', async () => {
     const box = await underBar('static')
     dispatchNav('up')
     expect(document.activeElement?.id).toBe('level')
-    expect(box.scrollTop).toBe(200)
+    expect(box.scrollTop).toBe(0)
   })
 
   /** Ridisegno 25f, the quick menu's foot: a column 300 tall that scrolls, a foot 100 tall at its
@@ -997,5 +1015,42 @@ describe('a key the focused control already handled (#456)', () => {
     const menu = el('<div role="menu"><div role="menuitem" tabindex="-1">a</div></div>')
     document.body.append(menu)
     expect(keyOn(menu.firstElementChild as HTMLElement, 'ArrowDown', true)).toBe('down')
+  })
+})
+
+describe('the controller’s Start and Home', () => {
+  it('Start asks the focused element for its other actions, never as a right click', async () => {
+    const heard: string[] = []
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h(
+          'div',
+          {
+            onNavstart: () => heard.push('start'),
+            onContextmenu: () => heard.push('contextmenu'),
+          },
+          [h('button', { id: 'row' })],
+        ),
+      ],
+    )
+    await nextTick()
+    document.getElementById('row')!.focus()
+    dispatchNav('start')
+    expect(heard).toEqual(['start'])
+  })
+
+  it('Home goes to the newest listener alone, and nowhere with none', () => {
+    const heard: string[] = []
+    dispatchNav('home')
+    const first = onHomeButton(() => heard.push('first'))
+    const second = onHomeButton(() => heard.push('second'))
+    dispatchNav('home')
+    second()
+    second()
+    dispatchNav('home')
+    first()
+    dispatchNav('home')
+    expect(heard).toEqual(['second', 'first'])
   })
 })

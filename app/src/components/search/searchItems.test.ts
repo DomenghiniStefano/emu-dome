@@ -1,6 +1,6 @@
 // The search's results as the palette draws them: group, line, value, keys, icon, unavailable.
 import { describe, expect, it } from 'vitest'
-import { ArrowDownUp, Settings2 } from '@lucide/vue'
+import { ArrowDownUp, Settings } from '@lucide/vue'
 import type { LibraryGame, SettingEntry } from '@/emu'
 import { PaletteGroup } from '@/design-system/components/command-palette'
 import { itemId, paletteItem } from './searchItems'
@@ -20,7 +20,6 @@ const setting = (more: Partial<SettingItem> = {}): SettingItem => ({
   name: 'Tema',
   where: 'Impostazioni › Generale',
   value: 'Scuro',
-  reason: null,
   ...more,
 })
 const game = (more: Partial<GameItem> = {}): GameItem => ({
@@ -28,7 +27,6 @@ const game = (more: Partial<GameItem> = {}): GameItem => ({
   game: { id: 'gba:01' } as LibraryGame,
   name: 'Pocket Quest',
   where: 'GBA · 3 h',
-  reason: null,
   ...more,
 })
 
@@ -61,7 +59,7 @@ describe('paletteItem', () => {
       group: PaletteGroup.Settings,
       sub: 'Impostazioni › Generale',
       value: 'Scuro',
-      icon: Settings2,
+      icon: Settings,
     })
     expect(paletteItem(setting({ value: '' })).value).toBeUndefined()
   })

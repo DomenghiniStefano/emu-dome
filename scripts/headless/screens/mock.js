@@ -1060,9 +1060,8 @@
     const kindOf = (e) => {
       switch (e.kind) {
         case "choice":
-          // Ridisegno 25f: the catalogue's cards as cards (`c.cards`, read from catalog.rs).
-          if (c.cards?.includes(e.key)) return choice("cards", e.options);
-          return choice(e.options.length <= 4 ? "segments" : "list", e.options);
+          // The widget the app draws (`c.styles`, read from catalog.rs).
+          return choice(c.styles[e.key], e.options);
         case "multi":
           return { type: "multi", options: e.options };
         case "slider":
@@ -1122,6 +1121,7 @@
         consoles: e.consoles,
         mostUsed: MOST_USED.includes(e.key),
         wired: true,
+        needsNativeVideo: e.needsNativeVideo,
         phase: 0,
       });
     });
@@ -1201,6 +1201,7 @@
       entry("video.vsync", "video", { type: "toggle" }, true, {
         perDevice: true,
         mostUsed: false,
+        needsNativeVideo: true,
       }),
       entry(
         "fx.fxpick",
@@ -1214,15 +1215,17 @@
           "soft_pixels",
         ]),
         "lcd",
+        { needsNativeVideo: true },
       ),
       entry(
         "fx.fxint",
         "fx",
         { type: "slider", min: 0, max: 100, step: 5, unit: "percent" },
         60,
-        { mostUsed: false },
+        { mostUsed: false, needsNativeVideo: true },
       ),
       entry("fx.fxfile", "fx", { type: "action", style: "button" }, null, {
+        needsNativeVideo: true,
         levels: G,
         mostUsed: false,
       }),
@@ -1788,17 +1791,25 @@
     // code of two lines (the quick menu's «Cheat» page). The 3DS's core takes none.
     cheats_get: {
       supported: scenario.game !== "3ds",
+      formats: ["auto", "gameShark", "actionReplay", "codeBreaker"],
       cheats: scenario.cheats
         ? [
-            { name: "Vite infinite", code: "02000000 00000063", enabled: true },
+            {
+              name: "Vite infinite",
+              code: "02000000 00000063",
+              enabled: true,
+              format: "gameShark",
+            },
             {
               name: "Tutti gli oggetti",
               code: "82000010 000003E7\n82000014 000003E7",
               enabled: false,
+              format: "codeBreaker",
             },
           ]
         : [],
     },
+    cheats_check: [],
     library_get: library,
     // «Licenze» and the engines rows of «Informazioni» (Ridisegno 25f): Rust always answers a list
     // (`about_licences`), EmuDome, the cores this build ships and the other components.
@@ -2634,11 +2645,6 @@
         const a = savesAnswer(cmd, args);
         if (a !== undefined) return JSON.parse(JSON.stringify(a));
       }
-      // S04 is a step only while a controller is connected, as in Rust.
-      if (cmd === "first_run_steps")
-        return args.controller
-          ? ["welcome", "games", "controller", "ready"]
-          : ["welcome", "games", "ready"];
       // A document's display name, as the provider tells it (no extension): `android`.
       if (cmd === "game_file_title" && scenario.android)
         return (

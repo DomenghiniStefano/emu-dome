@@ -8,6 +8,7 @@ import { onBeforeUnmount, ref } from 'vue'
 import { i18n, t } from '@/i18n'
 import { backendKey } from '@/i18n/typed'
 import { report } from '@/lib/errors'
+import { onHomeButton } from '@/nav'
 import {
   emu,
   type Button,
@@ -70,11 +71,10 @@ export const hotkeyName = (h: KeyAction) =>
     ? t(`controls.keys.${h}`)
     : t(`controls.hotkey.${h}`)
 
-/** The short name of a line of «Scorciatoie da ricordare» (C01: «Salva nello slot rapido»). */
+/** The short name of a shortcut's line (the keyboard's hub C01, the key table G12: «Salva nello
+ * slot rapido»). */
 export const shortName = (a: KeyAction | 'slot') =>
-  a === 'next_slot' || a === 'prev_slot' || a === 'layout'
-    ? t(`controls.hotkey.${a}`)
-    : t(`controls.short.${a}`)
+  a === 'next_slot' || a === 'prev_slot' ? t(`controls.hotkey.${a}`) : t(`controls.short.${a}`)
 
 /**
  * The `pad.remap` list after giving `changes` (button → source, null for nothing) to `family`.
@@ -114,6 +114,24 @@ export function combosList(rows: ComboRow[], changes: Partial<Record<HotkeyId, P
     .map(r => `${r.hotkey}=${r.pos ?? 'none'}`)
 }
 
+let readers = 0
+/**
+ * The interface reads the controllers' buttons itself (a capture, the button test): they neither
+ * play nor navigate (`gamepad_capture`), and Home alone comes back, to `home`. Answers the way to
+ * give them back: the last reader to do so does.
+ */
+export function readPad(home: () => void): () => void {
+  if (readers++ === 0) report(emu.controls.capture(true))
+  const off = onHomeButton(home)
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    off()
+    if (--readers === 0) report(emu.controls.capture(false))
+  }
+}
+
 /** How long the capture waits, and how long B or Esc must be held to cancel it. */
 export const CAPTURE_MS = 5000
 export const HOLD_TO_CANCEL_MS = 1000
@@ -123,9 +141,11 @@ export type CaptureDevice = { kind: 'pad'; id: number; back: Pos } | { kind: 'ke
 
 /**
  * The capture field: `start(id)` waits up to 5 s for a button of the device and calls
- * `done(id, source)` with a position or a key code. B (the menu's back) and Esc cancel only
- * when held for 1 s, so a short B press is assigned like any other button. While it runs, the
- * controllers neither play nor navigate (`gamepad_capture`) and keys do not reach the app.
+ * `done(id, source)` with a position or a key code. A controller's capture is cancelled by Home
+ * (B too can be assigned); B (the menu's back) and Esc cancel only when held for 1 s, so a short B
+ * press is assigned like any other button, and a system that takes Home for itself leaves a way
+ * out. While it runs, the controllers neither play nor navigate (`readPad`) and keys do not reach
+ * the app.
  */
 export function useCapture(options: {
   device: () => CaptureDevice
@@ -145,6 +165,8 @@ export function useCapture(options: {
   let ignored = new Set<Pos>()
   let backSince: number | null = null
   let escSince: number | null = null
+  /** A controller's capture: the pad's buttons given back. */
+  let release: (() => void) | null = null
 
   function tick() {
     const now = Date.now()
@@ -186,7 +208,7 @@ export function useCapture(options: {
     if (device.kind === 'pad') {
       prev = new Set(options.state(device.id)?.held ?? [])
       ignored = new Set(prev)
-      report(emu.controls.capture(true))
+      release = readPad(stop)
     }
     window.addEventListener('keydown', keydown, { capture: true })
     window.addEventListener('keyup', keyup, { capture: true })
@@ -199,7 +221,8 @@ export function useCapture(options: {
     window.clearInterval(timer)
     window.removeEventListener('keydown', keydown, { capture: true })
     window.removeEventListener('keyup', keyup, { capture: true })
-    if (options.device().kind === 'pad') report(emu.controls.capture(false))
+    release?.()
+    release = null
   }
 
   /** Feed every `emu://gamepad-state` here. */

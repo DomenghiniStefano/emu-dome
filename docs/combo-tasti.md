@@ -277,7 +277,7 @@ in the order of the shortcut lists (`Hotkey::ALL`). Every row is active; the `du
 DS and 3DS games only (`app/src-tauri/src/screens.rs`). `pad.combos` and `pad.mod` build other `Bindings` from it
 (`crates/emudome-core/src/bindings.rs`). The actions run in `app/src-tauri/src/hotkeys.rs` (`HotkeyRunner`),
 shared with the keyboard.
-C01 «Scorciatoie da ricordare», C03 and the quick menu's G10 read it through `controls_bindings`;
+C01 (the «Scorciatoie» row's line), C03 (in four groups: menu and saves, speed, screen, DS and 3DS only) and the quick menu's G10 read it through `controls_bindings`;
 the G12 overlay will read it the same way.
 
 | Combo | Action | Status |
@@ -295,7 +295,7 @@ the G12 overlay will read it the same way.
 | L3 + B | Screenshot: PNG at the core's resolution in `saves/screenshots/<console>/<hex>/`, toast G13 | done (Trello #42, #85) |
 | L3 + X | FPS indicator on/off | done |
 | L3 + Y | Swap screens (NDS/3DS): toggled, or swapped while held with `screens.swap` = hold | done (Trello #28; `dualScreen`: DS and 3DS games only) |
-| L3 + R3 | Next screen layout of `screens.cycle` (NDS/3DS); not in C01's list, only in C03. Under the touch layout's placement (#134) the layout stays and a toast says why (`emu://hotkey` `layoutHeld`) | done (Trello #28; `dualScreen`) |
+| L3 + R3 | Next screen layout of `screens.cycle` (NDS/3DS); in C03 and the key table. Under the touch layout's placement (#134) the layout stays and a toast says why (`emu://hotkey` `layoutHeld`) | done (Trello #28; `dualScreen`) |
 | L3 + Select | Close/open the lid (NDS/3DS), also from the quick menu; no combo with `pad.lid` = quick menu only | done on NDS (Trello #28: melonDS DS's L2 + Y chord); the 3DS core has none (`pad.lid` unsupported on 3DS) |
 | (none) | Fullscreen on/off: keyboard F11 and the quick menu only, no controller combo | done |
 | (none by default) | Microphone while held (`mic`, a hold like rewind): the shell presses melonDS DS's own microphone button, RetroPad L3, on its `Source::Shell` (`InputState::set_microphone`), so with `melonds_mic_input_active` at its default `hold` the game hears `audio.mic` only meanwhile. No default combo, since all 15 positions beside L3 have one: C03 gives it one (`pad.combos`); `dualScreen`, acting on DS games only (Azahar's `static_noise` needs no button, and its L3 is the 3DS Home button) | done (Trello #419) |
@@ -306,7 +306,7 @@ The keyboard's fixed keys in game are one table too: `KEYBOARD_SHORTCUTS` in
 `crates/emudome-core/src/keyboard.rs`, generated for the interface (`app/src/generated/keyboard-shortcuts.json`,
 read by `app/src/lib/keyboard.ts`). The webview forwards the keys raw to Rust, which routes them and carries them
 out with the controllers' runner (`app/src-tauri/src/hotkeys.rs`); Esc, F8, F10 and F11 stay in the page. C01 lists them
-under «Tasti della tastiera», C03 on the keyboard's tab; the G12 key table (`components/key-table`) and the
+on the keyboard's hub under «Scorciatoie da tastiera» (the keyboard has no C03: its keys are fixed); the G12 key table (`components/key-table`) and the
 quick menu's keys read them from there. A key does
 what the controller hotkey with the same id does.
 

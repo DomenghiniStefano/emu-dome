@@ -33,13 +33,16 @@ const props = withDefaults(
     action?: SnackbarAction
     form?: SnackbarHostForm
     lasting?: boolean
+    /** Its action is a key, drawn as no button (the quick menu in TV: X is «Annulla», DS.md
+     * «QuickMenu»); the words say the key. */
+    keyAction?: boolean
   }>(),
   { tone: SnackbarTone.Neutral, form: SnackbarHostForm.Desk },
 )
 const emit = defineEmits<{ action: []; close: [] }>()
 
 const texts = useDsTexts()
-const tv = computed(() => props.form === SnackbarHostForm.Tv)
+const tv = computed(() => props.form === SnackbarHostForm.Tv || props.keyAction)
 const error = computed(() => props.tone === SnackbarTone.Error)
 const shownAction = computed(() => (tv.value && !props.lasting ? undefined : props.action))
 const closable = computed(() =>

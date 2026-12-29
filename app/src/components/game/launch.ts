@@ -2,17 +2,20 @@
 // flow shows when it cannot start. Pure; useGameLaunch holds the state and calls the bridge.
 import type { GameId, LibraryGame } from '@/emu'
 import { errorText, isErrorCode } from '@/i18n/labels'
+import type { StartedBy } from './resume'
 
 /** What was opened: a file, or a library game (whose play time the backend counts), with the
  * quick save it starts from when one was picked (`slot`: the library's «Riprendi», V03). */
 export type Opened =
   { kind: 'path'; path: string } | { kind: 'library'; game: LibraryGame; slot?: number }
 
-/** One opening: what, under which title, over which cover colour. */
+/** One opening: what, under which title, over which cover colour, and how it was started (the
+ * resume question is asked only without a choice, resume.ts). */
 export interface Launch {
   opened: Opened
   title: string
   colour: string | null
+  by: StartedBy
 }
 
 /** What G02 says: why, in words, and the file or folder it is about as Rust sends them (Trello

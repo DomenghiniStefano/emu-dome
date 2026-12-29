@@ -1,10 +1,14 @@
+// A slot's row in a game's details: its «…», its details, and the tags beside its name (a03-029).
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
-import { config } from '@vue/test-utils'
+import { h } from 'vue'
+import { config, mount } from '@vue/test-utils'
 import { dispatchNav } from '@/nav'
-import type { LibraryGame } from '@/emu'
+import type { LibraryGame, QuickSave } from '@/emu'
+import { DS_TEXTS } from '@/design-system/lib/texts'
 import { i18n } from '@/i18n'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { dsTexts } from '@/i18n/dsTexts'
+import { scope, useNavHarness, settle } from '@/design-system/components/navHarness'
+import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import SaveSlot from './SaveSlot.vue'
 
 const bridge = vi.hoisted(() => ({
@@ -18,7 +22,8 @@ vi.mock('@/emu', () => ({
     settings: { onChanged: () => Promise.resolve(() => {}) },
     saves: { deleteQuick: bridge.deleteQuick, export: bridge.exportIt },
   },
-  isAutoSlot: () => false,
+  isAutoSlot: (s: number) => s === 0,
+  AUTO_SLOT: 0,
 }))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({ notify: bridge.notify }),
@@ -35,18 +40,33 @@ afterAll(() => {
   config.global.plugins = (config.global.plugins ?? []).filter(p => p !== i18n)
 })
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-  await new Promise(r => setTimeout(r, 0))
-}
 const game = { id: 'gba:aa', title: 'Pocket Quest', colour: '#123456' } as LibraryGame
-const quick = { slot: 2, size: 10, savedAt: 1, thumbUrl: null, outdated: false }
+const quick = {
+  slot: 2,
+  kind: 'numbered' as const,
+  size: 10,
+  savedAt: 1,
+  thumbUrl: null,
+  outdated: false,
+}
 
-async function slot(outdated = false) {
+/** The slot in the game details' list (SlotList's `Game` form), its «…» Menu's button. */
+async function slot(outdated = false, onPlay: (slot: number) => void = vi.fn()) {
   const onDeleted = vi.fn()
   i18n.global.locale.value = 'en'
   await scope(() => [
-    h(SaveSlot, { game, quick: { ...quick, outdated }, device: 'desk', onDeleted }),
+    h(
+      SlotList<typeof quick>,
+      {
+        items: [{ ...quick, outdated }],
+        itemKey: (q: typeof quick) => q.slot,
+        form: SlotListForm.Game,
+      },
+      {
+        row: ({ item }: { item: typeof quick }) =>
+          h(SaveSlot, { game, quick: item, device: 'desk', onPlay, onDeleted }),
+      },
+    ),
   ])
   const more = document.querySelector<HTMLElement>('button[aria-haspopup="menu"]')!
   return { onDeleted, more }
@@ -101,8 +121,31 @@ describe('SaveSlot', () => {
     const menu = document.querySelector<HTMLElement>('[role="menu"]')!
     const note = document.getElementById(menu.getAttribute('aria-describedby')!)
     expect(note?.textContent?.trim()).toBe(
-      'Made with an older version of the emulator: it might not load.',
+      'Made with an older version of the emulator. It might not load.',
     )
+  })
+
+  it('the row opens the slot’s details, which play it', async () => {
+    const onPlay = vi.fn()
+    await slot(false, onPlay)
+    document.querySelector<HTMLElement>('[data-slot="ed-slotrow__hit"]')!.click()
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Slot 2')
+    const play = [...dialog.querySelectorAll<HTMLElement>('button')].find(b =>
+      b.textContent?.includes('Play from here'),
+    )!
+    play.click()
+    await settle()
+    expect(onPlay).toHaveBeenCalledWith(2)
+  })
+
+  it('Start (nav.ts’s `more`) on the row opens its «…» Menu', async () => {
+    await slot()
+    document.querySelector<HTMLElement>('[data-slot="ed-slotrow__hit"]')!.focus()
+    dispatchNav('more')
+    await settle()
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
   })
 
   it('a slot that loads has no note in its menu', async () => {
@@ -111,5 +154,21 @@ describe('SaveSlot', () => {
     dispatchNav('confirm')
     await settle()
     expect(document.querySelector('[role="menu"]')?.hasAttribute('aria-describedby')).toBe(false)
+  })
+})
+
+describe('SaveSlot’s tags', () => {
+  const row = (slot: number, kind: QuickSave['kind'], autoEvery: string | null = '5min') =>
+    mount(SaveSlot, {
+      props: { game, quick: { ...quick, slot, kind }, device: 'desk', autoEvery },
+      global: { provide: { [DS_TEXTS as symbol]: dsTexts } },
+    }).text()
+
+  it('tags the automatic slot with its period and the quick one «Rapido»', () => {
+    const t = i18n.global.t
+    expect(row(0, 'auto')).toContain(t('settings.saves.autoq.option.5min'))
+    expect(row(0, 'auto', null)).not.toContain(t('settings.saves.autoq.option.5min'))
+    expect(row(1, 'quick')).toContain(t('qm.quickBadge'))
+    expect(row(2, 'numbered')).not.toContain(t('qm.quickBadge'))
   })
 })

@@ -27,6 +27,7 @@ const v = reactive({
   latency: 'low',
   phone: 'normal',
   tv: 'normal',
+  notices: 'all',
 })
 </script>
 
@@ -57,6 +58,15 @@ const v = reactive({
           <SegmentedItem value="fill">Riempi</SegmentedItem>
         </Segmented>
         <span :class="cap">Focus sull’opzione scelta: anello attorno al gruppo</span>
+      </div>
+      <!-- Ridisegno 2 · 03: the whole width with counts (`ed-seg__count`, the notices' popover). -->
+      <div :class="ex" :style="w(400)">
+        <Segmented v-model="v.notices" label="Notifiche" block>
+          <SegmentedItem value="all">Tutte</SegmentedItem>
+          <SegmentedItem value="todo" :count="1">Da fare</SegmentedItem>
+          <SegmentedItem value="unread" :count="2">Non lette</SegmentedItem>
+        </Segmented>
+        <span :class="cap">A tutta larghezza, con i conteggi</span>
       </div>
       <div :class="ex">
         <Segmented v-model="v.view" label="Vista della libreria">

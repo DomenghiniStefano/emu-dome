@@ -41,6 +41,12 @@ const phone = 'w-90 overflow-hidden rounded-lg border border-outline-variant bg-
 const flat = 'rounded-none bg-transparent'
 const w = (px: number) => ({ width: `${px}px` })
 const { Keep, Under } = SettingLayout
+// Ridisegno 2 · 03: «Arriva da una ricerca» rings the FPS row again for 2 s.
+const found = ref(false)
+function refind() {
+  found.value = false
+  setTimeout(() => (found.value = true))
+}
 
 const v = reactive({
   group: true,
@@ -764,6 +770,67 @@ const noop = () => {}
         <span :class="cap"
           >Select, Input e Slider sotto il nome, a tutta larghezza: un solo anello, sulla riga (non
           nel Kit: le righe che la scheda elenca, per vederle in TV)</span
+        >
+      </div>
+    </div>
+  </section>
+  <!-- Ridisegno 2 · 03 (DS.md «Select · SettingRow»; frames a09-007, a11-005, a11-013): in every
+       density, the density chosen at the top. -->
+  <section :class="block">
+    <h3 :class="head">Ridisegno 2 · 03: go · Modificato · Chi vince · is-found · still</h3>
+    <div :class="row">
+      <div :class="ex">
+        <List class="w-xl">
+          <SettingRow
+            v-slot="p"
+            title="Effetto schermo"
+            desc="Come appare l’immagine del gioco."
+            go="Schermi e immagine"
+            modified
+            override="Pocket Quest Advance usa «Nessun effetto»."
+          >
+            <Select
+              v-model="v.lang"
+              :options="languages"
+              :labelledby="p.labelledby"
+              :aria-describedby="p.describedby"
+            />
+          </SettingRow>
+          <SettingRow
+            v-slot="p"
+            as="label"
+            :layout="Keep"
+            title="Mostra gli FPS"
+            desc="Un contatore in un angolo."
+            :highlighted="found"
+          >
+            <Switch
+              :id="p.controlId"
+              v-model="v.fps"
+              :labelledby="p.labelledby"
+              :describedby="p.describedby"
+            />
+          </SettingRow>
+          <SettingRow
+            title="Copertine generate"
+            desc="Per i giochi senza copertina."
+            soon
+            still="Colore e titolo"
+          />
+          <!-- Ridisegno 2 · 06: the `desc` slot (the first run's «3 salvataggi importati»). -->
+          <SettingRow title="DeSmuME">
+            <template #desc><Folder aria-hidden="true" /> 3 salvataggi importati</template>
+            <template #default="p">
+              <Button :size="ButtonSize.Small" :aria-describedby="p.describedby" @click="() => {}"
+                >Scegli un’altra cartella…</Button
+              >
+            </template>
+          </SettingRow>
+        </List>
+        <Button :size="ButtonSize.Small" @click="refind">Arriva da una ricerca</Button>
+        <span :class="cap"
+          >go (ed-setting--go) · modified (danger) · override (ed-setting__override) · highlighted
+          (is-found, 2 s) · still (spenta con valore)</span
         >
       </div>
     </div>

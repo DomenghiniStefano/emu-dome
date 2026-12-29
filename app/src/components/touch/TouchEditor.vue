@@ -288,6 +288,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
           :can-save="editor.canSave.value"
           @expand="editor.toggleCollapsed"
           @save="editor.save"
+          @discard="editor.discard"
         />
       </div>
 

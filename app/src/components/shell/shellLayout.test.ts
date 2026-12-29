@@ -46,13 +46,22 @@ describe('tvHints', () => {
     ])
     expect(at('play')[0]).toEqual(['confirm', 'library.hero.play'])
     expect(at('details')[0]).toEqual(['confirm', 'tv.hint.details'])
-    // No game yet (r02 L02 `-t`): «A Scegli · Y Cerca».
+    // No game yet (r02 L02 `-t`): «A Scegli · B Libreria · Y Cerca» (a11-003).
     expect(at('empty')).toEqual([
       ['confirm', 'tv.hint.choose'],
       ['search', 'tv.hint.search'],
     ])
+    // A game's details: no search (package DS.md §4, «in TV niente Y Cerca»).
     expect(tvHints('library', true, 'resume').map(h => h.label)).toEqual([
       'tv.hint.choose',
+      'tv.hint.back',
+    ])
+  })
+
+  it('says «Apri» and «Cerca» on All saves (a08-021)', () => {
+    const keys = { inNav: false, change: false, reset: false, levels: false, allSaves: true }
+    expect(tvHints('settings', false, 'cover', keys).map(h => h.label)).toEqual([
+      'tv.hint.open',
       'tv.hint.search',
       'tv.hint.back',
     ])
@@ -61,7 +70,7 @@ describe('tvHints', () => {
   it('names only the Settings keys that work on the page shown', () => {
     const on = (change: boolean, reset: boolean, levels: boolean) =>
       tvHints('settings', false, 'cover', { inNav: false, change, reset, levels }).map(h => h.label)
-    // The categories' column (r11 «Impostazioni» -t): «A Scegli · Y Cerca».
+    // The categories' column (r11 «Impostazioni» -t): «A Scegli · B Libreria · Y Cerca» (a11-003).
     expect(
       tvHints('settings', false, 'cover', {
         inNav: true,
@@ -69,7 +78,7 @@ describe('tvHints', () => {
         reset: true,
         levels: true,
       }).map(h => h.label),
-    ).toEqual(['tv.hint.choose', 'tv.hint.search'])
+    ).toEqual(['tv.hint.choose', 'tv.hint.library', 'tv.hint.goPage', 'tv.hint.search'])
     // A page with levels: every key, in the frames' order (B, ◀ ▶, L2 R2 after A and X).
     expect(on(true, true, true)).toEqual([
       'tv.hint.choose',
@@ -94,16 +103,30 @@ describe('tvHints', () => {
     expect(on(false, false, false)).toEqual(['tv.hint.choose', 'tv.hint.back'])
   })
 
-  it('names choose and back elsewhere', () => {
-    const elsewhere = ['tv.hint.choose', 'tv.hint.back']
-    expect(tvHints('saves').map(h => h.label)).toEqual(elsewhere)
-    expect(tvHints('controls').map(h => h.label)).toEqual(elsewhere)
+  it('names Start on a row that opens its page', () => {
+    const hints = tvHints('settings', false, 'cover', {
+      inNav: false,
+      change: true,
+      reset: false,
+      levels: false,
+      go: true,
+    })
+    expect(hints.map(h => [h.actions.join(' '), h.label])).toEqual([
+      ['confirm', 'tv.hint.choose'],
+      ['start', 'tv.hint.goPage'],
+      ['back', 'tv.hint.back'],
+      ['left right', 'tv.hint.change'],
+    ])
   })
 
-  it('adds Y search in a game’s details, before B (r03 L04 `-t`)', () => {
+  it('names choose and back elsewhere', () => {
+    const elsewhere = ['tv.hint.choose', 'tv.hint.back']
+    expect(tvHints('notifications').map(h => h.label)).toEqual(elsewhere)
+  })
+
+  it('a game’s details: A and B, no Y search (package DS.md §4)', () => {
     expect(tvHints('library', true).map(h => [h.actions.join(' '), h.label])).toEqual([
       ['confirm', 'tv.hint.choose'],
-      ['search', 'tv.hint.search'],
       ['back', 'tv.hint.back'],
     ])
   })
@@ -137,5 +160,33 @@ describe('hazeStyle', () => {
 
   it('sets nothing without colours: the fallback spots show', () => {
     expect(hazeStyle(null)).toEqual({})
+  })
+})
+
+describe('tvHints on a button row of C02 (a09-016)', () => {
+  it('A changes the button, X resets a changed one, B goes back, L2 R2 the level', () => {
+    const at = (changed: boolean) =>
+      tvHints('settings', false, 'cover', {
+        inNav: false,
+        change: false,
+        reset: true,
+        levels: true,
+        atBind: { changed },
+      }).map(h => h.label)
+    expect(at(true)).toEqual(['tv.hint.bind', 'settingsUi.reset', 'tv.hint.back', 'tv.hint.levels'])
+    expect(at(false)).toEqual(['tv.hint.bind', 'tv.hint.back', 'tv.hint.levels'])
+  })
+})
+
+describe('tvHints on a slot row (a03-027)', () => {
+  it('A opens it, Start its other actions, B goes back', () => {
+    const hints = tvHints('library', true, 'cover', undefined, true)
+    expect(hints.map(h => [h.actions.join(' '), h.label])).toEqual([
+      ['confirm', 'tv.hint.open'],
+      ['start', 'tv.hint.more'],
+      ['back', 'tv.hint.back'],
+    ])
+    // A cheat's switch (a03-107): the same key.
+    expect(tvHints('library', true, 'cover', undefined, false, true)[1]!.actions).toEqual(['start'])
   })
 })

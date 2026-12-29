@@ -2,18 +2,14 @@
 // unread). On the desktop a press does nothing; on the phone's sheet (a Dialog) too, and the sheet
 // says why in its note, tied to the action.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { CheckCheck } from '@lucide/vue'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { Button } from '@/design-system/components/button'
 import Popover from './Popover.vue'
 
 useNavHarness()
-
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 
 // The sheet the action is in: the sheet of the test before (unavailable, with its note) can still
 // be in the body while it closes, so a note is looked for in this one only.

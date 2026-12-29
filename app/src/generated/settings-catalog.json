@@ -20,6 +20,327 @@
         "nds",
         "3ds"
       ],
+      "key": "cloud.acct",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.space",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.sgames",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.ssaves",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.squick",
+      "kind": "choice",
+      "levels": [
+        "global",
+        "console",
+        "session"
+      ],
+      "options": [
+        "all",
+        "last",
+        "none"
+      ],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.ssettings",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.spull",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.spush",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.speriod",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "off",
+        "5min",
+        "10min",
+        "30min"
+      ],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.sbg",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.sstart",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.swifi",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.cycle",
+      "kind": "multi",
+      "levels": [
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [
+        "vertical",
+        "auto",
+        "side",
+        "big_small",
+        "top_only",
+        "custom"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.custom",
+      "kind": "screenLayout",
+      "levels": [
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "fx.fxpick",
+      "kind": "choice",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [
+        "none",
+        "lcd",
+        "lcd_grid",
+        "crt",
+        "crt_curved",
+        "soft_pixels",
+        "file"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "fx.fxint",
+      "kind": "slider",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "fx.fxbright",
+      "kind": "slider",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "fx.fxfile",
+      "kind": "file",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "video.scale",
       "kind": "choice",
       "levels": [
@@ -33,30 +354,7 @@
         "integer",
         "fill"
       ],
-      "page": "video"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "video.aspect",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [
-        "original",
-        "4_3",
-        "16_9"
-      ],
-      "page": "video"
+      "page": "screens"
     },
     {
       "consoles": [
@@ -79,7 +377,113 @@
         "light",
         "soft"
       ],
-      "page": "video"
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "video.aspect",
+      "kind": "choice",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [
+        "original",
+        "4_3",
+        "16_9"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.ratio",
+      "kind": "slider",
+      "levels": [
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.gap",
+      "kind": "slider",
+      "levels": [
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.rot",
+      "kind": "choice",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [
+        "none",
+        "left",
+        "right",
+        "flip"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "screens.swap",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "toggle",
+        "hold"
+      ],
+      "page": "screens"
+    },
+    {
+      "consoles": [
+        "3ds"
+      ],
+      "key": "screens.stereo",
+      "kind": "choice",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [
+        "off",
+        "side",
+        "anaglyph",
+        "interlaced"
+      ],
+      "page": "screens"
     },
     {
       "consoles": [
@@ -104,7 +508,7 @@
         "builtin",
         "image"
       ],
-      "page": "video"
+      "page": "screens"
     },
     {
       "consoles": [
@@ -130,7 +534,7 @@
         "graphite",
         "grid"
       ],
-      "page": "video"
+      "page": "screens"
     },
     {
       "consoles": [
@@ -149,7 +553,7 @@
         "session"
       ],
       "options": [],
-      "page": "video"
+      "page": "screens"
     },
     {
       "consoles": [
@@ -168,7 +572,7 @@
         "session"
       ],
       "options": [],
-      "page": "video"
+      "page": "screens"
     },
     {
       "consoles": [
@@ -184,23 +588,7 @@
         "global"
       ],
       "options": [],
-      "page": "video"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "video.fps",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "video"
+      "page": "screens"
     },
     {
       "consoles": [
@@ -254,37 +642,12 @@
         "nds",
         "3ds"
       ],
-      "key": "video.vsync",
+      "key": "video.fps",
       "kind": "toggle",
       "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
+        "global"
       ],
       "options": [],
-      "page": "video"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "video.portrait",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [
-        "center",
-        "top"
-      ],
       "page": "video"
     },
     {
@@ -326,6 +689,25 @@
         "accelerated",
         "compatible"
       ],
+      "page": "video"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "video.vsync",
+      "kind": "toggle",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
       "page": "video"
     },
     {
@@ -407,220 +789,6 @@
         "nds",
         "3ds"
       ],
-      "key": "fx.fxpick",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [
-        "none",
-        "lcd",
-        "lcd_grid",
-        "crt",
-        "crt_curved",
-        "soft_pixels",
-        "file"
-      ],
-      "page": "fx"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "fx.fxfile",
-      "kind": "file",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "fx"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "fx.fxint",
-      "kind": "slider",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "fx"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "fx.fxbright",
-      "kind": "slider",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "fx"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.cycle",
-      "kind": "multi",
-      "levels": [
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [
-        "vertical",
-        "auto",
-        "side",
-        "big_small",
-        "top_only",
-        "custom"
-      ],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.custom",
-      "kind": "screenLayout",
-      "levels": [
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.ratio",
-      "kind": "slider",
-      "levels": [
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.gap",
-      "kind": "slider",
-      "levels": [
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.rot",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "none",
-        "left",
-        "right",
-        "flip"
-      ],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.swap",
-      "kind": "choice",
-      "levels": [
-        "global"
-      ],
-      "options": [
-        "toggle",
-        "hold"
-      ],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.second",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "3ds"
-      ],
-      "key": "screens.stereo",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "off",
-        "side",
-        "anaglyph",
-        "interlaced"
-      ],
-      "page": "screens"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
       "key": "audio.vol",
       "kind": "slider",
       "levels": [
@@ -629,28 +797,6 @@
         "session"
       ],
       "options": [],
-      "page": "audio"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "audio.ff",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "game",
-        "session"
-      ],
-      "options": [
-        "mute",
-        "pitch_up",
-        "same_pitch"
-      ],
       "page": "audio"
     },
     {
@@ -733,47 +879,6 @@
         "nds",
         "3ds"
       ],
-      "key": "speed.spstart",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "game",
-        "session"
-      ],
-      "options": [
-        "0.5",
-        "1",
-        "2"
-      ],
-      "page": "speed"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "speed.ffmode",
-      "kind": "choice",
-      "levels": [
-        "global"
-      ],
-      "options": [
-        "hold",
-        "toggle"
-      ],
-      "page": "speed"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
       "key": "speed.ffval",
       "kind": "choice",
       "levels": [
@@ -817,6 +922,69 @@
         "nds",
         "3ds"
       ],
+      "key": "audio.ff",
+      "kind": "choice",
+      "levels": [
+        "global",
+        "game",
+        "session"
+      ],
+      "options": [
+        "mute",
+        "pitch_up",
+        "same_pitch"
+      ],
+      "page": "speed"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "speed.spstart",
+      "kind": "choice",
+      "levels": [
+        "global",
+        "game",
+        "session"
+      ],
+      "options": [
+        "0.5",
+        "1",
+        "2"
+      ],
+      "page": "speed"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "speed.ffmode",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "hold",
+        "toggle"
+      ],
+      "page": "speed"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "speed.rew",
       "kind": "toggle",
       "levels": [
@@ -846,133 +1014,6 @@
       ],
       "options": [],
       "page": "speed"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "speed.runahead",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "off",
-        "1",
-        "2",
-        "3"
-      ],
-      "page": "speed"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtc",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "real",
-        "offset",
-        "fixed"
-      ],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtcdays",
-      "kind": "slider",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtchours",
-      "kind": "slider",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtcminutes",
-      "kind": "slider",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.rtcdate",
-      "kind": "dateTime",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.backups",
-      "kind": "slider",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "saves"
     },
     {
       "consoles": [
@@ -1080,6 +1121,127 @@
         "nds",
         "3ds"
       ],
+      "key": "saves.undo",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.backups",
+      "kind": "slider",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtc",
+      "kind": "choice",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [
+        "real",
+        "offset",
+        "fixed"
+      ],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtcdays",
+      "kind": "slider",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtchours",
+      "kind": "slider",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtcminutes",
+      "kind": "slider",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "saves.rtcdate",
+      "kind": "dateTime",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "saves.resume",
       "kind": "choice",
       "levels": [
@@ -1093,22 +1255,6 @@
         "always",
         "ingame"
       ],
-      "page": "saves"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "saves.undo",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
       "page": "saves"
     },
     {
@@ -1142,6 +1288,209 @@
       ],
       "options": [],
       "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tedit",
+      "kind": "touchLayout",
+      "levels": [
+        "console",
+        "session"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tscreens",
+      "kind": "touchScreens",
+      "levels": [
+        "console",
+        "session"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tport",
+      "kind": "choice",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [
+        "default",
+        "custom"
+      ],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tland",
+      "kind": "choice",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [
+        "default",
+        "custom"
+      ],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tskin",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "smoke",
+        "outline"
+      ],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.topac",
+      "kind": "slider",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tvib",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.thapt",
+      "kind": "slider",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.thide",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "never",
+        "5s",
+        "10s"
+      ],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tpad",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tlost",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "pause",
+        "touch"
+      ],
+      "page": "touch"
     },
     {
       "consoles": [
@@ -1627,209 +1976,6 @@
         "nds",
         "3ds"
       ],
-      "key": "touch.tedit",
-      "kind": "touchLayout",
-      "levels": [
-        "console",
-        "session"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tscreens",
-      "kind": "touchScreens",
-      "levels": [
-        "console",
-        "session"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tport",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [
-        "default",
-        "custom"
-      ],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tland",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [
-        "default",
-        "custom"
-      ],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tskin",
-      "kind": "choice",
-      "levels": [
-        "global"
-      ],
-      "options": [
-        "smoke",
-        "outline"
-      ],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.topac",
-      "kind": "slider",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tvib",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.thapt",
-      "kind": "slider",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.thide",
-      "kind": "choice",
-      "levels": [
-        "global"
-      ],
-      "options": [
-        "never",
-        "5s",
-        "10s"
-      ],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tpad",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tlost",
-      "kind": "choice",
-      "levels": [
-        "global"
-      ],
-      "options": [
-        "pause",
-        "touch"
-      ],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
       "key": "general.theme",
       "kind": "choice",
       "levels": [
@@ -2031,6 +2177,59 @@
         "nds",
         "3ds"
       ],
+      "key": "presets.preset",
+      "kind": "apply",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "faithful",
+        "performance",
+        "quality",
+        "battery"
+      ],
+      "page": "general"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "presets.export",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "general"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "presets.importset",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "general"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "library.folders",
       "kind": "folders",
       "levels": [
@@ -2119,22 +2318,6 @@
         "nds",
         "3ds"
       ],
-      "key": "library.group",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "library"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
       "key": "library.versions",
       "kind": "toggle",
       "levels": [
@@ -2178,209 +2361,6 @@
         "title_only"
       ],
       "page": "library"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.acct",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.space",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.sgames",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.ssaves",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.squick",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "console",
-        "session"
-      ],
-      "options": [
-        "all",
-        "last",
-        "none"
-      ],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.ssettings",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.spull",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.spush",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.speriod",
-      "kind": "choice",
-      "levels": [
-        "global"
-      ],
-      "options": [
-        "off",
-        "5min",
-        "10min",
-        "30min"
-      ],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.sbg",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.sstart",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "cloud.swifi",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "cloud"
     },
     {
       "consoles": [
@@ -2485,18 +2465,13 @@
         "nds",
         "3ds"
       ],
-      "key": "presets.preset",
-      "kind": "apply",
+      "key": "about.ver",
+      "kind": "action",
       "levels": [
         "global"
       ],
-      "options": [
-        "faithful",
-        "performance",
-        "quality",
-        "battery"
-      ],
-      "page": "presets"
+      "options": [],
+      "page": "about"
     },
     {
       "consoles": [
@@ -2506,13 +2481,13 @@
         "nds",
         "3ds"
       ],
-      "key": "presets.export",
+      "key": "about.upd",
       "kind": "action",
       "levels": [
         "global"
       ],
       "options": [],
-      "page": "presets"
+      "page": "about"
     },
     {
       "consoles": [
@@ -2522,13 +2497,93 @@
         "nds",
         "3ds"
       ],
-      "key": "presets.importset",
+      "key": "about.news",
       "kind": "action",
       "levels": [
         "global"
       ],
       "options": [],
-      "page": "presets"
+      "page": "about"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "about.emgba",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "about"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "about.emds",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "about"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "about.emaz",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "about"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "about.lic",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "about"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "about.log",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "about"
     },
     {
       "consoles": [
@@ -2801,6 +2856,7 @@
       ],
       "options": [
         "green",
+        "gray",
         "pocket",
         "light",
         "gbc"
@@ -2977,7 +3033,7 @@
         "3",
         "4"
       ],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -2995,7 +3051,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3013,7 +3069,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3031,7 +3087,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3049,7 +3105,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3067,7 +3123,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3086,7 +3142,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3103,7 +3159,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3120,7 +3176,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3141,7 +3197,7 @@
         "software",
         "opengl"
       ],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3162,7 +3218,7 @@
         "direct",
         "menu"
       ],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3180,7 +3236,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3201,7 +3257,7 @@
         "hle",
         "lle"
       ],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3219,87 +3275,7 @@
         "session"
       ],
       "options": [],
-      "page": "advanced"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.advon",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "advanced"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.framecnt",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "advanced"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.movies",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "advanced"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.cheatsearch",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "advanced"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.devtools",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "consoles": [
@@ -3316,201 +3292,72 @@
       ],
       "options": [],
       "page": "online"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "online.ra",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "online"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "online.discord",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "online"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.ver",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.upd",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.news",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.emgba",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.emds",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.emaz",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.lic",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "about.log",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "about"
     }
   ],
   "groups": [
+    "top",
     "game",
     "controls",
     "app",
-    "system"
+    "advanced"
   ],
   "pages": [
-    "video",
-    "fx",
+    "cloud",
     "screens",
+    "video",
     "audio",
     "speed",
     "saves",
-    "pad",
     "touch",
+    "pad",
     "general",
     "library",
-    "cloud",
     "a11y",
-    "presets",
+    "about",
     "bios",
     "consoles",
-    "advanced",
-    "online",
-    "about"
+    "engine",
+    "online"
   ],
   "sections": [
     {
+      "id": "account",
+      "page": "cloud"
+    },
+    {
+      "id": "what",
+      "page": "cloud"
+    },
+    {
+      "id": "when",
+      "page": "cloud"
+    },
+    {
+      "id": "layout",
+      "page": "screens"
+    },
+    {
+      "id": "effect",
+      "page": "screens"
+    },
+    {
       "id": "image",
-      "page": "video"
+      "page": "screens"
+    },
+    {
+      "id": "screens",
+      "page": "screens"
+    },
+    {
+      "id": "surround",
+      "page": "screens"
     },
     {
       "id": "window",
+      "page": "video"
+    },
+    {
+      "id": "screen",
       "page": "video"
     },
     {
@@ -3522,22 +3369,6 @@
       "page": "video"
     },
     {
-      "id": "effect",
-      "page": "fx"
-    },
-    {
-      "id": "adjust",
-      "page": "fx"
-    },
-    {
-      "id": "layout",
-      "page": "screens"
-    },
-    {
-      "id": "other",
-      "page": "screens"
-    },
-    {
       "id": "audio",
       "page": "audio"
     },
@@ -3546,16 +3377,32 @@
       "page": "speed"
     },
     {
-      "id": "ingame",
+      "id": "manage",
       "page": "saves"
     },
     {
-      "id": "quick",
+      "id": "settings",
+      "page": "saves"
+    },
+    {
+      "id": "game",
       "page": "saves"
     },
     {
       "id": "folder",
       "page": "saves"
+    },
+    {
+      "id": "layout",
+      "page": "touch"
+    },
+    {
+      "id": "response",
+      "page": "touch"
+    },
+    {
+      "id": "behaviour",
+      "page": "touch"
     },
     {
       "id": "devices",
@@ -3578,23 +3425,19 @@
       "page": "pad"
     },
     {
-      "id": "layout",
-      "page": "touch"
-    },
-    {
-      "id": "response",
-      "page": "touch"
-    },
-    {
-      "id": "behaviour",
-      "page": "touch"
-    },
-    {
       "id": "look",
       "page": "general"
     },
     {
       "id": "behaviour",
+      "page": "general"
+    },
+    {
+      "id": "presets",
+      "page": "general"
+    },
+    {
+      "id": "file",
       "page": "general"
     },
     {
@@ -3610,28 +3453,12 @@
       "page": "library"
     },
     {
-      "id": "account",
-      "page": "cloud"
-    },
-    {
-      "id": "what",
-      "page": "cloud"
-    },
-    {
-      "id": "when",
-      "page": "cloud"
-    },
-    {
       "id": "a11y",
       "page": "a11y"
     },
     {
-      "id": "ready",
-      "page": "presets"
-    },
-    {
-      "id": "file",
-      "page": "presets"
+      "id": "about",
+      "page": "about"
     },
     {
       "id": "gb",
@@ -3667,31 +3494,23 @@
     },
     {
       "id": "mgba",
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "id": "perf",
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "id": "melonds",
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "id": "azahar",
-      "page": "advanced"
-    },
-    {
-      "id": "tools",
-      "page": "advanced"
+      "page": "engine"
     },
     {
       "id": "online",
       "page": "online"
-    },
-    {
-      "id": "about",
-      "page": "about"
     }
   ]
 }

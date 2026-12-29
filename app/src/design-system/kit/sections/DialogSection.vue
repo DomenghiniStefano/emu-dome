@@ -5,11 +5,12 @@
 // and its image choice; the TV panel, with a body and the image choice. The covers are plain
 // tonal stand-ins (GameCover is another card). Hover cannot be drawn at rest; the focus shows with
 // `?nav` (the elements the card draws focused are marked once mounted).
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Play, RotateCcw, Trash2, X } from '@lucide/vue'
 import {
   Dialog,
   DialogPanel,
+  DialogForm,
   DialogSize,
   DialogTone,
   ImagePick,
@@ -69,6 +70,12 @@ const failed = [act('Chiudi senza salvare', Medium, { icon: X, ...danger })]
 const unsaved = [act('Chiudi senza salvare', Medium, danger), act('Salva e chiudi', High)]
 const autosave = [act('Torna alla libreria', Low), act('Riprendi dal salvataggio automatico', High)]
 const coverActs = [act('Annulla', Low), act('Usa questa copertina', High)]
+// Ridisegno 2 · 02: the basic Dialog's text actions, the full-screen one's small High.
+const dangerInk = { tone: ButtonTone.DangerInk, loses: true }
+const restart = [act('Annulla', Low), act('Riavvia', Low, dangerInk)]
+const clearAll = [act('Annulla', Low), act('Elimina tutte le notifiche', Low, dangerInk)]
+const addCode = [act('Aggiungi', High, { disabled: true })]
+const phoneish = computed(() => kit.density === KitDensity.Touch)
 
 const live = ref(false)
 const liveActs = remove.map(a => ({ ...a, run: () => (live.value = false) }))
@@ -93,6 +100,81 @@ function focusOn(root: unknown, selector: string) {
   <p :class="note">
     Ogni esempio solo nella sua densità: scrivania, telefono (touch) o TV, da scegliere in alto.
   </p>
+
+  <section :class="block">
+    <h3 :class="head">Ridisegno 2 · forme del Dialog</h3>
+    <div :class="row">
+      <div :ref="el => focusOn(el, '[data-dialog-initial]')" :class="ex">
+        <div :class="stage" :style="phoneish ? size(360, 640) : size(960, 360)">
+          <div :class="sheetCentre">
+            <DialogPanel
+              title="Riavviare il gioco?"
+              text="Il gioco riparte dall’inizio. Perdi i progressi dall’ultimo salvataggio."
+              :form="DialogForm.Basic"
+              :actions="restart"
+              @exit="go"
+            />
+          </div>
+        </div>
+        <span :class="cap"
+          >ed-dialog--basic (a06-017/018): centrato anche sul telefono, max 400 · 560 · 880, raggio
+          28, azioni testuali a destra, conferma per ultima in danger-ink; focus sull’alternativa
+          sicura</span
+        >
+      </div>
+      <div :class="ex">
+        <div :class="stage" :style="phoneish ? size(360, 640) : size(960, 360)">
+          <div :class="sheetCentre">
+            <DialogPanel
+              title="Eliminare tutte le notifiche?"
+              text="Le notifiche si cancellano da questo dispositivo."
+              :form="DialogForm.Basic"
+              stack
+              :actions="clearAll"
+              @exit="go"
+            />
+          </div>
+        </div>
+        <span :class="cap">ed-dialog__foot--stack: in colonna a destra, la conferma in alto</span>
+      </div>
+      <div :class="ex">
+        <div :class="stage" :style="phoneish ? size(360, 640) : size(1000, 520)">
+          <div :class="phoneish ? 'absolute inset-0 flex' : scrim">
+            <DialogPanel
+              title="Aggiungi un codice"
+              meta="Pocket Quest Advance · Game Boy Advance"
+              :form="DialogForm.Fullscreen"
+              :actions="addCode"
+              note="Scrivi il nome e il codice."
+              @exit="go"
+            >
+              <p :class="DIALOG_TEXT">Il corpo: i campi del codice.</p>
+            </DialogPanel>
+          </div>
+        </div>
+        <span :class="cap"
+          >ed-dialog--fullscreen (a03-103): testata 56, × «Annulla» a sinistra, titolo, «Aggiungi»
+          High piccola a destra, spenta finché manca un dato; nessun piede</span
+        >
+      </div>
+      <div v-if="phoneish" :class="ex">
+        <div :class="stage" :style="size(360, 640)">
+          <div :class="sheet">
+            <DialogPanel title="Scegli un gioco" drag @exit="go">
+              <List>
+                <ListItem title="Pocket Quest Advance" />
+                <ListItem title="Mountain Ranger 3D" />
+              </List>
+            </DialogPanel>
+          </div>
+        </div>
+        <span :class="cap"
+          >ed-dialog--drag: maniglia 32×4 a 8 dal bordo, spazio in alto 24 + 12; si trascina a tutta
+          altezza e indietro. Senza drag nessuna maniglia</span
+        >
+      </div>
+    </div>
+  </section>
 
   <template v-if="kit.density === KitDensity.Desktop">
     <section :class="block">
@@ -330,7 +412,8 @@ function focusOn(root: unknown, selector: string) {
             </div>
           </div>
           <span :class="cap"
-            >Foglio dal basso con la maniglia; la Principale per prima, anche nel DOM</span
+            >Foglio dal basso, senza maniglia (non si trascina); la Principale per prima, anche nel
+            DOM</span
           >
         </div>
         <div :class="ex">
@@ -345,7 +428,7 @@ function focusOn(root: unknown, selector: string) {
               />
             </div>
           </div>
-          <span :class="cap">Senza uscita sicura: niente maniglia, non si trascina via</span>
+          <span :class="cap">Senza uscita sicura: niente ×, non si chiude dal velo</span>
         </div>
         <div :ref="el => focusOn(el, '[data-dialog-initial]')" :class="ex">
           <div :class="stage" :style="size(360, 560)">

@@ -14,6 +14,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use emudome_core::close_flow::ExitStep;
 use emudome_core::core_profile::CoreId;
 use emudome_core::settings::core_values::MappedOption;
 use emudome_core::{
@@ -75,10 +76,24 @@ struct Running {
 /// ended (the Saves screen refuses that game's files until then).
 type InUse = Arc<Mutex<Option<GameKey>>>;
 
+/// A game on its way open ([`GameSession::opening`]): held for as long as the open runs, the
+/// session holding its files ([`GameSession::in_use`]) from when it starts.
+pub struct Opening {
+    games: InUse,
+    key: GameKey,
+}
+
+impl Drop for Opening {
+    fn drop(&mut self) {
+        free(&self.games, &self.key);
+    }
+}
+
 pub struct GameSession {
     running: Mutex<Option<Running>>,
     current: CurrentShared,
     in_use: InUse,
+    opening: InUse,
     hooks: Vec<Hooks>,
     /// Held for the whole of an in-place close or an abandon: a second one waits for the first,
     /// so the app never quits before the exit writes are done. The emulation thread never takes
@@ -92,6 +107,7 @@ impl GameSession {
             running: Mutex::new(None),
             current,
             in_use: Arc::default(),
+            opening: Arc::default(),
             hooks,
             ending: Mutex::new(()),
         }
@@ -109,6 +125,28 @@ impl GameSession {
     /// The game whose files are in use: open, or closing until its thread ends.
     pub fn in_use(&self) -> Option<GameKey> {
         self.in_use.lock().clone()
+    }
+
+    /// `game` is about to be opened: its files are the core's until the answer is dropped,
+    /// and from then on while its session holds them. One open at a time (`AppState::opening`).
+    #[must_use]
+    pub fn opening(&self, game: &GameKey) -> Opening {
+        *self.opening.lock() = Some(game.clone());
+        Opening {
+            games: self.opening.clone(),
+            key: game.clone(),
+        }
+    }
+
+    /// Whether `game` is opening or its files are in use: no sync of them runs by itself.
+    pub fn holds(&self, game: &GameKey) -> bool {
+        self.opening.lock().as_ref() == Some(game) || self.in_use.lock().as_ref() == Some(game)
+    }
+
+    /// The game opening, or else the one whose files are in use.
+    pub fn held(&self) -> Option<GameKey> {
+        let opening = self.opening.lock().clone();
+        opening.or_else(|| self.in_use())
     }
 
     /// A command to the open game; `noGame` without one.
@@ -224,6 +262,11 @@ impl Leaving {
     /// says (`ExitSave::Setting`: with `saves.autoexit`).
     pub fn stop(&self, exit: ExitSave) {
         self.session.stop_with(exit);
+    }
+
+    /// The exit writes its thread started since the last call (`Session::take_exit_steps`).
+    pub fn take_exit_steps(&self) -> Vec<ExitStep> {
+        self.session.take_exit_steps()
     }
 
     /// Waits up to `timeout` for the thread after [`Leaving::stop`]: `Some` with the exit writes'
@@ -380,6 +423,7 @@ mod tests {
             autosave_keep: 3,
             quick_slot: 1,
             resume: emudome_core::Resume::Off,
+            hold_until_shown: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,

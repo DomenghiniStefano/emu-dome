@@ -8,6 +8,9 @@
 //! - `<game>/game.sav`: the in-game save («Salvataggio del gioco»);
 //! - `<game>/slotN.state` / `auto.state` (+ `.png` thumbnail, + `.json` [`SlotMeta`]): quick saves;
 //! - `<game>/backups/<unix ms>.<reason>.sav`: backups of the in-game save;
+//! - `<game>/conflicts/<unix ms>-<device>/`: what a Drive conflict kept aside (the sync writes it,
+//!   [`conflict_stamp`]); each is listed with the backups, whatever it holds (in-game save, quick
+//!   saves), restored as one and never rotated away;
 //! - `<game>/broken-<unix ms>.sav`: an unreadable in-game save, set aside (E04);
 //! - `<save_dir>/cores.json`: the last version seen of each core ([`CoreVersions`]), to tell
 //!   which quick saves an older core made («Potrebbe non caricarsi»).
@@ -15,7 +18,7 @@
 //! Saves written before 2026-11-20 were named by the ROM's file stem, flat in `<save_dir>`:
 //! [`crate::migration`] moves them once.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -28,6 +31,43 @@ use crate::session::{AUTO_KEEP_MAX, AUTO_SLOT, AUTO_SLOTS};
 use crate::settings::keys::{Reader, SAVES_AUTOSAVE};
 use crate::{write_atomic, GameKey};
 
+/// The in-game save's file name, in a game's folder and in a conflict's copy of it.
+pub const IN_GAME_SAVE: &str = "game.sav";
+/// Where a Drive conflict's kept copies go, in a game's folder (and in every synced area).
+pub const CONFLICTS: &str = "conflicts";
+/// The device of a conflict copy whose writer did not say its name.
+pub const UNKNOWN_DEVICE: &str = "drive";
+/// Ends the name of the note the sync writes beside a conflict copy that Drive also holds.
+pub const ON_DRIVE_NOTE: &str = ".on-drive";
+
+/// The folder of one conflict's copy under [`CONFLICTS`]: when it was kept (Unix ms) and the
+/// device whose version it is, spelled so that it is a safe file name.
+pub fn conflict_stamp(now_ms: u64, device: &str) -> String {
+    let clean: String = device
+        .chars()
+        .map(|c| if stamp_char(c) { c } else { '_' })
+        .take(40)
+        .collect();
+    format!("{now_ms}-{clean}")
+}
+
+fn stamp_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '-' || c == '_'
+}
+
+/// When a conflict copy was kept and the device its folder names (`None`: it did not say), from
+/// a [`conflict_stamp`]. Anything else, a path included, is not one.
+fn parse_conflict_stamp(stamp: &str) -> Option<(u64, Option<String>)> {
+    let (ms, device) = stamp.split_once('-')?;
+    if ms.is_empty() || !ms.bytes().all(|b| b.is_ascii_digit()) || !device.chars().all(stamp_char) {
+        return None;
+    }
+    // `_` stands for a space (and for any other character a file name cannot keep).
+    let name = device.replace('_', " ").trim().to_owned();
+    let said = !name.is_empty() && device != UNKNOWN_DEVICE;
+    Some((ms.parse().ok()?, said.then_some(name)))
+}
+
 /// Why a backup was made (the board's «Avvio del gioco», «Prima dell’importazione», …).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -38,9 +78,12 @@ pub enum BackupReason {
     Import,
     /// Before an older backup replaced it.
     Restore,
+    /// The other version of a Drive conflict, kept aside ([`CONFLICTS`]).
+    Conflict,
 }
 
 impl BackupReason {
+    /// The reasons a file in `backups/` can be named by (a conflict's copy is not one).
     const ALL: [BackupReason; 3] = [Self::Launch, Self::Import, Self::Restore];
 
     fn tag(self) -> &'static str {
@@ -48,6 +91,7 @@ impl BackupReason {
             Self::Launch => "launch",
             Self::Import => "import",
             Self::Restore => "restore",
+            Self::Conflict => "conflict",
         }
     }
 }
@@ -59,11 +103,39 @@ pub struct FileStamp {
     pub modified: Option<SystemTime>,
 }
 
+/// What a quick save slot is to its game (#197), for the interface to name a save («Rapido»)
+/// without reading the game's files itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "SaveSlotKind")]
+pub enum SlotKind {
+    /// One of EmuDome's automatic saves.
+    Auto,
+    /// The game's quick slot (#110): the quick save shortcuts'.
+    Quick,
+    /// Another of the user's numbered slots.
+    Numbered,
+}
+
+impl SlotKind {
+    /// The kind of `slot` in a game whose quick slot is `quick_slot`.
+    pub fn of(slot: u8, quick_slot: u8) -> Self {
+        if crate::is_auto(slot) {
+            Self::Auto
+        } else if slot == quick_slot {
+            Self::Quick
+        } else {
+            Self::Numbered
+        }
+    }
+}
+
 /// One quick save that exists.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuickSave {
     /// [`AUTO_SLOT`] for the auto quick save.
     pub slot: u8,
+    pub kind: SlotKind,
     pub file: FileStamp,
     /// When it was saved, Unix ms ([`saved_at`]: its record's time, else the file's).
     pub saved_at_ms: Option<u64>,
@@ -107,7 +179,7 @@ pub struct SlotMeta {
 /// The last version seen of each core, by `library_name`, written at every game start.
 pub type CoreVersions = BTreeMap<String, String>;
 
-const CORE_VERSIONS: &str = "cores.json";
+pub(crate) const CORE_VERSIONS: &str = "cores.json";
 
 /// Whether a quick save might not load: its core has been seen since in another version.
 /// No record (a save from before EmuDome kept them) or a core never seen: not outdated, so an
@@ -246,12 +318,39 @@ pub fn slots_newest_first(files: &GameFiles) -> Vec<u8> {
 /// One backup of the in-game save.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Backup {
-    /// File name inside the backups folder: what [`restore`] takes.
+    /// What [`restore`] takes: the file name inside the backups folder, or
+    /// `conflicts/<stamp>` for a conflict's copy.
     pub name: String,
-    /// Unix ms of when it was made.
+    /// Unix ms of when it was made (a conflict's copy: when the conflict was answered).
     pub at_ms: u64,
     pub reason: BackupReason,
     pub size: u64,
+    /// Whose version a conflict's copy is, if it said; `None` for the other reasons.
+    pub device: Option<String>,
+    /// What restoring it puts back: the in-game save (all a file of `backups/` holds),
+    pub in_game: bool,
+    /// these quick save slots (a conflict's copy), in order,
+    pub slots: Vec<u8>,
+    /// and other files of the game (a core's own).
+    pub other_files: bool,
+}
+
+/// The quick save slot whose state, thumbnail or record the file `rel` (a path under a game's
+/// folder) is, with its extension ([`GameFiles::slot`]'s names).
+fn slot_file(rel: &Path) -> Option<(u8, &str)> {
+    if rel.parent() != Some(Path::new("")) {
+        return None;
+    }
+    let ext = rel.extension()?.to_str()?;
+    let stem = rel.file_stem()?.to_str()?;
+    let slot = if stem == "auto" {
+        AUTO_SLOT
+    } else if let Some(k) = stem.strip_prefix("auto-") {
+        k.parse::<u8>().ok()?.checked_add(100)?
+    } else {
+        stem.strip_prefix("slot")?.parse().ok()?
+    };
+    matches!(ext, "state" | "json" | "png").then_some((slot, ext))
 }
 
 /// Everything saved for one game.
@@ -260,7 +359,7 @@ pub struct GameSaves {
     pub in_game: Option<FileStamp>,
     /// The quick saves that exist, auto quick save first, then by slot.
     pub quick: Vec<QuickSave>,
-    /// Newest first.
+    /// The backups and the conflicts' copies ([`listed_backups`]), newest first.
     pub backups: Vec<Backup>,
     /// File names of in-game saves set aside as unreadable (E04), newest first.
     pub broken: Vec<String>,
@@ -338,7 +437,8 @@ fn file_names(dir: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The backups of a game, newest first.
+/// The backups EmuDome made of a game's in-game save (`backups/`), newest first: what is
+/// rotated, and «the latest backup» (E04).
 pub fn backups(save_dir: &Path, game: &GameKey) -> Vec<Backup> {
     let files = GameFiles::new(save_dir, game);
     let dir = backups_dir(&files);
@@ -352,10 +452,107 @@ pub fn backups(save_dir: &Path, game: &GameKey) -> Vec<Backup> {
                 at_ms,
                 reason,
                 size,
+                device: None,
+                in_game: true,
+                slots: Vec::new(),
+                other_files: false,
             })
         })
         .collect();
+    newest_first(&mut list);
+    list
+}
+
+fn newest_first(list: &mut [Backup]) {
     list.sort_by(|a, b| b.at_ms.cmp(&a.at_ms).then_with(|| b.name.cmp(&a.name)));
+}
+
+/// The folder of the conflict copy `name` (`conflicts/<stamp>`), if `name` is one.
+fn conflict_folder(files: &GameFiles, name: &str) -> Option<PathBuf> {
+    let stamp = name.strip_prefix(CONFLICTS)?.strip_prefix('/')?;
+    parse_conflict_stamp(stamp)?;
+    Some(files.dir().join(CONFLICTS).join(stamp))
+}
+
+/// The saves a conflict copy's folder holds, as paths under the game's folder with their sizes:
+/// not the sync's notes, nor a write cut off. A folder or entry that cannot be read is an error:
+/// a copy is never taken for less than it holds.
+fn copied_files(folder: &Path) -> io::Result<Vec<(PathBuf, u64)>> {
+    let mut out = Vec::new();
+    let mut folders = vec![PathBuf::new()];
+    while let Some(dir) = folders.pop() {
+        for entry in std::fs::read_dir(folder.join(&dir))? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let rel = dir.join(&name);
+            let meta = entry.metadata()?;
+            if meta.is_dir() {
+                folders.push(rel);
+            } else if name
+                .to_str()
+                .is_some_and(|n| !n.ends_with(ON_DRIVE_NOTE) && !n.ends_with(".emudome-tmp"))
+            {
+                out.push((rel, meta.len()));
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// What of a conflict copy is put back: [`copied_files`], less a slot's thumbnail or record
+/// whose state the copy does not hold (alone it is nothing to restore).
+fn restorable(folder: &Path) -> io::Result<Vec<(PathBuf, u64)>> {
+    let all = copied_files(folder)?;
+    let states: BTreeSet<u8> = all
+        .iter()
+        .filter_map(|(rel, _)| slot_file(rel))
+        .filter_map(|(slot, ext)| (ext == "state").then_some(slot))
+        .collect();
+    Ok(all
+        .into_iter()
+        .filter(|(rel, _)| {
+            slot_file(rel).is_none_or(|(slot, ext)| ext == "state" || states.contains(&slot))
+        })
+        .collect())
+}
+
+/// The saves Drive conflicts kept aside, unordered: one entry per copy, whatever it holds (the
+/// in-game save, quick saves, a core's own files).
+fn conflict_copies(files: &GameFiles) -> Vec<Backup> {
+    file_names(&files.dir().join(CONFLICTS))
+        .into_iter()
+        .filter_map(|stamp| {
+            let (at_ms, device) = parse_conflict_stamp(&stamp)?;
+            // A copy that cannot be read is not offered.
+            let held = restorable(&files.dir().join(CONFLICTS).join(&stamp)).unwrap_or_default();
+            let in_game = Path::new(IN_GAME_SAVE);
+            let slots: BTreeSet<u8> = held
+                .iter()
+                .filter_map(|(rel, _)| slot_file(rel).map(|(slot, _)| slot))
+                .collect();
+            (!held.is_empty()).then(|| Backup {
+                name: format!("{CONFLICTS}/{stamp}"),
+                at_ms,
+                reason: BackupReason::Conflict,
+                size: held.iter().map(|(_, size)| size).sum(),
+                device,
+                in_game: held.iter().any(|(rel, _)| rel == in_game),
+                slots: slots.into_iter().collect(),
+                other_files: held
+                    .iter()
+                    .any(|(rel, _)| rel != in_game && slot_file(rel).is_none()),
+            })
+        })
+        .collect()
+}
+
+/// Every version of the saves the user can restore: the backups of the in-game save and the
+/// conflicts' copies, newest first.
+pub fn listed_backups(save_dir: &Path, game: &GameKey) -> Vec<Backup> {
+    let mut list = backups(save_dir, game);
+    list.extend(conflict_copies(&GameFiles::new(save_dir, game)));
+    newest_first(&mut list);
     list
 }
 
@@ -364,6 +561,7 @@ pub fn backups(save_dir: &Path, game: &GameKey) -> Vec<Backup> {
 pub fn game_saves(save_dir: &Path, game: &GameKey, slots: u8) -> GameSaves {
     let files = GameFiles::new(save_dir, game);
     let seen = core_versions(save_dir);
+    let quick_slot = crate::quick_slot::restore(&files);
     let quick = AUTO_SLOTS
         .into_iter()
         .chain(1..=slots)
@@ -373,6 +571,7 @@ pub fn game_saves(save_dir: &Path, game: &GameKey, slots: u8) -> GameSaves {
             let outdated = is_outdated(slot_meta(&files, slot).as_ref(), &seen);
             Some(QuickSave {
                 slot,
+                kind: SlotKind::of(slot, quick_slot),
                 saved_at_ms: saved_at(&files, slot),
                 file,
                 thumb,
@@ -388,7 +587,7 @@ pub fn game_saves(save_dir: &Path, game: &GameKey, slots: u8) -> GameSaves {
     GameSaves {
         in_game: stamp(&files.sram),
         quick,
-        backups: backups(save_dir, game),
+        backups: listed_backups(save_dir, game),
         broken: broken.into_iter().map(|(_, n)| n).collect(),
     }
 }
@@ -485,6 +684,10 @@ pub fn backup(
             at_ms,
             reason,
             size: data.len() as u64,
+            device: None,
+            in_game: true,
+            slots: Vec::new(),
+            other_files: false,
         })
     };
     rotate(save_dir, game, keep);
@@ -502,7 +705,54 @@ pub fn rotate(save_dir: &Path, game: &GameKey, keep: usize) {
     }
 }
 
-/// Puts a backup back as the in-game save; the save it replaces becomes a backup first.
+/// Keeps the game's files `rels` as they are now as one more conflict copy, of no named device,
+/// which no rotation removes; nothing when none exists or a copy already holds them all.
+fn keep_as_copy(files: &GameFiles, now_ms: u64, rels: &[PathBuf]) -> io::Result<()> {
+    let mut current = Vec::new();
+    for rel in rels {
+        match std::fs::read(files.dir().join(rel)) {
+            Ok(data) => current.push((rel, data)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    }
+    let held = current.is_empty()
+        || conflict_copies(files).iter().any(|b| {
+            conflict_folder(files, &b.name).is_some_and(|folder| {
+                current.iter().all(|(rel, data)| {
+                    std::fs::read(folder.join(rel)).is_ok_and(|kept| &kept == data)
+                })
+            })
+        });
+    if held {
+        return Ok(());
+    }
+    // Never overwrite: two copies in the same millisecond get the next one.
+    let folder = |at_ms| files.dir().join(CONFLICTS).join(conflict_stamp(at_ms, ""));
+    let mut at_ms = now_ms;
+    while folder(at_ms).exists() {
+        at_ms += 1;
+    }
+    for (rel, data) in current {
+        write_in(&folder(at_ms), rel, &data)?;
+    }
+    Ok(())
+}
+
+/// Writes `data` as `rel` under `dir`, making its folders.
+fn write_in(dir: &Path, rel: &Path, data: &[u8]) -> io::Result<()> {
+    let path = dir.join(rel);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    write_atomic(&path, data)
+}
+
+/// Puts a backup, or a conflict's copy, back. A backup, and a copy of the in-game save alone,
+/// replace the in-game save, which becomes a backup first. A copy that holds quick saves or a
+/// core's own files puts each of its files back, a quick save with the copy's thumbnail and
+/// record or none, the ones they replace kept together as another copy. A conflict's copy stays where it is; with `saves.backups` = 0 what it replaces is kept
+/// as a copy too, since the next launch removes every backup.
 pub fn restore(
     save_dir: &Path,
     game: &GameKey,
@@ -511,16 +761,53 @@ pub fn restore(
     keep: usize,
 ) -> io::Result<()> {
     let files = GameFiles::new(save_dir, game);
-    if parse_backup(name).is_none() {
-        return Err(io::Error::new(
+    let not_one = || {
+        io::Error::new(
             std::io::ErrorKind::NotFound,
             format!("{name} is not a backup of this game"),
-        ));
+        )
+    };
+    // Read whole before anything is written: what cannot be read changes nothing, and the
+    // rotation may remove the backup the data came from.
+    let (copy, from_conflict) = if parse_backup(name).is_some() {
+        let data = std::fs::read(backups_dir(&files).join(name))?;
+        (vec![(PathBuf::from(IN_GAME_SAVE), data)], false)
+    } else {
+        let folder = conflict_folder(&files, name).ok_or_else(not_one)?;
+        let copy = restorable(&folder)?
+            .into_iter()
+            .map(|(rel, _)| std::fs::read(folder.join(&rel)).map(|data| (rel, data)))
+            .collect::<io::Result<Vec<_>>>()?;
+        (copy, true)
+    };
+    if copy.is_empty() {
+        return Err(not_one());
     }
-    let data = std::fs::read(backups_dir(&files).join(name))?;
-    // `data` is already read: the rotation may remove the backup it came from.
-    backup(save_dir, game, BackupReason::Restore, now_ms, keep + 1)?;
-    write_atomic(&files.sram, &data)?;
+    let mut rels: Vec<PathBuf> = copy.iter().map(|(rel, _)| rel.clone()).collect();
+    let in_game_alone = rels.iter().all(|rel| rel == Path::new(IN_GAME_SAVE));
+    // A restored quick save brings its own thumbnail and record: the ones of the state it
+    // replaces, when the copy has none, go with that state.
+    let stale: Vec<PathBuf> = rels
+        .iter()
+        .filter(|rel| slot_file(rel).is_some_and(|(_, ext)| ext == "state"))
+        .flat_map(|rel| [rel.with_extension("json"), rel.with_extension("png")])
+        .filter(|side| !rels.contains(side))
+        .collect();
+    rels.extend(stale.iter().cloned());
+    if from_conflict && (keep == 0 || !in_game_alone) {
+        keep_as_copy(&files, now_ms, &rels)?;
+    } else {
+        backup(save_dir, game, BackupReason::Restore, now_ms, keep + 1)?;
+    }
+    for (rel, data) in &copy {
+        write_in(files.dir(), rel, data)?;
+    }
+    for side in &stale {
+        match std::fs::remove_file(files.dir().join(side)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            Ok(()) | Err(_) => {}
+        }
+    }
     rotate(save_dir, game, keep);
     Ok(())
 }
@@ -903,12 +1190,13 @@ pub fn autosave_every(option: &str) -> Option<std::time::Duration> {
 #[cfg(test)]
 mod tests {
     use super::{
-        backup, backups, check_in_game, core_versions, delete_quick, exit_auto_slot, find_saves,
-        game_saves, import, import_file, is_outdated, list_dir, match_saves, newest_slot,
-        next_auto_slot, note_core_version, parse_backup, parse_import, read_import_document,
-        restore, saved_at, set_aside, slot_meta, with_core_version, write_slot_meta, BackupReason,
-        CoreVersions, FolderImport, FoundSave, ImportError, ImportFailure, ImportFormat,
-        SaveHealth, SlotContent, SlotMeta, DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
+        backup, backups, check_in_game, conflict_stamp, core_versions, delete_quick,
+        exit_auto_slot, find_saves, game_saves, import, import_file, is_outdated, list_dir,
+        listed_backups, match_saves, newest_slot, next_auto_slot, note_core_version, parse_backup,
+        parse_conflict_stamp, parse_import, read_import_document, restore, saved_at, set_aside,
+        slot_meta, with_core_version, write_slot_meta, BackupReason, CoreVersions, FolderImport,
+        FoundSave, ImportError, ImportFailure, ImportFormat, SaveHealth, SlotContent, SlotKind,
+        SlotMeta, DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
     };
     use crate::core::GameFiles;
     use crate::settings::test_dir::TestDir;
@@ -1074,6 +1362,36 @@ mod tests {
     }
 
     #[test]
+    fn each_save_says_whether_it_is_automatic_the_quick_slot_or_another() {
+        let dir = TestDir::new("saves-kinds");
+        let save_dir = dir.path("saves");
+        let files = GameFiles::new(&save_dir, &lanterna());
+        quick(&files, 0, Some(10));
+        quick(&files, 1, Some(20));
+        quick(&files, 2, Some(30));
+        quick(&files, 103, Some(40));
+        let kinds = || -> Vec<(u8, SlotKind)> {
+            game_saves(&save_dir, &lanterna(), 5)
+                .quick
+                .iter()
+                .map(|q| (q.slot, q.kind))
+                .collect()
+        };
+        use SlotKind::{Auto, Numbered, Quick};
+        // No `quick-slot.json`: the first slot is the quick one, as when the game opens.
+        assert_eq!(
+            kinds(),
+            vec![(0, Auto), (103, Auto), (1, Quick), (2, Numbered)]
+        );
+        crate::quick_slot::write(&files, 2).unwrap();
+        assert_eq!(
+            kinds(),
+            vec![(0, Auto), (103, Auto), (1, Numbered), (2, Quick)]
+        );
+        assert_eq!(newest_slot(&files).map(|s| SlotKind::of(s, 2)), Some(Auto));
+    }
+
+    #[test]
     fn two_games_never_share_a_file() {
         // `Tetris.gb` and `Tetris.gba`: same file name, two contents, two keys.
         let dir = TestDir::new("saves-two-games");
@@ -1149,6 +1467,160 @@ mod tests {
         // keep = 1: the restored backup is the one that remains, not the one just restored from.
         restore(&save_dir, game, &old.name, 40, 1).unwrap();
         assert_eq!(backups(&save_dir, game).len(), 1);
+    }
+
+    #[test]
+    fn a_conflict_stamp_says_when_and_whose() {
+        let stamp = conflict_stamp(7, "Telefono di Zoë");
+        assert_eq!(stamp, "7-Telefono_di_Zoë");
+        assert_eq!(
+            parse_conflict_stamp(&stamp),
+            Some((7, Some("Telefono di Zoë".to_owned())))
+        );
+        assert_eq!(parse_conflict_stamp("7-drive"), Some((7, None)));
+        assert_eq!(parse_conflict_stamp("7-"), Some((7, None)));
+        for not_one in ["pc", "x-pc", "7-../..", "7-pc/x", "7-pc\\x", "-pc"] {
+            assert_eq!(parse_conflict_stamp(not_one), None, "{not_one}");
+        }
+    }
+
+    #[test]
+    fn a_conflict_copy_is_listed_with_the_backups_and_restored_as_one() {
+        let dir = TestDir::new("saves-conflict");
+        let save_dir = dir.path("saves");
+        let game = &lanterna();
+        write(&dir, "saves/gba/1a/game.sav", b"first");
+        backup(&save_dir, game, BackupReason::Launch, 10, 5).unwrap();
+        write(&dir, "saves/gba/1a/game.sav", b"mine");
+        write(&dir, "saves/gba/1a/conflicts/20-Deck/game.sav", b"theirs");
+        // A conflict over a quick save only is listed too; a folder with only a note is not.
+        write(&dir, "saves/gba/1a/slot1.state", b"my state");
+        write(&dir, "saves/gba/1a/conflicts/30-Deck/slot1.state", b"state");
+        write(
+            &dir,
+            "saves/gba/1a/conflicts/30-Deck/slot1.state.on-drive",
+            b"",
+        );
+        write(
+            &dir,
+            "saves/gba/1a/conflicts/25-Deck/game.sav.on-drive",
+            b"",
+        );
+
+        let list = game_saves(&save_dir, game, 5).backups;
+        assert_eq!(list, listed_backups(&save_dir, game));
+        let seen: Vec<(&str, u64, BackupReason, Option<&str>)> = list
+            .iter()
+            .map(|b| (b.name.as_str(), b.at_ms, b.reason, b.device.as_deref()))
+            .collect();
+        assert_eq!(
+            seen,
+            vec![
+                (
+                    "conflicts/30-Deck",
+                    30,
+                    BackupReason::Conflict,
+                    Some("Deck")
+                ),
+                (
+                    "conflicts/20-Deck",
+                    20,
+                    BackupReason::Conflict,
+                    Some("Deck")
+                ),
+                ("10.launch.sav", 10, BackupReason::Launch, None),
+            ]
+        );
+        // The backups EmuDome rotates and calls «the latest» do not include it.
+        assert_eq!(backups(&save_dir, game).len(), 1);
+        assert_eq!(list[0].size, 5, "the note is not counted");
+        // Each row knows what it would put back.
+        let holds: Vec<_> = list
+            .iter()
+            .map(|b| (b.in_game, b.slots.clone(), b.other_files))
+            .collect();
+        assert_eq!(
+            holds,
+            vec![
+                (false, vec![1], false),
+                (true, vec![], false),
+                (true, vec![], false)
+            ]
+        );
+
+        // The quick save comes back into its slot; the one it replaces is kept as a copy.
+        restore(&save_dir, game, "conflicts/30-Deck", 35, 5).unwrap();
+        let read = |rel: &str| std::fs::read(dir.path(rel)).unwrap();
+        assert_eq!(read("saves/gba/1a/slot1.state"), b"state");
+        assert_eq!(read("saves/gba/1a/conflicts/35-/slot1.state"), b"my state");
+        assert_eq!(read("saves/gba/1a/game.sav"), b"mine", "left as it was");
+        assert!(!dir.path("saves/gba/1a/slot1.state.on-drive").exists());
+
+        restore(&save_dir, game, "conflicts/20-Deck", 40, 5).unwrap();
+        assert_eq!(read("saves/gba/1a/game.sav"), b"theirs");
+        assert_eq!(read("saves/gba/1a/backups/40.restore.sav"), b"mine");
+        assert_eq!(read("saves/gba/1a/conflicts/20-Deck/game.sav"), b"theirs");
+        assert!(restore(&save_dir, game, "conflicts/99-Deck", 50, 5).is_err());
+        assert!(restore(&save_dir, game, "conflicts/../x", 50, 5).is_err());
+    }
+
+    #[test]
+    fn a_restored_quick_save_brings_its_own_record_and_thumbnail() {
+        let dir = TestDir::new("saves-conflict-slot");
+        let save_dir = dir.path("saves");
+        let game = &lanterna();
+        write(&dir, "saves/gba/1a/slot1.state", b"my state");
+        write(&dir, "saves/gba/1a/slot1.json", b"my record");
+        write(&dir, "saves/gba/1a/slot1.png", b"my shot");
+        write(&dir, "saves/gba/1a/conflicts/30-Deck/slot1.state", b"state");
+        write(&dir, "saves/gba/1a/conflicts/30-Deck/slot1.json", b"record");
+        // A thumbnail alone is nothing to restore.
+        write(&dir, "saves/gba/1a/conflicts/25-Deck/slot2.png", b"shot");
+        let list = listed_backups(&save_dir, game);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].slots, vec![1]);
+
+        restore(&save_dir, game, "conflicts/30-Deck", 40, 5).unwrap();
+        let read = |rel: &str| std::fs::read(dir.path(rel)).unwrap();
+        assert_eq!(read("saves/gba/1a/slot1.state"), b"state");
+        assert_eq!(read("saves/gba/1a/slot1.json"), b"record");
+        assert!(!dir.path("saves/gba/1a/slot1.png").exists(), "not its own");
+        // What was replaced is kept whole.
+        assert_eq!(read("saves/gba/1a/conflicts/40-/slot1.state"), b"my state");
+        assert_eq!(read("saves/gba/1a/conflicts/40-/slot1.json"), b"my record");
+        assert_eq!(read("saves/gba/1a/conflicts/40-/slot1.png"), b"my shot");
+    }
+
+    #[test]
+    fn with_no_backups_kept_a_conflict_copy_still_deletes_nothing() {
+        let dir = TestDir::new("saves-conflict-keep0");
+        let save_dir = dir.path("saves");
+        let game = &lanterna();
+        write(&dir, "saves/gba/1a/game.sav", b"mine");
+        write(&dir, "saves/gba/1a/conflicts/20-Deck/game.sav", b"theirs");
+        // `saves.backups` = 0: rotating never takes the conflict's copy.
+        backup(&save_dir, game, BackupReason::Launch, 30, 0).unwrap();
+        assert_eq!(listed_backups(&save_dir, game).len(), 1);
+
+        restore(&save_dir, game, "conflicts/20-Deck", 40, 0).unwrap();
+        // The next launch, still with none kept: the replaced save is a copy too, and stays.
+        backup(&save_dir, game, BackupReason::Launch, 50, 0).unwrap();
+        let read = |rel: &str| std::fs::read(dir.path(rel)).unwrap();
+        assert_eq!(read("saves/gba/1a/game.sav"), b"theirs");
+        assert_eq!(
+            read("saves/gba/1a/conflicts/40-/game.sav"),
+            b"mine",
+            "the replaced save is kept"
+        );
+        assert_eq!(read("saves/gba/1a/conflicts/20-Deck/game.sav"), b"theirs");
+        let list = listed_backups(&save_dir, game);
+        let names: Vec<&str> = list.iter().map(|b| b.name.as_str()).collect();
+        assert_eq!(names, ["conflicts/40-", "conflicts/20-Deck"]);
+
+        // Back and forth: each version is kept once.
+        restore(&save_dir, game, "conflicts/40-", 60, 0).unwrap();
+        assert_eq!(read("saves/gba/1a/game.sav"), b"mine");
+        assert_eq!(listed_backups(&save_dir, game).len(), 2);
     }
 
     #[test]

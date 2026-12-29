@@ -1,7 +1,7 @@
 // The keyboard's fixed shortcuts in game. The one table is Rust's (`KEYBOARD_SHORTCUTS`,
 // crates/emudome-core/src/keyboard.rs), which also routes the keys in game; it reaches the
-// interface generated (generated/keyboard-shortcuts.json). C01 lists them under «Tasti della
-// tastiera», C03 on the keyboard's tab, and the G12 key table reads them from here too. The
+// interface generated (generated/keyboard-shortcuts.json). The keyboard's hub (C01)
+// lists them under «Scorciatoie da tastiera», and the G12 key table reads them from here too. The
 // same table is written in docs/combo-tasti.md, section 5.
 //
 // The controller's shortcuts are `DEFAULT_COMBOS` in Rust (crates/emudome-core/src/hotkeys.rs);

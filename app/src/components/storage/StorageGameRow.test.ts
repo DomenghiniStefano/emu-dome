@@ -43,7 +43,7 @@ describe('StorageGameRow', () => {
   it('on the phone puts the size in the line under the title and the button below it', () => {
     const w = row(true)
     const size = sizeLabel(game.size)
-    expect(w.find('[data-slot="ed-item__sub"]').text()).toBe(`GBA · On Drive · ${size}`)
+    expect(w.find('[data-slot="ed-item__sub"]').text()).toBe(`GBA · On Google Drive · ${size}`)
     // No trail: the title and the sub line keep the row's whole width.
     expect(w.find('[data-slot="ed-item__trail"]').exists()).toBe(false)
     const text = w.find('[data-slot="ed-item__text"]')
@@ -54,7 +54,7 @@ describe('StorageGameRow', () => {
 
   it('on the desktop keeps the size beside the button', () => {
     const w = row(false)
-    expect(w.find('[data-slot="ed-item__sub"]').text()).toBe('GBA · On Drive')
+    expect(w.find('[data-slot="ed-item__sub"]').text()).toBe('GBA · On Google Drive')
     expect(w.find('[data-slot="ed-item__trail"]').text()).toContain(sizeLabel(game.size))
     w.unmount()
   })

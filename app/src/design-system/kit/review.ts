@@ -53,6 +53,10 @@ const GROUPED: [KitGroup, string[]][] = [
     KitGroup.Patterns,
     ['AppShell', 'SectionPage', 'LabelledBlock', 'CommandPalette', 'PageStates', 'GameHud'],
   ],
+  // Ridisegno 2 · 04: Domì and the scenes.
+  [KitGroup.Patterns, ['Domi', 'Scan', 'GameOpen', 'Onboarding']],
+  // Ridisegno 2 · 17: the mark.
+  [KitGroup.Foundations, ['Brand']],
 ]
 export const SECTION_GROUPS: Record<string, KitGroup> = Object.fromEntries(
   GROUPED.flatMap(([group, names]) => names.map(name => [name, group])),

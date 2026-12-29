@@ -33,11 +33,22 @@ export const INPUT_PALETTE_ICON = 'icon size-(--d-icon-solo) text-ink-muted'
 // The box while its input is unavailable (`disabled`, a form's field: PATTERNS «Non disponibile»).
 export const INPUT_DISABLED = 'has-disabled:cursor-not-allowed has-disabled:opacity-disabled'
 
-// Ridisegno 16: TextArea's box, as tall as its lines, the side padding above and under them too.
-export const TEXTAREA = 'h-auto items-stretch py-(--d-pad-x-sm)'
-// Its <textarea>: the box's text, no edge or fill of its own, resized only in height.
+// Ridisegno 2 · 03: TextArea is `ed-input--multiline` (bundle.css additions): at least 96 · 128 ·
+// 200 tall, 12 · 12 · 16 above and under the text, the side padding of the density.
+export const TEXTAREA = 'h-auto items-stretch py-(--d-multiline-py)'
+// Its <textarea>: the box's text, no edge or fill of its own, as tall as its text from the box's
+// least height, resized only in height.
 export const TEXTAREA_EL =
-  'min-w-0 flex-1 resize-y border-0 bg-transparent p-0 font-inherit text-inherit outline-none placeholder:text-ink-muted disabled:cursor-not-allowed'
+  'min-h-(--d-multiline-min) min-w-0 flex-1 resize-y border-0 bg-transparent p-0 text-inherit outline-none field-sizing-content placeholder:text-ink-muted disabled:cursor-not-allowed'
+// The box's font, or `ed-input--code`: a cheat's code (`ed-code`, utilities.css).
+export const TEXTAREA_TEXT = 'font-inherit'
+export const TEXTAREA_CODE = 'ed-code'
+
+// Ridisegno 2 · 03: `ed-input--search` (bundle.css additions): 16 at each side, 12 between the lens
+// and the text; a large control tall (48 on the phone, the lens 20); while focused it lifts to
+// `surface-high` (the ring is `data-ring="field"`'s; on the phone inside the edge, focus.css).
+export const INPUT_SEARCH =
+  'h-(--d-ctl-lg) flex-none gap-3 px-4 has-focus:bg-surface-high touch:h-(--size-target-touch)'
 
 // An action inside the field (bundle.css `.ed-input__action`): not a Button, a round target with no
 // fill, 24 · 40 · 56, its icon 16 · 20 · 24, `ink-muted` to `ink` with the hover veil under the

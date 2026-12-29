@@ -73,7 +73,8 @@ pub struct Pads {
     pub list: Mutex<Vec<PadInfo>>,
     /// The interface shows the tester: send `emu://gamepad-state`.
     pub watch: AtomicBool,
-    /// The interface is capturing a button: the router acts on nothing (no game, no menu).
+    /// The interface reads the buttons itself (a capture, the button test): the router acts on
+    /// nothing (no game, no menu) but Guide / Home, sent as its way out.
     pub capture: AtomicBool,
     /// The open game's quick slot (Trello #110): L3 + R1 / L3 + L1 and F1 / F4 save to and load
     /// from it, L3 + d-pad left / right, F2 / F3 and «Rendi rapido» move it. Set from the game's
@@ -232,8 +233,9 @@ pub fn set_slot(
     Ok(pads.set_slot(slot))
 }
 
-/// While on, the controllers neither play nor navigate: the Controls section is waiting for
-/// the button to assign. The button held when it ends does nothing until released.
+/// While on, the controllers neither play nor navigate: the interface reads their buttons itself
+/// (a button's capture, the button test). Guide / Home alone comes back, as `emu://nav` `home`,
+/// the way out. A button held when it ends does nothing until released.
 #[tauri::command]
 pub fn gamepad_capture(pads: State<'_, PadsState>, on: bool) {
     pads.capture.store(on, Ordering::Relaxed);

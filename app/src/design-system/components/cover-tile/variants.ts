@@ -42,4 +42,5 @@ export const TILE_TITLE = {
 export const TILE_META =
   'm-0 flex items-center gap-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:font-medium touch:whitespace-nowrap'
 export const TILE_META_TEXT = 'touch:truncate'
-export const TILE_META_ICON = 'icon size-icon-sm text-ink-muted'
+/** The cloud in the «Su Google Drive» badge on the cover. */
+export const TILE_BADGE_ICON = 'icon size-icon-sm'

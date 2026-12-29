@@ -23,7 +23,14 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import { FIELD_ICON, FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
 import { followInput } from './follow'
 import InputAction from './InputAction.vue'
-import { INPUT_DISABLED, INPUT_EL, INPUT_PALETTE, INPUT_PALETTE_ICON, InputType } from './variants'
+import {
+  INPUT_DISABLED,
+  INPUT_EL,
+  INPUT_PALETTE,
+  INPUT_PALETTE_ICON,
+  INPUT_SEARCH,
+  InputType,
+} from './variants'
 
 defineOptions({ inheritAttrs: false })
 
@@ -76,10 +83,12 @@ function escape(e: KeyboardEvent) {
   <div
     data-slot="ed-input"
     :data-ring="palette ? undefined : 'field'"
+    :data-search="search && !palette ? '' : undefined"
     :class="
       cn(
         fieldBoxVariants({ kind: search ? FieldBoxKind.Search : FieldBoxKind.Text }),
         INPUT_DISABLED,
+        search && !palette && INPUT_SEARCH,
         palette && INPUT_PALETTE,
         props.class,
       )

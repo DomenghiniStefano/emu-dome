@@ -8,11 +8,6 @@ export const PAGE_SIDE =
 export const PAGE_SIDE_WIDE = 'touch:landscape:col-span-full'
 export const PAGE_SIDE_GAMES = 'touch:landscape:col-start-2'
 
-/** «I tuoi giochi»'s row: the chips, and the order's button at its end (16 apart, the phone 8). */
-export const TOOLBAR = 'flex items-center justify-between gap-4 touch:gap-2'
-/** On the phone the chips take the row and scroll sideways (ChipRow's own). */
-export const TOOLBAR_CHIPS = 'touch:min-w-0 touch:flex-1'
-
 /** L03 off the phone (r02-l03-ordina-e-filtra-d): «Ordina per» and «Mostra» side by side in the
  * wide Popover, 24 apart, each a column from the top. */
 export const FILTERS_SIDE = 'grid grid-cols-2 items-start gap-x-6'
@@ -28,5 +23,5 @@ export const EMPTY = 'm-auto box-border max-w-library-empty touch:max-w-none tv:
 
 /** The file dragged over the window (r02 «Trascina un file»): the scrim over everything, the framed
  * empty state 12 inside it. */
-export const DROP_SCRIM = 'pointer-events-none fixed inset-0 z-dialog bg-scrim'
+export const DROP_SCRIM = 'pointer-events-none fixed inset-0 z-dialog bg-scrim backdrop-blur-dim'
 export const DROP = 'absolute inset-3 box-border justify-center'

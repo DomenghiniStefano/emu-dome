@@ -31,7 +31,7 @@ import { createCoverRequest } from '@/components/cover/useCoverRequest'
 import CoverCropDialog from '@/components/cover/CoverCropDialog.vue'
 import { report, setErrorSink, settle } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
-import { gamepadName, speedLabel } from '@/i18n/labels'
+import { speedLabel } from '@/i18n/labels'
 import { shownSpeed } from '@/components/game/session'
 import { useVideoMode } from '@/components/game/useVideoMode'
 import AppShell from '@/components/shell/AppShell.vue'
@@ -66,7 +66,7 @@ setErrorSink(toast.failWith)
 // The phone's shell reports the room its sections get; the Drive pushes sit in it (#142).
 provideShellArea()
 const { firstRun, decide: decideFirstRun, finish: finishFirstRun } = useFirstRun(toast)
-const { videoMode, nativeAvailable, load: loadVideoMode, setVideoMode } = useVideoMode(toast)
+const { videoMode, load: loadVideoMode } = useVideoMode(toast)
 // «Usa come copertina» on the screenshot toast (#85): kept until the quick menu is open or the
 // game has closed, so «Adatta la copertina» never covers the game being played.
 const coverRequest = createCoverRequest()
@@ -74,7 +74,7 @@ const session = useGameSession(toast, coverRequest.ask)
 const { game, menuOpen, paused, stats, showFps, speed, settings, videoInset } = session
 const launch = useGameLaunch(session, toast)
 const drop = useDropTarget(game, toast)
-const events = useShellEvents(session, toast, drop.listen)
+const events = useShellEvents(session, toast, drop.listen, () => firstRun.value === true)
 const closing = useClosing(toast)
 // Google Drive sync (#31): the status, the transfers, G04 and G05 (CloudFlowOverlays).
 const cloudEvents = useCloudEvents(session)
@@ -132,11 +132,6 @@ startStreamerMode()
 // controls instead). F10 shows and hides it.
 const keyTable = useKeyTable(session, () => !touch.value)
 const keyTableGroups = useKeyTableGroups(game, keyTable.visible, () => uiMode.pad)
-/** The quick menu's «Tutti i tasti»: the game goes on with the table on screen. */
-function showKeyTable() {
-  keyTable.show()
-  report(session.setMenu(false))
-}
 // The input display over the game (#242), also on a computer only. F8 shows and hides it.
 const inputDisplay = useInputDisplay(session, () => !touch.value)
 const keys = useGameKeys(session, {
@@ -202,12 +197,14 @@ onMounted(async () => {
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"
       :menu-open="menuOpen"
+      :menu-away="flow.resumeAsk || flow.ending"
       :mode="videoMode"
       :inset="videoInset"
       :touch-controls="touchControls"
       :game-size="session.gameSize.value"
       :game-id="game.id"
       @overlay="open => report(session.setOverlay(open))"
+      @menu="report(session.setMenu(true))"
     />
     <LidClosedDialog
       v-if="screens.shown.value?.lidClosed && !menuOpen && !flow.ending"
@@ -252,8 +249,9 @@ onMounted(async () => {
       :key-table="keyTable"
       :input-display="inputDisplay"
     />
-    <!-- The quick menu opens rising while it fades in, and closes the same way, quicker
-         (lib/motion.ts); while it leaves it takes no press and no focus. -->
+    <!-- The quick menu comes in from its edge (the sheet from the bottom, the side panel from the
+         right) and leaves the same way, quicker (lib/motion.ts); while it leaves it takes no press
+         and no focus. -->
     <Transition
       :enter-active-class="PANEL_ENTER"
       :leave-active-class="PANEL_LEAVE"
@@ -265,19 +263,13 @@ onMounted(async () => {
         v-if="menuOpen && !flow.ending"
         :game="game"
         :speed="speed"
-        :video-mode="videoMode"
-        :native-available="nativeAvailable"
-        :controller="uiMode.pad ? gamepadName(uiMode.pad) : null"
         :current-slot="session.comboSlot.value"
         :undo-load-slot="settings.undoAllowed ? session.undoLoadSlot.value : null"
-        :undo-load-resumed="session.undoLoadResumed.value"
         :load-line-seen="session.loadLineSeen.value"
         :muted="session.muted.value"
         :fullscreen="session.fullscreen.value"
         :screens="screens.shown.value"
         :rewind-seconds="stats?.rewindSeconds ?? 0"
-        :play-inset="videoInset"
-        @video-mode="setVideoMode"
         @resume="session.setMenu(false)"
         @speed="session.setSpeed"
         @save="session.save"
@@ -289,16 +281,12 @@ onMounted(async () => {
         @close="session.requestClose"
         @mute="session.setMuted"
         @fullscreen="session.toggleFullscreen"
-        @key-table="showKeyTable"
         @screenshot="session.screenshot"
         @inset="session.setInset"
         @placement="s => session.setPlacement('editor', s)"
         @swap-screens="screens.swap"
         @toggle-lid="screens.toggleLid"
         @layout="screens.setLayout"
-        @fps="session.toggleFps"
-        @next-layout="screens.nextLayout"
-        @open-game="launch.switchToLibraryGame"
       />
     </Transition>
   </template>
@@ -319,6 +307,7 @@ onMounted(async () => {
 
   <GameFlowOverlays
     :game="game"
+    :playing="session.playingGame.value"
     @start-error-close="flow.startError = null"
     @resume="launch.answerResume"
     @crash-copy="launch.crashCopy"
@@ -333,8 +322,8 @@ onMounted(async () => {
 
   <!-- Google Drive sync (#31): G05, G04 outside the game (the saves going up: the top bar's sign). -->
   <CloudFlowOverlays v-if="game || firstRun === false" :in-game="!!game" />
-  <!-- The Drive folder question after a sign-in (the Cloud section or the first run's Drive row);
-       the sync waits for its answer. -->
+  <!-- The Drive folder question after a sign-in (the Cloud section); the sync waits for its
+       answer. -->
   <CloudFolderDialog v-if="!game && cloud.status?.chooseFolder" />
   <!-- The TV question (#30): a controller connected / the last one gone; not over the first run,
        nor while a game closes. -->

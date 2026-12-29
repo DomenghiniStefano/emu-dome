@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Cloud's «Giochi» tab (#190; frames r10-y02): every game, here or on Google Drive, in one list
+// The list of «Giochi su Google Drive» (#190; frames r10-y02): every game, here or on Google Drive, in one list
 // by place then title (cloudGames.ts), each row with where its file is and its action
 // (CloudGameRow). Over the list, as the old list had them (not in the frames): the search field
 // and the console Chips as the library draws them (Kit «Chip»: several on, none on is every
@@ -10,7 +10,7 @@
 // failed (cloudTimedOut after a minute at most) says why with «Riprova»; nothing anywhere, an
 // empty state; nothing matching, what to change. «Aggiorna» (icon and words: a phone has no
 // tooltip) under the list reads Drive again and turns meanwhile, the rows staying.
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { RefreshCw } from '@lucide/vue'
 import type { ConsoleId, GameId } from '@/emu'
@@ -21,11 +21,12 @@ import { Input, InputType } from '@/design-system/components/input'
 import { List } from '@/design-system/components/list'
 import { Progress } from '@/design-system/components/progress'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { useItemFocusKept } from '@/composables/useItemFocusKept'
 import { consoleChips } from '@/components/library/libraryView'
 import { errorText } from '@/i18n/labels'
 import { library } from '@/lib/library'
 import CloudGameRow from './CloudGameRow.vue'
-import { cloudRows, filterGames, withLibrary } from './cloudGames'
+import { cloudRows, filterGames, rowAction, rowMenu, withLibrary } from './cloudGames'
 import { cloud } from './cloudState'
 import { useCloudGames } from './useCloudGames'
 import { GAMES, GAMES_FILTER, GAMES_REFRESH, GAMES_SEARCH } from './variants'
@@ -40,6 +41,8 @@ const games = computed(() => withLibrary(cloud.games, library.games))
 const chips = computed(() => consoleChips(games.value))
 const chosen = ref<ConsoleId[]>([])
 const query = ref('')
+// A row moves and its control gives way to another once its file went up or down.
+useItemFocusKept(useTemplateRef<HTMLElement>('page'), 'data-cloud-game')
 /** The chips on whose console is still in the list. */
 const on = computed(() => chosen.value.filter(c => chips.value.some(x => x.id === c)))
 function turn(c: ConsoleId, v: boolean) {
@@ -47,10 +50,15 @@ function turn(c: ConsoleId, v: boolean) {
 }
 
 const rows = computed(() => cloudRows(filterGames(games.value, on.value, query.value)))
+/** The first focus: the first row with a control, else «Aggiorna»; never the search field, which
+ * would raise the phone's keyboard on opening. */
+const firstRow = computed(
+  () => rows.value.find(g => rowAction(g) !== null || rowMenu(g).length > 0)?.id,
+)
 </script>
 
 <template>
-  <div :class="GAMES" :aria-busy="cloud.gamesLoading ? 'true' : undefined">
+  <div ref="page" :class="GAMES" :aria-busy="cloud.gamesLoading ? 'true' : undefined">
     <template v-if="cloud.gamesLoaded">
       <div v-if="games.length" :class="GAMES_FILTER">
         <Input
@@ -75,7 +83,9 @@ const rows = computed(() => cloudRows(filterGames(games.value, on.value, query.v
         <CloudGameRow
           v-for="g in rows"
           :key="g.id"
+          :data-cloud-game="g.id"
           :game="g"
+          :first="g.id === firstRow"
           :busy="busy(g.id)"
           :choosing="choosing === g.id"
           @act="a => act(g.id, g.title, a)"
@@ -101,6 +111,7 @@ const rows = computed(() => cloudRows(filterGames(games.value, on.value, query.v
         :size="ButtonSize.Small"
         :icon="RefreshCw"
         :busy="cloud.gamesLoading"
+        :data-nav-initial="firstRow ? undefined : ''"
         @click="refresh"
         >{{ t('cloud.games.refresh') }}</Button
       >

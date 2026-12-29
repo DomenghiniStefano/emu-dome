@@ -5,6 +5,7 @@ import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav } from '@/nav'
 import LayoutConsoleChooser from './LayoutConsoleChooser.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
@@ -25,7 +26,7 @@ async function open(editor: 'touch' | 'screens') {
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     attachTo: document.body,
   })
-  await new Promise(r => setTimeout(r, 0))
+  await settle()
   return wrapper
 }
 
@@ -57,7 +58,7 @@ describe('LayoutConsoleChooser', () => {
     rows()[0]?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
     )
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     expect(w.emitted('cancel')).toHaveLength(1)
   })
 })

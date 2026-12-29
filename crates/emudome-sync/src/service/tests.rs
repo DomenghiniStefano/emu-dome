@@ -1,23 +1,28 @@
 //! [`super::CloudService`] on [`FakeDrive`]: the game flow, the pending pushes and the games on
 //! Drive, with the data surviving every interruption.
 
+use std::any::Any;
 use std::fs;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
 use emudome_core::library::GameRecord;
+use emudome_core::notifications::SyncProblem;
+use emudome_core::settings::ConsoleId;
 use emudome_core::GameKey;
 use parking_lot::Mutex;
 
 use super::{
     missing_room, reach, Choice, CloudService, Connection, Flags, FreeSpace, GameRef, GameState,
-    Moment, Notice, Paths, Phase, Prefs, PushState, Reach, RowChange, StateFile, StateKeeper,
-    DOWNLOAD_MARGIN,
+    Moment, Moved, Notice, Paths, Phase, Prefs, PushState, Reach, RetryContext, RowChange,
+    StateFile, StateKeeper, DOWNLOAD_MARGIN,
 };
+use crate::activity::Activity;
 use crate::drive::fake::FakeDrive;
 use crate::drive::{GameSource, PendingUpload, UploadKeeper};
 use crate::index::SyncIndex;
 use crate::marker::InUse;
+use crate::retry::{MAX_DELAY, ROOM_CHECK};
 use crate::sync::{Area, Device, QuickSync, Syncer};
 use crate::test_http::TestDir;
 use crate::time::now_ms;
@@ -432,6 +437,7 @@ async fn changed_on_both_is_kept_for_g04_and_every_answer_keeps_both_versions() 
     assert_eq!(drive.content(&sav.id).unwrap(), b"deck");
 }
 
+/// The kept files under `dir`, without the `.on-drive` notes that mark a copy Drive also holds.
 fn walk(dir: &std::path::Path) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
     let Ok(entries) = fs::read_dir(dir) else {
@@ -440,7 +446,7 @@ fn walk(dir: &std::path::Path) -> Vec<Vec<u8>> {
     for e in entries.flatten() {
         if e.path().is_dir() {
             out.extend(walk(&e.path()));
-        } else {
+        } else if !e.file_name().to_string_lossy().ends_with(".on-drive") {
             out.push(fs::read(e.path()).unwrap());
         }
     }
@@ -977,6 +983,13 @@ async fn a_list_of_the_games_reads_drive_once_and_one_list_per_device_whatever_t
         "one library list per device, none per game"
     );
     assert_eq!(few_calls, many_calls, "the same requests for 2 games or 60");
+    // «Dispositivi»: this device first, each with when its list was written, no further call.
+    let before = drive.calls();
+    let devices = s.devices();
+    assert_eq!(drive.calls(), before);
+    assert_eq!(devices.len(), 3);
+    assert!(devices[0].this_device && devices[0].name == "PC");
+    assert!(devices.iter().all(|d| d.updated.is_some()), "{devices:?}");
 }
 
 #[tokio::test]
@@ -1998,6 +2011,95 @@ async fn a_sync_says_how_many_files_went_each_way_and_nothing_when_it_moved_none
     assert!(pulled.downloaded >= 1, "the save came down: {pulled:?}");
 }
 
+// ---- What «Attività» is told ----
+
+/// A service that also keeps what it tells «Attività».
+fn logged(peer: &Peer, drive: &FakeDrive) -> (CloudService<FakeDrive>, Arc<Mutex<Vec<Activity>>>) {
+    let seen: Arc<Mutex<Vec<Activity>>> = Arc::default();
+    let keep = seen.clone();
+    let service = peer
+        .service(drive, "PC")
+        .with_activity(Arc::new(move |a| keep.lock().push(a)));
+    (service, seen)
+}
+
+/// What moved or failed since the last look, without the «worked» of each run that went through.
+fn lines(seen: &Mutex<Vec<Activity>>) -> Vec<Activity> {
+    std::mem::take(&mut *seen.lock())
+        .into_iter()
+        .filter(|a| *a != Activity::Worked)
+        .collect()
+}
+
+fn moved_saves(uploaded: u32, downloaded: u32) -> Activity {
+    Activity::Saves {
+        game: key(),
+        title: "My Game".into(),
+        uploaded,
+        downloaded,
+    }
+}
+
+#[tokio::test]
+async fn a_push_after_exit_and_a_pull_tell_activity_what_moved() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("activity-pc");
+    let deck = Peer::new("activity-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"played");
+    let (s, seen) = logged(&pc, &drive);
+    s.push_after_exit(&prefs, &game()).await.unwrap();
+    assert_eq!(lines(&seen), vec![moved_saves(1, 0)]);
+    // Nothing changed: no line.
+    s.push_after_exit(&prefs, &game()).await.unwrap();
+    assert_eq!(lines(&seen), vec![]);
+    let (s, seen) = logged(&deck, &drive);
+    s.pull_game(&prefs, &game()).await.unwrap();
+    assert_eq!(lines(&seen), vec![moved_saves(0, 1)]);
+}
+
+#[tokio::test]
+async fn a_sync_tells_activity_the_settings_and_each_game_even_one_only_on_drive() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("activity-sync-pc");
+    let deck = Peer::new("activity-sync-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"played");
+    pc.dir.write("settings/global.json", b"{}");
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    let (s, seen) = logged(&pc, &drive);
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    let settings = |uploaded, downloaded| Activity::Settings {
+        uploaded,
+        downloaded,
+    };
+    assert_eq!(lines(&seen), vec![settings(1, 0), moved_saves(1, 0)]);
+    // Not in this device's library: named by its folder on Drive, not by its key.
+    let (s, seen) = logged(&deck, &drive);
+    s.sync_all(&prefs, &[], None).await.unwrap();
+    assert_eq!(lines(&seen), vec![settings(0, 1), moved_saves(0, 1)]);
+}
+
+#[tokio::test]
+async fn a_sync_that_cannot_reach_drive_tells_activity_and_the_exit_push_does_not() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("activity-offline");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"played");
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    let (s, seen) = logged(&pc, &drive);
+    drive.offline_after(Some(0));
+    assert!(s.sync_all(&prefs, &library, None).await.is_err());
+    let unreachable = Activity::Failed(SyncProblem::Unreachable);
+    assert_eq!(lines(&seen), vec![unreachable]);
+    // A push after exit that fails has its own notice.
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    assert_eq!(lines(&seen), vec![]);
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert!(seen.lock().contains(&Activity::Worked));
+}
+
 #[tokio::test]
 async fn gioca_senza_aspettare_skips_the_next_pull_only() {
     let drive = FakeDrive::new();
@@ -2569,4 +2671,508 @@ fn a_state_file_that_cannot_be_read_is_not_written_over_for_a_session() {
     k.keep("create:p/a", &pending);
     assert_eq!(k.recall("create:p/a"), None);
     assert!(pc.dir.path("sync/state.json/inside").is_dir());
+}
+
+// ---- The retry ----
+
+/// One look of the retry at `at`, the library holding the game.
+async fn retry(
+    s: &CloudService<FakeDrive>,
+    open: Option<GameKey>,
+    prefs: Prefs,
+    at: std::time::Instant,
+) -> Option<Moved> {
+    let prefs_of = move |_: Option<ConsoleId>| prefs;
+    let library = || vec![record(std::path::Path::new("my.gba"))];
+    let open_of = move || open.clone();
+    let hold = || -> Box<dyn Any + Send> { Box::new(()) };
+    s.retry_waiting(
+        &RetryContext {
+            prefs: &prefs_of,
+            library: &library,
+            open: &open_of,
+            hold: &hold,
+        },
+        at,
+    )
+    .await
+}
+
+/// Which game a test says is opening or open.
+type Playing = Arc<Mutex<Option<GameKey>>>;
+
+fn service_told(peer: &Peer, drive: &FakeDrive, playing: &Playing) -> CloudService<FakeDrive> {
+    let playing = playing.clone();
+    peer.service(drive, "PC")
+        .with_in_play(Arc::new(move |game: &GameKey| {
+            playing.lock().as_ref() == Some(game)
+        }))
+}
+
+/// A moment past every backoff the schedule can ask for.
+fn later() -> std::time::Instant {
+    std::time::Instant::now() + MAX_DELAY * 2
+}
+
+fn on_drive(drive: &FakeDrive, name: &str) -> Option<Vec<u8>> {
+    let file = drive.at(&["EmuDome", "Game Boy Advance", "My Game", name])?;
+    drive.content(&file.id)
+}
+
+#[tokio::test]
+async fn a_failed_push_waits_through_a_restart_and_goes_up_when_the_connection_is_back() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-offline");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    pc.save("slot1.state", b"state");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    assert_eq!(s.status(ON).pending, vec![key()]);
+
+    // The app started again: still waiting, still not reachable.
+    let s = pc.service(&drive, "PC");
+    assert!(s.waiting());
+    assert_eq!(s.status(ON).pending, vec![key()]);
+    let now = std::time::Instant::now();
+    assert!(retry(&s, None, prefs, now).await.is_none());
+    let calls = drive.calls();
+    assert!(retry(&s, None, prefs, now).await.is_none());
+    assert_eq!(drive.calls(), calls, "not before its backoff: no busy loop");
+
+    drive.offline_after(None);
+    assert!(retry(&s, None, prefs, later()).await.is_some());
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(s.status(ON).error, None);
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+    assert_eq!(on_drive(&drive, "slot1.state").unwrap(), b"state");
+}
+
+#[tokio::test]
+async fn a_push_told_failed_is_told_done_by_the_retry() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-told");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert_eq!(push_states(&pc).last(), Some(&PushState::Done));
+}
+
+#[tokio::test]
+async fn a_push_refused_for_room_waits_until_drive_has_it() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-room");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.set_limit(Some(2));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    let uploads = drive.calls_of("create");
+
+    let now = std::time::Instant::now();
+    assert!(retry(&s, None, prefs, now + ROOM_CHECK * 2).await.is_none());
+    assert_eq!(drive.calls_of("create"), uploads, "not uploaded blindly");
+    assert_eq!(s.status(ON).pending, vec![key()]);
+
+    drive.set_limit(None);
+    assert!(retry(&s, None, prefs, now + ROOM_CHECK * 4).await.is_some());
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+}
+
+#[tokio::test]
+async fn the_retry_never_puts_an_old_save_over_a_newer_one() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-stale-pc");
+    let deck = Peer::new("retry-stale-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.push_game(&prefs, &game()).await.unwrap();
+    let d = deck.service(&drive, "Deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+
+    pc.save("game.sav", b"pc-old");
+    drive.offline_after(Some(0));
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    deck.save("game.sav", b"deck-new");
+    d.push_game(&prefs, &game()).await.unwrap();
+
+    retry(&s, None, prefs, later()).await;
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"deck-new");
+    assert_eq!(pc.read("game.sav").unwrap(), b"pc-old", "both kept");
+    assert_eq!(s.status(ON).conflicts, vec![key()]);
+}
+
+#[tokio::test]
+async fn the_retry_leaves_the_open_game_and_the_saves_kept_back_by_the_settings() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-left");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    // Reached once: the failure is not the reason the next looks stay still.
+    s.refresh_account().await.unwrap();
+    let calls = drive.calls();
+
+    let off = Prefs {
+        push: false,
+        ..Prefs::default()
+    };
+    assert!(retry(&s, Some(key()), prefs, later()).await.is_none());
+    assert!(retry(&s, None, off, later() + MAX_DELAY).await.is_none());
+    assert_eq!(drive.calls(), calls);
+    assert_eq!(s.status(ON).pending, vec![key()]);
+}
+
+#[tokio::test]
+async fn a_sync_that_could_not_reach_drive_is_run_again() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-sync");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.sync_all(&prefs, &[], None).await.is_err());
+
+    let s = pc.service(&drive, "PC");
+    assert!(s.waiting(), "owed, kept across a restart");
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert!(!s.waiting());
+}
+
+#[tokio::test]
+async fn a_sync_leaves_a_game_that_opened_and_syncs_it_after_it_closes() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("open-during-pc");
+    let deck = Peer::new("open-during-deck");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    pc.save("game.sav", b"base");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    s.push_game(&prefs, &game()).await.unwrap();
+    let d = deck.service(&drive, "Deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+    deck.save("game.sav", b"deck-new");
+    d.push_game(&prefs, &game()).await.unwrap();
+
+    // It opened after the sync took its list of games: the open game passed in is none.
+    *playing.lock() = Some(key());
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"base", "not touched");
+    assert!(s.waiting(), "the sync is still owed");
+    // Not while it is open.
+    assert!(retry(&s, Some(key()), prefs, later()).await.is_none());
+    assert_eq!(pc.read("game.sav").unwrap(), b"base");
+
+    *playing.lock() = None;
+    retry(&s, None, prefs, later() + MAX_DELAY).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"deck-new");
+    assert!(!s.waiting());
+}
+
+#[tokio::test]
+async fn a_game_opening_while_its_saves_move_stops_the_run_before_it_goes_on() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("open-mid-run");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    pc.save("game.sav", b"base");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    pc.save("game.sav", b"changed");
+
+    drive.hang_on(Some("update"));
+    let run = s.sync_all(&prefs, &library, None);
+    let open = async {
+        while drive.hung() == 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        drive.hang_on(None);
+        *playing.lock() = Some(key());
+        s.leave_game(&key()).await;
+    };
+    let (done, ()) = tokio::time::timeout(PATIENCE, async { tokio::join!(run, open) })
+        .await
+        .expect("the run stops and the open goes on");
+    done.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"base");
+    assert!(s.waiting(), "left for after the game");
+}
+
+#[tokio::test]
+async fn a_pending_push_leaves_a_game_that_is_opening_as_it_is() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("pending-opening");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    drive.offline_after(Some(0));
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    // Opening: not yet the open game the retry is told of.
+    *playing.lock() = Some(key());
+    retry(&s, None, prefs, later()).await;
+    s.push_pending(&prefs, &[game()], None).await.unwrap();
+    assert_eq!(s.status(ON).pending, vec![key()]);
+    assert!(on_drive(&drive, "game.sav").is_none());
+
+    *playing.lock() = None;
+    retry(&s, None, prefs, later() + MAX_DELAY).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+}
+
+#[tokio::test]
+async fn a_retried_push_holds_the_app_while_it_goes_up() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-held");
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    let prefs = Prefs::default();
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    let held = Arc::new(AtomicUsize::new(0));
+    let prefs_of = move |_: Option<ConsoleId>| prefs;
+    let library = Vec::<GameRecord>::new;
+    let open = || None;
+    let counted = held.clone();
+    let hold = move || -> Box<dyn Any + Send> {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Box::new(())
+    };
+    let context = RetryContext {
+        prefs: &prefs_of,
+        library: &library,
+        open: &open,
+        hold: &hold,
+    };
+    s.retry_waiting(&context, later()).await.unwrap();
+    assert_eq!(held.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn a_game_that_cannot_go_holds_back_neither_the_others_nor_the_owed_sync() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("stuck");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    let other = GameRef {
+        key: GameKey::parse("gba:3c4d").unwrap(),
+        title: "Other Game".into(),
+        play_time: None,
+    };
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    pc.save("game.sav", b"b-new");
+    pc.dir.write("saves/gba/3c4d/game.sav", b"other");
+    drive.offline_after(Some(0));
+    assert!(s.sync_all(&prefs, &library, None).await.is_err());
+    assert!(s.push_after_exit(&prefs, &other).await.is_err());
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    // Every new file is refused: the game never uploaded fails, the other one only updates.
+    drive.fail_on(Some("create"));
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"b-new");
+    assert_eq!(s.status(ON).pending, vec![other.key.clone()]);
+    assert!(s.state.lock().data.owed.is_none(), "the sync was run");
+
+    // The cause gone: it goes at its next try.
+    drive.fail_on(None);
+    retry(&s, None, prefs, later() + MAX_DELAY * 100)
+        .await
+        .unwrap();
+    assert!(s.status(ON).pending.is_empty());
+}
+
+/// «Cartella dei salvataggi»: a move holds every run off the saves, and the runs after it work in
+/// the new folder; the index names each file under its game's folder, so nothing goes up again.
+#[tokio::test]
+async fn the_saves_moved_to_another_folder_sync_from_there() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("moved-pc");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"before");
+    let here = Arc::new(Mutex::new(Some(pc.dir.path("saves"))));
+    let root = here.clone();
+    let s = pc
+        .service(&drive, "PC")
+        .with_saves_root(Arc::new(move || root.lock().clone()));
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+
+    // The move: one at a time, never beside a run.
+    let held = s.hold_runs().expect("no run under way");
+    assert!(s.hold_runs().is_none(), "one move at a time");
+    let moved = pc.dir.path("elsewhere");
+    fs::create_dir_all(moved.join("gba")).unwrap();
+    fs::rename(pc.dir.path("saves/gba/1a2b"), moved.join("gba/1a2b")).unwrap();
+    *here.lock() = Some(moved.clone());
+    drop(held);
+
+    // Equal on both sides: nothing goes up again.
+    s.mark_pending(&key()).unwrap();
+    assert!(s
+        .push_game(&prefs, &game())
+        .await
+        .unwrap()
+        .pushed
+        .is_empty());
+    // A change in the new folder goes up from there.
+    fs::write(moved.join("gba/1a2b/game.sav"), b"after").unwrap();
+    s.mark_pending(&key()).unwrap();
+    assert_eq!(
+        s.push_game(&prefs, &game()).await.unwrap().pushed,
+        vec!["gba/1a2b/game.sav".to_owned()]
+    );
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"after");
+}
+
+/// A sync of every game builds each game's area once it holds it: saves that moved between two
+/// games are read from their new folder, never from the one the sync started with.
+#[tokio::test]
+async fn a_sync_of_every_game_reads_each_game_where_the_saves_are_by_then() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("moved-mid-sync");
+    let first = pc.dir.path("saves");
+    let moved = pc.dir.path("elsewhere");
+    pc.dir.write("saves/gba/0001/game.sav", b"one");
+    pc.dir.write("saves/gba/0002/game.sav", b"stale two");
+    pc.dir.write("elsewhere/gba/0001/game.sav", b"one");
+    pc.dir.write("elsewhere/gba/0002/game.sav", b"moved two");
+    let here = Arc::new(Mutex::new(Some(first)));
+    let root = here.clone();
+    let switch = here.clone();
+    let to = moved.clone();
+    let second = GameKey::parse("gba:0002").unwrap();
+    let s = CloudService::new(
+        drive.clone(),
+        pc.paths(),
+        "PC".to_owned(),
+        Arc::new(move |n| {
+            // The second game's step is told before its area is held: the move lands there.
+            if let Notice::Progress(p) = &n {
+                if p.phase == Phase::Syncing && p.game.as_ref() == Some(&second) {
+                    *switch.lock() = Some(to.clone());
+                }
+            }
+        }),
+    )
+    .with_saves_root(Arc::new(move || root.lock().clone()));
+
+    s.sync_all(&Prefs::default(), &records(2), None)
+        .await
+        .unwrap();
+
+    let sent: Vec<Vec<u8>> = drive
+        .tree()
+        .iter()
+        .filter(|(path, _)| path.ends_with("game.sav"))
+        .filter_map(|(_, f)| drive.content(&f.id))
+        .collect();
+    assert!(sent.contains(&b"moved two".to_vec()), "{sent:?}");
+    assert!(!sent.contains(&b"stale two".to_vec()), "{sent:?}");
+    assert_eq!(*here.lock(), Some(moved));
+}
+
+/// While the saves cannot be used (their folder unplugged, a move under way) no run touches
+/// them: nothing goes up, nothing comes down, and what waits to go up stays pending.
+#[tokio::test]
+async fn saves_that_cannot_be_used_are_left_alone_and_stay_pending() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("saves-away");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"kept");
+    let here: Arc<Mutex<Option<std::path::PathBuf>>> = Arc::new(Mutex::new(None));
+    let root = here.clone();
+    let s = pc
+        .service(&drive, "PC")
+        .with_saves_root(Arc::new(move || root.lock().clone()));
+    s.mark_pending(&key()).unwrap();
+
+    assert!(matches!(
+        s.push_game(&prefs, &game()).await,
+        Err(SyncError::Local(..))
+    ));
+    // «Sincronizza ora» says the saves were not reached, never that it synced.
+    let library = [record(&pc.dir.path("game.gba"))];
+    assert!(matches!(
+        s.sync_all(&prefs, &library, None).await,
+        Err(SyncError::Local(..))
+    ));
+
+    assert_eq!(s.status(ON).pending, vec![key()], "still pending");
+    assert!(drive
+        .tree()
+        .iter()
+        .all(|(path, _)| !path.ends_with("game.sav")));
+    assert_eq!(pc.read("game.sav"), Some(b"kept".to_vec()));
+
+    // Back: the push goes.
+    *here.lock() = Some(pc.dir.path("saves"));
+    s.push_game(&prefs, &game()).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+}
+
+/// Another folder of saves taken as it is (`saves_relocate`, not a move): its files are other
+/// bytes than the ones synced, so the base is forgotten and an older save there is a conflict
+/// the user answers, never pushed over Drive's newer one.
+#[tokio::test]
+async fn older_saves_taken_from_another_folder_are_a_conflict_never_a_push() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("relocated-pc");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"old");
+    let here = Arc::new(Mutex::new(Some(pc.dir.path("saves"))));
+    let root = here.clone();
+    let s = pc
+        .service(&drive, "PC")
+        .with_saves_root(Arc::new(move || root.lock().clone()));
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+    // The disk with these saves goes away; meanwhile the game is played on and pushed.
+    let disk = pc.dir.path("disk");
+    pc.dir.write("disk/gba/1a2b/game.sav", b"old");
+    pc.save("game.sav", b"newer");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"newer");
+
+    // The disk is chosen again as it is.
+    let held = s.hold_runs().expect("no run under way");
+    assert!(s.forget_game_bases().unwrap() >= 1);
+    *here.lock() = Some(disk.clone());
+    drop(held);
+    let library = [record(&pc.dir.path("game.gba"))];
+    s.sync_all(&prefs, &library, None).await.unwrap();
+
+    assert_eq!(
+        on_drive(&drive, "game.sav").unwrap(),
+        b"newer",
+        "Drive unchanged"
+    );
+    assert_eq!(fs::read(disk.join("gba/1a2b/game.sav")).unwrap(), b"old");
+    assert_eq!(s.status(ON).conflicts, vec![key()]);
 }

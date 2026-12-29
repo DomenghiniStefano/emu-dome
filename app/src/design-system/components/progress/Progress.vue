@@ -9,6 +9,9 @@
 // - `detail`: on the right, how much is left in figures («128 di 412», never the percentage alone),
 //   or why it stopped.
 // - `outcome`: Done or Stopped put their icon before the words.
+// - `form` (Ridisegno 2 · 04): `Count`, the games search's bar: `detail` alone, muted and centred,
+//   announced as it changes (its live region there from the start, hidden until the first count);
+//   `label` names the bar without showing.
 import type { HTMLAttributes } from 'vue'
 import { computed, useId } from 'vue'
 import { CircleCheck, CircleX } from '@lucide/vue'
@@ -17,9 +20,12 @@ import { cn } from '@/design-system/lib/cn'
 import {
   PROGRESS,
   PROGRESS_HEAD,
+  PROGRESS_HEAD_COUNT,
+  PROGRESS_HEAD_WAITING,
   PROGRESS_LABEL,
   PROGRESS_TRACK,
   PROGRESS_VALUE,
+  ProgressForm,
   ProgressOutcome,
   progressFillVariants,
   progressIconVariants,
@@ -33,12 +39,14 @@ const props = withDefaults(
     max?: number
     detail?: string
     outcome?: ProgressOutcome
+    form?: ProgressForm
     class?: HTMLAttributes['class']
   }>(),
-  { value: null, max: 100, outcome: ProgressOutcome.Running },
+  { value: null, max: 100, outcome: ProgressOutcome.Running, form: ProgressForm.Label },
 )
 
 const id = useId()
+const counting = computed(() => props.form === ProgressForm.Count)
 const known = computed(() => props.value !== null)
 const icon = computed(() =>
   props.outcome === ProgressOutcome.Done
@@ -54,10 +62,22 @@ const icon = computed(() =>
     data-slot="ed-progress"
     :model-value="value"
     :max="max"
-    :aria-labelledby="label ? id : undefined"
+    :aria-labelledby="label && !counting ? id : undefined"
+    :aria-label="counting ? label : undefined"
     :class="cn(PROGRESS, props.class)"
   >
-    <div v-if="label" data-slot="ed-progress__head" :class="PROGRESS_HEAD">
+    <div
+      v-if="counting"
+      data-slot="ed-progress__head"
+      :class="cn(PROGRESS_HEAD, PROGRESS_HEAD_COUNT, !detail && PROGRESS_HEAD_WAITING)"
+    >
+      <span aria-live="polite"
+        ><span v-if="detail" data-slot="ed-progress__value" :class="PROGRESS_VALUE">{{
+          detail
+        }}</span></span
+      >
+    </div>
+    <div v-else-if="label && !counting" data-slot="ed-progress__head" :class="PROGRESS_HEAD">
       <b :id="id" :class="PROGRESS_LABEL"
         ><component
           :is="icon"

@@ -8,10 +8,11 @@ import {
   asksBeforeClose,
   CloseAnswer,
   exitSaveOf,
+  quickSlotOf,
   resumePoint,
   savedOnClose,
-  type ResumePoint,
 } from './closeAsk'
+import { CLOSE_DONE_MS } from '@/design-system/components/game-open'
 import { flow, sample } from './gameFlow'
 import { crashReport } from './session'
 import type { GameState } from './gameState'
@@ -76,9 +77,9 @@ export function useGameEnding(state: GameState) {
       await close()
       return true
     }
-    const resume = await readResumePoint()
+    const asked = await readQuestion()
     if (game.value !== playing) return false
-    flow.closeAsk = { resume }
+    flow.closeAsk = asked
     const chosen = await new Promise<CloseAnswer>(r => (answer = r))
     flow.closeAsk = null
     const exit = exitSaveOf(chosen)
@@ -87,16 +88,20 @@ export function useGameEnding(state: GameState) {
     return true
   }
 
-  /** The save the question names, the newest of the slots list the quick menu reads too (every
-   * automatic save and every slot of the user's). A list that cannot be read is reported, and the
-   * question says it does not know. */
-  async function readResumePoint(): Promise<ResumePoint> {
-    try {
-      return resumePoint(await emu.listSlots(LAST_SLOT))
-    } catch (e) {
-      reportError(e)
-      return resumePoint(null)
-    }
+  /** What the question names: the newest save of the slots list the quick menu reads too (every
+   * automatic save and every slot of the user's) and the quick slot «Salva e chiudi» writes. What
+   * cannot be read is reported, and the question does not say it. */
+  async function readQuestion() {
+    const orNull = <T>(read: Promise<T>) =>
+      read.catch((e: unknown) => {
+        reportError(e)
+        return null
+      })
+    const [slots, current] = await Promise.all([
+      orNull(emu.listSlots(LAST_SLOT)),
+      orNull(emu.controls.currentSlot()),
+    ])
+    return { resume: resumePoint(slots), quick: quickSlotOf(slots, current) }
   }
 
   /**
@@ -108,8 +113,12 @@ export function useGameEnding(state: GameState) {
     if (!game.value) return
     flow.closing = {
       title: game.value.title,
-      saved: savedOnClose(exit, game.value.autosaveOnExit),
+      saved: savedOnClose(exit, game.value.autosaveOnExit, flow.resumeAsk),
+      game: state.playingGame.value,
     }
+    flow.closePhase = null
+    flow.closeSteps = []
+    flow.savedAt = null
     menuOpen.value = false
     closingNow = true
     const shown = Date.now()
@@ -119,14 +128,22 @@ export function useGameEnding(state: GameState) {
       // Only the bridge can fail (`close_game` answers nothing): back to the shell all the same.
       reportError(e)
     } finally {
-      // Long enough to read, never longer than the work; nothing to read when nothing is written
-      // («Torna alla libreria» from the resume question).
-      const least = exit === 'nothing' ? 0 : CLOSING_MIN_MS
-      await new Promise(r => window.setTimeout(r, Math.max(0, least - (Date.now() - shown))))
+      await new Promise(r => window.setTimeout(r, closingLeft(exit, shown, Date.now())))
       closingNow = false
       flow.closing = null
       end()
     }
+  }
+
+  /** How long G14 stays once the close is done: long enough to read, never longer than the work;
+   * after «Salvato» the whole party (`CLOSE_DONE_MS` from `saved`, Rust ends the close sooner);
+   * nothing when nothing is written («Torna alla libreria» from the resume question, which draws
+   * no party). */
+  function closingLeft(exit: ExitSave, shown: number, now: number): number {
+    if (exit === 'nothing') return 0
+    const read = shown + CLOSING_MIN_MS
+    const party = flow.savedAt === null ? 0 : flow.savedAt + CLOSE_DONE_MS
+    return Math.max(0, read - now, party - now)
   }
 
   /** E11: the emulator stopped, or stopped answering. */

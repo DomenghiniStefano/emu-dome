@@ -1,6 +1,7 @@
 // The Cloud's status card and account line, mounted: the status title is a live region a screen
-// reader hears change; «Sincronizza ora» stays on screen while access expired or a transfer can be
-// stopped, unavailable; the account line names the account, never in streamer mode.
+// reader hears change; access expired offers only the new sign-in; «Sincronizza ora» stays on
+// screen while a transfer can be stopped, unavailable; the account line names the account, never
+// in streamer mode.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
@@ -61,13 +62,17 @@ describe('CloudStatusBanner', () => {
     const w = banner(status())
     const live = w.find('[role="status"]')
     expect(live.exists()).toBe(true)
-    expect(live.text()).toContain('Everything is synced')
+    // Synced: the title says when, with no line of its own.
+    expect(live.text()).toMatch(/^Synced /)
+    expect(w.text()).not.toContain('Last sync')
     w.unmount()
   })
 
-  it('keeps «Sync now» unavailable while access expired', () => {
+  it('offers only the new sign-in while access expired', () => {
     const w = banner(status({ error: { code: 'cloudAccessExpired' } as CloudStatus['error'] }))
-    expect(syncNow(w)?.attributes('aria-disabled')).toBe('true')
+    expect(syncNow(w)).toBeUndefined()
+    const labels = w.findAll('button').map(b => b.text())
+    expect(labels).toContain('Sign in with Google again')
     w.unmount()
   })
 

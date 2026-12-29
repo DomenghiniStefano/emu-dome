@@ -32,6 +32,8 @@
 //!   ([`startup`]), «Sincronizza ora», or the bar's «Riprova». Quitting while such a push runs
 //!   lets it finish with the window already hidden, for at most `PUSH_GRACE`
 //!   ([`pushes_running`], `closing.rs`); one cut off there stays pending.
+//! - what waits (a push that failed, a whole sync that did not go through) is tried again by
+//!   itself while the app runs ([`start_retrying`]; when, in `emudome_sync::retry`).
 //! - when the app goes to the background with the game open (Android), once the session's
 //!   flush wrote its saves, they are pushed too with `cloud.sbg` ([`push_running`]), and every
 //!   `cloud.speriod` while it runs ([`start_periodic_push`]): the marker stays and the game stays
@@ -57,6 +59,7 @@
 //! The HTTP client trusts the roots the system hands over (Android's own store) or, without
 //! them, the ones `emudome_sync::http::client` reads itself (the desktop).
 
+use std::any::Any;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -65,6 +68,7 @@ use emudome_core::settings::keys::{self, Reader};
 use emudome_core::settings::{ConsoleId, Scope};
 use emudome_core::{ErrorCode, GameKey, SignInProblem, CLOSE_TIMEOUT};
 use emudome_platform::cloud as system;
+use emudome_sync::activity::Activity;
 use emudome_sync::auth::{
     Auth, SecretStore, SystemAuthorizer, GRANT_MARKER, REFRESH_TOKEN_ACCOUNT, SIGN_IN_TIMEOUT,
 };
@@ -74,9 +78,9 @@ use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
-    game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Connection, Flags, FoldersDto,
-    GameConflict, GameRef, GameSaves as CloudSaves, Moment, Moved, Notice, Paths, Prefs, PushEvent,
-    PushState, Reach, RowChange, SavesSummary as CloudSavesSummary,
+    game_saves_row, Choice, CloudDevice, CloudGame, CloudService, CloudStatus, Connection, Flags,
+    FoldersDto, GameConflict, GameRef, GameSaves as CloudSaves, Moment, Moved, Notice, Paths,
+    Prefs, PushEvent, PushState, Reach, RetryContext, RowChange,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -202,6 +206,20 @@ impl Drop for PushGuard {
     }
 }
 
+/// The sync service if this run made it already, never made for the asking: a move of the saves
+/// holds its runs off (`saves_folder.rs`). One made during the move asks where the saves are at
+/// each run ([`AppState::saves_ready`]: none while they move), so it never works in the old folder.
+pub fn existing_service(app: &AppHandle) -> Option<Arc<Service>> {
+    app.try_state::<Cloud>().and_then(|c| c.existing())
+}
+
+/// The saves are about to be taken from another folder as they are (`saves_folder.rs`): the sync
+/// forgets every game's base, so a difference with Drive is a conflict the user answers, never a
+/// push of older saves over newer ones. Works whether or not this run made the service.
+pub fn forget_game_bases(app: &AppHandle) -> Result<(), ErrorCode> {
+    app.state::<Cloud>().forget_game_bases(app)
+}
+
 /// Whether a push of a closed game is running now: quitting waits for it (`closing.rs`).
 pub fn pushes_running(app: &AppHandle) -> bool {
     app.try_state::<Cloud>()
@@ -265,9 +283,12 @@ impl Cloud {
         Ok(made)
     }
 
-    /// The sync service, made at its first use with the app's folders.
+    /// The sync service, made at its first use with the app's folders. Made under the slot's lock,
+    /// so its index is read after any change made on the file meanwhile
+    /// ([`Self::forget_game_bases`]) and a run never has two indexes writing one file.
     fn service(&self, app: &AppHandle) -> Result<Arc<Service>, ErrorCode> {
-        if let Some(s) = self.service.lock().as_ref() {
+        let mut slot = self.service.lock();
+        if let Some(s) = slot.as_ref() {
             return Ok(s.clone());
         }
         let auth = self.auth()?;
@@ -278,6 +299,15 @@ impl Cloud {
             }
         };
         let data = crate::dirs::data(app).map_err(folder)?;
+        // This device's saves' folder (`saves.savedir`) is asked at each run, once it holds its
+        // area: a move changes it, and while the saves cannot be used (their folder not there,
+        // a move under way) no run touches them (`AppState::saves_ready`, `saves_folder.rs`).
+        let saves_app = app.clone();
+        let saves_root: emudome_sync::service::SavesRoot = Arc::new(move || {
+            saves_app
+                .try_state::<AppState>()
+                .and_then(|s| s.saves_ready().ok())
+        });
         let paths = Paths {
             saves_root: data.join("saves"),
             settings: data.join("settings"),
@@ -300,6 +330,13 @@ impl Cloud {
                 .map_err(|e| log::warn!("cloud: disk space of {}: {e}", dir.display()))
                 .ok()
         });
+        // Which games are opening or open: their saves are not synced by a run beside them.
+        let games_app = app.clone();
+        let in_play: emudome_sync::service::InPlay = Arc::new(move |game: &GameKey| {
+            games_app
+                .try_state::<AppState>()
+                .is_some_and(|s| s.games.holds(game))
+        });
         let made = Arc::new(
             CloudService::new(
                 RestDrive::new(auth.http().clone(), upload_http, auth),
@@ -307,10 +344,40 @@ impl Cloud {
                 system::device_name(),
                 Arc::new(move |notice| notify(&notify_app, notice)),
             )
-            .with_free_space(free_space),
+            .with_free_space(free_space)
+            .with_saves_root(saves_root)
+            .with_in_play(in_play)
+            .with_activity({
+                let app = app.clone();
+                Arc::new(move |activity| record_activity(&app, activity))
+            }),
         );
-        // Made twice at once: the first one stays (one index per run).
-        Ok(self.service.lock().get_or_insert(made).clone())
+        *slot = Some(made.clone());
+        drop(slot);
+        start_retrying(app, made.clone());
+        Ok(made)
+    }
+
+    /// Forgets every game's base in the sync index (`saves_relocate`): through the service when
+    /// this run made it, else on the index file itself, under the lock that makes the service so
+    /// that no service reads the file meanwhile. Refused (the relocation with it) when the index
+    /// cannot be read or written.
+    fn forget_game_bases(&self, app: &AppHandle) -> Result<(), ErrorCode> {
+        let slot = self.service.lock();
+        let forgotten = match slot.as_ref() {
+            Some(service) => service.forget_game_bases(),
+            None => {
+                let data = crate::dirs::data(app).map_err(|e| {
+                    log::warn!("cloud: no data folder: {e}");
+                    ErrorCode::SaveFileFailed {
+                        cause: emudome_core::IoCause::NotFound,
+                    }
+                })?;
+                emudome_sync::index::SyncIndex::open(&data.join("sync")).forget_games()
+            }
+        }?;
+        log::info!("cloud: the saves were taken from another folder: {forgotten} bases forgotten");
+        Ok(())
     }
 
     fn existing(&self) -> Option<Arc<Service>> {
@@ -456,6 +523,40 @@ fn record_notice(app: &AppHandle, notice: &Notice) {
     }
 }
 
+/// The notification centre's lines of «Attività»: what moved, and a sync that did not go through
+/// (one line an outage).
+fn record_activity(app: &AppHandle, activity: Activity) {
+    use emudome_core::notifications::Notice as Centre;
+    match activity {
+        Activity::Saves {
+            game,
+            title,
+            uploaded,
+            downloaded,
+        } => crate::notifications::record(
+            app,
+            Centre::SavesSynced {
+                game,
+                title,
+                uploaded,
+                downloaded,
+            },
+        ),
+        Activity::Settings {
+            uploaded,
+            downloaded,
+        } => crate::notifications::record(
+            app,
+            Centre::SettingsSynced {
+                uploaded,
+                downloaded,
+            },
+        ),
+        Activity::Failed(problem) => crate::notifications::sync_failed(app, problem),
+        Activity::Worked => crate::notifications::sync_worked(app),
+    }
+}
+
 /// The games still pending or in conflict keep their notification; the others' go.
 fn settle_notices(app: &AppHandle, status: &CloudStatus) {
     use emudome_core::notifications::Matter;
@@ -478,7 +579,8 @@ fn prefs(app: &AppHandle, console: Option<ConsoleId>) -> Prefs {
     let reach =
         emudome_sync::service::reach(connection(system::network()), read.bool(keys::CLOUD_WIFI));
     if reach == Reach::Held {
-        log::info!("cloud: on metered data with «Solo con Wi-Fi»: the automatic moments wait");
+        // Debug: asked again at every look of the retry while something waits.
+        log::debug!("cloud: on metered data with «Solo con Wi-Fi»: the automatic moments wait");
     }
     Prefs {
         saves: read.bool(keys::CLOUD_SAVES),
@@ -566,6 +668,35 @@ fn row_change(result: Result<(), SyncError>, done: RowChange) -> Result<RowChang
     }
 }
 
+// ---- The retry ----
+
+/// The one task of the run that tries again what waits (`CloudService::keep_retrying`), with
+/// the settings, the library and the open game as they are at each try. No bar and no notice of
+/// its own but a sync's: the status says what still waits.
+fn start_retrying(app: &AppHandle, service: Arc<Service>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let active = || app.state::<Cloud>().active();
+        let settings_of = |console: Option<ConsoleId>| prefs(&app, console);
+        let records = || library::records(&app);
+        let open = || app.try_state::<AppState>().and_then(|s| s.games.held());
+        let done = |moved: Moved| {
+            settings::outside_changed(&app);
+            record_sync_done(&app, moved);
+        };
+        // A retry's push counts as a closed game's: a quit waits for it (`PUSH_GRACE`).
+        let pushes = app.state::<Cloud>().pushes.clone();
+        let hold = || -> Box<dyn Any + Send> { Box::new(PushGuard::new(&pushes)) };
+        let context = RetryContext {
+            prefs: &settings_of,
+            library: &records,
+            open: &open,
+            hold: &hold,
+        };
+        service.keep_retrying(&active, &context, &done).await;
+    });
+}
+
 // ---- The game flow ----
 
 /// At start, off the event loop: whether a sign-in is kept, the account, the pushes a previous run
@@ -608,7 +739,11 @@ fn start(app: &AppHandle, signed_in: bool) {
         if ask {
             return;
         }
-        if account.is_err() {
+        if let Err(e) = &account {
+            // The retry runs the sync once Drive answers.
+            if prefs(&app, None).allows(Moment::AtStart) {
+                service.owe_sync(signed_in, e);
+            }
             return;
         }
         run_sync_at_start(&app, &service, signed_in).await;
@@ -657,6 +792,10 @@ async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
 /// the status (`cloud://status`).
 pub fn before_launch(app: &AppHandle, game: &GameKey) {
     let cloud = app.state::<Cloud>();
+    // A sync at work on this game stops and ends before anything reads its saves.
+    if let Some(service) = cloud.existing() {
+        tauri::async_runtime::block_on(service.leave_game(game));
+    }
     if !cloud.active() {
         return;
     }
@@ -987,6 +1126,15 @@ pub async fn cloud_games(app: AppHandle) -> Result<Vec<CloudGame>, ErrorCode> {
     Ok(service.games(&library::records(&app)).await?)
 }
 
+/// «Dispositivi»: the devices of the last list of the games on Drive, with no call to Drive.
+#[tauri::command]
+pub fn cloud_devices(app: AppHandle) -> Vec<CloudDevice> {
+    app.state::<Cloud>()
+        .existing()
+        .map(|s| s.devices())
+        .unwrap_or_default()
+}
+
 /// «Carica»: the game file goes to Drive (streamed; E09 `cloudQuotaFull` first when it does not
 /// fit). Answers its row (as it was when stopped by its X).
 #[tauri::command]
@@ -1217,19 +1365,6 @@ pub fn cloud_game_saves(app: AppHandle, id: GameKey) -> Result<CloudSaves, Error
         return Ok(game_saves_row(flags, saves_on, false, None, None));
     }
     Ok(cloud.service(&app)?.game_saves(flags, saves_on, &id))
-}
-
-/// The Cloud section's saves summary (#190): when the last sync went through and how many games
-/// are waiting or in conflict, from this device's own files (`sync/state.json` and the sync
-/// index) only: no Drive call, nothing written. All zero before the sync has run once. The games
-/// themselves are `CloudStatus` (`pending`, `conflicts`) and, one by one, `cloud_game_saves`.
-#[tauri::command]
-pub fn cloud_saves_summary(app: AppHandle) -> Result<CloudSavesSummary, ErrorCode> {
-    let cloud = app.state::<Cloud>();
-    if !cloud.active() {
-        return Ok(CloudSavesSummary::default());
-    }
-    Ok(cloud.service(&app)?.saves_summary())
 }
 
 /// The game details' «Sincronizza ora» / «Invia ora» (#190): `id`'s saves both ways, whatever the

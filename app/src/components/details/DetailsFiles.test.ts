@@ -1,13 +1,15 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
+import { settle } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import DetailsFiles from './DetailsFiles.vue'
 
-const bridge = vi.hoisted(() => ({ setName: vi.fn(), failWith: vi.fn() }))
+const bridge = vi.hoisted(() => ({ setName: vi.fn(), failWith: vi.fn(), separate: vi.fn() }))
+vi.mock('@/composables/useSeparateGame', () => ({ useSeparateGame: () => bridge.separate }))
 vi.mock('@/emu', () => ({
   emu: { library: { setName: bridge.setName, setFlags: vi.fn() }, gameFileTitle: vi.fn() },
 }))
@@ -84,7 +86,7 @@ describe('DetailsFiles › the shown name', () => {
     expect(input.attributes('aria-busy')).toBe('true')
     expect(document.activeElement).toBe(input.element)
     answer()
-    await flushPromises()
+    await settle()
     expect(input.element.readOnly).toBe(false)
     expect(document.activeElement).toBe(input.element)
     w.unmount()
@@ -100,7 +102,7 @@ describe('DetailsFiles › the shown name', () => {
     expect(input.element.value).toBe('Dual Tales')
     expect(input.element.readOnly).toBe(false)
     answer({ code: 'libraryWriteFailed' })
-    await flushPromises()
+    await settle()
     expect(bridge.failWith).toHaveBeenCalledTimes(1)
     expect(input.element.value).toBe('Dual Tales')
     w.unmount()
@@ -112,7 +114,7 @@ describe('DetailsFiles › the shown name', () => {
     await input.setValue('My Quest')
     bridge.setName.mockRejectedValueOnce({ code: 'libraryWriteFailed' })
     await input.trigger('keydown', { key: 'Enter' })
-    await flushPromises()
+    await settle()
     expect(bridge.failWith).toHaveBeenCalledTimes(1)
     expect(input.element.value).toBe('Pocket Quest')
     w.unmount()
@@ -127,9 +129,42 @@ describe('DetailsFiles › the shown name', () => {
 
     const w = show(game('gba:a', 'My Quest', true))
     await restore(w)!.trigger('click')
-    await flushPromises()
+    await settle()
     expect(bridge.setName).toHaveBeenCalledWith('gba:a', '')
     expect(w.get<HTMLInputElement>('input').element.value).toBe('My Quest (ROM)')
+    w.unmount()
+  })
+})
+
+describe('DetailsFiles › the grouping (the hero’s «…» is gone)', () => {
+  const regroup = (w: ReturnType<typeof show>) =>
+    w.findAll('button').find(b => b.text() === 'Restore automatic grouping')
+  it('a game the user separated offers to group it again; one alone, nothing', async () => {
+    const alone = show(game('gba:a', 'Pocket Quest'))
+    expect(regroup(alone)).toBeUndefined()
+    alone.unmount()
+
+    const g = { ...game('gba:a', 'Pocket Quest'), separated: true } as LibraryGame
+    const w = show(g)
+    await regroup(w)!.trigger('click')
+    expect(bridge.separate).toHaveBeenCalledWith(g, false)
+    w.unmount()
+  })
+
+  it('regrouped into no family: the button goes, «Choose the cover…» takes the focus', async () => {
+    const g = { ...game('gba:a', 'Pocket Quest'), separated: true } as LibraryGame
+    const w = show(g)
+    // The library's news arrives: the game is in no family any more, so the button goes.
+    bridge.separate.mockImplementation(async () => {
+      await w.setProps({ game: { ...g, separated: false } })
+      return true
+    })
+    const button = regroup(w)!
+    button.element.focus()
+    await button.trigger('click')
+    await settle()
+    expect(regroup(w)).toBeUndefined()
+    expect(document.activeElement).toBe(w.get('[data-cover-choose]').element)
     w.unmount()
   })
 })

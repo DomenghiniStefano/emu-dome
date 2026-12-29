@@ -38,6 +38,9 @@ const props = withDefaults(
     opener?: HTMLElement | null
     /** Ridisegno 29: the panel 512 wide on the desktop (PopoverPanel). */
     wide?: boolean
+    /** Ridisegno 2 · 02: the notifications' panel on the desktop (PopoverPanel `notices`); its
+     * head's actions in the `acts` slot. Its phone and TV forms are pages (R2-05 and later). */
+    notices?: boolean
     side?: PopoverContentProps['side']
     align?: PopoverContentProps['align']
   }>(),
@@ -157,8 +160,9 @@ function onClose(e: Event) {
           @close-auto-focus="onClose"
           @keydown.capture="onTab"
         >
-          <PopoverPanel ref="content" :title :wide>
+          <PopoverPanel ref="content" :title :wide :notices>
             <slot />
+            <template v-if="$slots.acts" #action><slot name="acts" /></template>
             <template v-if="action" #foot>
               <Button
                 :emphasis="ButtonEmphasis.Low"

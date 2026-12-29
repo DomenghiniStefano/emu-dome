@@ -140,7 +140,13 @@ each language. The same lines become:
 
 `release.mjs` refuses a release while the new version has no complete entry (`--dry-run` says so too), the check
 runs `release-notes.mjs --self-test` on the whole file, and emudome-core's test fails when the version in
-`Cargo.toml` has none. Desktop: `updater-manifest.mjs write --notes` still takes its text by hand.
+`Cargo.toml` has none.
+
+Desktop: `updater-manifest.mjs write` puts the version's lines in `latest.json`'s `notes`. Tauri's manifest holds
+one string there, the same for every user (no language of its own), so it carries both: `English` and its
+bullets, a blank line, `Italiano` and its bullets. Both, since the reader's language is not known; English first,
+as the app's default. EmuDome does not show this string (its «Novità» reads the file built into the app, in the
+user's language). `--notes` is used only when the file has no complete entry for the version.
 
 ## Test builds (Google Play's internal testing)
 
@@ -208,7 +214,7 @@ Once, by the owner, before the first run:
 2. `main.yml` builds the Android package and, after your approval, tags that commit `v<version>`. The tag is the release: every package of it is built from the tagged
    commit, never from a working copy. Then `desktop-release.yml` builds the Windows installer from that commit and
    publishes the GitHub release on the tag (not a pre-release): the installer and its `.sig`, `latest.json`
-   (`updater-manifest.mjs write`, its notes the English lines of `release-notes.json`), `cores-SOURCES.md`,
+   (`updater-manifest.mjs write`, its notes the version's lines of `release-notes.json`), `cores-SOURCES.md`,
    `THIRD_PARTY.md`, `LICENSE`; made as a draft and published once every file is there, so the updater never sees
    it without `latest.json`. Steps 3 and 4 below are what is still done by hand: Linux, the APK to attach,
    domehub.it.
@@ -225,7 +231,7 @@ Once, by the owner, before the first run:
    - Windows: `pnpm package:windows:release` (the NSIS installer and its `.sig`, in
      `target/release/bundle/nsis/`); Linux: `pnpm package:linux:release` on Linux (blocked until #92); Android:
      `./scripts/android-build.ps1 -Bundle` for Google Play (and `-Release` for an APK to attach);
-   - `node scripts/updater-manifest.mjs write --version <version> --notes "<what changed>" --out latest.json
+   - `node scripts/updater-manifest.mjs write --version <version> --out latest.json
      windows-x86_64=<the setup .exe> [linux-x86_64=<the .AppImage>]`.
 4. Publish (#50):
    - **GitHub Releases** of the repository, on the tag, **not** a pre-release (the updater only sees the latest

@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use emudome_core::library::DocumentError;
 use emudome_core::saves::{
-    self, BackupReason, FolderImport, ImportFailure, ImportFormat, SaveHealth,
+    self, BackupReason, FolderImport, ImportFailure, ImportFormat, SaveHealth, SlotKind,
 };
 use emudome_core::settings::{keys, Scope};
 use emudome_core::{ErrorCode, GameKey, IoCause};
@@ -167,6 +167,8 @@ pub(crate) struct FileDto {
 #[ts(export_to = "app/", rename = "QuickSave")]
 pub(crate) struct QuickDto {
     slot: u8,
+    /// Automatic, the game's quick slot or another numbered one.
+    kind: SlotKind,
     size: u64,
     saved_at: Option<u64>,
     thumb_url: Option<String>,
@@ -183,6 +185,14 @@ pub(crate) struct BackupDto {
     at: u64,
     reason: BackupReason,
     size: u64,
+    /// Whose version a conflict's copy is, if it said; null for the other reasons.
+    device: Option<String>,
+    /// What restoring it puts back: the in-game save,
+    in_game: bool,
+    /// these quick save slots (a conflict's copy),
+    slots: Vec<u8>,
+    /// and other files of the game.
+    other_files: bool,
 }
 
 /// TypeScript: `GameSaves` (generated). V02.
@@ -316,6 +326,7 @@ fn game_detail(app: &AppHandle, game: &GameKey, slots: u8) -> GameSavesDto {
                 let saved_at = q.saved_at_ms;
                 QuickDto {
                     slot: q.slot,
+                    kind: q.kind,
                     size: q.file.size,
                     saved_at,
                     thumb_url: q.thumb.map(|_| thumb_url(game, q.slot, saved_at)),
@@ -331,6 +342,10 @@ fn game_detail(app: &AppHandle, game: &GameKey, slots: u8) -> GameSavesDto {
                 at: b.at_ms,
                 reason: b.reason,
                 size: b.size,
+                device: b.device,
+                in_game: b.in_game,
+                slots: b.slots,
+                other_files: b.other_files,
             })
             .collect(),
         broken: s.broken,
@@ -344,8 +359,14 @@ pub async fn saves_restore(app: AppHandle, game: GameKey, name: String) -> Resul
         crate::migration::wait(app);
         let state = app.state::<AppState>();
         ensure_closed(&state, &game)?;
-        saves::restore(&state.save_dir(), &game, &name, now_ms(), keep_backups(app))
-            .map_err(file_failed)
+        saves::restore(
+            &state.saves_ready()?,
+            &game,
+            &name,
+            now_ms(),
+            keep_backups(app),
+        )
+        .map_err(file_failed)
     })
     .await?
 }
@@ -357,7 +378,7 @@ pub async fn saves_restore_latest(app: AppHandle, game: GameKey) -> Result<(), E
         crate::migration::wait(app);
         let state = app.state::<AppState>();
         ensure_closed(&state, &game)?;
-        let save_dir = state.save_dir();
+        let save_dir = state.saves_ready()?;
         let newest = saves::backups(&save_dir, &game)
             .into_iter()
             .next()
@@ -393,7 +414,7 @@ pub async fn saves_delete_quick(app: AppHandle, game: GameKey, slot: u8) -> Resu
         crate::migration::wait(app);
         let state = app.state::<AppState>();
         ensure_closed(&state, &game)?;
-        saves::delete_quick(&state.save_dir(), &game, slot).map_err(file_failed)
+        saves::delete_quick(&state.saves_ready()?, &game, slot).map_err(file_failed)
     })
     .await?
 }
@@ -527,7 +548,7 @@ pub async fn saves_import(app: AppHandle, file: String, game: GameKey) -> Result
         ensure_closed(&state, &game)?;
         let (name, bytes) = held_import(&file)?;
         saves::import_file(
-            &state.save_dir(),
+            &state.saves_ready()?,
             &game,
             &name,
             &bytes,
@@ -690,7 +711,7 @@ fn import_match(app: &AppHandle, state: &AppState, m: &MatchDto) -> Result<(), E
     ensure_closed(state, &m.game)?;
     let bytes = read_save(app, &m.file, &m.name)?;
     saves::import_file(
-        &state.save_dir(),
+        &state.saves_ready()?,
         &m.game,
         &m.name,
         &bytes,

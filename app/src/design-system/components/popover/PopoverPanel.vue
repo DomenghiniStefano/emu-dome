@@ -15,7 +15,10 @@ import {
   POPOVER_BODY,
   POPOVER_FOOT,
   POPOVER_HEAD,
+  POPOVER_ACTS,
+  POPOVER_BODY_NOTICES,
   POPOVER_BODY_STRETCH,
+  POPOVER_HEAD_NOTICES,
   POPOVER_TITLE,
   popoverVariants,
 } from './variants'
@@ -30,6 +33,9 @@ const props = defineProps<{
   stretch?: boolean
   /** Ridisegno 29: 512 wide (the game toolbar's «Salvataggi» and «Velocità»). */
   wide?: boolean
+  /** Ridisegno 2 · 02: the notifications (`ed-popover--notices`): 400 wide, up to 600 tall, the
+   * head's `action` slot their actions (`ed-popover__acts`), the body fading at its end. */
+  notices?: boolean
   class?: HTMLAttributes['class']
 }>()
 
@@ -52,13 +58,22 @@ if (reka) useNavScope(root, { back: () => reka.onOpenChange(false) })
     role="dialog"
     :aria-labelledby="title ? titleId : undefined"
     :data-surface="Surface.Overlay"
-    :class="cn(popoverVariants({ full, wide }), props.class)"
+    :class="cn(popoverVariants({ full, wide, notices }), props.class)"
   >
-    <div v-if="title" data-slot="ed-popover__head" :class="POPOVER_HEAD">
+    <div
+      v-if="title"
+      data-slot="ed-popover__head"
+      :class="cn(POPOVER_HEAD, notices && POPOVER_HEAD_NOTICES)"
+    >
       <h2 :id="titleId" data-slot="ed-popover__title" :class="POPOVER_TITLE">{{ title }}</h2>
-      <slot name="action" />
+      <div v-if="$slots.action" data-slot="ed-popover__acts" :class="POPOVER_ACTS">
+        <slot name="action" />
+      </div>
     </div>
-    <div data-slot="ed-popover__body" :class="cn(POPOVER_BODY, stretch && POPOVER_BODY_STRETCH)">
+    <div
+      data-slot="ed-popover__body"
+      :class="cn(POPOVER_BODY, stretch && POPOVER_BODY_STRETCH, notices && POPOVER_BODY_NOTICES)"
+    >
       <slot />
     </div>
     <div v-if="$slots.foot" data-slot="ed-popover__foot" :class="POPOVER_FOOT">

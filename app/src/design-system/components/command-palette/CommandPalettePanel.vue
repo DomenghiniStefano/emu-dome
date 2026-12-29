@@ -19,18 +19,18 @@
 //   unavailable (its reason in `sub`), never active, skipped by the arrows; an action's shortcut
 //   shows as keys at its end (`keys`).
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
-import { ChevronLeft } from '@lucide/vue'
 import { injectDialogRootContext } from 'reka-ui'
 import type { NavAction } from '@/generated/NavAction'
 import { useNavScope } from '@/nav'
 import { useDsTexts } from '@/design-system/lib/texts'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import { Input, InputType } from '@/design-system/components/input'
 import { Kbd, KbdRow, KbdShape } from '@/design-system/components/kbd'
 import { ListItem } from '@/design-system/components/list'
 import { ShellLayout, useShellLayout } from '@/design-system/components/app-shell/appShell'
+import { AppBarBack } from '@/design-system/components/app-shell'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
+import { ED_EMPTY, ED_EMPTY_COMPACT } from '@/design-system/components/empty-state/variants'
 import {
   PaletteGroup,
   type PaletteItem,
@@ -42,7 +42,14 @@ import {
 import {
   PALETTE,
   PALETTE_EMPTY,
-  PALETTE_EMPTY_QUERY,
+  PALETTE_EMPTY_ILLO,
+  PALETTE_EMPTY_TEXT,
+  PALETTE_EMPTY_TITLE,
+  PALETTE_ENTER_BACK,
+  PALETTE_ENTER_FIELD,
+  PALETTE_ENTER_RESULTS,
+  PALETTE_ENTER_STAGGER,
+  PALETTE_FIELD,
   PALETTE_FRAME,
   PALETTE_GROUP,
   PALETTE_GROUP_LABEL,
@@ -71,6 +78,8 @@ defineSlots<{
    * 27: a PlayStation pad's shapes are icons). */
   'confirm-key'?: () => unknown
   'back-key'?: () => unknown
+  /** Ridisegno 2 · 02: the empty state's illustration (R2-04's Domì), above «Nessun risultato». */
+  empty?: () => unknown
 }>()
 
 // The keyboard's key that closes, the same in every language.
@@ -209,34 +218,43 @@ onBeforeUnmount(() => clearTimeout(timer))
     <slot name="title" />
     <div ref="panel" data-slot="ed-palette" :tabindex="tv ? -1 : undefined" :class="PALETTE">
       <div data-slot="ed-palette__top" :class="PALETTE_TOP">
-        <Button
+        <AppBarBack
           v-if="touch"
-          :emphasis="ButtonEmphasis.Low"
-          :icon="ChevronLeft"
           :label="texts.paletteCloseSearch"
-          @click="emit('close')"
+          :class="PALETTE_ENTER_BACK"
+          @back="emit('close')"
         />
         <Input
           v-model="query"
           :type="InputType.Palette"
+          :class="[PALETTE_FIELD, PALETTE_ENTER_FIELD]"
           role="combobox"
           aria-expanded="true"
           aria-autocomplete="list"
           :aria-controls="listId"
           :aria-activedescendant="tv ? undefined : activeId"
           :aria-label="texts.palettePlaceholder"
-          :placeholder="texts.palettePlaceholder"
+          :placeholder="touch ? texts.palettePlaceholderTouch : texts.palettePlaceholder"
           data-nav-initial
           @keydown.enter="onEnter"
         />
       </div>
-      <p v-if="empty" data-slot="ed-palette__empty" :class="PALETTE_EMPTY">
-        <b :class="PALETTE_EMPTY_QUERY"
-          ><template v-for="(part, i) in emptyParts" :key="i">{{
+      <div
+        v-if="empty"
+        data-slot="ed-empty"
+        data-compact
+        :class="[PALETTE_EMPTY, ED_EMPTY, ED_EMPTY_COMPACT]"
+      >
+        <div v-if="$slots.empty" data-slot="ed-empty__illo" :class="PALETTE_EMPTY_ILLO">
+          <slot name="empty" />
+        </div>
+        <p data-slot="ed-empty__title" :class="PALETTE_EMPTY_TITLE">
+          <template v-for="(part, i) in emptyParts" :key="i">{{
             'place' in part ? query : part.text
-          }}</template></b
-        >{{ texts.paletteEmptyHint }}
-      </p>
+          }}</template>
+        </p>
+        <p data-slot="ed-empty__text" :class="PALETTE_EMPTY_TEXT">{{ texts.paletteEmptyHint }}</p>
+      </div>
       <div
         :id="listId"
         ref="results"
@@ -245,7 +263,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         :aria-label="texts.paletteResults"
         :aria-activedescendant="tv && !keyboard ? activeId : undefined"
         :tabindex="tv ? -1 : undefined"
-        :class="PALETTE_RESULTS"
+        :class="[PALETTE_RESULTS, PALETTE_ENTER_RESULTS, touch && PALETTE_ENTER_STAGGER]"
       >
         <div
           v-for="g in grouped"

@@ -28,22 +28,40 @@ export function fullCatalog() {
     "utf8",
   );
   const strings = (s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const groupsSrc = rs.split("pub static GROUPS")[1].split("pub static PAGES")[0];
   const groups = [
-    ...rs
-      .split("pub static GROUPS")[1]
-      .split("pub static PAGES")[0]
-      .matchAll(/id: "(\w+)",\s*pages: &\[([^\]]*)\]/g),
-  ].map((m) => ({ id: m[1], pages: strings(m[2]) }));
+    ...groupsSrc.matchAll(
+      /id: "(\w+)",\s*pages: &\[([^\]]*)\],\s*untitled: (true|false),\s*folded: (true|false)/g,
+    ),
+  ].map((m) => ({ id: m[1], pages: strings(m[2]), untitled: m[3] === "true", folded: m[4] === "true" }));
+  if (groups.length !== groupsSrc.split("PageGroup {").length - 1)
+    throw new Error("a group of catalog.rs was not read");
   const sections = [
     ...rs
       .split("pub static SECTIONS")[1]
       .matchAll(/page: "(\w+)",\s*id: "(\w+)",\s*keys: &\[([^\]]*)\],(\s*untitled: true)?/g),
   ].map((m) => ({ page: m[1], id: m[2], keys: strings(m[3]), untitled: !!m[4] }));
-  // Ridisegno 25f: the choices drawn as cards (`cards(...)` in catalog.rs; the fixture has no style).
-  const cards = [...rs.matchAll(/\bcards\(\s*"([\w.]+)"/g)].map((m) => m[1]);
+  // Each choice's widget, by the helper that declares it in catalog.rs (the fixture has no style).
+  const STYLES = { seg: "segments", cards: "cards", marks: "marks", sel: "list", sel_more: "list" };
+  const styles = Object.fromEntries(
+    [...rs.matchAll(/\b(seg|cards|marks|sel|sel_more)\(\s*"([\w.]+)"/g)].map((m) => [m[2], STYLES[m[1]]]),
+  );
+  const unstyled = fixture.entries.filter((e) => e.kind === "choice" && !styles[e.key]);
+  if (unstyled.length)
+    throw new Error(`no style read from catalog.rs for ${unstyled.map((e) => e.key).join(", ")}`);
+  // The rows the backend marks as working only on the accelerated video path (`.native_video()`):
+  // the key of the entry each mark closes.
+  const native = new Set(
+    rs
+      .split(".native_video()")
+      .slice(0, -1)
+      .map((before) => [...before.matchAll(/\b\w+\(\s*"([a-z]+\.\w+)"/g)].at(-1)?.[1]),
+  );
+  if (!native.has("video.vsync") || !native.has("fx.fxpick"))
+    throw new Error("the native_video rows of catalog.rs were not read");
   return {
-    cards,
-    entries: fixture.entries,
+    styles,
+    entries: fixture.entries.map((e) => ({ ...e, needsNativeVideo: native.has(e.key) })),
     pages: fixture.pages,
     groups,
     sections,
@@ -51,27 +69,8 @@ export function fullCatalog() {
   };
 }
 
-const PAGES = [
-  "video",
-  "fx",
-  "screens",
-  "audio",
-  "speed",
-  "saves",
-  "pad",
-  "touch",
-  "general",
-  "library",
-  "space",
-  "cloud",
-  "a11y",
-  "presets",
-  "bios",
-  "consoles",
-  "advanced",
-  "online",
-  "about",
-];
+// The catalogue's pages, and «Spazio», the one the Settings add after «Libreria» (settingsNav.ts).
+const PAGES = [...fullCatalog().pages, "space"];
 const SIZES = {
   d1280: [1280, 800],
   d640: [640, 480],
@@ -249,11 +248,11 @@ const WALKS = {
   "general-t1920": ["down", "up", "right"],
   // Point 4: the last choice cards of a page («Modalità dell'interfaccia», the presets).
   "general-t1920b": ["right", ...Array(16).fill("down")],
-  "presets-t1920": ["right", "down", "down", "down", "down"],
+  "general-t1920c": ["right", "down", "down", "down", "down"],
   // Group 4: ↓ from the presets' cards at the desk went into the SideNav.
-  "presets-d1280": ["right", "down", "down", "down", "down"],
-  // Points 4 and 5: down the choice cards of «Effetti schermo» to the bottom of the page.
-  "fx-t1920": ["right", "down", "down", "down", "right", "down", "down"],
+  "general-d1280": ["right", "down", "down", "down", "down"],
+  // Points 4 and 5: down the choice cards of the screen effects («Schermi e immagine»).
+  "screens-t1920": ["right", "down", "down", "down", "right", "down", "down"],
   "video-t1920": ["right", ...Array(14).fill("down")],
 };
 for (const [name, actions] of Object.entries(WALKS)) {
@@ -291,7 +290,7 @@ for (const page of PAGES)
   }
 // Ridisegno 25f, group 4: the phone on its side, the walk's first steps only (`setpstep-<page>-l780`),
 // to see where the first card lands.
-for (const page of ["fx", "presets"]) {
+for (const page of ["screens", "general"]) {
   const w = settingsPageScenarios[`setpwalk-${page}-l780`];
   settingsPageScenarios[`setpstep-${page}-l780`] = { ...w, steps: w.steps.slice(0, -40).concat(Array(3).fill(gwalkStep)) };
 }

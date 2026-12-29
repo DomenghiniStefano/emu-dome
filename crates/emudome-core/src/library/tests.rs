@@ -576,7 +576,7 @@ fn input(folders: &[&Path], lib: &Library) -> ScanInput {
 }
 
 fn run(lib: &mut Library, folders: &[&Path], now: u64) -> super::ScanReport {
-    let outcome = scan(input(folders, lib), &mut |_, _| {});
+    let outcome = scan(input(folders, lib), &mut |_, _, _| {});
     lib.apply_scan(outcome, now).unwrap()
 }
 
@@ -589,8 +589,10 @@ fn scan_finds_games_and_skips_the_rest() {
     write(&dir, "roms/notes.txt", b"hello");
     let mut lib = Library::open(&dir.path("db"));
     let mut calls = Vec::new();
-    let outcome = scan(input(&[&dir.path("roms")], &lib), &mut |c, f| {
+    let mut folders = Vec::new();
+    let outcome = scan(input(&[&dir.path("roms")], &lib), &mut |c, f, folder| {
         calls.push((c, f));
+        folders.push(folder.map(str::to_owned));
     });
     let report = lib.apply_scan(outcome, 1000).unwrap();
     assert_eq!(report.found, 2);
@@ -607,6 +609,9 @@ fn scan_finds_games_and_skips_the_rest() {
     );
     // Progress after every ROM file (the broken one counts as checked, not found).
     assert_eq!(calls.last(), Some(&(3, 2)));
+    // Each names the library folder it is in, a subfolder's files too.
+    let roms = dir.path("roms").to_string_lossy().into_owned();
+    assert!(folders.iter().all(|f| f.as_deref() == Some(roms.as_str())));
     let nds = lib.games().find(|g| g.console == ConsoleId::Nds).unwrap();
     assert_eq!(nds.title, "Synthetic Game");
     assert_eq!(nds.cover, CoverKind::Icon);
@@ -641,7 +646,7 @@ fn rescan_uses_the_cache_while_size_and_mtime_hold() {
             documents: Vec::new(),
             cache: cache.clone(),
         },
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     assert_eq!(outcome.found[0].identity.id, "gba:cac4ed");
     // A different size: identified again.
@@ -658,7 +663,7 @@ fn rescan_uses_the_cache_while_size_and_mtime_hold() {
             documents: Vec::new(),
             cache,
         },
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     assert!(outcome.found[0].identity.id.as_str().starts_with("gba:"));
     assert_ne!(outcome.found[0].identity.id, "gba:cac4ed");
@@ -854,7 +859,7 @@ fn single_files_are_rechecked_by_every_scan() {
             documents: Vec::new(),
             cache: Default::default(),
         },
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     assert_eq!(lib.apply_scan(outcome, 0).unwrap().added, 1);
     assert_eq!(lib.games().next().unwrap().folder, None);
@@ -966,7 +971,7 @@ fn a_database_that_cannot_be_read_is_never_written_over() {
     dir.write("db/library.json/inside.txt", "kept");
     let mut lib = Library::open(&dir.path("db"));
     assert_eq!(lib.games().count(), 0);
-    let outcome = scan(input(&[&dir.path("roms")], &lib), &mut |_, _| {});
+    let outcome = scan(input(&[&dir.path("roms")], &lib), &mut |_, _, _| {});
     assert!(matches!(
         lib.apply_scan(outcome, 1),
         Err(ErrorCode::LibraryReadFailed { .. })
@@ -1748,7 +1753,7 @@ fn scan_tree(lib: &mut Library, tree: &FakeTree) -> super::ScanReport {
             cache: lib.cache().clone(),
         },
         tree,
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     lib.apply_scan(outcome, 0).unwrap()
 }
@@ -1879,7 +1884,7 @@ fn a_deep_tree_still_loading_stops_waiting_once_its_budget_is_spent() {
             cache: lib.cache().clone(),
         },
         &tree,
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     // One second for each of the first seven folders, then none for the last two.
     assert_eq!(*tree.waits.borrow(), secs(&[1; 7]));
@@ -1934,7 +1939,7 @@ fn a_subfolder_still_loading_keeps_the_trees_games() {
             cache: lib.cache().clone(),
         },
         &tree,
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     assert_eq!(outcome.not_ready, vec![TREE.to_owned()]);
     assert!(outcome.unreachable.is_empty());
@@ -1956,7 +1961,7 @@ fn without_documents_a_tree_is_unreachable() {
             documents: Vec::new(),
             cache: Default::default(),
         },
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     assert_eq!(outcome.unreachable, vec![TREE.to_owned()]);
     assert_eq!(outcome.folders, vec![TREE.to_owned()]);
@@ -1975,7 +1980,7 @@ fn scan_documents(lib: &mut Library, docs: &FakeTree, uris: &[String]) -> super:
             cache: lib.cache().clone(),
         },
         docs,
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     lib.apply_scan(outcome, 0).unwrap()
 }
@@ -2056,7 +2061,7 @@ fn without_documents_a_document_on_its_own_is_not_found() {
             documents: vec![format!("{TREE}/document/a.gba")],
             cache: Default::default(),
         },
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     assert!(outcome.found.is_empty());
     assert!(outcome.unreachable.is_empty());
@@ -2185,7 +2190,7 @@ fn scan_providers(lib: &mut Library, docs: &TwoProviders) -> super::ScanReport {
             cache: lib.cache().clone(),
         },
         docs,
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     lib.apply_scan(outcome, 0).unwrap()
 }
@@ -2298,7 +2303,7 @@ fn the_local_copy_is_kept_over_a_cloud_one_whatever_the_scan_order() {
             cache: lib.cache().clone(),
         },
         &docs,
-        &mut |_, _| {},
+        &mut |_, _, _| {},
     );
     lib.apply_scan(outcome, 0).unwrap();
     let id = identify(&dir.path("local/a.gba")).unwrap().id;
@@ -2322,7 +2327,7 @@ fn the_local_copy_is_kept_over_a_cloud_one_whatever_the_scan_order() {
                 cache: lib.cache().clone(),
             },
             &docs,
-            &mut |_, _| {},
+            &mut |_, _, _| {},
         );
         lib.apply_scan(outcome, 0).unwrap();
         assert_eq!(

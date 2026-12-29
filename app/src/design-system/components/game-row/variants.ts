@@ -7,7 +7,7 @@ export const GameRowKind = {
   Game: 'game',
   // The Saves' column (`--saves`): the whole row opens the game's saves; what is saved and how much
   // it weighs, «Messo da parte» when the game's save could not be read; the open one is «where you
-  // are» on the desktop and in TV, the phone shows the chevron.
+  // are» on the desktop and in TV; the chevron at its end.
   Saves: 'saves',
 } as const
 export type GameRowKind = (typeof GameRowKind)[keyof typeof GameRowKind]
@@ -16,6 +16,11 @@ export type GameRowKind = (typeof GameRowKind)[keyof typeof GameRowKind]
  * focus; the separator after the 48 cover. */
 export const GAMEROW =
   'gap-4 lead-after-lead:before:left-(--gamerow-rule) gamerow-focus:outline-solid gamerow-focus:outline-(length:--d-ring) gamerow-focus:-outline-offset-(--d-ring) gamerow-focus:outline-focus-ring'
+
+/** A row with «Scarica» in words (E02's list, a02-012): the name on two lines, and where the text
+ * column would be under 64 (a 360 phone) the button goes on its own line, at the end: beside it the
+ * names were cut to «Coral…» and the line broke in three. At 393 it stays beside, as the frame. */
+export const GAMEROW_WORDS = 'flex-wrap gap-y-2 item-text:basis-16 item-trail:ml-auto'
 
 /** The link over the whole row (`ed-gamerow__open`): its words are the row's, so its name says the
  * state and the time too; the row's buttons sit above it. */
@@ -26,7 +31,7 @@ export const GAMEROW_TITLE = {
   plain: 'truncate text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book',
   missing:
     'truncate text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book text-ink-muted',
-  // In the Saves: up to two lines.
+  // In the Saves (and beside «Scarica» in words): up to two lines.
   saves: 'line-clamp-2 text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book',
 } as const
 export const GAMEROW_SUB =
@@ -44,9 +49,9 @@ export const GAMEROW_SAVES =
  * under the sub line, 4 · 8 below it. One copy per place, the other not laid out. */
 export const GAMEROW_ASIDE_END = 'flex touch:hidden tv:hidden'
 export const GAMEROW_ASIDE_UNDER = 'hidden touch:flex touch:mt-1 tv:flex tv:mt-2'
-/** The phone's chevron of a Saves row (it opens a page there). */
-export const GAMEROW_CHEVRON = 'icon hidden size-(--d-icon) touch:block'
+/** A Saves row’s chevron: it opens a page (a08-002, every density). */
+export const GAMEROW_CHEVRON = 'icon block size-(--d-icon)'
 /** «Scegli il gioco» (`pick`, frame r08-v05-p-2): on the phone the chosen game has no mark on the
  * left; its check at the row's end, as the chevron is drawn. */
 export const GAMEROW_PICK = 'touch:after:hidden'
-export const GAMEROW_PICKED = GAMEROW_CHEVRON
+export const GAMEROW_PICKED = 'icon hidden size-(--d-icon) touch:block'

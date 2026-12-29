@@ -1,17 +1,19 @@
-// X03: the notifications the bell shows, kept in step with Rust (`notifications://changed` sends
-// the whole list after every change), the ways to read them and to remove them (#386). A failure reaches the user
-// (useErrorSink); an answer older than the latest event or load is dropped (rule 7).
+// X03: the notifications the bell shows (`list`; `all` has «Attività»'s lines too), kept in step
+// with Rust (`notifications://changed` sends the whole list after every change), the ways to read
+// them and to remove them (#386). A failure reaches the user (useErrorSink); an answer older than
+// the latest event or load is dropped (rule 7).
 import { computed, onMounted, ref } from 'vue'
 import { emu, type Notification } from '@/emu'
 import { useListeners } from '@/composables/useListeners'
 import { useErrorSink } from '@/composables/useToasts'
 import { latest } from '@/lib/latest'
-import { unreadCount } from './notifications'
+import { isHistory, unreadCount } from './notifications'
 
 export function useNotifications() {
   const failWith = useErrorSink()
   const listeners = useListeners()
-  const list = ref<Notification[]>([])
+  const all = ref<Notification[]>([])
+  const list = computed(() => all.value.filter(n => !isHistory(n)))
   /** The first list came (read, failed or sent by an event): what is there now is not new. */
   const loaded = ref(false)
   const loads = latest()
@@ -20,7 +22,7 @@ export function useNotifications() {
     const fresh = loads.next()
     try {
       const answer = await emu.notifications.list()
-      if (fresh()) list.value = answer
+      if (fresh()) all.value = answer
     } catch (e) {
       if (fresh()) failWith(e)
     } finally {
@@ -34,7 +36,7 @@ export function useNotifications() {
         emu.notifications.onChanged(l => {
           // Newer than any list still on its way.
           loads.next()
-          list.value = l
+          all.value = l
           loaded.value = true
         }),
       )
@@ -52,11 +54,14 @@ export function useNotifications() {
     }
   }
 
-  async function markAllRead() {
+  /** True once done; a failure reaches the user and answers false. */
+  async function markAllRead(): Promise<boolean> {
     try {
       await emu.notifications.markAllRead()
+      return true
     } catch (e) {
       failWith(e)
+      return false
     }
   }
 
@@ -68,24 +73,31 @@ export function useNotifications() {
     }
   }
 
-  async function clearRead() {
+  /** True once done; a failure reaches the user and answers false. */
+  async function clearRead(): Promise<boolean> {
     try {
       await emu.notifications.clearRead()
+      return true
     } catch (e) {
       failWith(e)
+      return false
     }
   }
 
-  async function clearAll() {
+  /** True once done; a failure reaches the user and answers false. */
+  async function clearAll(): Promise<boolean> {
     try {
       await emu.notifications.clearAll()
+      return true
     } catch (e) {
       failWith(e)
+      return false
     }
   }
 
   return {
     list,
+    all,
     loaded,
     unread: computed(() => unreadCount(list.value)),
     markRead,

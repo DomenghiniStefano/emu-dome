@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// One game of the Cloud's «Giochi» (#190; frames r10-y02): its small cover (dimmed when the file
-// is only on Drive), title, «Console · size», where its file is as a Badge («Su entrambi», «Solo
-// qui», «Solo su Drive», «Due versioni»; in the trail, under the line on the phone), and its action
-// as a Low icon button named with the game: «Carica su Google Drive» (only here), «Scarica» (only on
-// Drive), else «Altre azioni» (a Menu: «Scegli la versione» while its saves have two, «Rimuovi dal
-// cloud»). While its game file moves, a bar under the line shows how far and «Annulla» stops it
+// One game of «Giochi su Google Drive» (#190; a10-101, a10-102): its small cover (dimmed when the
+// file is only on Drive), title, «Console · size», where its file is as a Badge («Sincronizzato»,
+// «Solo su questo telefono / computer», «Solo su Google Drive», «Due versioni»; in the trail,
+// under the line on the phone), and its action as a Low icon button named with the game: «Carica su
+// Google Drive» (only here), «Scarica su questo telefono / computer» (only on Drive), else «Altre
+// azioni» (a Menu: «Scegli la versione» while its saves have two, «Rimuovi da Google Drive»). While its game file moves, a bar under the line shows how far and «Annulla» stops it
 // (nothing left half copied); both follow the file's own progress (`cloud.transfers`). Until the
 // file starts moving, and for «Rimuovi da Google Drive», the pressed button turns. A game only on Drive
 // names, after its size, the other devices that have it.
@@ -28,7 +28,13 @@ import { gamePlace, rowAction, rowMenu, type GamePlace } from './cloudGames'
 import { gameTransfer } from './useGameFileActions'
 import { BADGE_BELOW, BADGE_TRAIL } from './variants'
 
-const props = defineProps<{ game: CloudGame; busy: boolean; choosing: boolean }>()
+const props = defineProps<{
+  game: CloudGame
+  busy: boolean
+  choosing: boolean
+  /** Its control takes the page's first focus. */
+  first?: boolean
+}>()
 const emit = defineEmits<{ act: [GameAction]; cancel: []; choose: [] }>()
 const { t } = useI18n()
 const { touchDensity } = useDeviceLayout()
@@ -58,6 +64,15 @@ const BADGE: Record<GamePlace, { tone: BadgeTone; key: `cloud.games.place.${Game
   drive: { tone: BadgeTone.Neutral, key: 'cloud.games.place.drive' },
 }
 const badge = computed(() => BADGE[place.value])
+/** «Questo telefono» / «questo computer» in the badge and the download's name. */
+const here = computed(() =>
+  t(touchDensity.value && !uiMode.tv ? 'cloud.here.phone' : 'cloud.here.desk'),
+)
+const actionWords = computed(() =>
+  action.value === 'upload'
+    ? t('cloud.games.uploadTo')
+    : t('cloud.games.downloadHere', { here: here.value }),
+)
 
 const ACTION_ICON: Record<'upload' | 'download', Component> = {
   upload: CloudUpload,
@@ -85,30 +100,25 @@ const turning = computed(() => (props.busy && transfer.value === null) || props.
     </template>
     <template #below>
       <span :class="BADGE_BELOW"
-        ><Badge :tone="badge.tone">{{ t(badge.key) }}</Badge></span
+        ><Badge :tone="badge.tone">{{ t(badge.key, { here }) }}</Badge></span
       >
       <Progress v-if="transfer" :label="game.title" :value="transfer.share" />
     </template>
     <template #trail>
-      <Badge :tone="badge.tone" :class="BADGE_TRAIL">{{ t(badge.key) }}</Badge>
+      <Badge :tone="badge.tone" :class="BADGE_TRAIL">{{ t(badge.key, { here }) }}</Badge>
+      <!-- One button for the action and its «Annulla»: replaced, it would drop the focus. -->
       <Button
-        v-if="transfer?.stoppable"
+        v-if="transfer?.stoppable || action"
         :emphasis="ButtonEmphasis.Low"
         :size
-        :icon="X"
-        :aria-label="named(t('cloud.transfer.cancel'))"
-        @click="emit('cancel')"
+        :icon="transfer?.stoppable || !action ? X : ACTION_ICON[action]"
+        :label="transfer?.stoppable ? undefined : named(actionWords)"
+        v-bind="transfer?.stoppable ? { 'aria-label': named(t('cloud.transfer.cancel')) } : {}"
+        :busy="!transfer?.stoppable && turning"
+        :data-nav-initial="first ? '' : undefined"
+        @click="transfer?.stoppable ? emit('cancel') : action && emit('act', action)"
         >{{ t('cloud.transfer.cancel') }}</Button
       >
-      <Button
-        v-else-if="action"
-        :emphasis="ButtonEmphasis.Low"
-        :size
-        :icon="ACTION_ICON[action]"
-        :label="named(t(action === 'upload' ? 'cloud.games.uploadTo' : 'cloud.games.download'))"
-        :busy="turning"
-        @click="emit('act', action)"
-      />
       <Menu
         v-else-if="menuItems.length"
         v-model:open="menu"
@@ -124,6 +134,7 @@ const turning = computed(() => (props.busy && transfer.value === null) || props.
             :icon="Ellipsis"
             :label="named(t('cloud.games.more'))"
             :busy="turning"
+            :data-nav-initial="first ? '' : undefined"
           />
         </template>
         <MenuItem v-if="menuItems.includes('choose')" :icon="Split" @select="emit('choose')">{{

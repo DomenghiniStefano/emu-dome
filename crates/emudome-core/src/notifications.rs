@@ -4,15 +4,22 @@
 //! and it goes once the matter is settled ([`Notifications::resolve`]). The interface shows each
 //! new one as a banner, then in the bell's list.
 //!
+//! A few are the sync's history instead, the lines of the Cloud's «Attività» ([`Notice::is_log`]:
+//! what a game's saves and the settings moved, a sync that did not go through): born read, so never
+//! a banner nor a count, not in the bell's list, out of reach of its «Elimina», and capped on their
+//! own ([`MAX_LOGGED`]) so that they never push a real notification out.
+//!
 //! Per device, never synced: `<app local data>/notifications.json`, written through
 //! [`crate::write_atomic`]. The file says its layout (`"$schema": 1`); one that is there but cannot
 //! be read (an I/O error, broken JSON, a newer layout) is never written over: [`Store`] refuses
 //! every change with [`ErrorCode::NotificationsReadFailed`] and reads it again at the next call;
 //! so is one made unreadable after it was read (checked before each write).
 //! An item of a kind this build does not know (written by a newer one) is kept as it is and not
-//! listed. At most [`MAX_KEPT`] items are kept, the oldest dropped first. Beside them the file
-//! keeps the update version whose notice the user removed and the parts whose problem was reported
-//! and has not recovered: a removed notice does not come back at the next start.
+//! listed. At most [`MAX_KEPT`] notifications and [`MAX_LOGGED`] «Attività» lines are kept, the
+//! oldest dropped first. Beside them the file keeps the update version whose notice the user
+//! removed, the parts whose problem was reported and has not recovered (a removed notice does not
+//! come back at the next start), and the sync's failure already told while no sync has gone
+//! through since (one line per outage).
 //!
 //! Items carry codes and values, never sentences: the interface writes the text (i18n).
 
@@ -30,6 +37,11 @@ use crate::{ErrorCode, GameKey, IoCause};
 pub const SCHEMA: u64 = 1;
 /// How many notifications are kept, read or not.
 pub const MAX_KEPT: usize = 100;
+/// How many «Attività» lines ([`Notice::is_log`]) are kept besides them.
+pub const MAX_LOGGED: usize = 50;
+/// A sync's line takes in the same one that follows it within this time (the periodic pushes of a
+/// long game make one line, not one every few minutes).
+pub const MERGE_WITHIN_MS: u64 = 60 * 60 * 1000;
 
 /// What a notification says. TypeScript: `Notice` (generated).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -66,6 +78,40 @@ pub enum Notice {
     /// A part of EmuDome is not working (#386; the health list's code is the toast's): an open
     /// matter, settled once it works again.
     Problem { part: ProblemPart },
+    /// A game's saves moved in a sync: `uploaded` files went up, `downloaded` came down. A line of
+    /// «Attività».
+    SavesSynced {
+        game: GameKey,
+        title: String,
+        uploaded: u32,
+        downloaded: u32,
+    },
+    /// The settings' files moved in a sync. A line of «Attività».
+    SettingsSynced { uploaded: u32, downloaded: u32 },
+    /// A sync did not go through. A line of «Attività», one per outage
+    /// ([`Notifications::report_sync_failure`]).
+    SyncFailed { reason: SyncProblem },
+}
+
+/// Why a sync did not go through, as «Attività» says it. TypeScript: `SyncProblem` (generated).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum SyncProblem {
+    /// Google Drive cannot be reached or does not answer.
+    Unreachable,
+    /// The access to Drive is gone: sign in again.
+    SignIn,
+    /// Drive has no room.
+    DriveFull,
+    /// Drive refused a request.
+    Refused,
+    /// A file of this device cannot be read or written, or its disk is full.
+    Device,
+}
+
+/// Whether two counts moved the same way: only up, only down, or both.
+fn same_way((up, down): (u32, u32), (other_up, other_down): (u32, u32)) -> bool {
+    (up > 0) == (other_up > 0) && (down > 0) == (other_down > 0)
 }
 
 /// What a [`Notice::Problem`] is about. TypeScript: `ProblemPart` (generated).
@@ -92,13 +138,16 @@ impl Notice {
         match self {
             Notice::SavesNotUploaded { game, .. }
             | Notice::SavesConflict { game, .. }
-            | Notice::PlayedElsewhere { game, .. } => Some(game),
+            | Notice::PlayedElsewhere { game, .. }
+            | Notice::SavesSynced { game, .. } => Some(game),
             Notice::ControllerConnected { .. }
             | Notice::UpdateReady { .. }
             | Notice::News { .. }
             | Notice::GamesFound { .. }
             | Notice::SyncDone { .. }
-            | Notice::Problem { .. } => None,
+            | Notice::Problem { .. }
+            | Notice::SettingsSynced { .. }
+            | Notice::SyncFailed { .. } => None,
         }
     }
 
@@ -113,8 +162,70 @@ impl Notice {
             | Notice::News { .. }
             | Notice::PlayedElsewhere { .. }
             | Notice::GamesFound { .. }
-            | Notice::SyncDone { .. } => None,
+            | Notice::SyncDone { .. }
+            | Notice::SavesSynced { .. }
+            | Notice::SettingsSynced { .. }
+            | Notice::SyncFailed { .. } => None,
         }
+    }
+
+    /// Whether this is a line of the sync's history («Attività») and not a notification.
+    pub fn is_log(&self) -> bool {
+        matches!(
+            self,
+            Notice::SavesSynced { .. } | Notice::SettingsSynced { .. } | Notice::SyncFailed { .. }
+        )
+    }
+
+    /// The one line `self` and `newer` make, when they are the same sync's work seen again: the
+    /// same game (or the settings), moved the same way. The larger counts: the same files go up
+    /// again and again while a game runs.
+    fn merged(&self, newer: &Notice) -> Option<Notice> {
+        if let Notice::SavesSynced {
+            game,
+            title,
+            uploaded,
+            downloaded,
+        } = newer
+        {
+            let Notice::SavesSynced {
+                game: old,
+                uploaded: up,
+                downloaded: down,
+                ..
+            } = self
+            else {
+                return None;
+            };
+            return (old == game && same_way((*up, *down), (*uploaded, *downloaded))).then(|| {
+                Notice::SavesSynced {
+                    game: game.clone(),
+                    title: title.clone(),
+                    uploaded: (*up).max(*uploaded),
+                    downloaded: (*down).max(*downloaded),
+                }
+            });
+        }
+        if let Notice::SettingsSynced {
+            uploaded,
+            downloaded,
+        } = newer
+        {
+            let Notice::SettingsSynced {
+                uploaded: up,
+                downloaded: down,
+            } = self
+            else {
+                return None;
+            };
+            return same_way((*up, *down), (*uploaded, *downloaded)).then(|| {
+                Notice::SettingsSynced {
+                    uploaded: (*up).max(*uploaded),
+                    downloaded: (*down).max(*downloaded),
+                }
+            });
+        }
+        None
     }
 }
 
@@ -162,6 +273,11 @@ impl Item {
             Item::Other(v) => v.get("id").and_then(Json::as_u64),
         }
     }
+
+    /// An «Attività» line this build reads.
+    fn is_log(&self) -> bool {
+        matches!(self, Item::Known(n) if n.notice.is_log())
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -185,6 +301,13 @@ struct File {
         skip_serializing_if = "Vec::is_empty"
     )]
     reported_problems: Vec<Json>,
+    // As a value too: a reason a newer build knows reads as none told.
+    #[serde(
+        rename = "reportedSync",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    reported_sync: Option<Json>,
 }
 
 /// The notifications in memory, newest first.
@@ -199,6 +322,9 @@ pub struct Notifications {
     reported_problems: BTreeSet<ProblemPart>,
     /// The reported parts this build does not know (written by a newer one), kept as they are.
     reported_other: Vec<Json>,
+    /// The sync's failure told and not followed by a sync that went through
+    /// ([`Self::report_sync_failure`]).
+    reported_sync: Option<SyncProblem>,
 }
 
 impl Notifications {
@@ -223,6 +349,9 @@ impl Notifications {
                 .and_then(|v| v.as_str().map(str::to_owned)),
             reported_problems: known.into_iter().filter_map(Result::ok).collect(),
             reported_other: other.into_iter().filter_map(Result::err).collect(),
+            reported_sync: file
+                .reported_sync
+                .and_then(|v| serde_json::from_value(v).ok()),
         })
     }
 
@@ -239,13 +368,17 @@ impl Notifications {
                 .filter_map(|p| serde_json::to_value(p).ok())
                 .chain(self.reported_other.iter().cloned())
                 .collect(),
+            reported_sync: self
+                .reported_sync
+                .and_then(|p| serde_json::to_value(p).ok()),
         };
         let mut bytes = serde_json::to_vec_pretty(&file).unwrap_or_default();
         bytes.push(b'\n');
         bytes
     }
 
-    /// Adds a notification, unread, as the newest; the oldest beyond [`MAX_KEPT`] go.
+    /// Adds a notification as the newest, unread (an «Attività» line born read); the oldest beyond
+    /// [`MAX_KEPT`] go, the lines beyond [`MAX_LOGGED`].
     pub fn push(&mut self, notice: Notice, at: u64) -> u64 {
         let id = self.next_id;
         self.next_id += 1;
@@ -254,11 +387,20 @@ impl Notifications {
             Item::Known(Notification {
                 id,
                 at,
-                read: false,
+                read: notice.is_log(),
                 notice,
             }),
         );
-        self.items.truncate(MAX_KEPT);
+        let (mut kept, mut logged) = (0, 0);
+        self.items.retain(|i| {
+            let (count, max) = if i.is_log() {
+                (&mut logged, MAX_LOGGED)
+            } else {
+                (&mut kept, MAX_KEPT)
+            };
+            *count += 1;
+            *count <= max
+        });
         id
     }
 
@@ -267,6 +409,9 @@ impl Notifications {
     /// there is (a copy into a watched folder takes several scans): its count summed, its time
     /// now, first in the list, its id kept, so the interface shows no second banner.
     pub fn put(&mut self, notice: Notice, at: u64) -> u64 {
+        if let Some(id) = self.add_to_last_line(&notice, at) {
+            return id;
+        }
         if let Notice::GamesFound { count } = notice {
             if let Some(id) = self.add_to_unread_found(count, at) {
                 return id;
@@ -289,6 +434,26 @@ impl Notifications {
             self.resolve(&matter);
         }
         self.push(notice, at)
+    }
+
+    /// The newest «Attività» line taking `notice` in ([`Notice::merged`], within
+    /// [`MERGE_WITHIN_MS`]): first in the list, its id kept, its time now.
+    fn add_to_last_line(&mut self, notice: &Notice, at: u64) -> Option<u64> {
+        let pos = self.items.iter().position(Item::is_log)?;
+        let merged = match self.items.get(pos) {
+            Some(Item::Known(last)) if at.saturating_sub(last.at) <= MERGE_WITHIN_MS => {
+                last.notice.merged(notice)?
+            }
+            Some(Item::Known(_) | Item::Other(_)) | None => return None,
+        };
+        let Item::Known(mut n) = self.items.remove(pos) else {
+            return None;
+        };
+        n.notice = merged;
+        n.at = at;
+        let id = n.id;
+        self.items.insert(0, Item::Known(n));
+        Some(id)
     }
 
     fn add_to_unread_found(&mut self, count: u32, at: u64) -> Option<u64> {
@@ -323,6 +488,23 @@ impl Notifications {
         true
     }
 
+    /// A sync did not go through: its line is added unless the same reason was told and no sync
+    /// has gone through since ([`Self::sync_worked`]), so an outage makes one line however many
+    /// tries fail. Returns whether it was added.
+    pub fn report_sync_failure(&mut self, reason: SyncProblem, at: u64) -> bool {
+        if self.reported_sync == Some(reason) {
+            return false;
+        }
+        self.put(Notice::SyncFailed { reason }, at);
+        self.reported_sync = Some(reason);
+        true
+    }
+
+    /// A sync went through: the next failure is news again. Returns whether anything changed.
+    pub fn sync_worked(&mut self) -> bool {
+        self.reported_sync.take().is_some()
+    }
+
     /// The matter is settled: its notifications go, and a problem's part is no longer reported.
     /// Returns whether anything changed (to be written).
     pub fn resolve(&mut self, matter: &Matter) -> bool {
@@ -351,15 +533,16 @@ impl Notifications {
         self.remove_by_user(|i| i.id().is_some_and(|id| ids.contains(&id)))
     }
 
-    /// «Elimina le lette»: every read one goes; the ones this build does not read stay.
+    /// «Elimina le lette»: every read one goes; the ones this build does not read stay, and the
+    /// «Attività» lines, which the bell does not list.
     pub fn clear_read(&mut self) -> bool {
-        self.remove_by_user(|i| matches!(i, Item::Known(Notification { read: true, .. })))
+        self.remove_by_user(|i| matches!(i, Item::Known(n) if n.read && !n.notice.is_log()))
     }
 
     /// «Elimina tutte»: every one this build reads goes, open matters too; the ones it does not
-    /// read stay.
+    /// read stay, and the «Attività» lines.
     pub fn clear_all(&mut self) -> bool {
-        self.remove_by_user(|i| matches!(i, Item::Known(_)))
+        self.remove_by_user(|i| matches!(i, Item::Known(n) if !n.notice.is_log()))
     }
 
     /// The user removes the items `gone` picks; an update notice among them is remembered, so
@@ -554,6 +737,24 @@ impl Store {
         Ok(changed)
     }
 
+    /// [`Notifications::report_sync_failure`], written when it was added.
+    pub fn report_sync_failure(&mut self, reason: SyncProblem, at: u64) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.report_sync_failure(reason, at);
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
+    /// [`Notifications::sync_worked`], written when it changed.
+    pub fn sync_worked(&mut self) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.sync_worked();
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
     /// [`Notifications::offer_update`], written when it changed.
     pub fn offer_update(&mut self, version: &str, at: u64) -> Result<bool, ErrorCode> {
         let changed = self.ready()?.offer_update(version, at);
@@ -637,7 +838,10 @@ fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Matter, Notice, Notifications, ProblemPart, Store, MAX_KEPT};
+    use super::{
+        Matter, Notice, Notifications, ProblemPart, Store, SyncProblem, MAX_KEPT, MAX_LOGGED,
+        MERGE_WITHIN_MS,
+    };
     use crate::settings::test_dir::TestDir;
     use crate::ErrorCode;
     use crate::GameKey;
@@ -1123,6 +1327,105 @@ mod tests {
         assert!(!n.mark_read(id));
         assert!(!n.mark_read(99));
         assert!(!n.mark_all_read());
+    }
+
+    fn moved(game: &str, uploaded: u32, downloaded: u32) -> Notice {
+        Notice::SavesSynced {
+            game: GameKey::parse(game).unwrap(),
+            title: "Game".into(),
+            uploaded,
+            downloaded,
+        }
+    }
+
+    #[test]
+    fn a_line_of_the_history_is_born_read_and_the_bells_removals_leave_it() {
+        let mut n = Notifications::default();
+        n.put(moved("gba:01", 2, 0), 1);
+        n.put(pad("Xbox"), 2);
+        n.put(
+            Notice::SettingsSynced {
+                uploaded: 1,
+                downloaded: 0,
+            },
+            3,
+        );
+        assert_eq!(
+            n.list().iter().map(|n| n.read).collect::<Vec<_>>(),
+            vec![true, false, true]
+        );
+        n.mark_all_read();
+        assert!(n.clear_read());
+        assert_eq!(n.list().len(), 2);
+        assert!(!n.clear_all(), "nothing of the bell's left");
+        assert_eq!(n.list().len(), 2);
+    }
+
+    #[test]
+    fn the_history_is_capped_apart_and_pushes_no_notification_out() {
+        let mut n = Notifications::default();
+        n.put(pad("Xbox"), 0);
+        for at in 0..(MAX_LOGGED as u64 + 5) {
+            n.put(moved(&format!("gba:{at:02x}"), 1, 0), at);
+        }
+        let list = n.list();
+        assert_eq!(list.len(), MAX_LOGGED + 1);
+        assert_eq!(list.last().map(|n| n.notice.clone()), Some(pad("Xbox")));
+        assert_eq!(list[0].at, MAX_LOGGED as u64 + 4);
+    }
+
+    #[test]
+    fn the_same_games_pushes_make_one_line_for_a_while() {
+        let mut n = Notifications::default();
+        let first = n.put(moved("gba:01", 1, 0), 10);
+        n.put(pad("Xbox"), 11);
+        assert_eq!(n.put(moved("gba:01", 2, 0), 20), first);
+        assert_eq!(notices(&n), vec![moved("gba:01", 2, 0), pad("Xbox")]);
+        assert_eq!(n.list()[0].at, 20);
+        // Down is another line, another game too, and so is the same push much later.
+        assert_ne!(n.put(moved("gba:01", 0, 1), 30), first);
+        assert_ne!(n.put(moved("gba:02", 0, 1), 31), first);
+        n.put(moved("gba:02", 0, 1), 32 + MERGE_WITHIN_MS);
+        assert_eq!(n.list().len(), 5);
+    }
+
+    #[test]
+    fn an_outage_makes_one_line_until_a_sync_goes_through() {
+        let dir = scratch();
+        let path = dir.path("notifications.json");
+        let offline = SyncProblem::Unreachable;
+        let mut store = Store::open(path.clone());
+        assert!(store.report_sync_failure(offline, 1).unwrap());
+        assert!(!store.report_sync_failure(offline, 2).unwrap());
+        drop(store);
+        // The app started again, still offline.
+        let mut again = Store::open(path);
+        assert!(!again.report_sync_failure(offline, 3).unwrap());
+        assert_eq!(again.list().unwrap().len(), 1);
+        // Another reason is another line; after a sync went through, so is the same one.
+        assert!(again
+            .report_sync_failure(SyncProblem::DriveFull, 4)
+            .unwrap());
+        assert!(again.sync_worked().unwrap());
+        assert!(!again.sync_worked().unwrap());
+        assert!(again
+            .report_sync_failure(SyncProblem::DriveFull, 5)
+            .unwrap());
+        assert_eq!(again.list().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn a_reason_of_a_newer_build_does_not_spoil_the_file() {
+        let bytes = br#"{ "$schema": 1, "nextId": 2, "items": [
+            { "id": 1, "at": 2, "read": true, "notice": { "kind": "syncFailed", "reason": "newer" } },
+            { "id": 0, "at": 1, "read": false, "notice": { "kind": "syncDone", "uploaded": 1, "downloaded": 0 } }
+        ], "reportedSync": "newer" }"#;
+        let mut n = Notifications::parse(bytes).unwrap();
+        assert_eq!(n.list().len(), 1);
+        assert!(n.report_sync_failure(SyncProblem::Unreachable, 3));
+        assert!(String::from_utf8(n.to_bytes())
+            .unwrap()
+            .contains("\"newer\""));
     }
 
     #[test]

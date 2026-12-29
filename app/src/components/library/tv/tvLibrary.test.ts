@@ -1,21 +1,15 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { ref } from 'vue'
 import { i18n } from '@/i18n'
 import { focusInitial } from '@/nav'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import { tvLibraryAt } from './tvLibraryAt'
 import TvLibrary from './TvLibrary.vue'
 
-const start = vi.hoisted(() => ({ press: () => {} }))
 vi.mock('@/emu', () => ({
-  emu: {
-    onMenu: (cb: () => void) => {
-      start.press = cb
-      return Promise.resolve(() => {})
-    },
-  },
+  emu: {},
   AUTO_SLOT: 0,
   isAutoSlot: (s: number) => s === 0,
 }))
@@ -25,9 +19,6 @@ vi.mock('@/components/library/useResumePoints', () => ({
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const pocket = {
   id: 'pocket',
   console: 'gba',
@@ -61,7 +52,7 @@ describe('TvLibrary, its head (r02 L01 `-t`)', () => {
   it('says the time and the last game, nothing before them', async () => {
     const root = await mountLibrary()
     const meta = root.querySelector('[data-slot="ed-hero__meta"]')!.textContent
-    expect(meta).toMatch(/^3 h played · last played: \S/)
+    expect(meta).toMatch(/^3 h played · last played \S/)
   })
 
   it('«Resume» starts the focus and the keys’ bar says it; «Game details» is its own words', async () => {
@@ -92,7 +83,10 @@ describe('TvLibrary, Start', () => {
     const tiles = [...document.querySelectorAll<HTMLElement>('[data-game="pocket"]')]
     expect(tiles).toHaveLength(2)
     tiles[1]!.querySelector<HTMLElement>('[data-slot="ed-tile__open"]')!.focus()
-    start.press()
+    // What nav.ts sends the focused element at Start (nav.test.ts).
+    document.activeElement!.dispatchEvent(
+      new CustomEvent('navstart', { bubbles: true, cancelable: true }),
+    )
     expect(w.emitted('menu')?.[0]?.[1]).toBe(true)
     await w.setProps({ menuFor: 'pocket' })
     await settle()

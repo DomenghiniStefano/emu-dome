@@ -57,11 +57,10 @@ export const PAGE_TITLE_TAB = 'tv:sr-only'
 // The lead: `body` in `ink-muted`, at most 60 characters a line.
 export const PAGE_LEAD =
   'mt-(--d-page-lead-mt) mb-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-pretty text-ink-muted tv:font-book'
-// Ridisegno 26: a page under another one (`back`). Its way back, `ed-hero__back` (bundle.css 913,
-// 914, 1589): on its own at the start, `caption` in `ink-muted`, not underlined; none in TV, where B
-// goes back.
-export const PAGE_BACK =
-  'self-start no-underline text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted tv:hidden'
-// Its title shows on the phone too: the top bar holds the section's name, not the page's.
+// Ridisegno 2 · 05: an inner page's head (`back`): the AppBar (`ed-appbar`), the lead under it.
+export const PAGE_APPBAR = 'flex flex-col'
+// In a shell the phone's bar is the AppBar already: the page's own goes.
+export const PAGE_APPBAR_SHELL = 'touch:hidden'
+// A search's results show their title on the phone too (`ownTitle`).
 export const PAGE_TITLE_SUB = 'touch:block'
 export const PAGE_ACTIONS = 'flex flex-none items-center gap-(--d-page-actions-gap)'

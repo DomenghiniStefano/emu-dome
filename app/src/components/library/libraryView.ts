@@ -5,12 +5,11 @@ import {
   type ConsoleId,
   type CoverKind,
   type FolderAccess,
-  type GameId,
   type LibraryFolder,
   type LibraryGame,
 } from '@/emu'
 import { GameMissing } from '@/design-system/components/game-cover'
-import type { ResumePoint } from '@/lib/gameDetails'
+import { startsFresh, type ResumePoint } from '@/lib/gameDetails'
 import { unavailableReason } from '@/lib/library'
 import type { Message } from '@/i18n/message'
 import { CONSOLES } from './librarySort'
@@ -23,21 +22,6 @@ export const GAMES_VIEWS = ['list', 'grid'] as const
 export type GamesView = (typeof GAMES_VIEWS)[number]
 
 export const isGamesView = (v: unknown): v is GamesView => GAMES_VIEWS.some(s => s === v)
-
-/**
- * The phone's «Riprendi» (#29: no «Continua a giocare» there): the game played last carries it
- * on its row or tile, wherever the order puts it, once its newest save is known and there is one.
- * Null otherwise: every game shows «Gioca».
- */
-export function resumeTarget(
-  recent: LibraryGame[],
-  points: Record<string, ResumePoint>,
-): GameId | null {
-  const last = recent[0]
-  if (!last?.available) return null
-  const point = points[last.id]
-  return point && !point.none ? last.id : null
-}
 
 /** A console chip: one console present, with how many games it holds. */
 export interface ConsoleChip {
@@ -104,7 +88,7 @@ export function unreachableFolders(
 
 /**
  * Why a game cannot start, as the Kit's covers and cards say it (Kit «Non disponibile»): its
- * folder out of reach (`unreachable`, `permissionLost`, `blocked`), or its file gone; none when it
+ * folder out of reach (`unreachable`, `disconnected`, `permissionLost`, `blocked`), or its file gone; none when it
  * can start.
  */
 export function missingOf(
@@ -113,6 +97,16 @@ export function missingOf(
 ): GameMissing | undefined {
   if (game.available) return undefined
   return unavailableReason(game, folders).kind === 'missing' ? GameMissing.File : GameMissing.Folder
+}
+
+/**
+ * «Riprendi» or «Gioca», the one rule of a row's ▷, a cover's button and a «Continua a giocare»
+ * card: a game played before, on any device, resumes (from its newest save, found once it opened,
+ * after the Drive pull); a game never played plays. Known from the library alone, no save read
+ * (the game details' rule with no save read yet, `startsFresh`).
+ */
+export function resumes(game: Pick<LibraryGame, 'lastPlayed' | 'playTimeSecs'>): boolean {
+  return !startsFresh(game, null)
 }
 
 /** Where «Riprendi» picks up («Automatico», «Slot 3»: ContinueCard's «Riparte da: …»); null

@@ -4,12 +4,13 @@
 // oggi») and where it resumes from (`from`: «Automatico», «Slot 3», «Salvataggio del gioco»), and
 // does the actions: `open` (the details, on the Saves tab) and `play`.
 //
-// - One action: «Riprendi» when there is somewhere to resume from (`from`), else «Gioca»; High on
+// - One action: «Riprendi» when there is somewhere to resume from (`from`, or the screen's own
+//   rule, `resume`), else «Gioca»; High on
 //   the most recent game (`lead`, the first card: the Library's one accent, and the page's first
-//   focus, `data-nav-initial`: in TV its link, A resuming), Medium on the others.
+//   focus, `data-nav-initial`: in TV its link), Medium on the others.
 //   It takes the name as its description.
 // - The whole card opens the details (its name is the link, `ed-continue__open`); the button sits
-//   above it. In TV there is no button: A on the card resumes (or plays).
+//   above it. In TV there is no button: A on the card opens the details too.
 // - `missing`: the picture dimmed, the name `ink-muted`, «Riparte da» stays, why under it; the
 //   button unavailable and described by it.
 import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
@@ -29,25 +30,34 @@ import {
   CONTINUE_FROM,
   CONTINUE_OPEN,
   CONTINUE_SHOT_ICON,
-  CONTINUE_SHOT_IMAGE,
   CONTINUE_TEXT,
   CONTINUE_WARNING,
+  continueShotImageVariants,
   continueShotVariants,
   continueTitleVariants,
 } from './variants'
 
-const props = defineProps<{
-  title: string
-  color: string
-  /** The last moment's picture. */
-  shot?: string
-  meta: string
-  /** Where it resumes from; none: nothing saved, «Gioca». */
-  from?: string
-  /** The most recent game: «Riprendi» High. */
-  lead?: boolean
-  missing?: GameMissing
-}>()
+const props = withDefaults(
+  defineProps<{
+    title: string
+    color: string
+    /** The last moment's picture. */
+    shot?: string
+    /** The picture's top kept (a DS game's upper screen, `ed-shot--top`). */
+    shotTop?: boolean
+    meta: string
+    /** Where it resumes from; none: nothing saved. */
+    from?: string
+    /** «Riprendi» rather than «Gioca», when the screen decides it (the Library: the row's and the
+     * cover's rule); not given, «Riprendi» when there is a `from`. */
+    resume?: boolean
+    /** The most recent game: «Riprendi» High. */
+    lead?: boolean
+    missing?: GameMissing
+  }>(),
+  // Not given stays undefined (not false), so `from` decides.
+  { resume: undefined },
+)
 const emit = defineEmits<{ open: []; play: [] }>()
 const texts = useDsTexts()
 
@@ -59,25 +69,16 @@ const colours = computed(() => ({
 }))
 const describedby = computed(() => (props.missing ? `${ids.title} ${ids.warning}` : ids.title))
 
-// In TV the card has no button: A on it resumes, unless the game cannot be reached (then the
-// details say why); its link is named for what A does. TV is read again on each focus (the layout
-// can change while the card is shown).
+// In TV the card has no button: A on it opens the details as a press does (package DS.md
+// «ContinueCard», a02-007 «A Apri»). There the card's link is the first focus of the most recent
+// game; TV is read again on each focus (the layout can change while the card is shown).
 const inTv = (el: Element | null | undefined) => !!el?.closest('[data-layout="tv"]')
 const link = useTemplateRef<HTMLElement>('link')
 // The app's TV mode is on the root from the first render (the first focus reads it); a Kit sample's
 // TV container is found once mounted.
 const tv = ref(document.documentElement.dataset.layout === 'tv')
 onMounted(() => (tv.value = inTv(link.value)))
-const resumes = computed(() => tv.value && !props.missing)
-const linkName = computed(() =>
-  named(resumes.value ? texts.value.gameResumeName : texts.value.continueOpen, {
-    name: props.title,
-  }),
-)
-function open(e: MouseEvent) {
-  if (inTv(e.currentTarget as Element) && !props.missing) emit('play')
-  else emit('open')
-}
+const linkName = computed(() => named(texts.value.continueOpen, { name: props.title }))
 </script>
 
 <template>
@@ -99,7 +100,7 @@ function open(e: MouseEvent) {
         alt=""
         loading="lazy"
         decoding="async"
-        :class="CONTINUE_SHOT_IMAGE"
+        :class="continueShotImageVariants({ top: shotTop })"
       />
       <Save v-else :class="CONTINUE_SHOT_ICON" />
     </span>
@@ -118,7 +119,7 @@ function open(e: MouseEvent) {
           :aria-label="linkName"
           :data-nav-initial="lead && tv ? '' : undefined"
           @focus="tv = inTv(link)"
-          @click="open"
+          @click="emit('open')"
         >
           {{ title }}
         </button>
@@ -135,7 +136,7 @@ function open(e: MouseEvent) {
           :disabled="missing !== undefined"
           :data-nav-initial="lead && !tv ? '' : undefined"
           @click="emit('play')"
-          >{{ from ? texts.gameResume : texts.gamePlay }}</Button
+          >{{ (resume ?? !!from) ? texts.gameResume : texts.gamePlay }}</Button
         >
       </div>
       <FieldNote

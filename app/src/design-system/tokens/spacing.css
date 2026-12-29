@@ -55,6 +55,9 @@
   --size-icon-lg: 24px;
   --size-icon-xl: 32px;
   --size-icon-stroke: 1.75;
+  /* A choice card laid as a row in the desktop's quick menu: its preview's width (bundle.css
+     2801). */
+  --size-choice-row-media: 72px;
   /* The page: its margin (TV: the safe area, 96 at the sides, 60 above and below) and the room
      between cards and columns. */
   --layout-margin: 32px;
@@ -140,15 +143,12 @@
   --spacing-safe-left-touch: var(--size-safe-left-touch);
 }
 /* Ridisegno 04: the containers' sizes. Not in tokens.json: the Kit's components draw them
-   (the Tabs' mark, the choice card's check and grids; `--d-row-min` and `--d-tile` are in density.css). */
+   (the choice card's check and grids; `--d-row-min` and `--d-tile` are in density.css). */
 :root {
-  /* The mark under the current tab: 3 in every density. */
-  --size-tab-mark: 3px;
   /* A choice card's check, 24 in every density (its room and place: density.css `--d-check-*`). */
   --size-check: 24px;
 }
 @theme inline reference {
-  --spacing-tab-mark: var(--size-tab-mark);
   --spacing-check: var(--size-check);
 }
 /* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, an EmptyState's
@@ -159,6 +159,10 @@
   --container-meter: 400px;
   /* An EmptyState's text: two short lines. */
   --container-text-short: 40ch;
+  /* «Schermi e immagine» on the computer (a11-010): the page and the preview beside it, side by
+     side from a column of `container-preview` (under it the page keeps the whole width). */
+  --container-preview: 720px;
+  --grid-template-columns-preview: minmax(0, 1fr) 240px;
   --grid-template-columns-choice-rows: repeat(auto-fill, minmax(240px, 1fr));
   --grid-template-columns-choice-rows-tv: repeat(
     auto-fill,
@@ -235,8 +239,9 @@
   --spacing-shell-bar-touch: 60px;
   /* The desktop's top bar, 52 (the Kit's `--d-shell-bar`, 1171: one value, so a plain token). */
   --spacing-shell-bar: 52px;
-  --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-12)));
-  --spacing-palette-top: var(--spacing-12);
+  --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-24)));
+  /* The panel 96 from the top (a13-005), TV 128 (a13-010). */
+  --spacing-palette-top: var(--spacing-24);
   /* The phone's full-screen search keeps clear of the system's bar on top. */
   --spacing-safe-top-touch: env(safe-area-inset-top, 0px);
 }
@@ -250,6 +255,7 @@
   --grid-template-rows-shell-stack: auto minmax(0, 1fr) auto;
   --grid-template-rows-shell-rail: auto minmax(0, 1fr);
   --grid-template-columns-shell-bar: 1fr auto 1fr;
+  --spacing-palette-top-tv: calc(128px * var(--tv-scale));
   /* The search's TV panel, at most 720 tall (1215): inline, so the TV frame's scale holds. */
   --spacing-palette-max-tv: min(
     calc(720px * var(--tv-scale)),
@@ -269,18 +275,27 @@
   /* A save conflict's facts: the labels' column 7.5em wide (`.ed-conflict .ed-facts`, 1123). */
   --grid-template-columns-conflict-facts: 7.5em minmax(0, 1fr);
 }
-/* Ridisegno 10: a phone's quick-menu strip slot is 120 wide (bundle.css 1063); the quick menu's
-   bottom panel 1040 (`ed-qm--bottom`, 1351) and its wide TV panel up to 1600 (`ed-qm--wide`, 1906);
-   the wide panel's saves: the slots and a column of 480 for Carica and Salva (`ed-qm__saves`, 1907);
-   in TV the side panel keeps the ButtonBar's room at its foot (1259). Names not in the Kit. */
+/* Ridisegno 10: a phone's strip slot is 120 wide (bundle.css 1063); TV's saves: the slots and a
+   column of 480 for Carica and Salva (`ed-qm__saves`, 1907); in TV a side panel keeps the
+   ButtonBar's room at its foot (1259). Names not in the Kit. */
 @theme static {
   --spacing-slot-strip: 120px;
-  /* The phone sheet's handle, 36 wide (1558). */
-  --spacing-qm-handle: 36px;
-  --container-qm-bottom: 1040px;
+  /* Ridisegno 2 · 10: the sheet's handle is a button 22 tall (bundle-aggiunte 1059); on the phone on
+     its side the base's one row gives «Riprendi il gioco» the widest column (664). */
+  --spacing-qm-handle-h: 22px;
+  --grid-template-columns-qm-base-row: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.45fr);
+  /* The phone's page cards, one row of four (bundle.css 2941-2947, 3049-3050, 3073-3077): icon and
+     arrow on top, the title below, 72 tall (60 with three). */
+  --grid-template-columns-qm-page-card: auto minmax(0, 1fr);
+  --grid-template-rows-qm-page-card: auto 1fr;
+  --spacing-qm-page-card: 72px;
+  --spacing-qm-page-card-3: 60px;
+  /* The sheet: 66 % of the game's area at rest, at most all of it but the 48 of the status bar
+     (bundle.css 2928-2929, 2992); grown, that much. */
+  --spacing-qm-sheet: 66%;
+  --spacing-qm-sheet-max: calc(100% - 48px);
 }
 @theme inline reference {
-  --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);
   --grid-template-columns-qm-saves-tv: minmax(0, 1fr) calc(480px * var(--tv-scale));
   /* Its value is density.css's `--d-qm-side-room` (Ridisegno 25f: the foot's ground reads it too). */
   --spacing-qm-side-tv: var(--d-qm-side-room);
@@ -317,4 +332,26 @@
   --spacing-update-tv-bottom: calc(
     var(--size-snackbar-tv-bottom) + var(--d-snack-h) + var(--spacing-4)
   );
+}
+/* Ridisegno 2 · 03: the phone's strip of choice cards, 124 columns (bundle.css
+   `[data-density="touch"] .ed-choices {grid-auto-columns:124px}`). Name not in the package. */
+@theme static {
+  --grid-auto-columns-choice-strip: 124px;
+}
+/* Ridisegno 2 · 02: the Snackbar on the desktop is at most 560 wide (bundle.css 2289, DS.md §4
+   «Snackbar»: «fino a 560»). Not a package name. */
+@theme static {
+  --container-snackbar-wide: 560px;
+  /* A Menu holding a row that jumps to another section is at least 280 wide (bundle.css 3566). */
+  --container-menu-jump: 280px;
+  /* The notifications' Popover (bundle.css 3549, DS.md §4 «Popover»): 400 wide, up to 600 tall and
+     32 from the window's edges. */
+  --container-notices: 400px;
+  --spacing-notices-max: min(600px, calc(100dvh - var(--spacing-16)));
+}
+/* Ridisegno 2 · 05: the phone on its side with the camera on the right (DS.md §4 «Navigation»:
+   the column on the camera's side): the page, then the section column. The package draws only the
+   camera on the left (bundle.css 1361); this is its mirror. Name not in the package. */
+@theme inline reference {
+  --grid-template-columns-shell-end: minmax(0, 1fr) auto;
 }

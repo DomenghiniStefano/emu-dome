@@ -50,7 +50,8 @@ const win = ref({ w: window.innerWidth, h: window.innerHeight, dpr: window.devic
 
 async function load() {
   try {
-    const rows = await emu.settings.page('video', { level: 'session' })
+    // The sides are on «Schermi e immagine» (the catalogue's `screens` page, Ridisegno 2 · 11).
+    const rows = await emu.settings.page('screens', { level: 'session' })
     values.value = Object.fromEntries(
       rows.filter(r => r.key.startsWith('video.surround')).map(r => [r.key, r.value]),
     )

@@ -5,6 +5,7 @@ import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav } from '@/nav'
 import ControllerLostDialog from './ControllerLostDialog.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
@@ -24,7 +25,7 @@ async function open() {
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     attachTo: document.body,
   })
-  await new Promise(r => setTimeout(r, 0))
+  await settle()
   return wrapper
 }
 
@@ -63,7 +64,7 @@ describe('ControllerLostDialog', () => {
     const play = button('Play with touch controls')
     await new Promise(r => setTimeout(r, 10))
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     expect(w.emitted('wait')).toBeUndefined()
     expect(w.emitted('touch')).toBeUndefined()
     expect(document.activeElement).toBe(play)
@@ -75,7 +76,7 @@ describe('ControllerLostDialog', () => {
     play?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
     )
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     expect(w.emitted('wait')).toBeUndefined()
     expect(document.activeElement).toBe(play)
   })

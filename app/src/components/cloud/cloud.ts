@@ -12,7 +12,8 @@ import type {
   ErrorCode,
   GameId,
 } from '@/emu'
-import type { CoverGame } from '@/components/cover/GameCover.vue'
+import type { CoverGame } from '@/components/cover/coverOf'
+import { CloudState } from '@/design-system/components/cloud-status'
 
 /** Which Google account is signed in, under «Account Google collegato»: its name and email (one
  * of them when only one is known, the email once when it is the name too); nothing in streamer
@@ -151,15 +152,35 @@ export function progressOf(
   return p && p.phase === phase && (game === null || p.game === game) ? p : null
 }
 
-/** What the top bar's sync sign shows: saves going up (after a game, at start, in the
- * background), a sync running, or a push that just ended («Copiati»); null for nothing. Pulls
- * (G03) and game files (their row's bar) are shown where they were asked for. */
-export type SyncSign = 'pushing' | 'syncing' | 'pushed'
+/**
+ * The Cloud's state in the shell (package DS.md §4 «AppShell», `ed-cloud` `data-state`): nothing
+ * without a connected Cloud (not signed in); `sync` while a transfer or a sync runs; `offline`
+ * when Google Drive cannot be reached (E07); `attention` for anything that asks the user (another
+ * failure, such as access expired E08 or Drive full E09, two versions to choose, a folder to
+ * choose); else `ok`.
+ */
+export function cloudStateOf(s: CloudStatus | null, p: CloudProgress | null): CloudState | null {
+  if (!s?.signedIn) return null
+  if ((p && p.phase !== 'done') || s.syncing) return CloudState.Sync
+  if (s.error?.code === 'cloudOffline') return CloudState.Offline
+  if (s.error || s.conflicts.length > 0 || s.chooseFolder) return CloudState.Attention
+  return CloudState.Ok
+}
 
-export function syncSign(p: CloudProgress | null, pushed: GameId | null): SyncSign | null {
-  if (p?.phase === 'pushing') return 'pushing'
-  if (p?.phase === 'syncing') return 'syncing'
-  return pushed === null ? null : 'pushed'
+/** The time the bar's button names («sincronizzato oggi alle 11:06»): the last sync, only when
+ * the Cloud is up to date (nothing waiting to go up); null otherwise. */
+export function cloudBarDetail(state: CloudState | null, s: CloudStatus | null): number | null {
+  return state === CloudState.Ok && s?.pending.length === 0 ? s.lastSync : null
+}
+
+/**
+ * What a screen reader is told when the Cloud's state changes (the shell's live region): a sync
+ * starting, and how it ended; nothing for other changes, nor while there is no Cloud.
+ */
+export function cloudToSay(before: CloudState | null, now: CloudState | null): CloudState | null {
+  if (now === null || now === before) return null
+  if (now === CloudState.Sync || before === CloudState.Sync) return now
+  return null
 }
 
 /** What a cover shows of a Drive game: the library's own row when this device has it, else its
@@ -189,30 +210,3 @@ export function bannerError(e: ErrorCode): BannerError | null {
 
 /** A cloud error's identity, for telling it once while it lasts (E07 / E08 / E09). */
 export const errorKey = (e: ErrorCode | null): string | null => (e ? e.code : null)
-
-/** Whether the focus is on the Cloud section's tabs or in their panel (inside `root`), so L1 / R1
- * moves it to the shown tab: read before the change, while the panel that goes still holds it. */
-export const focusOnTabs = (root: HTMLElement | null, focus: Element | null): boolean =>
-  !!root &&
-  !!focus &&
-  root.contains(focus) &&
-  !!focus.closest('[role="tablist"], [role="tabpanel"]')
-
-/** Whether `focus` is in `block` with no control of the block below it (its last row), so ↓
- * leaves the block. The block's controls are its buttons, links and fields. */
-export function lastRowOf(block: HTMLElement | null, focus: HTMLElement): boolean {
-  if (!block?.contains(focus)) return false
-  const bottom = focus.getBoundingClientRect().bottom
-  const controls = 'button, a[href], input'
-  const usable = ':not(:disabled):not([aria-disabled="true"])'
-  return ![...block.querySelectorAll<HTMLElement>(`:is(${controls})${usable}`)].some(
-    el => el !== focus && el.getBoundingClientRect().top >= bottom - 2,
-  )
-}
-
-/** The shown panel when the focus is on one of the Cloud section's tabs (inside `root`), for ↓
- * to enter it; null when the focus is anywhere else. */
-export function panelUnderTab(root: HTMLElement | null, focus: Element | null): HTMLElement | null {
-  if (!root || !focus || !root.contains(focus) || focus.getAttribute('role') !== 'tab') return null
-  return root.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')
-}

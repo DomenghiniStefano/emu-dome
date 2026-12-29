@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// The quick menu's pages (Kit `ed-qm__pages`): ListItems with their icon and arrow («Schermi e
-// immagine», «Controlli»), two per row, one on the phone. With `label` a `nav` named by it; without,
-// a plain group («Riavvia il gioco» after the separator).
-import { QM_PAGES } from './variants'
+// The quick menu's pages (Kit `ed-qm__pages`): ListItems with their icon and arrow («Tutti gli
+// slot», «Schermi e immagine»), as a `nav` named by `label`; without, a plain group. On the tonal
+// veil (`layout`, bundle-aggiunte 702-718): `row` one row of 3 or 4 vertical cards (the phone,
+// upright and on its side; a ListItem's `sub` is the line under its title), `list` one per row
+// (the side panel).
+import { qmPagesVariants, type QmPagesLayout } from './variants'
 
-defineProps<{ label?: string }>()
+defineProps<{ label?: string; layout: QmPagesLayout }>()
 </script>
 
 <template>
@@ -12,7 +14,7 @@ defineProps<{ label?: string }>()
     :is="label ? 'nav' : 'div'"
     data-slot="ed-qm__pages"
     :aria-label="label"
-    :class="QM_PAGES"
+    :class="qmPagesVariants({ layout })"
   >
     <slot />
   </component>

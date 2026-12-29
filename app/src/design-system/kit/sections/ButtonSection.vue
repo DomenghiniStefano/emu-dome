@@ -5,6 +5,7 @@
 // (`data-nav-focus`, `?nav` on the page's URL).
 import { Bell, Camera, Ellipsis, Heart, History, Play, Plus, Save, Search } from '@lucide/vue'
 import { File, Settings, SlidersHorizontal, Trash2, Undo2, VolumeX } from '@lucide/vue'
+import { ArrowLeft, Power } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
 import { ACCENT_IDS } from '@/design-system/lib/accent'
@@ -20,6 +21,28 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
 </script>
 
 <template>
+  <section :class="block">
+    <h3 :class="head">Indietro, Pericolo sul neutro, High spento (alla densità della pagina)</h3>
+    <div :class="row">
+      <div :class="ex">
+        <Button back :icon="ArrowLeft">Libreria</Button>
+        <span :class="cap">ed-btn--back · 36 · 44, in TV non c’è</span>
+      </div>
+      <div :class="ex">
+        <Button :tone="ButtonTone.DangerInk" :icon="Power">Chiudi il gioco</Button>
+        <span :class="cap">ed-btn--danger-ink · velo tonale, testo danger</span>
+      </div>
+      <div :class="ex">
+        <Button :emphasis="Low" :tone="ButtonTone.DangerInk">Elimina</Button>
+        <span :class="cap">Low · danger-ink (piede del Dialog di base)</span>
+      </div>
+      <div :class="ex">
+        <Button :emphasis="High" disabled>Salva</Button>
+        <span :class="cap">High spento = Medium spento</span>
+      </div>
+    </div>
+  </section>
+
   <section :class="block">
     <h3 :class="head">Scrivania · varianti</h3>
     <div :class="row">
@@ -152,9 +175,11 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
         <div :class="line">
           <Button :icon="SlidersHorizontal" label="Ordina e filtra: 2 filtri accesi" :count="2" />
           <Button :emphasis="Low" :icon="Bell" label="Notifiche: 5 da leggere" :count="5" />
+          <Button :emphasis="Low" :icon="Bell" label="Notifiche: novità da leggere" dot />
         </div>
         <span :class="cap"
-          >Badge Conteggio dopo l’icona · il numero anche nel nome accessibile</span
+          >Badge Conteggio dopo l’icona · il numero anche nel nome accessibile · Ridisegno 2: `dot`,
+          il solo punto (ed-btn__badge--dot)</span
         >
       </div>
       <div :class="ex" data-density="touch">

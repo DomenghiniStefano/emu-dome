@@ -1,5 +1,5 @@
-// The library store: loads, the newest of several reloads wins, and L11's per-console count of a
-// scan comes from the ids that were not there when it started.
+// The library store: loads, the newest of several reloads wins, and a scan's skipped files of a
+// folder the user picked are kept for the Library's E10 Banner.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   GameFamily,
@@ -155,27 +155,19 @@ describe('the library store', () => {
 })
 
 describe('a scan (L11)', () => {
-  it('counts per console only the games that were not there when it started', async () => {
+  it('follows the progress; games added and nothing skipped leave no Banner', async () => {
     bridge.get.mockResolvedValue(answer([game('a')]))
     await startLibrary()
     scan({ phase: 'started' } as LibraryScanEvent)
-    scan({ phase: 'progress', checked: 3, found: 2 } as LibraryScanEvent)
+    scan({ phase: 'progress', checked: 3, found: 2, folder: 'Giochi' } as LibraryScanEvent)
     expect(library.scanning).toBe(true)
-    expect(library.progress).toEqual({ checked: 3, found: 2 })
+    expect(library.progress).toEqual({ checked: 3, found: 2, folder: 'Giochi' })
     bridge.get.mockResolvedValue(answer([game('a'), game('b'), game('c', 'nds'), game('d', 'nds')]))
     scan(done(3))
     await flush()
     expect(library.scanning).toBe(false)
     expect(library.progress).toBeNull()
-    expect(library.summary).toEqual({ added: 3, perConsole: { gba: 1, nds: 2 }, skipped: NONE })
-  })
-
-  it('a scan that added nothing shows no summary', async () => {
-    bridge.get.mockResolvedValue(answer([game('a')]))
-    await startLibrary()
-    scan({ phase: 'started' } as LibraryScanEvent)
-    scan(done(0))
-    await flush()
+    // The games added are the Snackbar's, from `lastScan`.
     expect(library.summary).toBeNull()
   })
 
@@ -189,27 +181,6 @@ describe('a scan (L11)', () => {
     scan(done(1))
     await flush()
     expect(library.lastScan).toEqual({ run, added: 1 })
-  })
-
-  it('counts every scan since the banner was last closed (#127: the first run)', async () => {
-    bridge.get.mockResolvedValue(answer([]))
-    await startLibrary()
-    scan({ phase: 'started' } as LibraryScanEvent)
-    bridge.get.mockResolvedValue(answer([game('a')]))
-    scan(done(1))
-    await flush()
-    scan({ phase: 'started' } as LibraryScanEvent)
-    bridge.get.mockResolvedValue(answer([game('a'), game('b', 'nds')]))
-    scan(done(1))
-    await flush()
-    expect(library.summary).toEqual({ added: 2, perConsole: { gba: 1, nds: 1 }, skipped: NONE })
-    // Closed, the next scan starts a new count.
-    library.summary = null
-    scan({ phase: 'started' } as LibraryScanEvent)
-    bridge.get.mockResolvedValue(answer([game('a'), game('b', 'nds'), game('c', 'nds')]))
-    scan(done(1))
-    await flush()
-    expect(library.summary).toEqual({ added: 1, perConsole: { nds: 1 }, skipped: NONE })
   })
 
   it('says the skipped files of a folder the user picked, not of its own scans (#127)', async () => {
@@ -227,8 +198,6 @@ describe('a scan (L11)', () => {
     scan(done(0, 1, 0))
     await flush()
     expect(library.summary).toEqual({
-      added: 0,
-      perConsole: {},
       skipped: { encrypted: 1, unrecognised: 0, unavailable: 0 },
     })
     // A picker closed without a folder: the next scan says nothing more.
@@ -250,8 +219,6 @@ describe('a scan (L11)', () => {
     scan(done(0, 0, 0, 2))
     await flush()
     expect(library.summary).toEqual({
-      added: 0,
-      perConsole: {},
       skipped: { encrypted: 0, unrecognised: 0, unavailable: 2 },
     })
   })
@@ -316,7 +283,6 @@ describe('addFiles («Scegli dei file»)', () => {
   })
 })
 
-const NONE = { encrypted: 0, unrecognised: 0, unavailable: 0 }
 const done = (added: number, encrypted = 0, unrecognised = 0, unavailable = 0) =>
   ({
     phase: 'done',
@@ -470,6 +436,20 @@ describe('unavailableError', () => {
     expect(unavailableError(at('D:/Old'), folders, 'Chosen folder')).toEqual({
       code: 'libraryFolderUnreachable',
       params: { path: 'D:/Old' },
+    })
+  })
+
+  it('tells a disk that is not there apart from a folder that is gone', () => {
+    const usb: LibraryFolder = {
+      path: 'E:/Games',
+      name: 'E:/Games',
+      title: 'Games',
+      picked: false,
+      access: 'disconnected',
+    }
+    expect(unavailableError(at(usb.path), [usb], 'Chosen folder')).toEqual({
+      code: 'libraryFolderDisconnected',
+      params: { path: 'E:/Games' },
     })
   })
 

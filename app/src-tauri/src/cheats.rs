@@ -5,7 +5,7 @@
 //! An unreadable cheats file is never written over: a change is refused with `cheatsReadFailed`
 //! until it reads again (engineering rule 1).
 
-use emudome_core::cheats::{self, Cheat, Found};
+use emudome_core::cheats::{self, Cheat, CheatFormat, CheatProblem, Found};
 use emudome_core::{ErrorCode, GameFiles, GameKey, IoCause};
 use emudome_platform::PickFileError;
 use serde::Serialize;
@@ -22,12 +22,19 @@ use emudome_core::Command;
 pub struct CheatsDto {
     /// False on the 3DS (Azahar takes no cheats): the interface shows them disabled.
     supported: bool,
+    /// What the editor's «Formato» offers, the first one for a new code.
+    formats: Vec<CheatFormat>,
     cheats: Vec<Cheat>,
 }
 
-fn files(app: &AppHandle, game: &GameKey) -> GameFiles {
+/// The game's files, where the saves are now: refused while they cannot be used (their folder
+/// not there, a move under way), so a chosen folder is never made by a cheat written into it.
+fn files(app: &AppHandle, game: &GameKey) -> Result<GameFiles, ErrorCode> {
     crate::migration::wait(app);
-    GameFiles::new(&app.state::<AppState>().save_dir(), game)
+    Ok(GameFiles::new(
+        &app.state::<AppState>().saves_ready()?,
+        game,
+    ))
 }
 
 /// The game's cheats; `cheatsReadFailed` when the file is there but unreadable.
@@ -78,14 +85,26 @@ fn ensure_supported(game: &GameKey) -> Result<(), ErrorCode> {
 pub async fn cheats_get(app: AppHandle, game: GameKey) -> Result<CheatsDto, ErrorCode> {
     crate::blocking(app, move |app| {
         let supported = cheats::supported(game.console());
-        let cheats = current(&files(app, &game))?;
-        Ok(CheatsDto { supported, cheats })
+        let cheats = current(&files(app, &game)?)?;
+        let formats = cheats::formats(game.console()).to_vec();
+        Ok(CheatsDto {
+            supported,
+            formats,
+            cheats,
+        })
     })
     .await?
 }
 
+/// L08: the lines of a code being typed that are not `format` codes of the game's console.
+#[tauri::command]
+pub fn cheats_check(game: GameKey, format: CheatFormat, code: String) -> Vec<CheatProblem> {
+    cheats::check(game.console(), format, &code)
+}
+
 /// L08: `list` becomes the game's cheats (added, edited, switched, removed, reordered): what was
-/// saved comes back, trimmed. `cheatInvalid` when one has no code.
+/// saved comes back, trimmed. `cheatInvalid` when one has no code, `cheatMalformed` when one that
+/// names a format does not have its shape.
 #[tauri::command]
 pub async fn cheats_set(
     app: AppHandle,
@@ -95,7 +114,10 @@ pub async fn cheats_set(
     crate::blocking(app, move |app| {
         ensure_supported(&game)?;
         let list = cheats::cleaned(list).ok_or(ErrorCode::CheatInvalid)?;
-        let files = files(app, &game);
+        if let Some(line) = cheats::malformed_line(game.console(), &list) {
+            return Err(ErrorCode::CheatMalformed { line });
+        }
+        let files = files(app, &game)?;
         // Never over a file that does not read.
         current(&files)?;
         store(app, &game, &files, &list)?;
@@ -126,7 +148,7 @@ fn pick_failed(e: PickFileError) -> ErrorCode {
 pub async fn cheats_import(app: AppHandle, game: GameKey) -> Result<Option<Vec<Cheat>>, ErrorCode> {
     crate::blocking(app, move |app| {
         ensure_supported(&game)?;
-        let files = files(app, &game);
+        let files = files(app, &game)?;
         // Read first: an unreadable file is said before the picker opens.
         let mut list = current(&files)?;
         let picked = match emudome_platform::pick_cheats_file(app, cheats::MAX_IMPORT_BYTES) {

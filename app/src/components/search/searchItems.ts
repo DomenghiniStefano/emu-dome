@@ -21,7 +21,7 @@ import {
   Rewind,
   Rows2,
   Save,
-  Settings2,
+  Settings,
   Snail,
 } from '@lucide/vue'
 import { PaletteGroup, type PaletteItem } from '@/design-system/components/command-palette'
@@ -72,7 +72,9 @@ const GROUP = {
 /** `item` as the palette draws it; `suggestion`: in «Forse cercavi». A game has no icon: its
  * cover comes through the palette's `lead` slot. */
 export function paletteItem(item: SearchItem, suggestion = false): PaletteItem {
-  const sub = item.reason ?? (item.kind === 'action' ? undefined : item.where)
+  // Only an action can be unavailable.
+  const reason = item.kind === 'action' ? item.reason : null
+  const sub = item.kind === 'action' ? reason : item.where
   return {
     id: itemId(item),
     group: suggestion ? PaletteGroup.Suggestions : GROUP[item.kind],
@@ -84,8 +86,8 @@ export function paletteItem(item: SearchItem, suggestion = false): PaletteItem {
       item.kind === 'action'
         ? ACTION_ICONS[item.id]
         : item.kind === 'setting'
-          ? Settings2
+          ? Settings
           : undefined,
-    disabled: item.reason !== null,
+    disabled: reason !== null,
   }
 }

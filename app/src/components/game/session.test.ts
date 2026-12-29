@@ -110,6 +110,7 @@ describe('crashReport', () => {
     core: 'mgba',
     resumable: false,
     newestSave: null,
+    newestSaveKind: null,
     autosaveOnExit: true,
     quickSlot: 1,
     stateLoadBlock: null,

@@ -56,6 +56,7 @@ async function hud(
   stats: { emuFps: number; targetFps: number } | null = null,
   speed?: string,
   touchControls = false,
+  menuAway = false,
 ) {
   toasts = createToasts()
   const Root = defineComponent({
@@ -69,6 +70,7 @@ async function hud(
           fps: null,
           stats,
           menuOpen: false,
+          menuAway,
           mode: 'webview',
           inset: NO_INSET,
           touchControls,
@@ -92,6 +94,14 @@ describe('GameHud', () => {
     expect(box.style.left).toBe('40px')
     expect(box.style.width).toBe('1200px')
     expect((w.find('[data-slot="ed-hud-layer"]').element as HTMLElement).style.left).toBe('')
+  })
+
+  it('the menu button shows over the game, not over the resume question or the close', async () => {
+    expect((await hud()).find('[data-slot="ed-menu-btn"]').exists()).toBe(true)
+    wrapper?.unmount()
+    expect(
+      (await hud(null, undefined, false, true)).find('[data-slot="ed-menu-btn"]').exists(),
+    ).toBe(false)
   })
 
   it('a game with no free band around it: the speed is announced, not drawn', async () => {

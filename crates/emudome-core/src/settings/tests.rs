@@ -1582,8 +1582,9 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // `pad.idplace`, #242), plus the toolbar's three rows (`pad.toolbar`, `pad.tbedge`,
     // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`), plus the touchpad's
     // `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353: `pad.inputdisp` is the input display),
-    // less the touchpad's two again (dropped by the redesign, settings layout 6).
-    assert_eq!(ENTRIES.len(), 185);
+    // less the touchpad's two again (dropped by the redesign, settings layout 6), less the ten
+    // rows of later phases that no frame draws and `library.group` (Trello #375).
+    assert_eq!(ENTRIES.len(), 174);
 }
 
 #[test]
@@ -1593,8 +1594,17 @@ fn keys_are_unique_and_belong_to_a_page() {
         assert!(seen.insert(e.key), "duplicate key {}", e.key);
         let (prefix, key) = e.key.split_once('.').expect("key is <prefix>.<key>");
         assert!(PAGES.contains(&e.page()), "{}: unknown page", e.key);
-        // The key's prefix is its page, but on «Avanzate», which kept the old keys.
-        let kept = e.page() == "advanced" && ["perf", "cores", "adv"].contains(&prefix);
+        // The key's prefix is its page, but where a page took rows of another and the keys stayed
+        // (Ridisegno 2 · 11): «Motore di emulazione», «Schermi e immagine» (the effect, the
+        // picture and the sides), «Velocità di gioco» («Audio fuori da 1×»), «Generale» (the
+        // presets).
+        let kept = match e.page() {
+            "engine" => ["perf", "cores"].contains(&prefix),
+            "screens" => ["fx", "video"].contains(&prefix),
+            "speed" => e.key == "audio.ff",
+            "general" => prefix == "presets",
+            _ => false,
+        };
         assert!(prefix == e.page() || kept, "{}: page {}", e.key, e.page());
         assert!(
             !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric()),
@@ -1687,6 +1697,107 @@ fn the_groups_list_every_page_once_in_page_order() {
 }
 
 #[test]
+fn the_tree_is_the_packages() {
+    // SCHERMATE.md «11 · Impostazioni» (Ridisegno 2 · 11): Cloud on top, untitled; Gioco,
+    // Controlli, App; «Avanzate» one row at the end of App, its four pages opened from there.
+    let ids: Vec<&str> = GROUPS.iter().map(|g| g.id).collect();
+    assert_eq!(ids, ["top", "game", "controls", "app", "advanced"]);
+    let pages: Vec<Vec<&str>> = GROUPS.iter().map(|g| g.pages.to_vec()).collect();
+    assert_eq!(
+        pages,
+        [
+            vec!["cloud"],
+            vec!["screens", "video", "audio", "speed", "saves"],
+            vec!["touch", "pad"],
+            vec!["general", "library", "a11y", "about"],
+            vec!["bios", "consoles", "engine", "online"],
+        ]
+    );
+    let flags: Vec<(bool, bool)> = GROUPS.iter().map(|g| (g.untitled, g.folded)).collect();
+    assert_eq!(
+        flags,
+        [
+            (true, false),
+            (false, false),
+            (false, false),
+            (false, false),
+            (false, true)
+        ]
+    );
+    // Only the first is untitled and only the last folded: the interface draws them by the flag.
+    assert!(GROUPS.iter().skip(1).all(|g| !g.untitled));
+    assert!(GROUPS.iter().rev().skip(1).all(|g| !g.folded));
+}
+
+#[test]
+fn the_rows_read_at_a_games_start_say_so() {
+    // DS.md §3, class C (frames a11-008, a11-038, a11-050): «Vale dal prossimo avvio di un
+    // gioco.»; the schema carries it only where it holds.
+    let next: Vec<&str> = ENTRIES
+        .iter()
+        .filter(|e| e.next_game)
+        .map(|e| e.key)
+        .collect();
+    // `video.api`: the GPU is opened again on a changed API when a game starts (frames a11-004,
+    // a11-007).
+    assert_eq!(next, ["video.api", "speed.spstart", "saves.resume"]);
+    let json = serde_json::to_value(super::schema(Device::Desktop)).expect("schema serializes");
+    let rows = json["entries"].as_array().expect("entries");
+    let flag = |key: &str| {
+        rows.iter()
+            .find(|r| r["key"] == key)
+            .map(|r| r.get("nextGame").cloned())
+    };
+    assert_eq!(flag("speed.spstart"), Some(Some(json!(true))));
+    assert_eq!(flag("video.api"), Some(Some(json!(true))));
+    assert_eq!(flag("video.fps"), Some(None));
+}
+
+#[test]
+fn screens_and_picture_is_one_page_in_the_quick_menus_order() {
+    // «Schermi e immagine» in place of Video › Immagine, Effetti schermo and Schermi di DS e 3DS.
+    let sections = |page: &str| -> Vec<(&str, Vec<&str>)> {
+        SECTIONS
+            .iter()
+            .filter(|s| s.page == page)
+            .map(|s| (s.id, s.keys.to_vec()))
+            .collect()
+    };
+    let screens = sections("screens");
+    let ids: Vec<&str> = screens.iter().map(|(id, _)| *id).collect();
+    // The quick menu's order (SCHERMATE.md T01): the DS / 3DS layout, the effect, the picture, the
+    // rest of the two screens, the sides.
+    assert_eq!(ids, ["layout", "effect", "image", "screens", "surround"]);
+    assert_eq!(screens[0].1, ["screens.cycle", "screens.custom"]);
+    assert_eq!(
+        screens[1].1,
+        ["fx.fxpick", "fx.fxint", "fx.fxbright", "fx.fxfile"]
+    );
+    assert_eq!(
+        screens[2].1,
+        ["video.scale", "video.filter", "video.aspect"]
+    );
+    // Video keeps the window, the counter and the graphics, not the picture.
+    let video: Vec<&str> = sections("video")
+        .into_iter()
+        .flat_map(|(_, keys)| keys)
+        .collect();
+    assert!(!video
+        .iter()
+        .any(|k| k.starts_with("video.surround") || screens[2].1.contains(k)));
+    // «Audio fuori da 1×» moved to «Velocità di gioco», under the two speeds.
+    let speed = sections("speed");
+    assert_eq!(&speed[0].1[..3], ["speed.ffval", "speed.slow", "audio.ff"]);
+    assert!(!sections("audio")[0].1.contains(&"audio.ff"));
+    // The presets close «Generale»; no page of their own.
+    let general: Vec<&str> = sections("general").iter().map(|(id, _)| *id).collect();
+    assert_eq!(general, ["look", "behaviour", "presets", "file"]);
+    for gone in ["fx", "presets", "advanced"] {
+        assert!(!PAGES.contains(&gone), "{gone} is still a page");
+    }
+}
+
+#[test]
 fn every_entry_is_in_one_section_of_its_page_in_catalogue_order() {
     let mut seen = HashSet::new();
     let mut order = Vec::new();
@@ -1711,7 +1822,12 @@ fn sliders_levels_and_phases_are_sane() {
             assert!(min < max && step > 0, "{}: range", e.key);
         }
         assert!(!e.levels.list().is_empty(), "{}: no level", e.key);
-        assert!((1..=5).contains(&e.phase), "{}: phase {}", e.key, e.phase);
+        assert!(
+            (1..=CURRENT_PHASE).contains(&e.phase),
+            "{}: phase {}",
+            e.key,
+            e.phase
+        );
     }
     assert_eq!(CURRENT_PHASE, 3);
 }
@@ -1950,37 +2066,39 @@ fn synonyms_point_at_entries_and_reach_the_schema() {
 }
 
 #[test]
-fn avanzate_holds_performance_engines_and_tools_with_their_keys() {
-    // T14 (#59 item 10): «Prestazioni», «Opzioni avanzate dell'emulatore» and «Strumenti
-    // avanzati» are one page, between «Opzioni per console» and «Online e integrazioni».
+fn the_engine_page_holds_performance_engines_and_tools_with_their_keys() {
+    // T14 (#59 item 10): «Prestazioni» and «Opzioni avanzate dell'emulatore» are one page,
+    // «Motore di emulazione» (Ridisegno 2 · 11), under «Avanzate» between «Opzioni per console»
+    // and «Online e integrazioni».
     let keys: Vec<&str> = ENTRIES
         .iter()
-        .filter(|e| e.page() == "advanced")
+        .filter(|e| e.page() == "engine")
         .map(|e| e.key)
         .collect();
     let count = |prefix: &str| keys.iter().filter(|k| k.starts_with(prefix)).count();
-    assert_eq!(keys.len(), 19);
-    assert_eq!((count("perf."), count("cores."), count("adv.")), (4, 10, 5));
+    assert_eq!(keys.len(), 14);
+    assert_eq!((count("perf."), count("cores.")), (4, 10));
     let sections: Vec<&str> = SECTIONS
         .iter()
-        .filter(|s| s.page == "advanced")
+        .filter(|s| s.page == "engine")
         .map(|s| s.id)
         .collect();
-    assert_eq!(sections, ["mgba", "perf", "melonds", "azahar", "tools"]);
-    let system = GROUPS.iter().find(|g| g.id == "system").map(|g| g.pages);
+    assert_eq!(sections, ["mgba", "perf", "melonds", "azahar"]);
+    let advanced = GROUPS.iter().find(|g| g.id == "advanced").map(|g| g.pages);
     assert_eq!(
-        system,
-        Some(&["bios", "consoles", "advanced", "online", "about"][..])
+        advanced,
+        Some(&["bios", "consoles", "engine", "online"][..])
     );
-    // 17 numbered pages (T02–T19 without T15, T20) and Cloud; T01 is the interface's own.
-    assert_eq!(PAGES.len(), 18);
+    // 16 pages of entries; «Impostazioni più usate», «Spazio» and the «Avanzate» row's page are
+    // the interface's own.
+    assert_eq!(PAGES.len(), 16);
     for gone in ["cores", "perf", "adv"] {
         assert!(!PAGES.contains(&gone), "{gone} is still a page");
     }
     // Not a «Tutti i giochi» only page: the scope bar shows there.
     assert!(ENTRIES
         .iter()
-        .any(|e| e.page() == "advanced" && e.levels.console));
+        .any(|e| e.page() == "engine" && e.levels.console));
 }
 
 #[test]
@@ -2129,7 +2247,7 @@ fn show_if_reaches_the_schema_only_where_set() {
     );
     assert_eq!(
         row("perf.frameskip").map(|r| r["page"].clone()),
-        Some(json!("advanced"))
+        Some(json!("engine"))
     );
 }
 
@@ -2329,7 +2447,7 @@ fn the_most_used_reach_the_schema() {
         .filter(|e| e.most_used)
         .map(|e| e.key)
         .collect();
-    assert_eq!(most.len(), 6);
+    assert_eq!(most.len(), 7);
     let json = serde_json::to_value(&schema).unwrap();
     let scale = json["entries"]
         .as_array()
@@ -2369,7 +2487,7 @@ fn game_overrides_list_the_game_values_with_the_console_value_beside() {
             (vol, Value::Int(30), Value::Int(50), Level::Global),
         ]
     );
-    assert_eq!(list[0].page, "video");
+    assert_eq!(list[0].page, "screens");
 
     // Another game of the same console has none.
     let other = GameKey::parse("gba:0de7").unwrap();
@@ -2536,6 +2654,24 @@ fn gbc_console_level_changes_reach_the_core_and_not_gb() {
     // The Game Boy console keeps its own values.
     let s = settings(&dir);
     assert!(gb_options(s, ConsoleId::Gb).contains(&("mgba_gb_model".into(), "Autodetect".into())));
+}
+
+#[test]
+fn the_grey_palette_is_mgbas_grayscale_without_a_hardware_preset() {
+    let dir = TestDir::new("gb-core-grey");
+    let mut s = settings(&dir);
+    let gb = Scope::Console {
+        console: ConsoleId::Gb,
+    };
+    s.set("consoles.gbpal", &gb, Value::Text("gray".into()))
+        .unwrap();
+    let out = gb_options(s, ConsoleId::Gb);
+    for pair in pairs(&[
+        ("mgba_gb_colors", "Grayscale"),
+        ("mgba_gb_colors_preset", "0"),
+    ]) {
+        assert!(out.contains(&pair), "{pair:?} missing from {out:?}");
+    }
 }
 
 #[test]
@@ -2894,6 +3030,13 @@ fn a_date_and_time_is_a_real_minute_within_the_entry_years() {
     assert_eq!(range("saves.rtcdays"), (-364, 364));
     assert_eq!(range("saves.rtchours"), (-23, 23));
     assert_eq!(range("saves.rtcminutes"), (-59, 59));
+    // Only the days the core takes are offered; one saved between them is still read.
+    let days = entry("saves.rtcdays").unwrap();
+    assert!(matches!(
+        days.kind,
+        Kind::Slider { values, .. } if values == super::core_values::DAY_OFFSETS
+    ));
+    assert!(days.accepts_value(&Value::Int(45)));
 }
 
 #[test]
@@ -3248,17 +3391,10 @@ fn the_entries_not_wired_yet_are_these() {
     assert_eq!(
         unwired,
         [
-            "video.portrait",
-            "screens.second",
             "screens.stereo",
-            "speed.runahead",
-            "library.group",
             "library.covers",
             "bios.b3ds",
-            "adv.advon",
-            "adv.framecnt",
             "online.wfc",
-            "online.discord",
         ]
     );
     // Actions and preset cards are carried out by the interface: these are.
@@ -3270,15 +3406,16 @@ fn the_entries_not_wired_yet_are_these() {
     assert_eq!(
         carried_out,
         [
-            "saves.import",
-            "saves.space",
-            "pad.dev1",
-            "pad.dev2",
-            "library.hidden",
             "cloud.acct",
             "cloud.space",
             "cloud.sgames",
+            "saves.import",
+            "saves.savedir",
+            "saves.space",
+            "pad.dev1",
+            "pad.dev2",
             "presets.preset",
+            "library.hidden",
             "about.ver",
             "about.upd",
             "about.news",
@@ -3410,7 +3547,15 @@ fn the_screens_rows_are_about_the_two_screen_consoles_only() {
         .filter(|c| crate::screens::console_screens(*c).len() == 2)
         .collect();
     assert_eq!(super::catalog::TWO_SCREENS, two.as_slice());
-    for e in ENTRIES.iter().filter(|e| e.page() == "screens") {
+    // The blocks «Disposizione degli schermi» and «Schermi di DS e 3DS» of «Schermi e immagine» (its
+    // other blocks are every console's).
+    let block: Vec<&str> = SECTIONS
+        .iter()
+        .filter(|s| s.page == "screens" && (s.id == "layout" || s.id == "screens"))
+        .flat_map(|s| s.keys.iter().copied())
+        .collect();
+    assert!(!block.is_empty());
+    for e in block.iter().filter_map(|k| entry(k)) {
         let consoles = e.applies_to();
         assert!(
             !consoles.is_empty() && consoles.iter().all(|c| two.contains(c)),

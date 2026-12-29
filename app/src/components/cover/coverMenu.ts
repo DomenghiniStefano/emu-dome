@@ -1,4 +1,4 @@
-// The grouping item of a game's «…» (the library tile's GameTileMenu, the details' DetailsMenu).
+// The grouping item of a game (the library tile's «…», GameTileMenu; the details' «File» tab).
 // Pure.
 import type { LibraryGame } from '@/emu'
 

@@ -1,5 +1,5 @@
-// An action still to come: «Cartella dei salvataggi» is its «Prossimamente» Badge alone (r11
-// «Salvataggi»); another one keeps its faded button with the reason («Importa le impostazioni»).
+// An action still to come keeps its faded button with the reason and its «Prossimamente» Badge
+// («Importa le impostazioni»).
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -60,13 +60,7 @@ async function row(entry: SettingEntry) {
 }
 
 describe('an action row still to come', () => {
-  it('«Cartella dei salvataggi»: the Badge, no button', async () => {
-    const w = await row(action('saves.savedir', 'saves'))
-    expect(w.find('[data-slot="ed-badge"]').exists()).toBe(true)
-    expect(w.find('button').exists()).toBe(false)
-  })
-
-  it('another action keeps its button, unavailable', async () => {
+  it('keeps its button, unavailable, and its Badge', async () => {
     const w = await row(action('presets.importset', 'presets'))
     expect(w.find('[data-slot="ed-badge"]').exists()).toBe(true)
     expect(w.find('button').attributes('aria-disabled')).toBe('true')

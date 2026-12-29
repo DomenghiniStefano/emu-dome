@@ -1,2 +1,2 @@
 export { default as ScopeBar } from './ScopeBar.vue'
-export type { ScopeLevel } from './scopeBar'
+export { ScopeKind, SCOPE_KINDS } from './scopeBar'

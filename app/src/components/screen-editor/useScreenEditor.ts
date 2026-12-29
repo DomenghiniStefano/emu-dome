@@ -1,5 +1,5 @@
 // The C09 screens editor's state and what it does (Trello #28). With a game open, every change is
-// shown on the game at once through the Session level (`screens.custom` «in prova» and the
+// shown on the game at once through the Session level (`screens.custom` as a preview and the
 // custom layout shown); «Salva» stores it for the console's games or for this game only and drops
 // the preview, «Annulla» drops it and shows again the layout of before. From Settings (no game)
 // it edits the page's scope directly, nothing previewed. The geometry is screenEditor.ts's.

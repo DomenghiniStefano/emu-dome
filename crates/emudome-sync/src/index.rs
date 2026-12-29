@@ -274,6 +274,34 @@ impl SyncIndex {
         })
     }
 
+    /// Forgets the entries of every game (`<console>/<hex>/…`) in one write; the settings and the
+    /// library lists keep theirs, and so do the root and the changes token. For saves that are
+    /// other bytes than the ones synced (another folder of saves taken as it is): with no base,
+    /// a side that differs from Drive is a conflict the user is asked about, never a push of
+    /// older saves over newer ones. How many entries went.
+    pub fn forget_games(&self) -> Result<usize, SyncError> {
+        let mut inner = self.inner();
+        inner.readable()?;
+        let games: Vec<String> = inner
+            .data
+            .files
+            .keys()
+            .filter(|path| game_folder(path).is_some())
+            .cloned()
+            .collect();
+        if games.is_empty() {
+            return Ok(0);
+        }
+        let before: Vec<(String, Entry)> = games
+            .iter()
+            .filter_map(|p| inner.data.files.remove(p).map(|e| (p.clone(), e)))
+            .collect();
+        inner.save().inspect_err(|_| {
+            inner.data.files.extend(before);
+        })?;
+        Ok(games.len())
+    }
+
     /// Whether any file was ever synced from this device.
     pub fn has_entries(&self) -> bool {
         !self.inner().data.files.is_empty()
@@ -449,6 +477,39 @@ mod tests {
             index.set(path, entry("aa")).unwrap();
         }
         assert_eq!(index.synced_games(), 2);
+    }
+
+    #[test]
+    fn forgetting_the_games_keeps_the_settings_the_lists_and_the_root() {
+        let dir = TestDir::new("index-forget-games");
+        let index = SyncIndex::open(&dir.path("sync"));
+        assert_eq!(index.forget_games().unwrap(), 0, "nothing to write");
+        assert!(!dir.path("sync/index.json").exists());
+        for path in [
+            "gba/1a2b/game.sav",
+            "nds/3c4d/game.sav",
+            "settings/global.json",
+            "library/device.json",
+        ] {
+            index.set(path, entry("aa")).unwrap();
+        }
+        let root = RootFolder {
+            id: "root1".into(),
+            name: "EmuDome".into(),
+        };
+        index.set_root(root.clone(), true).unwrap();
+
+        assert_eq!(index.forget_games().unwrap(), 2);
+
+        assert_eq!(index.get("gba/1a2b/game.sav"), None);
+        assert_eq!(index.synced_games(), 0);
+        assert_eq!(index.get("settings/global.json"), Some(entry("aa")));
+        assert_eq!(index.root(), Some(root));
+        // On disk too: another handle reads the same.
+        let again = SyncIndex::open(&dir.path("sync"));
+        assert_eq!(again.get("nds/3c4d/game.sav"), None);
+        assert_eq!(again.get("library/device.json"), Some(entry("aa")));
+        assert!(on_disk(&dir)["files"].get("gba/1a2b/game.sav").is_none());
     }
 
     #[test]

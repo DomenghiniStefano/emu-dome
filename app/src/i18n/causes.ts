@@ -42,6 +42,8 @@ export const CAUSE_CODES: Record<CauseCode, CauseSet> = {
   padMappingsWriteFailed: 'data',
   padMappingsReadFailed: 'data',
   cheatsFileUnreadable: 'cheatsFileUnreadable',
+  savesMoveFailed: 'savesMoveFailed',
+  savesLocationUnreadable: 'data',
 }
 
 export const IO_CAUSES: Record<IoCause, true> = {

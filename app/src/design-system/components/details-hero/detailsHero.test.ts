@@ -1,16 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick, ref } from 'vue'
+import { h, ref } from 'vue'
 import { dispatchNav, focusInitial } from '@/nav'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { scope, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { MenuItem } from '@/design-system/components/menu'
 import DetailsHero from './DetailsHero.vue'
 import { HeroForm } from './variants'
 
 useNavHarness()
-
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 
 const game = {
   title: 'Pocket Quest',
@@ -24,11 +20,10 @@ const buttons = (root: Element) => [
 
 describe('DetailsHero', () => {
   it('is a section named by the game; the focus starts on «Resume»; each action does its own', async () => {
-    const onBack = vi.fn()
     const onPlay = vi.fn()
     const onFavourite = vi.fn()
     const root = await scope(() => [
-      h(DetailsHero, { ...game, resume: true, favourite: true, onBack, onPlay, onFavourite }),
+      h(DetailsHero, { ...game, resume: true, favourite: true, onPlay, onFavourite }),
     ])
     const section = root.querySelector('[data-slot="ed-hero"]')!
     const title = section.querySelector('h1')!
@@ -41,8 +36,8 @@ describe('DetailsHero', () => {
     expect(onPlay).toHaveBeenCalledTimes(1)
     fav!.click()
     expect(onFavourite).toHaveBeenCalledTimes(1)
-    root.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!.click()
-    expect(onBack).toHaveBeenCalledTimes(1)
+    // Ridisegno 2 · 05: the way back is the shell bar's pill, not the head's.
+    expect(root.querySelector('[data-slot="ed-hero__back"]')).toBeNull()
   })
 
   it('a file that is gone: «Play» unavailable, described by what to do', async () => {
@@ -118,11 +113,6 @@ describe('DetailsHero', () => {
     const heroes = [...root.querySelectorAll('[data-slot="ed-hero"]')]
     expect(heroes).toHaveLength(Object.values(HeroForm).length)
     for (const hero of heroes) expect(hero.classList).toContain('shrink-0')
-  })
-
-  it("its way back is not underlined, as the Kit's `ed-hero__back`", async () => {
-    const root = await scope(() => [h(DetailsHero, { ...game, onBack: vi.fn() })])
-    expect(root.querySelector('[data-slot="ed-hero__back"]')!.classList).toContain('no-underline')
   })
 
   it('the Game form focuses and opens the copy that is laid out, one per density', async () => {

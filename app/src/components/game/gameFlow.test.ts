@@ -1,7 +1,7 @@
 // The game flow's watchdogs (E11 hang, E12 slow): module-level state, reset by `gameStarted`.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Stats } from '@/emu'
-import { SLOW_MS, flow, gameStarted, sample } from './gameFlow'
+import { SLOW_MS, flow, gameStarted, sample, sceneDived, untilDived } from './gameFlow'
 
 // What Rust sends in `GameInfo.stallMs`: a 2D core's limit, and one that compiles shaders on its
 // emulation thread (`CoreProfile::stall_ms`). The values only stand for the two cases.
@@ -156,5 +156,26 @@ describe('gameStarted', () => {
     gameStarted(STALL_MS)
     expect(flow.crashed).toBeNull()
     expect(flow.slow).toBeNull()
+  })
+})
+
+describe('the opening scene’s dive', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('ends when the scene says so, or after its longest, never earlier', async () => {
+    vi.useFakeTimers()
+    let ended = false
+    void untilDived().then(() => (ended = true))
+    sceneDived()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ended).toBe(true)
+
+    // A scene that never reports: the game shows all the same, at the limit.
+    ended = false
+    void untilDived().then(() => (ended = true))
+    await vi.advanceTimersByTimeAsync(3999)
+    expect(ended).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(ended).toBe(true)
   })
 })

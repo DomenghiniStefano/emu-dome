@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { Gauge, RefreshCw } from '@lucide/vue'
 import { i18n } from '@/i18n'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, nextMillisecond } from '@/design-system/components/navHarness'
 import GameToolbar from './GameToolbar.vue'
 import type { Edge } from './toolbarGeometry'
 import { ToolId } from './toolbarTools'
@@ -17,8 +17,11 @@ vi.mock('@/emu', () => ({ emu: {} }))
 
 useNavHarness()
 
+/** Not navHarness's `settle`: its macrotask lets the popper measure happy-dom's empty layout and
+ * flip the panel's side, which these tests read as asked. The press still needs its millisecond. */
 const settle = async () => {
   for (let i = 0; i < 8; i++) await nextTick()
+  nextMillisecond()
 }
 
 function tool(id: ToolId, name: string, more: Partial<ToolView> = {}): ToolView {

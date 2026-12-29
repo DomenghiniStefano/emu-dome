@@ -1,9 +1,9 @@
 // The licences page and «Novità», mounted: the texts whole, the focus at every move (a row pressed,
 // the files still being read, the way back), an answer that is no longer wanted, and the failures.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Licence } from '@/emu'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { i18n } from '@/i18n'
 import { dispatchNav } from '@/nav'
 import LicencesPage from './LicencesPage.vue'
@@ -61,22 +61,22 @@ describe('LicencesPage', () => {
       Promise.resolve(`${id} ${file}\n\nThe end of ${file}`),
     )
     const w = show(LicencesPage)
-    await flushPromises()
+    await settle()
     for (const key of ['intro', 'games', 'trademarks'] as const)
       expect(w.text()).toContain(t(`about.licences.${key}`))
     await press('Beta')
-    await flushPromises()
+    await settle()
     expect(w.text()).toContain('https://example.org/b')
     expect(w.text()).toContain('The end of L.txt')
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     expect(focused()).toContain('Beta')
     await press('Alpha')
-    await flushPromises()
+    await settle()
     expect(w.text()).toContain('a L.txt')
     expect(w.text()).toContain('The end of N.txt')
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     expect(w.emitted('close')).toBeUndefined()
     dispatchNav('back')
     expect(w.emitted('close')).toHaveLength(1)
@@ -84,7 +84,7 @@ describe('LicencesPage', () => {
 
   it('opens on the first licence row; up reaches the texts above it', async () => {
     show(LicencesPage)
-    await flushPromises()
+    await settle()
     expect(focused()).toContain('Alpha')
     dispatchNav('up')
     expect(focused()).toBe(t('about.licences.trademarks'))
@@ -94,13 +94,13 @@ describe('LicencesPage', () => {
     let answer: (rows: Licence[]) => void = () => {}
     bridge.licences.mockImplementation(() => new Promise<Licence[]>(ok => (answer = ok)))
     show(LicencesPage)
-    await flushPromises()
+    await settle()
     const intro = [...document.querySelectorAll<HTMLElement>('[tabindex="0"]')].find(
       el => el.textContent?.trim() === t('about.licences.intro'),
     )!
     intro.focus()
     answer([row('a', 'Alpha', ['L.txt'])])
-    await flushPromises()
+    await settle()
     expect(document.activeElement).toBe(intro)
   })
 
@@ -108,15 +108,16 @@ describe('LicencesPage', () => {
     let answer: (text: string) => void = () => {}
     bridge.licenceText.mockImplementation(() => new Promise<string>(ok => (answer = ok)))
     const w = show(LicencesPage)
-    await flushPromises()
+    await settle()
     await press('Beta')
-    await flushPromises()
+    await settle()
     expect(w.text()).toContain(t('about.reading'))
-    expect(focused()).toBe(t('about.licences.title'))
+    // The focus on the page's round way back, named «Indietro».
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-appbar__back')
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     answer('late text')
-    await flushPromises()
+    await settle()
     expect(w.text()).not.toContain('late text')
     expect(focused()).toContain('Beta')
   })
@@ -124,9 +125,9 @@ describe('LicencesPage', () => {
   it('a text that cannot be read reaches the user and stops the reading', async () => {
     bridge.licenceText.mockRejectedValue('unreadable')
     const w = show(LicencesPage)
-    await flushPromises()
+    await settle()
     await press('Beta')
-    await flushPromises()
+    await settle()
     expect(bridge.failWith).toHaveBeenCalledExactlyOnceWith('unreadable')
     expect(w.text()).not.toContain(t('about.reading'))
     expect(w.text()).toContain('https://example.org/b')
@@ -141,7 +142,7 @@ describe('NewsPage', () => {
     ])
     const w = show(NewsPage)
     expect(w.text()).toContain(t('about.reading'))
-    await flushPromises()
+    await settle()
     expect(w.text()).not.toContain(t('about.reading'))
     const blocks = w.findAll('[data-slot="ed-block"]').map(b => b.text())
     expect(blocks[0]).toContain(t('about.news.installed'))
@@ -155,11 +156,11 @@ describe('NewsPage', () => {
   it('says there is nothing to show only when the notes were read', async () => {
     bridge.news.mockResolvedValue([])
     const empty = show(NewsPage)
-    await flushPromises()
+    await settle()
     expect(empty.text()).toContain(t('about.noNews'))
     bridge.news.mockRejectedValue('unreadable')
     const failed = show(NewsPage)
-    await flushPromises()
+    await settle()
     expect(bridge.failWith).toHaveBeenCalledExactlyOnceWith('unreadable')
     expect(failed.text()).not.toContain(t('about.noNews'))
     expect(failed.text()).not.toContain(t('about.reading'))
@@ -169,13 +170,13 @@ describe('NewsPage', () => {
     let fail: (e: unknown) => void = () => {}
     bridge.news.mockImplementation(() => new Promise((_, no) => (fail = no)))
     const w = show(NewsPage)
-    await flushPromises()
+    await settle()
     // In TV the way back is not drawn: nothing in the page holds the focus while it reads.
-    const way = document.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!
+    const way = document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!
     way.style.visibility = 'hidden'
     way.blur()
     fail('unreadable')
-    await flushPromises()
+    await settle()
     expect(bridge.failWith).toHaveBeenCalledExactlyOnceWith('unreadable')
     expect(w.text()).toContain(t('about.newsFailed'))
     expect(document.activeElement?.textContent?.trim()).toBe(t('about.newsFailed'))

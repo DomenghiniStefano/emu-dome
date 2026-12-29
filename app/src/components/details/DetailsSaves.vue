@@ -1,21 +1,24 @@
 <script setup lang="ts">
-// Game details › «Salvataggi» (L05, #120; Screens r03 L04 / L05): first this game's saves on
-// Google Drive (GameCloudRow, #190; the frame does not draw it), then «Salvataggi rapidi» as slot
-// tiles (Saves' SaveSlot: «Gioca da qui», the Menu «…» with «Esporta…» and «Elimina lo slot…», the
-// automatic slot's Dialog), beside them the data Card «Salvataggio del gioco» (its last change,
-// «Importa…» into this game, «Esporta…») and «Backup del salvataggio del gioco», newest first,
-// each with «Ripristina» (E04's Banner first when an unreadable save was set aside).
-// The desktop and TV in two columns (1fr · 420, TV 760: `--d-details-saves-cols`), the phone one.
-// The Card's actions: «Mostra i backup» (the Saves section; unavailable with no backup, the note
-// says why), «Importa…», and «Esporta…» once the game has written a save. Nothing saved yet (r03
-// «senza salvataggi»): the empty state for the quick saves, the Card says the game has not
-// written a save.
-// A deleted slot gives the focus to its neighbour once the saves are loaded again.
+// Game details › «Salvataggi» (L05, #120; package SCHERMATE.md «L04 / L05 · Scheda Salvataggi»,
+// a03-000 … a03-002, a03-026 … a03-031): first this game's saves on Google Drive (GameCloudRow,
+// #190; not in the frames, kept), then two blocks, side by side on the desktop and TV (1fr · 420,
+// TV 760: `--d-details-saves-cols`, bundle.css `.ed-gamesaves`), one column on the phone:
+// - «Salvataggi rapidi»: the full slots as a SlotList (`ed-slotlist--game`), newest first, the 3
+//   newest and «Mostra altri N» / «Mostra meno» (the list keeps the focus on it; in TV, A takes
+//   it to the first slot shown). Each row is Saves' SaveSlot as a row: the row opens the slot's
+//   details (V03), «Gioca da qui», «…» (Esporta…, Elimina lo slot…). None yet: the compact
+//   EmptyState with `ed-illo--saves`.
+// - «Salvataggio del gioco»: E04's Banner first when an unreadable save was set aside; a List
+//   with the in-game save (when it last changed, «Ultima modifica · size», «Esporta…») or «Non hai
+//   ancora salvato dal menu del gioco.», then «Importa un salvataggio…» › (V05 with this game
+//   chosen); under it «Backup» (always open), newest first, each with «Ripristina», or the note
+//   that there is none yet.
+// A deleted slot gives the focus to the row now in its place once the saves are loaded again.
 //
 // Controller / keyboard: the shell's nav scope; the slots' Menu and Dialogs open their own.
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ArchiveRestore, Download, History as HistoryIcon, Upload } from '@lucide/vue'
+import { ArchiveRestore, Upload } from '@lucide/vue'
 import { emu, type GameSaves, type LibraryGame } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
@@ -23,32 +26,26 @@ import { sizeLabel, whenLabel } from '@/i18n/labels'
 import { uiMode } from '@/composables/useUiMode'
 import { Banner, BannerTone } from '@/design-system/components/banner'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
-import {
-  Card,
-  CardFacts,
-  CardText,
-  CardTextKind,
-  CardTitle,
-  CardTitleKind,
-} from '@/design-system/components/card'
-import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
-import { FieldNote } from '@/design-system/components/field'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
-import { List, ListItem } from '@/design-system/components/list'
-import { SlotTiles } from '@/design-system/components/slot-tile'
+import { EmptyState, EmptyStateShape, IlloScene } from '@/design-system/components/empty-state'
+import { BlockSub, LabelledBlock } from '@/design-system/components/labelled-block'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
+import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
+import { Text } from '@/design-system/components/text'
 import { focusInitial } from '@/nav'
 import SaveSlot from '@/components/saves/SaveSlot.vue'
-import { focusNeighbourSlot } from '@/components/saves/savesFocus'
-import { loadGameSaves } from './gameSaves'
+import { useSlotName } from '@/components/saves/useSlotName'
+import { gameScopeOf } from '@/lib/gameDetails'
+import { readSetting } from '@/lib/settingsModel'
+import { loadGameSaves, newestQuick } from './gameSaves'
+import { backupSub } from './backupSub'
+import { tvSlotAt } from './tvSlotAt'
 import GameCloudRow from './GameCloudRow.vue'
 
 const props = defineProps<{ game: LibraryGame }>()
 const emit = defineEmits<{
   /** «Gioca da qui» on a slot. */
   play: [slot: number]
-  /** «Mostra i backup»: the Saves section on this game. */
-  backups: []
-  /** «Importa…»: the Saves section's import, for this game. */
+  /** «Importa un salvataggio…»: V05, for this game. */
   import: []
   /** A quick save was deleted or a backup restored: «Riprendi» may change. */
   changed: []
@@ -57,16 +54,25 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const slotName = useSlotName()
 const toasts = useToasts()
 const failWith = useErrorSink()
 const { touchDensity } = useDeviceLayout()
 const device = computed(() => (touchDensity.value ? 'phone' : uiMode.tv ? 'tv' : 'desk'))
-const noteId = useId()
 
 const saves = ref<GameSaves | null>(null)
+const quick = computed(() => newestQuick(saves.value?.quick ?? []))
+/** The automatic slot's tag: this game's `saves.autoq`, null when off. */
+const autoEvery = ref<string | null>(null)
 
 async function load() {
   const id = props.game.id
+  void readSetting('saves.autoq', gameScopeOf(props.game))
+    .then(row => {
+      const v = row?.value
+      if (props.game.id === id) autoEvery.value = typeof v === 'string' && v !== 'never' ? v : null
+    })
+    .catch(failWith)
   try {
     const loaded = await loadGameSaves(props.game)
     // Rule 7: the details show another game now; its own load shows.
@@ -81,11 +87,9 @@ watch(
 )
 onMounted(load)
 
-const inGameValue = computed(() => {
+const inGameSub = computed(() => {
   const g = saves.value?.inGame
-  return g
-    ? t('saves.inGameValue', { when: whenLabel(g.modified ?? 0), size: sizeLabel(g.size) })
-    : ''
+  return g ? t('details.saves.inGameSub', { size: sizeLabel(g.size) }) : ''
 })
 const hasBackups = computed(() => !!saves.value?.backups.length)
 
@@ -122,12 +126,21 @@ async function restore(name: string) {
   emit('changed')
 }
 
+// ---- TV's keys' bar on a slot's row ----
+function trackFocus(e: FocusEvent) {
+  const el = e.target instanceof Element ? e.target : null
+  tvSlotAt.value = !!el?.closest('[data-slot="ed-slotrow__hit"]')
+}
+onBeforeUnmount(() => (tvSlotAt.value = false))
+
 // ---- The focus after a delete ----
 const root = ref<HTMLElement | null>(null)
-// The deleted slot and its game: another game's saves arriving later must not move the focus.
-let focusAfter: { slot: number; game: string } | null = null
+// The deleted slot's place in the list and its game: another game's saves arriving later must not
+// move the focus. The list holds the full slots only, so the deleted one is gone from it: the row
+// now at its place takes the focus (the last one when it was the last), else the first control.
+let focusAfter: { index: number; game: string } | null = null
 async function deleted(slot: number) {
-  focusAfter = { slot, game: props.game.id }
+  focusAfter = { index: quick.value.findIndex(q => q.slot === slot), game: props.game.id }
   await load()
   emit('changed')
 }
@@ -137,90 +150,115 @@ watch(saves, async () => {
   if (after?.game !== props.game.id) return
   await nextTick()
   const el = root.value
-  if (el && !focusNeighbourSlot(el, after.slot)) focusInitial(el)
+  if (!el) return
+  const rows = [...el.querySelectorAll<HTMLElement>('[data-save-slot]')]
+  const row = rows[Math.min(Math.max(after.index, 0), rows.length - 1)]
+  const button = row?.querySelector<HTMLElement>('button')
+  if (button) button.focus()
+  else focusInitial(el)
 })
 </script>
 
 <template>
-  <div ref="root" class="grid grid-cols-(--d-details-saves-cols) items-start gap-(--d-block-gap)">
+  <div
+    ref="root"
+    class="grid grid-cols-(--d-details-saves-cols) items-start gap-(--d-block-gap)"
+    @focusin="trackFocus"
+    @focusout="tvSlotAt = false"
+  >
     <GameCloudRow class="col-span-full" :game="game" @cloud="emit('cloud')" />
 
     <LabelledBlock
+      v-slot="{ titleId }"
       :title="t('saves.quickBlock')"
-      :aside="touchDensity ? undefined : t('saves.quickAside')"
-      :note="touchDensity ? t('saves.quickAside') : undefined"
+      :note="quick.length ? t('details.saves.noQuickText') : undefined"
     >
-      <SlotTiles v-if="saves?.quick.length">
-        <SaveSlot
-          v-for="q in saves.quick"
-          :key="q.slot"
-          :game="game"
-          :quick="q"
-          :device="device"
-          @play="slot => emit('play', slot)"
-          @deleted="deleted"
-        />
-      </SlotTiles>
+      <SlotList
+        v-if="quick.length"
+        :items="quick"
+        :item-key="q => q.slot"
+        :form="SlotListForm.Game"
+        :labelledby="titleId"
+        :more-label="n => t('details.saves.moreName', { n }, n)"
+        :less-label="t('details.saves.lessName')"
+      >
+        <template #row="{ item, hidden }">
+          <SaveSlot
+            :hidden
+            :game="game"
+            :quick="item"
+            :device="device"
+            :auto-every="autoEvery"
+            @play="slot => emit('play', slot)"
+            @deleted="deleted"
+          />
+        </template>
+      </SlotList>
       <EmptyState
         v-else-if="saves"
         :shape="EmptyStateShape.Compact"
+        :illo="IlloScene.Saves"
         :title="t('details.saves.noQuickTitle')"
         :text="t('details.saves.noQuickText')"
       />
     </LabelledBlock>
 
-    <div v-if="saves" class="flex min-w-0 flex-col gap-(--d-block-gap)">
-      <Card as="section">
-        <CardTitle :kind="CardTitleKind.Overline" as="h2">{{ t('saves.inGameCard') }}</CardTitle>
-        <template v-if="saves.inGame">
-          <CardText>{{ t('saves.inGameText') }}</CardText>
-          <CardFacts :facts="[{ label: t('saves.inGameModified'), value: inGameValue }]" />
-        </template>
-        <CardText v-else :kind="CardTextKind.Value">{{ t('saves.noInGame') }}</CardText>
-        <div class="mt-1 flex flex-wrap gap-2">
-          <Button
-            :size="ButtonSize.Small"
-            :icon="HistoryIcon"
-            :disabled="!hasBackups"
-            :aria-describedby="hasBackups ? undefined : noteId"
-            @click="emit('backups')"
-          >
-            {{ t('details.saves.showBackups') }}
-          </Button>
-          <Button :size="ButtonSize.Small" :icon="Download" @click="emit('import')">
-            {{ t('saves.import') }}
-          </Button>
-          <Button
-            v-if="saves.inGame"
-            :size="ButtonSize.Small"
-            :icon="Upload"
-            :busy="exporting"
-            @click="exportInGame"
-          >
-            {{ t('saves.export') }}
-          </Button>
-          <FieldNote v-if="!hasBackups" :id="noteId" class="basis-full">
-            {{ t('saves.noBackups') }}
-          </FieldNote>
-        </div>
-      </Card>
-
-      <LabelledBlock
-        v-if="hasBackups || saves.broken.length"
-        :title="t('saves.backupsTitle')"
-        :note="t('saves.backupNote')"
+    <LabelledBlock
+      v-if="saves"
+      :title="t('saves.inGameCard')"
+      :note="t('details.saves.inGameNote')"
+    >
+      <!-- E04: the unreadable in-game save was set aside. -->
+      <Banner v-if="saves.broken.length" :tone="BannerTone.Warning">
+        {{
+          t(hasBackups ? 'details.saves.brokenNote' : 'details.saves.brokenNoBackup', {
+            file: saves.broken[0],
+          })
+        }}
+      </Banner>
+      <List>
+        <ListItem
+          v-if="saves.inGame"
+          as="div"
+          :title="whenLabel(saves.inGame.modified ?? 0)"
+          :sub="inGameSub"
+        >
+          <template #trail>
+            <Button
+              :emphasis="ButtonEmphasis.Low"
+              :size="ButtonSize.Small"
+              :icon="Upload"
+              :busy="exporting"
+              :aria-label="t('details.saves.exportName')"
+              @click="exportInGame"
+            >
+              {{ t('saves.export') }}
+            </Button>
+          </template>
+        </ListItem>
+        <!-- Running text, not a title: it wraps at 360 (a03-001). -->
+        <ListItem v-else as="div">
+          <Text>{{ t('details.saves.noInGame') }}</Text>
+        </ListItem>
+        <ListItem
+          :title="t('saves.importOne')"
+          :sub="t('details.saves.importSub')"
+          :trail="ListItemTrail.Page"
+          @click="emit('import')"
+        />
+      </List>
+      <BlockSub
+        v-slot="{ titleId }"
+        :title="t('details.saves.backupsTitle')"
+        :note="hasBackups ? t('details.saves.backupNote') : t('details.saves.noBackups')"
       >
-        <!-- E04: the unreadable in-game save was set aside. -->
-        <Banner v-if="saves.broken.length" :tone="BannerTone.Warning">
-          {{ t('saves.brokenNote', { file: saves.broken[0] }) }}
-        </Banner>
-        <List v-if="hasBackups">
+        <List v-if="hasBackups" :aria-labelledby="titleId">
           <ListItem
             v-for="b in saves.backups"
             :key="b.name"
             as="div"
             :title="whenLabel(b.at)"
-            :sub="t(`saves.reason.${b.reason}`)"
+            :sub="backupSub(b, t, slotName)"
           >
             <template #trail>
               <Button
@@ -236,7 +274,7 @@ watch(saves, async () => {
             </template>
           </ListItem>
         </List>
-      </LabelledBlock>
-    </div>
+      </BlockSub>
+    </LabelledBlock>
   </div>
 </template>

@@ -7,19 +7,19 @@ import {
   bannerError,
   cancelTarget,
   coverOf,
-  focusOnTabs,
   errorKey,
-  lastRowOf,
   minutesSince,
-  panelUnderTab,
   progressOf,
   spaceBar,
   statusLine,
-  syncSign,
+  cloudBarDetail,
+  cloudStateOf,
+  cloudToSay,
   transferKey,
   transferShare,
   type TransferLine,
 } from './cloud'
+import { CloudState } from '@/design-system/components/cloud-status'
 
 const GB = 1024 ** 3
 const status = (over: Partial<CloudStatus> = {}): CloudStatus => ({
@@ -207,16 +207,39 @@ describe('transfers', () => {
     expect(transferShare(p({ done: 150, total: 100 }))).toBe(100)
   })
 
-  it('the top bar’s sign: saves going up, a sync, a push just done; nothing else', () => {
-    expect(syncSign(p({ phase: 'pushing' }), null)).toBe('pushing')
-    expect(syncSign(p({ phase: 'syncing', game: null }), null)).toBe('syncing')
-    expect(syncSign(null, id('aa'))).toBe('pushed')
-    expect(syncSign(p({ phase: 'pushing' }), id('aa'))).toBe('pushing')
-    // A pull (G03), a game file (its row's bar) and nothing at all show no sign.
-    expect(syncSign(p({ phase: 'pulling' }), null)).toBeNull()
-    expect(syncSign(p({ phase: 'uploading' }), null)).toBeNull()
-    expect(syncSign(p({ phase: 'downloading' }), null)).toBeNull()
-    expect(syncSign(null, null)).toBeNull()
+  it('the Cloud’s state in the shell: none unconnected, then sync, offline, attention, ok', () => {
+    expect(cloudStateOf(null, null)).toBeNull()
+    expect(cloudStateOf(status({ signedIn: false }), p({ phase: 'pushing' }))).toBeNull()
+    expect(cloudStateOf(status(), null)).toBe(CloudState.Ok)
+    // Anything moving, a transfer or a sync with none of its own, before any failure.
+    const offline = { code: 'cloudOffline' } as const
+    expect(cloudStateOf(status({ error: offline }), p({ phase: 'pushing' }))).toBe(CloudState.Sync)
+    expect(cloudStateOf(status({ syncing: true }), null)).toBe(CloudState.Sync)
+    // A transfer just done is no longer one.
+    expect(cloudStateOf(status(), p({ phase: 'done' }))).toBe(CloudState.Ok)
+    expect(cloudStateOf(status({ error: offline }), null)).toBe(CloudState.Offline)
+    const expired = { code: 'cloudAccessExpired' } as const
+    expect(cloudStateOf(status({ error: expired }), null)).toBe(CloudState.Attention)
+    expect(cloudStateOf(status({ conflicts: [id('a')] }), null)).toBe(CloudState.Attention)
+    expect(cloudStateOf(status({ chooseFolder: true }), null)).toBe(CloudState.Attention)
+    // Games not on Drive yet go up at the next sync: nothing to do.
+    expect(cloudStateOf(status({ pending: [id('a')] }), null)).toBe(CloudState.Ok)
+  })
+
+  it('names when it last synced only while up to date', () => {
+    expect(cloudBarDetail(CloudState.Ok, status({ lastSync: 5 }))).toBe(5)
+    expect(cloudBarDetail(CloudState.Sync, status({ lastSync: 5 }))).toBeNull()
+    expect(cloudBarDetail(CloudState.Ok, status({ lastSync: 5, pending: [id('a')] }))).toBeNull()
+  })
+
+  it('a screen reader hears a sync start and how it ended, nothing else', () => {
+    expect(cloudToSay(CloudState.Ok, CloudState.Sync)).toBe(CloudState.Sync)
+    expect(cloudToSay(CloudState.Sync, CloudState.Ok)).toBe(CloudState.Ok)
+    expect(cloudToSay(CloudState.Sync, CloudState.Offline)).toBe(CloudState.Offline)
+    expect(cloudToSay(CloudState.Sync, CloudState.Sync)).toBeNull()
+    expect(cloudToSay(CloudState.Ok, CloudState.Attention)).toBeNull()
+    expect(cloudToSay(CloudState.Sync, null)).toBeNull()
+    expect(cloudToSay(null, CloudState.Ok)).toBeNull()
   })
 
   it('finds the transfer of a phase and a game', () => {
@@ -266,68 +289,6 @@ describe('bannerError', () => {
   })
   it('is null for any other, which keeps its own text', () => {
     expect(bannerError({ code: 'cloudRequestFailed' })).toBeNull()
-  })
-})
-
-describe('focusOnTabs', () => {
-  const page = () => {
-    const root = document.createElement('div')
-    root.innerHTML =
-      '<button id="sync"></button><div role="tablist"><button role="tab" id="t"></button></div>' +
-      '<div role="tabpanel"><button id="row"></button></div>'
-    document.body.append(root)
-    return root
-  }
-  it('follows from a tab or from inside the panel', () => {
-    const root = page()
-    expect(focusOnTabs(root, root.querySelector('#t'))).toBe(true)
-    expect(focusOnTabs(root, root.querySelector('#row'))).toBe(true)
-    root.remove()
-  })
-  it('stays on the status card, on <body> and outside the section', () => {
-    const root = page()
-    expect(focusOnTabs(root, root.querySelector('#sync'))).toBe(false)
-    expect(focusOnTabs(root, document.body)).toBe(false)
-    expect(focusOnTabs(null, root.querySelector('#t'))).toBe(false)
-    root.remove()
-  })
-})
-
-describe('lastRowOf', () => {
-  it('is true only on a control with no usable control of the block under it', () => {
-    const block = document.createElement('div')
-    block.innerHTML =
-      '<button id="a"></button><button id="b"></button><button id="c" aria-disabled="true"></button>'
-    document.body.append(block)
-    const at = (id: string, top: number) => {
-      const el = block.querySelector<HTMLElement>(`#${id}`)
-      if (!el) throw new Error(id)
-      el.getBoundingClientRect = () => new DOMRect(0, top, 10, 10)
-      return el
-    }
-    const [a, b] = [at('a', 0), at('b', 20)]
-    at('c', 40)
-    expect(lastRowOf(block, a)).toBe(false)
-    // «c» is below «b» but unavailable: the controller skips it, so «b» is the last row.
-    expect(lastRowOf(block, b)).toBe(true)
-    expect(lastRowOf(null, a)).toBe(false)
-    expect(lastRowOf(block, document.body)).toBe(false)
-    block.remove()
-  })
-})
-
-describe('panelUnderTab', () => {
-  it('gives the shown panel only while the focus is on a tab of the section', () => {
-    const root = document.createElement('div')
-    root.innerHTML =
-      '<div role="tablist"><button id="t" role="tab"></button></div>' +
-      '<div role="tabpanel" hidden id="p1"></div><div role="tabpanel" id="p2"><button id="b"></button></div>'
-    document.body.append(root)
-    expect(panelUnderTab(root, root.querySelector('#t'))?.id).toBe('p2')
-    expect(panelUnderTab(root, root.querySelector('#b'))).toBeNull()
-    expect(panelUnderTab(root, document.body)).toBeNull()
-    expect(panelUnderTab(null, root.querySelector('#t'))).toBeNull()
-    root.remove()
   })
 })
 

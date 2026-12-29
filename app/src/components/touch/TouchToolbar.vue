@@ -7,6 +7,8 @@
 // fit go into «Altro» (editorToolbar.ts decides from each button's width, measured on a hidden
 // copy of the row); «Altro» always ends with «Ripristina la disposizione predefinita» and «Esci
 // senza salvare» after a separator, and says why a screen has fewer tools.
+// Ridisegno 2 · 13 (package a07-000, a07-005): × «Esci senza salvare» first in the toolbar, an
+// icon alone, always there (it stays in «Altro» too); the row's room leaves its width out.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -148,11 +150,13 @@ function refit() {
     RowTool,
     number
   >
-  fit.value = fitToolbar(place.clientWidth - frame, {
+  const gap = parseFloat(getComputedStyle(m).columnGap) || 0
+  // The × always leads the row: its room is not the tools'.
+  fit.value = fitToolbar(place.clientWidth - frame - width('close') - gap, {
     tools,
     more: width('more'),
     save: width('save'),
-    gap: parseFloat(getComputedStyle(m).columnGap) || 0,
+    gap,
   })
 }
 
@@ -187,6 +191,13 @@ const label = (tool: Tool) => t(`touch.editor.${tool}`)
     </div>
     <CardText v-if="turnHint">{{ turnHint }}</CardText>
     <div role="toolbar" :aria-label="t('touch.editor.tools')" class="flex gap-2">
+      <Button
+        :emphasis="ButtonEmphasis.Low"
+        :icon="ICONS.discard"
+        :label="label('discard')"
+        :disabled="disabled('discard')"
+        @click="run('discard')"
+      />
       <template v-for="tool in fit.shown" :key="tool">
         <Button
           v-if="tool === 'remove'"
@@ -266,6 +277,14 @@ const label = (tool: Tool) => t(`touch.editor.${tool}`)
          size, so it never widens what scrolls around it. -->
     <div class="invisible pointer-events-none absolute top-0 left-0 size-0 overflow-hidden">
       <div ref="measure" class="flex gap-2" aria-hidden="true" inert>
+        <!-- no-action: measured copy -->
+        <Button
+          data-measure="close"
+          :emphasis="ButtonEmphasis.Low"
+          :icon="ICONS.discard"
+          :label="label('discard')"
+          tabindex="-1"
+        />
         <template v-for="tool in TOOLS" :key="tool">
           <!-- no-action: measured copy -->
           <Button

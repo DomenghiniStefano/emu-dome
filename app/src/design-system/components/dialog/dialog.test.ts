@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { place, track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { mount } from '@vue/test-utils'
 import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import Dialog from './Dialog.vue'
@@ -9,15 +9,13 @@ import DialogPanel from './DialogPanel.vue'
 import ImagePick from './ImagePick.vue'
 import ImagePickAdd from './ImagePickAdd.vue'
 import ImagePickOption from './ImagePickOption.vue'
-import { type DialogAction, initialAction, orderActions } from './dialog'
+import { type DialogAction, initialAction, orderActions, orderBasicActions } from './dialog'
 import { NoteTone } from '@/design-system/components/field'
-import { DialogTone } from './variants'
+import { SheetStop, sheetStop } from './useSheetDrag'
+import { DialogForm, DialogTone } from './variants'
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)]
 const button = (text: string) => all('button').find(b => b.textContent?.trim() === text)
 
@@ -371,9 +369,18 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(button('Annulla'))
   })
 
+  it('on its side a list sheet keeps its title and × out of the scroll', async () => {
+    phone(true)
+    await screen({ drag: true }, { default: () => [h('p', 'Corpo')] })
+    const body = document.querySelector('[data-slot="ed-dialog__body"]')!
+    expect(body.className).not.toContain('touch:overflow-visible')
+    const close = document.querySelector('[data-slot="ed-dialog__close"]')!
+    expect(close.className).toContain('touch:inline-flex')
+  })
+
   it('turning the phone while it is open switches between the sheet and the landscape window', async () => {
     const { turn, listening } = phone(false)
-    const { open } = await screen({ actions: [cancel(), remove()] })
+    const { open } = await screen({ drag: true, actions: [cancel(), remove()] })
     const order = () =>
       [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')].map(b =>
         b.textContent?.trim(),
@@ -518,29 +525,78 @@ describe('Dialog, first focus and description', () => {
 })
 
 describe('the phone’s sheet', () => {
-  const drag = (handle: Element, dy: number) => {
-    handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
-    handle.dispatchEvent(new PointerEvent('pointermove', { clientY: dy, bubbles: true }))
-    handle.dispatchEvent(new PointerEvent('pointerup', { clientY: dy, bubbles: true }))
+  // A pointer event at a time (ms): the release's speed is the last move's.
+  const at = (type: string, clientY: number, t: number) => {
+    const e = new PointerEvent(type, { clientY, bubbles: true })
+    Object.defineProperty(e, 'timeStamp', { value: t })
+    return e
   }
+  /** Drags by `dy` in `ms` (slow by default: no fling). */
+  const drag = (handle: Element, dy: number, ms = 1000) => {
+    handle.dispatchEvent(at('pointerdown', 0, 0))
+    handle.dispatchEvent(at('pointermove', dy, ms))
+    handle.dispatchEvent(at('pointerup', dy, ms))
+  }
+  const sheet = () => document.querySelector<HTMLElement>('[data-slot="ed-dialog"]')!
+  const handle = () => document.querySelector('[data-slot="ed-dialog__handle"]')!
 
   it('dragged by its handle past a quarter of its height is a safe exit; short of it, it stays', async () => {
     phone()
-    const { open, exit } = await screen({ actions: [cancel()] })
+    const { open, exit } = await screen({ drag: true, actions: [cancel()] })
     // The stubbed layout makes the sheet 10 tall: 2 is short of a quarter, 5 past it.
-    const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
-    drag(handle, 2)
+    drag(handle(), 2)
     await settle()
     expect(exit).not.toHaveBeenCalled()
-    drag(handle, 5)
+    drag(handle(), 5)
     await settle()
     expect(exit).toHaveBeenCalledTimes(1)
     expect(open.value).toBe(false)
   })
 
+  it('dragged up it goes to its full height, and back down to rest', async () => {
+    phone()
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    // The full height is the window's here (768, no max-height computed); at rest 10 tall.
+    const full = `${window.innerHeight}px`
+    drag(handle(), -500)
+    await settle()
+    expect(sheet().style.height).toBe(full)
+    expect(sheet().style.transform).toBe('')
+    // Short of half way back down it stays full; past it, back to its resting height.
+    drag(handle(), 300)
+    await settle()
+    expect(sheet().style.height).toBe(full)
+    drag(handle(), 500)
+    await settle()
+    expect(sheet().style.height).toBe('')
+    expect(exit).not.toHaveBeenCalled()
+  })
+
+  it('a fling of 0.5 px/ms goes on the way it was thrown, however short', async () => {
+    phone()
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    drag(handle(), -3, 6)
+    await settle()
+    expect(sheet().style.height).toBe(`${window.innerHeight}px`)
+    expect(exit).not.toHaveBeenCalled()
+    // From full, a fling down lands at rest; from rest, it closes.
+    drag(handle(), 3, 6)
+    await settle()
+    expect(sheet().style.height).toBe('')
+    drag(handle(), 3, 6)
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('without `drag` a sheet has no handle', async () => {
+    phone()
+    await screen({ actions: [cancel()] })
+    expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+  })
+
   it('a cancelled pointer puts it back and never closes it', async () => {
     phone()
-    const { open, exit } = await screen({ actions: [cancel()] })
+    const { open, exit } = await screen({ drag: true, actions: [cancel()] })
     const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
     handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
     handle.dispatchEvent(new PointerEvent('pointermove', { clientY: 9, bubbles: true }))
@@ -552,7 +608,234 @@ describe('the phone’s sheet', () => {
 
   it('locked, it has no handle', async () => {
     phone()
-    await screen({ locked: true, actions: [cancel()] })
+    await screen({ locked: true, drag: true, actions: [cancel()] })
     expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+  })
+
+  // The layout a real browser computes: the settle's transition takes time, the page is zoomed.
+  function computed({ settle = '0s', zoom = '1' }: { settle?: string; zoom?: string }) {
+    const real = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo)
+      return new Proxy(style, {
+        get(target, key) {
+          if (key === 'transitionDuration' && el.getAttribute('data-slot') === 'ed-dialog')
+            return settle
+          if (key === 'zoom' && el === document.documentElement) return zoom
+          const value = Reflect.get(target, key) as unknown
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+    })
+  }
+
+  it('fix round: a tap on its handle, which moves nothing, does not leave it stuck', async () => {
+    phone()
+    computed({ settle: '0.3s' })
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    handle().dispatchEvent(at('pointerdown', 0, 0))
+    handle().dispatchEvent(at('pointerup', 0, 10))
+    await settle()
+    // Dragged away now: it waits for its transition, then closes.
+    drag(handle(), 5)
+    await settle()
+    sheet().dispatchEvent(new Event('transitionend'))
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('fix round: at a page zoom its full height is in CSS px', async () => {
+    phone()
+    computed({ zoom: '2' })
+    await screen({ drag: true, actions: [cancel()] })
+    drag(handle(), -500)
+    await settle()
+    expect(sheet().style.height).toBe(`${window.innerHeight / 2}px`)
+  })
+
+  it('fix round: a pause before letting go is no fling', async () => {
+    phone()
+    const { exit } = await screen({ drag: true, actions: [cancel()] })
+    // 2 down in 2 ms is a fling (1 px/ms), short of a quarter: held 300 ms, it stays.
+    handle().dispatchEvent(at('pointerdown', 0, 0))
+    handle().dispatchEvent(at('pointermove', 2, 2))
+    handle().dispatchEvent(at('pointerup', 2, 300))
+    await settle()
+    expect(exit).not.toHaveBeenCalled()
+  })
+})
+
+describe('sheetStop', () => {
+  // Full height 400, at rest 100: its resting place 300 under the full one.
+  it('slow: closes past a quarter of its rest under it, goes full above half way, else rests', () => {
+    expect(sheetStop(326, 300, 100, 0)).toBe(SheetStop.Close)
+    expect(sheetStop(324, 300, 100, 0)).toBe(SheetStop.Rest)
+    expect(sheetStop(160, 300, 100, 0)).toBe(SheetStop.Rest)
+    expect(sheetStop(140, 300, 100, 0)).toBe(SheetStop.Full)
+  })
+  it('a fling of 0.5 px/ms goes on the way it was thrown', () => {
+    expect(sheetStop(302, 300, 100, 0.5)).toBe(SheetStop.Close)
+    expect(sheetStop(100, 300, 100, 0.5)).toBe(SheetStop.Rest)
+    expect(sheetStop(298, 300, 100, -0.5)).toBe(SheetStop.Full)
+    expect(sheetStop(310, 300, 100, -0.5)).toBe(SheetStop.Rest)
+    expect(sheetStop(302, 300, 100, 0.49)).toBe(SheetStop.Rest)
+  })
+  it('a sheet already at its full height only rests or closes', () => {
+    expect(sheetStop(0, 0, 400, -2)).toBe(SheetStop.Rest)
+    expect(sheetStop(0, 0, 400, 0)).toBe(SheetStop.Rest)
+  })
+})
+
+describe('Ridisegno 2 · 02: the basic Dialog', () => {
+  // «Riavviare il gioco?» (a06-017): «Annulla», then «Riavvia» in danger ink, which loses progress.
+  const restart = () => act('Riavvia', { tone: ButtonTone.DangerInk, loses: true })
+  const foot = () =>
+    [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')].map(b =>
+      b.textContent?.trim(),
+    )
+
+  it('is an alertdialog with no × and no handle; on the phone too the confirmation is last', async () => {
+    phone()
+    await screen({ form: DialogForm.Basic, drag: true, actions: [cancel(), restart()] })
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__close"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+    expect(foot()).toEqual(['Annulla', 'Riavvia'])
+    // The safe choice takes the first focus (TV too: the same rule).
+    expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('is wider in TV when its actions carry icons, so they keep one row', async () => {
+    const icon = { render: () => null }
+    await screen({
+      form: DialogForm.Basic,
+      actions: [act('Annulla'), act('Chiudi', { icon }), act('Salva', { icon })],
+    })
+    expect(sheetClass()).toContain('tv:w-(--d-dialog-basic-w-icons)')
+  })
+
+  it('stacked, the confirmation goes on top', async () => {
+    await screen({ form: DialogForm.Basic, stack: true, actions: [cancel(), restart()] })
+    expect(foot()).toEqual(['Riavvia', 'Annulla'])
+    expect(orderBasicActions([cancel(), restart()], false).map(a => a.label)).toEqual([
+      'Annulla',
+      'Riavvia',
+    ])
+  })
+
+  it('stays basic on the phone on its side (not the landscape window)', async () => {
+    phone(true)
+    await screen({ form: DialogForm.Basic, actions: [cancel(), restart()] })
+    expect(sheetClass()).toContain('w-(--d-dialog-basic-w)')
+    expect(sheetClass()).not.toContain('w-dialog-landscape')
+  })
+
+  it('the title, the text and the body scroll inside the panel, the actions stay out of it', async () => {
+    await screen(
+      { form: DialogForm.Basic, text: 'Lungo', actions: [cancel(), restart()] },
+      { default: () => [h('p', 'Corpo')] },
+    )
+    const scroll = document.querySelector('[data-slot="ed-dialog__scroll"]')!
+    expect(scroll.className.split(' ')).toContain('overflow-y-auto')
+    expect(scroll.className.split(' ')).not.toContain('contents')
+    expect(scroll.querySelector('[data-slot="ed-dialog__text"]')?.textContent?.trim()).toBe('Lungo')
+    expect(scroll.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+    const body = scroll.querySelector('[data-slot="ed-dialog__body"]')!
+    expect(body.className.split(' ')).toContain('shrink-0')
+  })
+})
+
+const sheetClass = () => document.querySelector('[data-slot="ed-dialog"]')!.className
+
+describe('Ridisegno 2 · 02: the full-screen Dialog', () => {
+  const add = (more: Partial<DialogAction> = {}) =>
+    act('Aggiungi', { emphasis: ButtonEmphasis.High, ...more })
+  const head = () =>
+    [...document.querySelector('[data-slot="ed-dialog__head"]')!.children].map(
+      e => e.getAttribute('aria-label') ?? e.textContent?.trim(),
+    )
+
+  it('its head: the × «Annulla» first, the title, the High action last; no foot', async () => {
+    phone()
+    const a = add()
+    const { exit } = await screen({
+      form: DialogForm.Fullscreen,
+      title: 'Aggiungi un codice',
+      text: undefined,
+      meta: 'Pocket Quest Advance',
+      actions: [cancel(), a],
+    })
+    expect(head()).toEqual(['Cancel', 'Aggiungi un codicePocket Quest Advance', 'Aggiungi'])
+    expect(document.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__close"]')).toBeNull()
+    button('Aggiungi')!.click()
+    expect(a.run).toHaveBeenCalledTimes(1)
+    all('button')
+      .find(b => b.getAttribute('aria-label') === 'Cancel')!
+      .click()
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('its action unavailable until the data is there, tied to why', async () => {
+    const a = add({ disabled: true })
+    await screen({
+      form: DialogForm.Fullscreen,
+      note: 'Scrivi il codice.',
+      actions: [a],
+    })
+    const why = document.querySelector('[data-slot="ed-dialog__note"] [id]')!
+    expect(button('Aggiungi')!.getAttribute('aria-describedby')).toBe(why.id)
+    button('Aggiungi')!.click()
+    expect(a.run).not.toHaveBeenCalled()
+  })
+})
+
+describe('Ridisegno 2 · 02: motion', () => {
+  const scrim = () => document.querySelector('[data-slot="ed-scrim"]')!
+
+  it('the window enters from 0.96, the scrim fades; the entry goes once played', async () => {
+    await screen({ actions: [cancel()] })
+    expect(sheetClass().split(' ')).toContain('ed-enter-dialog')
+    expect(scrim().className.split(' ')).toContain('ed-enter-scrim')
+    const panel = document.querySelector('[data-slot="ed-dialog"]')!
+    panel.dispatchEvent(new Event('animationend'))
+    await settle()
+    expect(sheetClass()).not.toContain('ed-enter-dialog')
+  })
+
+  it('the phone’s sheet rises; the basic Dialog fades in there too', async () => {
+    phone()
+    await screen({ actions: [cancel()] })
+    expect(sheetClass().split(' ')).toContain('ed-enter-sheet')
+  })
+
+  it('the basic Dialog on the phone enters as a window', async () => {
+    phone()
+    await screen({ form: DialogForm.Basic, actions: [cancel()] })
+    expect(sheetClass().split(' ')).toContain('ed-enter-dialog')
+  })
+
+  it('fix round: closing, it takes no more presses: «Carica» twice runs once, B after it is no way out', async () => {
+    const run = vi.fn()
+    const holder: { open?: { value: boolean } } = {}
+    const load = act('Carica', {
+      emphasis: ButtonEmphasis.High,
+      run: () => {
+        run()
+        holder.open!.value = false
+      },
+    })
+    const { open, exit } = await screen({ actions: [cancel(), load] })
+    holder.open = open
+    const button = [...document.querySelectorAll<HTMLElement>('button')].find(
+      b => b.textContent?.trim() === 'Carica',
+    )!
+    button.click()
+    await nextTick()
+    button.click()
+    expect(run).toHaveBeenCalledTimes(1)
+    dispatchNav('back')
+    expect(exit).not.toHaveBeenCalled()
   })
 })

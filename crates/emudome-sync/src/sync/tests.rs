@@ -5,7 +5,9 @@ use std::fs;
 
 use emudome_core::GameKey;
 
-use super::{excluded, library_snapshot, quick_stem, Area, Device, Direction, Keep, Syncer};
+use super::{
+    excluded, library_snapshot, quick_stem, Area, Device, Direction, Keep, Syncer, CONFLICT_COPIES,
+};
 use crate::decide::Decision;
 use crate::drive::fake::FakeDrive;
 use crate::drive::{md5_hex, DriveApi, Properties};
@@ -323,6 +325,11 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
         b"phone-progress"
     );
     assert_eq!(pc.read("game.sav").unwrap(), b"pc-progress");
+    assert_eq!(
+        pc.read("conflicts/5-phone/game.sav").unwrap(),
+        b"phone-progress",
+        "and here, where the game's backups list it"
+    );
     // Settled: a second resolve finds nothing to do.
     assert!(!pc
         .syncer(&drive)
@@ -371,6 +378,246 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
             "7-pc"
         ])
         .is_none());
+}
+
+/// The names of the folders under the game's local `conflicts/`.
+fn kept(device: &Phone) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(device.dir.path("saves/gba/1a2b/conflicts"))
+        .into_iter()
+        .flatten()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+#[tokio::test]
+async fn an_answer_that_fails_and_is_given_again_keeps_one_local_copy() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("game.sav", b"pc-progress");
+    phone.save("game.sav", b"phone-progress");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+
+    // «This device»: the phone's save comes down, then Drive refuses its copy, twice.
+    drive.fail_on(Some("copy"));
+    for now in [5, 6] {
+        assert!(pc
+            .syncer(&drive)
+            .resolve(&a, "game.sav", Keep::Local, now)
+            .await
+            .is_err());
+    }
+    assert_eq!(kept(&pc), ["5-phone"]);
+
+    // «Drive's»: this device's save is kept, then the download fails, twice.
+    drive.fail_on(Some("download"));
+    for now in [7, 8] {
+        assert!(pc
+            .syncer(&drive)
+            .resolve(&a, "game.sav", Keep::Remote, now)
+            .await
+            .is_err());
+    }
+    assert_eq!(kept(&pc), ["5-phone", "7-pc"]);
+    assert_eq!(pc.read("game.sav").unwrap(), b"pc-progress");
+
+    drive.fail_on(None);
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "game.sav", Keep::Remote, 9)
+        .await
+        .unwrap());
+    assert_eq!(kept(&pc), ["5-phone", "7-pc"]);
+    assert_eq!(pc.read("game.sav").unwrap(), b"phone-progress");
+    assert_eq!(pc.read("conflicts/7-pc/game.sav").unwrap(), b"pc-progress");
+}
+
+#[tokio::test]
+async fn an_answer_whose_push_failed_after_the_copy_makes_no_second_copy_on_drive() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("game.sav", b"pc-progress");
+    phone.save("game.sav", b"phone-progress");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+
+    drive.fail_on(Some("update"));
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "game.sav", Keep::Local, 5)
+        .await
+        .is_err());
+    drive.fail_on(None);
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "game.sav", Keep::Local, 6)
+        .await
+        .unwrap());
+
+    let copies: Vec<String> = drive
+        .tree()
+        .into_iter()
+        .filter(|(path, f)| !f.folder && path.contains("/conflicts/"))
+        .map(|(path, _)| path)
+        .collect();
+    assert_eq!(
+        copies,
+        ["EmuDome/Game Boy Advance/My Game/conflicts/5-phone/game.sav"]
+    );
+    assert_eq!(kept(&pc), ["5-phone"]);
+    assert_eq!(
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
+        b"pc-progress"
+    );
+}
+
+#[tokio::test]
+async fn old_copies_drive_also_holds_are_removed_and_this_devices_own_never() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+
+    // Two conflicts more than the cap: the first keeps Drive's (this device's copy is then the
+    // only one of its version), the others keep this device's.
+    let rounds = CONFLICT_COPIES as u64 + 2;
+    for round in 0..=rounds {
+        phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+        pc.save("game.sav", format!("pc-{round}").as_bytes());
+        phone.save("game.sav", format!("phone-{round}").as_bytes());
+        phone
+            .syncer(&drive)
+            .push_after_exit(&b, 5_000)
+            .await
+            .unwrap();
+        let keep = if round == 0 {
+            Keep::Remote
+        } else {
+            Keep::Local
+        };
+        assert!(pc
+            .syncer(&drive)
+            .resolve(&a, "game.sav", keep, 100 + round)
+            .await
+            .unwrap());
+    }
+
+    let mut expected = vec!["100-pc".to_owned()];
+    expected.extend((3..=rounds).map(|r| format!("{}-phone", 100 + r)));
+    assert_eq!(kept(&pc), expected);
+    assert_eq!(pc.read("conflicts/100-pc/game.sav").unwrap(), b"pc-0");
+    // What left this device is still on Drive.
+    assert_eq!(
+        drive_content(
+            &drive,
+            &[
+                "EmuDome",
+                "Game Boy Advance",
+                "My Game",
+                "conflicts",
+                "101-phone",
+                "game.sav"
+            ]
+        )
+        .unwrap(),
+        b"phone-1"
+    );
+}
+
+#[tokio::test]
+async fn an_answer_whose_download_fails_or_does_not_match_changes_nothing() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("game.sav", b"pc-progress");
+    phone.save("game.sav", b"phone-progress");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+    let path = ["EmuDome", "Game Boy Advance", "My Game", "game.sav"];
+    let remote = drive.at(&path).unwrap();
+
+    for broken in ["the download fails", "the bytes do not match"] {
+        if broken == "the download fails" {
+            drive.fail_on(Some("download"));
+        } else {
+            drive.fail_on(None);
+            drive.corrupt(&remote.id, b"half");
+        }
+        for keep in [Keep::Local, Keep::Both] {
+            let answer = pc.syncer(&drive).resolve(&a, "game.sav", keep, 5).await;
+            assert!(matches!(answer, Err(SyncError::Request(_))), "{broken}");
+        }
+        assert!(kept(&pc).is_empty(), "{broken}");
+        assert_eq!(pc.read("game.sav").unwrap(), b"pc-progress", "{broken}");
+        assert_eq!(drive.at(&path).unwrap().md5, remote.md5, "{broken}");
+        let out = pc.syncer(&drive).run(&a, Direction::Both).await;
+        assert_eq!(out.unwrap().conflicts.len(), 1, "{broken}");
+    }
+}
+
+#[tokio::test]
+async fn a_quick_save_kept_over_drives_brings_drives_copy_here_for_the_backups() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("slot1.state", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    assert!(!pc.syncer(&drive).unsent(&a).await.unwrap());
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("slot1.state", b"pc-state");
+    assert!(
+        pc.syncer(&drive).unsent(&a).await.unwrap(),
+        "not on Drive yet"
+    );
+    phone.save("slot1.state", b"phone-state");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "slot1.state", Keep::Local, 5)
+        .await
+        .unwrap());
+    assert_eq!(pc.read("slot1.state").unwrap(), b"pc-state");
+    assert_eq!(
+        pc.read("conflicts/5-phone/slot1.state").unwrap(),
+        b"phone-state"
+    );
 }
 
 /// Every version of every file, local or on Drive, is one of `allowed`.

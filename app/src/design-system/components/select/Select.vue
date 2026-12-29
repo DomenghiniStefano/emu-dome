@@ -55,6 +55,8 @@ const props = withDefaults(
       labelledby?: string
       disabled?: boolean
       class?: HTMLAttributes['class']
+      /** A line under the sheet's title (a11-214). */
+      note?: string
     } & (
       | { sheet?: false; title?: undefined }
       /** Open the phone's sheet of radios, not the list, named by `title` (the row's name). */
@@ -124,7 +126,7 @@ function openSheet(e: MouseEvent) {
       <ChevronRight v-if="row" :class="SELECT_ROW_CHEVRON" aria-hidden="true" />
       <SelectValue v-else :option="chosenOption" :inline />
     </button>
-    <SelectSheet v-model="model" v-model:open="sheetOpen" :title="title ?? ''" :options />
+    <SelectSheet v-model="model" v-model:open="sheetOpen" :title="title ?? ''" :note :options />
   </template>
   <SelectRoot v-else v-model="model" :disabled="disabled">
     <SelectTrigger

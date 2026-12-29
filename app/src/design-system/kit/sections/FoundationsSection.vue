@@ -5,7 +5,8 @@
 // movement and stacking in the density chosen at the top. The token names are read from the token
 // files themselves, so a token added there shows here with no edit.
 import { nextTick, onMounted, ref, watch } from 'vue'
-import { Check } from '@lucide/vue'
+import { Check, RotateCcw } from '@lucide/vue'
+import { Button } from '@/design-system/components/button'
 import colors from '@/design-system/tokens/colors.css?raw'
 import typography from '@/design-system/tokens/typography.css?raw'
 import spacing from '@/design-system/tokens/spacing.css?raw'
@@ -34,10 +35,52 @@ const BLURS = declared(shadow, 'blur')
 const OPACITIES = [...declared(opacity, 'opacity'), 'haze-opacity']
 const MOTION = [
   ...declared(motion, 'duration'),
+  ...declared(motion, 'dur'),
+  'stagger',
   ...declared(motion, 'ease'),
   ...declared(motion, 'rise'),
   ...declared(motion, 'scale'),
 ]
+// Ridisegno 2 · 01: the package's enter and exit classes (styles/motion.css), each replayed by its
+// button: the sample is mounted again (its key), so the animation starts over. The two transitions
+// (a dragged sheet settling, the game beside the quick menu) move the sample and back instead.
+const ANIMATIONS = [
+  'ed-enter-sheet',
+  'ed-exit-sheet',
+  'ed-enter-scrim',
+  'ed-exit-scrim',
+  'ed-enter-drawer',
+  'ed-exit-drawer',
+  'ed-enter-dialog',
+  'ed-exit-dialog',
+  'ed-enter-snackbar',
+  'ed-exit-snackbar',
+  'ed-enter-page',
+  'ed-enter-page-back',
+  'ed-slot-move',
+  'ed-enter-search',
+  'ed-enter-search__back',
+  'ed-exit-search',
+  // A class through a variant (the sample is its box's first child, so `first:` always holds): its
+  // reduced fade must follow it, as `touch:ed-enter-sheet` in a component.
+  'first:ed-enter-dialog',
+]
+const STAGGERS = ['ed-stagger', 'ed-enter-search__results ed-stagger']
+const TRANSITIONS = ['ed-sheet-settle', 'ed-qm-game']
+const STAGGER_ROWS = 7
+const runs = ref<Record<string, number>>({})
+const replay = (name: string) => {
+  runs.value = { ...runs.value, [name]: (runs.value[name] ?? 0) + 1 }
+}
+// A transition's sample: moved away, or back (`is-leaving` while the game re-centres back).
+const moved = ref<Record<string, boolean>>({})
+const toggle = (name: string) => {
+  moved.value = { ...moved.value, [name]: !moved.value[name] }
+}
+const shift = (name: string) =>
+  moved.value[name]
+    ? { transform: name === 'ed-qm-game' ? 'translateX(-24px)' : 'translateY(24px)' }
+    : { transform: 'none' }
 const LAYERS = declared(layers, 'z')
 const EDGES = [...declared(border, 'border'), ...declared(border, 'ring')]
 const PIXEL_CELLS = ['52.63px', '78.95px', '105.26px']
@@ -219,6 +262,46 @@ const caption = 'text-caption text-ink-muted tabular-nums'
         <span v-for="s in [...MOTION, ...LAYERS]" :key="s" :class="caption"
           >{{ s }} · {{ values[s] }}</span
         >
+      </div>
+      <div class="grid grid-cols-4 gap-4">
+        <div v-for="a in ANIMATIONS" :key="a" class="flex flex-col gap-2 rounded-lg bg-bg p-3">
+          <div class="flex h-24 items-center justify-center overflow-hidden rounded-md bg-surface">
+            <span
+              :key="runs[a] ?? 0"
+              class="size-16 rounded-lg bg-surface-highest"
+              :class="a"
+              :style="a === 'ed-slot-move' ? { '--slot-from-x': '-48px' } : undefined"
+            />
+          </div>
+          <span :class="caption">{{ a }}</span>
+          <Button :icon="RotateCcw" @click="replay(a)">Riproduci</Button>
+        </div>
+        <div v-for="a in STAGGERS" :key="a" class="flex flex-col gap-2 rounded-lg bg-bg p-3">
+          <div
+            :key="runs[a] ?? 0"
+            class="flex h-24 flex-col justify-center gap-1 rounded-md bg-surface px-3"
+            :class="a"
+          >
+            <span
+              v-for="n in STAGGER_ROWS"
+              :key="n"
+              class="h-1.5 w-full rounded-full bg-surface-highest"
+            />
+          </div>
+          <span :class="caption">{{ a }}</span>
+          <Button :icon="RotateCcw" @click="replay(a)">Riproduci</Button>
+        </div>
+        <div v-for="a in TRANSITIONS" :key="a" class="flex flex-col gap-2 rounded-lg bg-bg p-3">
+          <div class="flex h-24 items-center justify-center overflow-hidden rounded-md bg-surface">
+            <span
+              class="size-16 rounded-lg bg-surface-highest"
+              :class="[a, { 'is-leaving': a === 'ed-qm-game' && !moved[a] }]"
+              :style="shift(a)"
+            />
+          </div>
+          <span :class="caption">{{ a }}</span>
+          <Button :icon="RotateCcw" @click="toggle(a)">Sposta</Button>
+        </div>
       </div>
     </div>
   </div>

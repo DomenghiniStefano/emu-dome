@@ -1,5 +1,5 @@
-//! Tauri side of the first run (`emudome_core::first_run`, Trello #35): whether to show it, its
-//! steps, and the «done» marker.
+//! Tauri side of the first run (`emudome_core::first_run`, Trello #35): whether to show it, and
+//! the «done» marker.
 //!
 //! The marker is a file, `<app local data>/first-run/done`, not a setting: it is a fact about
 //! this device (like `local-settings/device.json`, never synced), not a choice the user makes,
@@ -9,8 +9,7 @@
 
 use std::path::PathBuf;
 
-use emudome_core::first_run::{self, Step};
-use emudome_core::ErrorCode;
+use emudome_core::{first_run, ErrorCode};
 use tauri::AppHandle;
 
 fn marker(app: &AppHandle) -> Option<PathBuf> {
@@ -49,12 +48,6 @@ pub fn first_run_show(app: AppHandle) -> bool {
         }
     }
     first_run::should_show(done, set_up)
-}
-
-/// The steps, given whether a controller is connected now.
-#[tauri::command]
-pub fn first_run_steps(controller: bool) -> Vec<Step> {
-    first_run::steps(controller)
 }
 
 /// «Vai alla libreria»: the first run never shows again on this device.

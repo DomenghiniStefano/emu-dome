@@ -41,14 +41,22 @@
   --shadow-dialog: inset 0 1px 0 var(--glass-edge), var(--shadow-xl);
   --shadow-float: inset 0 1px 0 var(--glass-edge), var(--shadow-lg);
   --shadow-snackbar: 0 12px 32px #00000059;
+  /* Ridisegno 2 · 10, pending (bundle-aggiunte 598, 602, 604 with no name): the quick menu's sheet
+     casts upwards, its side panel to the left; Chiaro a lighter one for the side panel, the sheet
+     keeping its own (bundle.css 2480 wins over 2486). */
+  --shadow-qm-sheet: 0 -16px 48px #00000059;
+  --shadow-qm-drawer: -24px 0 64px #00000066;
 }
 [data-theme='light'] {
   --shadow-dialog: 0 24px 64px #1a1b202e;
+  --shadow-qm-drawer: -16px 0 48px #1a1b2026;
 }
 @theme inline reference {
   --shadow-dialog: var(--shadow-dialog);
   --shadow-float: var(--shadow-float);
   --shadow-snackbar: var(--shadow-snackbar);
+  --shadow-qm-sheet: var(--shadow-qm-sheet);
+  --shadow-qm-drawer: var(--shadow-qm-drawer);
 }
 /* Ridisegno 09, pending (bundle.css writes it with no name): the glass's line of light along the
    top edge, alone (`.ed-card--glass`, bundle 345), on a ContinueCard whose ground is the game's
@@ -59,4 +67,13 @@
 }
 @theme inline reference {
   --shadow-glass-edge: var(--shadow-glass-edge);
+}
+/* Ridisegno 2 · 03: the white cursor's shadow in Chiaro (bundle.css 2411-2441, `0 1px 3px rgb(27 24
+   20 / .16), 0 0 0 1px rgb(27 24 20 / .06)`), with `selected-cursor`. Name not in the package. */
+:root,
+[data-theme] {
+  --shadow-cursor: 0 1px 3px #1b181429, 0 0 0 1px #1b18140f;
+}
+@theme inline reference {
+  --shadow-cursor: var(--shadow-cursor);
 }

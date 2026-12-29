@@ -5,6 +5,7 @@ import { watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { isAutoSlot, emu, type EmuEvent, type HotkeyEvent } from '@/emu'
 import { inputMode } from '@/lib/inputMode'
+import { uiMode } from '@/composables/useUiMode'
 import type { GameState } from './gameState'
 import type { useGameSettings } from './useGameSettings'
 import type { Toasts } from '@/composables/useToasts'
@@ -124,8 +125,10 @@ export function useGameEvents(
   function loadedToast(slot: number) {
     const text = isAutoSlot(slot) ? t('toast.autoLoaded') : t('toast.stateLoaded', { slot })
     if (!settings.value.undoAllowed) return toasts.notify(text)
+    // TV (Ridisegno 2 · 10, frame a05-200): no button, the controller being the game's.
+    if (uiMode.tv) return toasts.notify(t('qm.loadedTv', { text }), { undoable: true })
     if (inputMode.value === 'controller')
-      return toasts.notify(text, { note: t('toast.undoFromMenu') })
+      return toasts.notify(text, { note: t('toast.undoFromMenu'), undoable: true })
     toasts.notify(text, {
       action: { label: t('toast.undo'), name: t('qm.undoLoad'), run: () => void undoLoad() },
       game: state.game.value?.id,

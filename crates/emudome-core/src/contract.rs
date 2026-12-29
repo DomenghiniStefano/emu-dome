@@ -13,6 +13,11 @@
 //!   `code`, `action`, `status`), which the interface lists (C01, C03, G12).
 //! - `console-buttons.json`: the game buttons each console uses ([`crate::bindings::console_buttons`]),
 //!   which the key table lists (G12).
+//! - `colour-blind.json`: the correction matrix of each `a11y.cblind` option
+//!   ([`crate::colour_blind`]), which the webview canvas draws (the native renderer reads Rust's).
+//! - `save-slots.json`: the automatic saves' slots and the user's last slot.
+//! - `close-flow.json`: `savedPartyMs`, how long «Saved» stays before the app exits
+//!   ([`crate::close_flow::SAVED_PARTY`]), the closing scene's party length in the design system.
 //!
 //! The generated files are committed. A test of each crate builds them again and fails when they
 //! differ from the committed ones ([`check_generated`]): a changed type, a renamed setting key or a
@@ -507,11 +512,9 @@ mod tests {
         g.ts::<crate::settings::PageValue>().unwrap();
         g.ts::<crate::settings::GameOverride>().unwrap();
         g.ts::<crate::settings::RecentChange>().unwrap();
-        g.ts::<crate::settings::CommitTarget>().unwrap();
         g.ts::<crate::settings::presets::Preset>().unwrap();
         g.ts::<crate::settings::presets::PresetChange>().unwrap();
         g.ts::<crate::close_flow::Progress>().unwrap();
-        g.ts::<crate::first_run::Step>().unwrap();
         g.ts::<crate::hotkeys::Nav>().unwrap();
         g.ts::<crate::hotkeys::Status>().unwrap();
         g.ts::<crate::hotkeys::Hotkey>().unwrap();
@@ -520,7 +523,11 @@ mod tests {
         g.ts::<crate::bindings::Pos>().unwrap();
         g.ts::<crate::bios::Status>().unwrap();
         g.ts::<crate::cheats::Cheat>().unwrap();
+        g.ts::<crate::cheats::CheatFormat>().unwrap();
+        g.ts::<crate::cheats::CheatProblem>().unwrap();
+        g.ts::<crate::cheats::CheatProblemReason>().unwrap();
         g.ts::<crate::saves::BackupReason>().unwrap();
+        g.ts::<crate::saves::SlotKind>().unwrap();
         g.ts::<crate::saves::ImportFormat>().unwrap();
         g.ts::<crate::saves::FolderImport>().unwrap();
         g.ts::<crate::library::CoverKind>().unwrap();
@@ -573,6 +580,12 @@ mod tests {
             })
             .collect();
         g.file("console-buttons.json", pretty(&Json::Object(buttons)));
+        // The colour-blind filter's matrices (`a11y.cblind`), for the webview canvas.
+        let matrices: serde_json::Map<String, Json> = crate::colour_blind::ColourBlind::ALL
+            .into_iter()
+            .map(|f| (f.id().to_owned(), json!(f.correction())))
+            .collect();
+        g.file("colour-blind.json", pretty(&Json::Object(matrices)));
         // The automatic saves' slots and the user's last slot (#197): the interface asks, never
         // types them.
         g.file(
@@ -583,6 +596,10 @@ mod tests {
                 "last": crate::quick_slot::LAST,
             })),
         );
+        // How long «Saved» stays before the app exits: G14's whole party, which the design
+        // system's closing scene reads as its own length (`CLOSE_DONE_MS`), never types again.
+        let party = u64::try_from(crate::close_flow::SAVED_PARTY.as_millis()).unwrap();
+        g.file("close-flow.json", pretty(&json!({ "savedPartyMs": party })));
         g
     }
 

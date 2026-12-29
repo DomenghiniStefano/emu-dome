@@ -6,21 +6,24 @@
 //   the focus stays), «Ripristina il nome originale» under it once the game was renamed (as the
 //   rename Dialog; not in the frame), «Copertina» with what it is
 //   made of and «Scegli la copertina…» (L12; on the phone «Scegli…», named in full), «Nascondi
-//   dalla libreria».
+//   dalla libreria», and «Separa dal gruppo» / «Ripristina il raggruppamento automatico» when the
+//   game has one (#192; the hero's «…» is gone, Ridisegno 2 · 08; not in the frame).
 // - «File del gioco», about the version «Gioca» starts: where it is on this device and its size
 //   (an Android document by its display name and the folder it was picked from, with «Copia il
 //   percorso» for its URI, #239; never the raw `content://`), then the facts: play time (once
 //   played, #185; not in the frame, kept), region, version, game code, the identity (SHA-1, or
 //   the title ID of a 3DS game, in monospace) and the emulation engine.
-import { computed, ref, watch } from 'vue'
-import { Copy, ImageIcon, RotateCcw } from '@lucide/vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { Copy, Group, ImageIcon, RotateCcw, Ungroup } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { emu, type GameId, type LibraryGame, type SettingDevice } from '@/emu'
 import { playTimeLabel, sizeLabel } from '@/i18n/labels'
-import { library } from '@/lib/library'
+import { library, libraryFamilies } from '@/lib/library'
+import { useSeparateGame } from '@/composables/useSeparateGame'
+import { groupAction } from '@/components/cover/coverMenu'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import {
   Card,
@@ -113,6 +116,29 @@ async function setHidden(hidden: boolean) {
 }
 const coverLine = computed(() => coverDescription(props.game, t))
 
+/** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192), once in the «…». */
+const group = computed(() =>
+  groupAction(props.game, libraryFamilies.value.byGame.has(props.game.id)),
+)
+const separate = useSeparateGame()
+const grouping = ref(false)
+async function regroup() {
+  if (grouping.value || !group.value) return
+  grouping.value = true
+  try {
+    // `useSeparateGame` says how it ended (toast or error).
+    await separate(props.game, group.value === 'separate')
+  } finally {
+    grouping.value = false
+  }
+  // Regrouped into no family, the button is gone with the focus: «Scegli la copertina…» takes it.
+  await nextTick()
+  const at = document.activeElement
+  if (!at || at === document.body || !at.isConnected)
+    root.value?.querySelector<HTMLElement>('[data-cover-choose]')?.focus()
+}
+const root = ref<HTMLElement | null>(null)
+
 // ---- «File del gioco» ----
 const onDevice = computed(() => deviceLine(props.device, t))
 const facts = computed(() =>
@@ -162,7 +188,7 @@ async function copyPath() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-(--d-block-gap)">
+  <div ref="root" class="flex flex-col gap-(--d-block-gap)">
     <div class="grid grid-cols-(--d-details-files-cols) items-start gap-(--d-details-files-gap)">
       <Card as="section">
         <CardTitle :kind="CardTitleKind.Overline" as="h3">{{
@@ -201,6 +227,7 @@ async function copyPath() {
             :size="ButtonSize.Small"
             :icon="ImageIcon"
             :aria-label="touchDensity ? t('library.menu.cover') : undefined"
+            data-cover-choose
             @click="emit('cover')"
           >
             {{ touchDensity ? t('details.files.coverChange') : t('library.menu.cover') }}
@@ -209,6 +236,17 @@ async function copyPath() {
         <Switch :model-value="game.hidden" @update:model-value="setHidden">
           {{ t('library.menu.hide') }}
         </Switch>
+        <Button
+          v-if="group"
+          class="self-start"
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
+          :icon="group === 'separate' ? Ungroup : Group"
+          :busy="grouping"
+          @click="regroup"
+        >
+          {{ t(group === 'separate' ? 'library.menu.separate' : 'library.menu.regroup') }}
+        </Button>
       </Card>
 
       <Card as="section">

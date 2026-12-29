@@ -68,12 +68,10 @@ describe('EditorPanel (frames r07-c09)', () => {
     ])
   })
 
-  it('«Si applica a» chooses over a game, and says where it goes otherwise', () => {
-    expect(mountPanel(true).find('[role="radiogroup"][aria-label="Si applica a"]').exists()).toBe(
-      true,
-    )
+  it('«Vale per» chooses over a game, and says where it goes otherwise', () => {
+    expect(mountPanel(true).find('[role="radiogroup"][aria-label="Vale per"]').exists()).toBe(true)
     const settings = mountPanel(false)
-    expect(settings.find('[role="radiogroup"][aria-label="Si applica a"]').exists()).toBe(false)
+    expect(settings.find('[role="radiogroup"][aria-label="Vale per"]').exists()).toBe(false)
     expect(settings.text()).toContain('Giochi Nintendo DS')
   })
 })

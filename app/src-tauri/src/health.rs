@@ -16,7 +16,8 @@ use tauri::{AppHandle, Emitter, Manager};
 /// The pieces of EmuDome that report here, each with at most one code at a time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
-    /// The graphics API of `video.api` has no GPU here (wgpu chose another), set at startup.
+    /// The graphics API of `video.api` has no GPU here (wgpu chose another), set at startup and
+    /// again when a game's start opens the GPU on another API (`game::graphics_api_for_next_game`).
     GraphicsApi,
     /// The native renderer could not start (the webview canvas is used).
     NativeVideo,
@@ -33,6 +34,9 @@ pub enum Part {
     /// A core that wrote into its own user folder instead of the game's (Azahar, Trello #97):
     /// set once seen, kept until EmuDome restarts.
     CoreUserFolder,
+    /// Where this device keeps its saves (`saves_folder.rs`): the location file unreadable, or the
+    /// folder chosen not there; cleared once the saves move.
+    SavesFolder,
 }
 
 impl Part {
@@ -44,7 +48,7 @@ impl Part {
             }
             Part::Audio => ProblemPart::Audio,
             Part::Controllers => ProblemPart::Controllers,
-            Part::DataFolder | Part::CoreUserFolder => ProblemPart::Data,
+            Part::DataFolder | Part::CoreUserFolder | Part::SavesFolder => ProblemPart::Data,
         }
     }
 
@@ -56,7 +60,7 @@ impl Part {
             Part::Controllers => "controllers",
             // Run at start on the main thread, or by the close flow's worker: never in a
             // guarded thread.
-            Part::DataFolder | Part::CoreUserFolder => "data",
+            Part::DataFolder | Part::CoreUserFolder | Part::SavesFolder => "data",
         }
     }
 }

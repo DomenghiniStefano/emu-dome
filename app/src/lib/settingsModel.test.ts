@@ -153,6 +153,25 @@ describe('levelsReason', () => {
   })
 })
 
+describe('the colour-blind filter’s row', () => {
+  it.each(['native', 'webview'] as const)('can be set on the %s video', async mode => {
+    const { lockReason, notYetWired } = await import('./settingsModel')
+    const { videoMode } = await import('./videoMode')
+    videoMode.value = mode
+    const row = catalog.entries.find(e => e.key === 'a11y.cblind')
+    const entry = {
+      ...row,
+      kind: { type: row?.kind },
+      platform: 'all',
+      wired: true,
+      unsupportedConsoles: [],
+      needsNativeVideo: false,
+    } as never
+    expect(notYetWired(entry)).toBe(false)
+    expect(lockReason(entry, { device: 'desktop' } as never, 'global')).toBe(null)
+  })
+})
+
 describe('isShown', () => {
   it('hides the touch screens entry, edited with the touch.tedit row', async () => {
     const { isShown } = await import('./settingsModel')
@@ -180,9 +199,9 @@ describe('isShown', () => {
 
 describe('descWithKeys (#148)', () => {
   const texts: Record<string, string> = {
-    'settings.video.fps.keys.keyboard': 'On the keyboard: F9.',
-    'settings.video.fps.keys.controller': 'On the controller: L3 + X.',
-    'settings.speed.ffmode.keys.controller': 'On the controller: hold L3 + R2.',
+    'settings.video.fps.keys.keyboard': 'Press F9 on the keyboard.',
+    'settings.video.fps.keys.controller': 'On the controller, press L3 and X together.',
+    'settings.speed.ffmode.keys.controller': 'On the controller, hold L3 and R2 together.',
   }
   const has = (k: string) => k in texts
   const text = (k: string) => texts[k] ?? k
@@ -191,10 +210,10 @@ describe('descWithKeys (#148)', () => {
   it('adds the part of each input shown, keyboard first', async () => {
     const { descWithKeys } = await import('./settingsModel')
     expect(descWithKeys('video.fps', base, { keyboard: true, controller: true }, has, text)).toBe(
-      'A counter in a corner of the screen. On the keyboard: F9. On the controller: L3 + X.',
+      'A counter in a corner of the screen. Press F9 on the keyboard. On the controller, press L3 and X together.',
     )
     expect(descWithKeys('video.fps', base, { keyboard: false, controller: true }, has, text)).toBe(
-      'A counter in a corner of the screen. On the controller: L3 + X.',
+      'A counter in a corner of the screen. On the controller, press L3 and X together.',
     )
   })
   it('names no key on a touch-only phone', async () => {
@@ -208,7 +227,7 @@ describe('descWithKeys (#148)', () => {
     expect(
       descWithKeys('speed.ffmode', 'Tab.', { keyboard: true, controller: false }, has, text),
     ).toBe('Tab.')
-    expect(keyWords('speed.ffmode', has, text)).toBe('On the controller: hold L3 + R2.')
+    expect(keyWords('speed.ffmode', has, text)).toBe('On the controller, hold L3 and R2 together.')
     expect(keyWords('video.vsync', has, text)).toBe('')
   })
 })

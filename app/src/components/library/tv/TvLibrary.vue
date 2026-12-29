@@ -2,8 +2,8 @@
 // The Library in TV mode (#30, r02 L01 `-t`): the same library and actions as the desk's, laid out
 // for the sofa. At the top the game played last (DetailsHero `compact`, the cover 200): «Riprendi»
 // (or «Gioca»), where the focus starts, and «Dettagli del gioco»; then «Continua a giocare» with the
-// other games played last (no buttons in TV: A on a card resumes), then the shelves «Preferiti» and
-// one per console (tvShelves.ts), each a block of CoverTiles in seven columns.
+// other games played last (no buttons in TV: A on a card opens its details), then the shelves
+// «Preferiti» and one per console (tvShelves.ts), each a block of CoverTiles in seven columns.
 //
 // Controller (Kit «Riprendere un gioco in TV»): A on a cover opens its details, X resumes or plays
 // it, Start opens its Menu «…» (GameTileMenu); the d-pad moves by nav.ts's spatial rule. Back from a
@@ -11,7 +11,7 @@
 // focus (tvLibraryAt.ts): «A Riprendi · Y Cerca» on the head, A / X / Y on a cover. Each shelf renders a page of
 // covers and the next as the focus nears its end (tvShelves.ts), so a library of thousands draws
 // only what is near. The focus tints the haze (`ambientGame`, as on the desk).
-import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import { Info, Play } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -20,16 +20,16 @@ import { CoverTile, CoverTiles } from '@/design-system/components/cover-tile'
 import { DetailsHero } from '@/design-system/components/details-hero'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { SectionPage } from '@/design-system/components/section-page'
-import { emu, type GameId, type LibraryGame } from '@/emu'
+import type { GameId, LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
-import { gamePlayedLabel, lastPlayedLabel, playTimeLabel, saveWhenLabel } from '@/i18n/labels'
+import { gamePlayedLabel, lastPlayedLabel, playTimeLabel, whenMidLabel } from '@/i18n/labels'
 import { ambientGame } from '@/lib/ambient'
 import { versionCount } from '@/lib/families'
 import { library, libraryFamilies } from '@/lib/library'
-import { ignore } from '@/lib/errors'
 import { coverOf } from '@/components/cover/coverOf'
 import GameTileMenu from '@/components/library/GameTileMenu.vue'
-import { missingOf, resumeSource } from '@/components/library/libraryView'
+import type { StartAt } from '@/components/game/useGameLaunch'
+import { missingOf, resumeSource, resumes } from '@/components/library/libraryView'
 import { TILE_OF } from '@/components/library/useCoverWindow'
 import { useLibraryFocus } from '@/components/library/useLibraryFocus'
 import { useResumePoints } from '@/components/library/useResumePoints'
@@ -44,8 +44,8 @@ const props = defineProps<{
   menuFor: string | null
 }>()
 const emit = defineEmits<{
-  /** `slot`: the quick save to load once the game runs («Riprendi»). */
-  open: [game: LibraryGame, slot?: number]
+  /** `at`: `newest` for «Riprendi», its newest save found once the game opened. */
+  open: [game: LibraryGame, at?: StartAt]
   details: [LibraryGame]
   menu: [LibraryGame, boolean]
   flags: [LibraryGame, { favourite?: boolean; hidden?: boolean }]
@@ -75,19 +75,19 @@ const heroMeta = computed(() => {
     ? t('library.neverPlayed')
     : t('tv.hero.meta', {
         time: playTimeLabel(g.playTimeSecs, true),
-        when: saveWhenLabel(g.lastPlayed),
+        when: whenMidLabel(g.lastPlayed),
       })
 })
-const resumable = (g: LibraryGame) => {
-  const point = resume.value[g.id]
-  return !!point && !point.none
-}
-/** «Riprendi» from where the newest save is, else the game from its start screen. */
-const play = (g: LibraryGame) => emit('open', g, resume.value[g.id]?.slot ?? undefined)
+/** «Riprendi» for a game played before (the desk Library's rule, `resumes`), from its newest save
+ * found once the game opened (after the Drive pull), else the game from its start screen. */
+const play = (g: LibraryGame) => emit('open', g, resumes(g) ? 'newest' : undefined)
 
 const cards = computed(() =>
   played.value.slice(1).map(g => {
     const from = resumeSource(resume.value[g.id])
+    // TV's card gives the line one row: the in-game save in one word there.
+    const key =
+      from?.key === 'library.continue.fromInGame' ? 'library.continue.fromInGameTv' : from?.key
     return {
       game: g,
       meta: t('library.continue.meta', {
@@ -95,16 +95,16 @@ const cards = computed(() =>
         time: playTimeLabel(g.playTimeSecs),
         when: lastPlayedLabel(g.lastPlayed ?? 0),
       }),
-      from: from ? t(from.key, from.params ?? {}) : undefined,
+      from: from && key ? t(key, from.params ?? {}) : undefined,
       shot: resume.value[g.id]?.thumbUrl ?? undefined,
       missing: missingOf(g, library.folders),
     }
   }),
 )
-/** A card: A resumes (or plays), or opens the details of a game not reachable. */
+/** A card: A opens the game's details (a02-007; the keys' bar says «Dettagli del gioco»). */
 function onCardFocused(c: (typeof cards.value)[number]) {
   ambientGame.value = c.game
-  tvLibraryAt.value = c.missing ? 'details' : c.from ? 'resume' : 'play'
+  tvLibraryAt.value = 'details'
 }
 
 // ---- The covers each shelf renders (tvShelves.ts: a page, the next as the focus nears its end)
@@ -130,31 +130,7 @@ function onFocused(id: ShelfId, g: LibraryGame, index: number) {
   limits[id] = shelfLimitAfter(limitOf(id), index, total)
 }
 
-// ---- Start: the focused cover's Menu (Start is no nav step: the menu event, outside a game)
-
-function focusedGame(): LibraryGame | undefined {
-  const tile = document.activeElement?.closest<HTMLElement>(`[${TILE_OF}]`)
-  const id = tile && root.value?.contains(tile) ? tile.getAttribute(TILE_OF) : null
-  return id ? props.games.find(g => g.id === id) : undefined
-}
-let unlisten: (() => void) | null = null
-let gone = false
-async function listenStart() {
-  const off = await emu.onMenu(() => {
-    const g = focusedGame()
-    if (g) emit('menu', g, true)
-  })
-  if (gone) off()
-  else unlisten = off
-}
-onMounted(() =>
-  ignore(listenStart(), 'Start opens no Menu in the TV library: the covers keep A and X'),
-)
-onBeforeUnmount(() => {
-  gone = true
-  unlisten?.()
-  tvLibraryAt.value = 'cover'
-})
+onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
 </script>
 
 <template>
@@ -175,9 +151,9 @@ onBeforeUnmount(() => {
           :icon="Play"
           :disabled="!hero.available"
           data-nav-initial
-          @focus="tvLibraryAt = resumable(hero) ? 'resume' : 'play'"
+          @focus="tvLibraryAt = resumes(hero) ? 'resume' : 'play'"
           @click="play(hero)"
-          >{{ t(resumable(hero) ? 'library.hero.resume' : 'library.hero.play') }}</Button
+          >{{ t(resumes(hero) ? 'library.hero.resume' : 'library.hero.play') }}</Button
         >
         <Button
           :size="ButtonSize.Large"
@@ -196,6 +172,7 @@ onBeforeUnmount(() => {
           :title="c.game.title"
           :color="c.game.colour"
           :shot="c.shot"
+          :shot-top="c.game.console === 'nds' || c.game.console === '3ds'"
           :meta="c.meta"
           :from="c.from"
           :missing="c.missing"
@@ -214,7 +191,7 @@ onBeforeUnmount(() => {
           :console="t(`consoleShort.${g.console}`)"
           :meta="gamePlayedLabel(g)"
           :versions="versionCount(libraryFamilies, g.id)"
-          :resume="resumable(g)"
+          :resume="resumes(g)"
           :missing="missingOf(g, library.folders)"
           :menu="menuFor === g.id && menuShelf === s.id"
           @update:menu="(open: boolean) => openMenu(s.id, g, open)"

@@ -37,6 +37,15 @@ export function orderActions<A extends DialogAction>(actions: readonly A[], shee
   return [...actions.filter(first), ...actions.filter(a => !first(a))]
 }
 
+/** Ridisegno 2 · 02: the basic Dialog's actions (`ed-dialog--basic`), on every density: in a row
+ * the confirmation last, as written; stacked, the confirmation on top (DS.md §4 «Dialog»). */
+export function orderBasicActions<A extends DialogAction>(
+  actions: readonly A[],
+  stack: boolean,
+): A[] {
+  return stack ? [...actions].reverse() : [...actions]
+}
+
 /** Why an action takes the first focus: the safe one beside an action that loses something (over
  * any choice in the body), the High (after a choice in the body), or the first available (after
  * the body's first control). Never an action that loses something beside a safe one, even an

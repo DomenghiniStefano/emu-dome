@@ -9,6 +9,7 @@ import {
   Ellipsis,
   EyeOff,
   FileDown,
+  FolderCog,
   Image,
   Maximize,
   Plus,
@@ -253,6 +254,20 @@ function cursorOn(root: unknown) {
         >`note` (Ridisegno 20, «Altro» dell’editor dei controlli touch): perché mancano delle voci,
         sotto di esse; nel Dialog la nota del Dialog. `side` / `align` (la barra del gioco su un
         bordo laterale): sul desktop si apre accanto al «…», qui a destra</span
+      >
+    </div>
+  </section>
+
+  <section v-if="kit.density === KitDensity.Desktop" :class="block">
+    <h3 :class="head">Ridisegno 2 · una voce che porta in un’altra sezione</h3>
+    <div :class="ex">
+      <MenuPanel label="Libreria">
+        <MenuItem :icon="Plus" @select="go">Aggiungi giochi</MenuItem>
+        <MenuItem :icon="FolderCog" jump="Impostazioni" @select="go">Gestisci cartelle</MenuItem>
+      </MenuPanel>
+      <span :class="cap"
+        >ed-menu__jump: il nome della sezione in ink-muted e arrow-up-right 16 in coda (descrive la
+        voce); il menu è largo almeno 280. Confronta a02-024</span
       >
     </div>
   </section>

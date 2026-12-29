@@ -366,9 +366,10 @@ pub enum ErrorCode {
     /// Google Drive has no room for `needed` bytes (`available` left, 0 when Drive only said it
     /// is full).
     CloudQuotaFull { needed: u64, available: u64 },
-    /// «Scarica» was refused before it began: the game file needs `needed` bytes (its size and a
-    /// fixed margin) and the disk of EmuDome's games folder has only `free` left. Nothing was
-    /// requested or written.
+    /// No room on this device's disk for what comes down from Drive: `needed` bytes, `free` left.
+    /// «Scarica» is refused before it begins (the game file's size and a fixed margin, nothing
+    /// requested or written); a sync or a conflict's answer says it when a write finds the disk
+    /// full, the file being written left as it was.
     CloudDownloadNoRoom { needed: u64, free: u64 },
     /// Google Drive answered with an error none of the other codes names (its status and
     /// reason in the log).
@@ -395,7 +396,8 @@ pub enum ErrorCode {
     /// (another graphics API, no Vulkan driver): it runs with the core's software renderer.
     HwRenderFallback,
     /// Health: the graphics API chosen in `video.api` (`api`: the option id, `vulkan`, `d3d12`,
-    /// `opengl`) has no GPU on this system: EmuDome chose one by itself for this run.
+    /// `opengl`) has no GPU on this system, or (chosen while the app runs) cannot show the game:
+    /// EmuDome chose one by itself, until the next game's start after another choice.
     GraphicsApiUnavailable { api: String },
     /// Health: the surface the system handed over (Android's) cannot be drawn on; nothing is
     /// shown until the next one.
@@ -466,6 +468,60 @@ pub enum ErrorCode {
     /// The saved controller mappings are there but could not be read: none is applied and the
     /// file is not written over, so no change is saved. Changes work again once it reads.
     PadMappingsReadFailed { cause: IoCause },
+    /// A cheat that names its format has a line that is not of it (`line`, from 1).
+    CheatMalformed { line: u32 },
+    /// The disk or card a library folder is on is not there (unplugged, ejected): plugging it
+    /// back is enough. `path` is what the interface shows (the folder's name).
+    LibraryFolderDisconnected { path: String },
+    /// «Cartella dei salvataggi» (`saves.savedir`, Trello #511) while a game is open, opening or
+    /// closing: its files are the core's. Nothing was moved.
+    SavesMoveGameOpen,
+    /// The saves' move while a Drive sync runs on them: tried again once it ends. Nothing was
+    /// moved.
+    SavesMoveSyncRunning,
+    /// The folder chosen for the saves is the one they are in already.
+    SavesMoveSameFolder,
+    /// The folder chosen for the saves is inside the one they are in, or holds it: a copy into
+    /// itself. Nothing was moved.
+    SavesMoveInsideSaves,
+    /// The folder chosen for the saves holds files of its own (not an earlier, unfinished move of
+    /// these saves): nothing is copied over them or mixed in. Nothing was moved.
+    SavesMoveFolderNotEmpty,
+    /// The disk of the folder chosen has no room for the saves: `needed` bytes (with a margin),
+    /// `free` left. Nothing was moved.
+    SavesMoveNoRoom { needed: u64, free: u64 },
+    /// Under the folder chosen, a 3DS game's own files (Azahar's emulated NAND) would be `length`
+    /// characters long, over the `limit` the system allows (Windows without long paths: 259):
+    /// those games could not start there (Trello #94). Nothing was moved.
+    SavesMovePathTooLong { length: usize, limit: usize },
+    /// The saves' move stopped (`cause`; the file and the system's text in the log): a file could
+    /// not be read, written, or was not equal to its original once copied. The saves are all
+    /// still in their folder, which EmuDome keeps using; choosing the same folder again goes on.
+    SavesMoveFailed { cause: IoCause },
+    /// Changing the saves' folder does not exist on this system (Android: a folder picked there is
+    /// a document tree, and the cores take their save folder as a path).
+    SavesMoveUnavailable,
+    /// Health: the file that says where this device keeps its saves
+    /// (`<app local data>/saves-location.json`) is there but cannot be read (`cause`): this run
+    /// uses EmuDome's own folder, the file is not written over, and the saves cannot move until it
+    /// reads again.
+    SavesLocationUnreadable { cause: IoCause },
+    /// Health: the saves' folder this device uses (`folder`, chosen in «Cartella dei salvataggi»)
+    /// is not there (a disk unplugged, the folder moved or deleted).
+    SavesFolderMissing { folder: String },
+    /// The saves are moving to another folder now: a second move, a game's opening or a save
+    /// written meanwhile waits for it to end.
+    SavesMoveRunning,
+    /// A game was let go this run (E11, a close that timed out): its core may still write into
+    /// the saves, so they do not move until EmuDome restarts.
+    SavesMoveNeedsRestart,
+    /// «Usa la cartella di EmuDome» while the saves can be used where they are and that folder
+    /// holds no saves: they are moved there, not looked for there.
+    SavesRelocateNotNeeded,
+    /// «Scegli dove sono…» on a folder that holds no EmuDome saves: a wrong pick is not taken.
+    SavesRelocateNoSaves,
+    /// «Scegli dove sono…» on the unfinished copy of a move (stamped): it lacks part of the saves.
+    SavesRelocateUnfinished,
 }
 
 impl crate::StartError {

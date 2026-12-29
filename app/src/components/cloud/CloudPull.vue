@@ -11,7 +11,7 @@ import { SkipForward } from '@lucide/vue'
 import { emu, type CloudProgress } from '@/emu'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { Progress } from '@/design-system/components/progress'
-import { SCENE_BAR, SCENE_COLUMN } from '@/components/game/scene'
+import { LAUNCH_WAIT } from '@/components/game/scene'
 import { useNavScope } from '@/nav'
 import { transferShare } from './cloud'
 import { failCloud } from './cloudState'
@@ -42,8 +42,8 @@ async function skip() {
 </script>
 
 <template>
-  <div ref="root" :class="SCENE_COLUMN">
-    <Progress :label :value="share" :class="SCENE_BAR" />
+  <div ref="root" data-launch-wait :class="LAUNCH_WAIT">
+    <Progress :label :value="share" />
     <Button
       :emphasis="ButtonEmphasis.Medium"
       :icon="SkipForward"

@@ -254,18 +254,19 @@ pub fn location_rank(path: &str) -> u8 {
 }
 
 /// Walks the folders and files (no document trees: those are unreachable here).
-pub fn scan(input: ScanInput, progress: &mut dyn FnMut(usize, usize)) -> ScanOutcome {
+pub fn scan(input: ScanInput, progress: &mut dyn FnMut(usize, usize, Option<&str>)) -> ScanOutcome {
     scan_with_documents(input, &NoDocuments, progress)
 }
 
 /// Walks the folders, the document trees through `documents`, the files and the single
 /// documents.
-/// `progress(checked, found)` is called after every ROM file, and before a document is opened
+/// `progress(checked, found, folder)` is called after every ROM file (`folder` the library
+/// folder it was found in, `None` for a single file), and before a document is opened
 /// (which may take long: the count already includes it).
 pub fn scan_with_documents(
     input: ScanInput,
     documents: &dyn Documents,
-    progress: &mut dyn FnMut(usize, usize),
+    progress: &mut dyn FnMut(usize, usize, Option<&str>),
 ) -> ScanOutcome {
     let mut unreachable = Vec::new();
     let mut reachable = Vec::new();
@@ -287,14 +288,17 @@ pub fn scan_with_documents(
         budgets: HashMap::new(),
         checked: 0,
         progress,
+        folder: None,
         documents,
         roots: &reachable,
     };
     for folder in &reachable {
+        walker.folder = Some(folder.to_string_lossy().into_owned());
         walker.walk(folder, &folder.to_string_lossy());
     }
     let mut reachable_trees = Vec::new();
     for tree in &input.trees {
+        walker.folder = Some(tree.clone());
         match walker.list(tree, None) {
             Ok(entries) => {
                 let before = (walker.checked, walker.found.len());
@@ -316,6 +320,7 @@ pub fn scan_with_documents(
             }
         }
     }
+    walker.folder = None;
     for file in &input.files {
         walker.file(file, None);
     }
@@ -464,7 +469,9 @@ struct Walker<'a> {
     /// Per tree, what is left of its [`LOADING_BUDGET`].
     budgets: HashMap<String, Duration>,
     checked: usize,
-    progress: &'a mut dyn FnMut(usize, usize),
+    progress: &'a mut dyn FnMut(usize, usize, Option<&str>),
+    /// The library folder being walked (a path or a tree URI); `None` for single files.
+    folder: Option<String>,
     documents: &'a dyn Documents,
     /// The reachable chosen folders: one inside another is walked as its own.
     roots: &'a [PathBuf],
@@ -593,7 +600,7 @@ impl Walker<'_> {
                 ),
             });
         }
-        (self.progress)(self.checked, self.found.len());
+        (self.progress)(self.checked, self.found.len(), self.folder.as_deref());
         let opened = self.documents.open(&entry.uri);
         if let (Some(tree), Err(e)) = (tree, &opened) {
             if e.kind == std::io::ErrorKind::TimedOut {
@@ -615,7 +622,7 @@ impl Walker<'_> {
         }
         self.skipped.unavailable += 1;
         self.unavailable.push(entry.uri);
-        (self.progress)(self.checked, self.found.len());
+        (self.progress)(self.checked, self.found.len(), self.folder.as_deref());
     }
 
     fn file(&mut self, path: &Path, folder: Option<&str>) {
@@ -671,6 +678,6 @@ impl Walker<'_> {
                 self.skipped.count(&e);
             }
         }
-        (self.progress)(self.checked, self.found.len());
+        (self.progress)(self.checked, self.found.len(), self.folder.as_deref());
     }
 }

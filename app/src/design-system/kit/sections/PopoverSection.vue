@@ -10,6 +10,7 @@ import {
   CheckCheck,
   ChevronDown,
   CircleCheck,
+  Ellipsis,
   FolderPlus,
   Gauge,
   RefreshCw,
@@ -263,6 +264,50 @@ function openFrom(e: MouseEvent) {
         </div>
         <span :class="cap">ed-popover--full dentro i margini 16</span>
       </div>
+    </div>
+  </section>
+
+  <section v-if="kit.density === KitDensity.Desktop" :class="block">
+    <h3 :class="head">Ridisegno 2 · le notifiche</h3>
+    <div :class="ex">
+      <div :class="stage" :style="size(440, 520)">
+        <div :class="inset">
+          <PopoverPanel title="Notifiche" notices>
+            <template #action>
+              <Button
+                :emphasis="ButtonEmphasis.Low"
+                :size="ButtonSize.Small"
+                :icon="CheckCheck"
+                label="Segna tutte come lette"
+                @click="go"
+              />
+              <Button
+                :emphasis="ButtonEmphasis.Low"
+                :size="ButtonSize.Small"
+                :icon="Ellipsis"
+                label="Altre azioni sulle notifiche"
+                aria-haspopup="menu"
+                @click="go"
+              />
+            </template>
+            <GroupLabel>Oggi</GroupLabel>
+            <List>
+              <ListItem
+                v-for="n in 8"
+                :key="n"
+                :icon="Bell"
+                :title="`Notifica ${n}`"
+                sub="Il testo della notifica, su due righe al massimo"
+              />
+            </List>
+          </PopoverPanel>
+        </div>
+      </div>
+      <span :class="cap"
+        >ed-popover--notices: 400, alto fino a 600; ed-popover__acts check-check e «…» nella testa;
+        niente piede; il corpo sfuma negli ultimi 24. Le righe ed-item--notice e il Segmented
+        arrivano con R2-03 / R2-05. Confronta a13-008</span
+      >
     </div>
   </section>
 </template>

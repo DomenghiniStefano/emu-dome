@@ -12,7 +12,7 @@ before working on any area listed here, and update it in the same commit as a ch
   drives mGBA only, `video.res3d` / `video.texf` / `perf.cpuclock` Azahar only; elsewhere their rows are disabled
   with the reason (`CoreProfile::unsupported_settings`). The game's clock (`saves.rtc`, Trello #102) drives melonDS
   DS only (`melonds_start_time_mode` real / relative / absolute, applied when the game opens again): «Shifted» reads
-  `saves.rtcdays` / `rtchours` / `rtcminutes` (days past 14 round to the core's 30, 60… 364), «Fixed» reads
+  `saves.rtcdays` / `rtchours` / `rtcminutes` (past 14 days the slider offers only the core's 30, 60… 364, the slider's `values`; one stored between them is kept and the core takes the nearest), «Fixed» reads
   `saves.rtcdate` (`Kind::DateTime`, local `YYYY-MM-DDTHH:MM`, 2000–2099); mGBA and Azahar declare no clock
   option, so the rows are disabled on GB / GBC / GBA / 3DS with the reason. The 3DS rows are phase 3, the current phase
   (`CURRENT_PHASE`), so they are shown on every device, though no desktop release ships Azahar. The interface does not show `emu://core-restart` yet. The «All … options»
@@ -20,16 +20,24 @@ before working on any area listed here, and update it in the same commit as a ch
   (`CoreProfile::declared_options`, measured with `headless --list-options`, held to `cores.lock`'s version by a
   test): 17 for mGBA, 84 for melonDS DS, 32 for Azahar. A core whose count is unknown shows the row's
   text without a number (`settings.<key>.desc`; the count's own text is `settings.<key>.value.count`).
-- 15 catalogue entries with a value have no reader yet (`wired: false`, shown disabled with «arrives in a future
-  update»; the list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are
+- Settings rows still to come are shown disabled with «Prossimamente», never hidden (no row is of a later phase than
+  `CURRENT_PHASE` 3). Values with no reader (`wired: false`): `screens.stereo`, `library.covers`,
+  `bios.b3ds`, `online.wfc`; actions nothing carries out: `pad.turbo`, `saves.savedir`, `presets.export`,
+  `presets.importset` and the «Tutte le opzioni» ones (`cores.mgbaall`, `cores.mdsall`, `cores.azall`); the value list
+  is `the_entries_not_wired_yet_are_these` in settings/tests.rs. Left for 1.x with no row at all, since no frame draws
+  them (the one that gets built brings its row, section and texts back, #375): run-ahead, a second screen on another
+  monitor, the game's position in portrait (C06 already places the screen), «Strumenti avanzati» (their switch, the
+  frame counter, record and replay, cheat search, developer tools), RetroAchievements and Discord presence. Nor is there a
+  «Raggruppa per console» row: the library's console chips filter it.
+- The action rows carried out are
   `cloud.acct`, `cloud.space`, `saves.space`, `about.ver`, `about.news`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their
   feature lives (`settings/rowJumps.ts`, through the shell's `Jump` / `jumpTo` in `shell/route.ts`, provided by
-  AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud section (its first tab is the games),
+  AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud page (the games are its «Giochi su Google Drive» row),
   `library.hidden` the library with L03's «Nascosti» on (in TV the desk's grid: the shelves leave hidden games out),
   `saves.import` the Saves import with no game chosen, `pad.dev1` / `pad.dev2` C02 at «Tutti i giochi» on the
   first controller / the keyboard (the same test); the preset cards (`presets.preset`) apply their bundle at «Tutti i giochi» after a
-  confirmation (`settings_preset_apply`); every other action row is disabled with that reason. C01's «Controlli touch» on a phone opens Settings › Controlli touch with the C06
-  editor (its console chosen first, the `touch.tedit` row's own path); elsewhere it is a plain row with no chevron.
+  confirmation (`settings_preset_apply`); every other action row is disabled with that reason. E05's «Usa i controlli touch» (a phone with no controller and no keyboard) opens
+  Settings › Controlli touch with its `touch.tedit` row lit (`touchSettings`); the editor opens from that row.
 - Touch controls (Trello #29): layouts per console and orientation (defaults for GB / GBC, GBA, DS and 3DS, the
   user's own from C06 kept per device), tap / hold / turbo (the repeat is the interface's, about 12 a second: the
   core has no turbo of its own), vibration on Android, `touch.thide` / `touch.tpad`, two built-in styles from the
@@ -149,9 +157,11 @@ before working on any area listed here, and update it in the same commit as a ch
   focused cover's ring hides most of the deck behind it.
 - Window, video and audio settings (Trello #100): `video.winsize` «free» remembers the size the window had at the
   first close or quit request of the run only (a close the user cancels still counts, so a resize after it is not kept;
-  a crash keeps the one before; the position is not kept); `video.api` applies at the next
-  start and nothing says a restart is waiting (no general restart notice; `emu://core-restart` is for core
-  options), and its «Automatic ({api})» names the API only once the GPU is in use (`video_graphics_api`: plain
+  a crash keeps the one before; the position is not kept); `video.api` applies when the next
+  game starts (the GPU opened again between games; the native renderer that could not start at all is not
+  tried again on the new API until the app restarts; not tried on a device yet, D3D12 then OpenGL on the same
+  window first: Windows restricts GDI presentation on a window that had a flip-model swapchain, which would be a
+  black picture with no error), and its «Automatic ({api})» names the API only once the GPU is in use (`video_graphics_api`: plain
   «Automatic» on the webview path before a game renders on the GPU); `audio.out`'s row asks for the devices every 3 s
   while it is shown, on every platform, Android included (cpal has no notice of a device coming or going).
 - `video.path` Compatibile (#472) starts in the canvas with the native renderer still made under it, so the quick
@@ -162,40 +172,39 @@ before working on any area listed here, and update it in the same commit as a ch
   DS, gated on the screen status's `dualScreen`; the mapping is tested against Azahar's `mouse_tracker.cpp`, read in
   2126.2, not against the running core: no 3DS game has touched it on a device yet). The touchpad of Trello #244 (the
   free room or the bottom screen as a stick) was dropped by the redesign; settings layout 6 drops its stored keys.
-- DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through
-  the layout, both video paths, and their interface: the quick menu's swap and lid tiles, G09's layout card
-  (stepping shows the layout at once and keeps it «in prova» as `screens.cycle` turned to start with it, the
-  layout the game opens with), the C09 editor (`components/screen-editor`) and the «Coperchio chiuso» chip. The `screens.*`
-  rows are phase 2 (`screens.custom` phase 1, #111; `screens.stereo` phase 3, not wired; `screens.second` phase 5,
-  hidden), so Settings › Schermi di DS e 3DS shows them while `CURRENT_PHASE` is 3, on every device. The
-  `screens.custom` button opens C09 at the page's scope for DS / 3DS (a console
-  or a game), and at «Tutti i giochi» or a one-screen console's scope a dialog asks for DS or 3DS first and saves
-  for that console. With no game the screens are named placeholders over the dark ground (no screenshot behind
-  them); nothing is «in prova». The editor's «Salva» stores the layout at its scope and
-  drops only its own preview; the other G09 changes «in prova» stay to be saved or undone. It draws the
-  rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The «Coperchio chiuso» chip (top left, never
-  takes a touch) only shows the lid; it opens again from the quick menu, L3 + Select or F7. The lid exists on melonDS DS only (its L2 + Y
-  chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press at a time, so a press
-  asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
-  those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
-  out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep, so EmuDome
-  records the lid beside each state (`SlotMeta.lid_closed` in `slotN.json`, from the shell's count) and a load
-  puts it back through the same chord (`Event::StateLid`, `screens::restore_lid`): a state saved with the lid
-  closed (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with
-  the lid closed again. A state written before the record was kept leaves the lid as it is (open and asleep,
-  black, until the lid shortcut twice), and «Annulla il caricamento» does not put the lid back, nor does rewind);
-  Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
-  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right stick is the stylus on the DS (#286): a ring in the accent colour is its placeholder
-  look (the final one is the owner's), the click R3 touches (R2 when `pad.mod` is r3), `pad.dead` is its dead zone, and on the
-  3DS the option is disabled with its reason (the right stick is the C-stick: no way to share it was decided). `pad.gyro` =
-  `right_stick` reads the same stick, so a DS game with both set tilts and aims at once.
-  The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens
-  with its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle
-  (`auto` is each of them in its orientation) and stay choosable in the cycle's setting. Every game on a phone,
-  one screen or two, fills its room by default (`video.scale` «fit», #105); «Pixel interi» chosen by the user
-  floors the scale there too. A cycle already saved by the user (a
-  Console or Game value of `screens.cycle`) keeps its own first layout. The C09 editor's «Parti da» has no
-  «Automatica» start (it starts from the four fixed layouts, composed at the device's `video.scale`).
+- DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through the
+  layout, both video paths, and their interface: the quick menu's swap and lid tiles, the layout card of «Schermi e
+  immagine» (stepping shows the layout at once and writes `screens.cycle` turned to start with it for the game, the
+  layout it opens with; the package's screen choice with previews is not built), the C09 editor
+  (`components/screen-editor`) and the «Coperchio chiuso» chip. The `screens.*` rows are phase 2 (`screens.custom`
+  phase 1, #111; `screens.stereo` phase 3, not wired), so Settings › Schermi di DS e
+  3DS shows them while `CURRENT_PHASE` is 3, on every device. The `screens.custom` button opens C09 at the page's scope
+  for DS / 3DS (a console or a game), and at «Tutti i giochi» or a one-screen console's scope a dialog asks for DS or
+  3DS first and saves for that console. With no game the screens are named placeholders over the dark ground (no
+  screenshot behind them). The editor's «Salva» stores the layout at its scope and drops its own preview. It draws the
+  rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The «Coperchio chiuso» chip (top
+  left, never takes a touch) only shows the lid; it opens again from the quick menu, L3 + Select or F7. The lid exists
+  on melonDS DS only (its L2 + Y chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press
+  at a time, so a press asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the
+  game sees Y in those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps
+  the lid out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep, so
+  EmuDome records the lid beside each state (`SlotMeta.lid_closed` in `slotN.json`, from the shell's count) and a load
+  puts it back through the same chord (`Event::StateLid`, `screens::restore_lid`): a state saved with the lid closed
+  (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with the lid
+  closed again. A state written before the record was kept leaves the lid as it is (open and asleep, black, until the
+  lid shortcut twice), and «Annulla il caricamento» does not put the lid back, nor does rewind); Azahar has none
+  (`pad.lid` unsupported on 3DS). The screen effects run once on the whole frame, so a curved CRT bends the frame as
+  the core stacks it, not each screen. `pad.pointer`'s right stick is the stylus on the DS (#286): a ring in the accent
+  colour is its placeholder look (the final one is the owner's), the click R3 touches (R2 when `pad.mod` is r3),
+  `pad.dead` is its dead zone, and on the 3DS the option is disabled with its reason (the right stick is the C-stick:
+  no way to share it was decided). `pad.gyro` = `right_stick` reads the same stick, so a DS game with both set tilts
+  and aims at once. The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens with
+  its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle (`auto` is
+  each of them in its orientation) and stay choosable in the cycle's setting. Every game on a phone, one screen or two,
+  fills its room by default (`video.scale` «fit», #105); «Pixel interi» chosen by the user floors the scale there too.
+  A cycle already saved by the user (a Console or Game value of `screens.cycle`) keeps its own first layout. The C09
+  editor's «Parti da» has no «Automatica» start (it starts from the four fixed layouts, composed at the device's
+  `video.scale`).
 - TV mode (#30): Saves, Controls, Cloud and a game's details are the desk's screens drawn at the TV sizes (the
   density's `--d-*` values), not a layout of their own. Settings in TV
   has no «In primo piano» (T01), no search field (Y opens the search everywhere) and no «Mostra solo le impostazioni
@@ -208,30 +217,28 @@ before working on any area listed here, and update it in the same commit as a ch
   Windows shows none, so in TV the query is typed on a physical keyboard (an in-app keyboard is a card of its
   own).
 - The phone (#29, the shell's half): the tab bar upright, the rail as a column on the camera's edge on its side
-  (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with
-  the page instead of sticking, upright and on its side), Saves in one column upright and on its side (the
-  games, then a game's panel or the import over them with «‹ Salvataggi», `saves/SavesView.vue`), a rail item or
-  tab always opening its section at its root (the Library's grid even with details left open behind another
-  section; the section shown, picked again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu
-  (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
-  «Accelera» / «Silenzia» / «Cattura» / «Chiudi» and «Salva» / «Carica» / «Riprendi»; upright the sheet takes the touch
-  controls' band when it fits, no handle, a tap on the game resumes; a 300 px side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
-  slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone
-  (`library/LibraryView.vue`, the same view as the desktop's): «Aggiungi giochi» in the shell's top bar, the
-  banners, «Continua a giocare» (the games played last), then «I tuoi giochi» with the console chips (short names)
-  and «Ordina e filtra» as an icon (`LibraryToolbar`: its Popover opens as a Dialog there, «Vista» in it); the games
-  as a list (the default) or a compact grid with no buttons on the tiles, as `library.view` says (per device: the
-  list on a phone, the grid elsewhere); on its side «Continua a giocare» is a column on the left and the games are
-  beside it. On the phone's list the game played last resumes from its row's «Gioca» (`resumeTarget`). On the
-  phone the shell has no cover-coloured haze (the desktop and TV keep it), and its top bar has a search icon in
-  place of the field, so no Ctrl K. The keyboard's keys
-  (C01's «Tastiera» card, C03's fullscreen row, E05's button, G06's Esc, the search's F11) show on the phone only
-  once a physical keyboard has been used in the run (#118, `lib/inputMode.ts` `keyboardSeen`; E05 then names the
-  touch controls instead); G06 names Home there only with a controller connected, and with neither does not show
-  (`game/quickMenuHint.ts`). The Settings descriptions that name keys (`video.fps`, `speed.ffmode`, `speed.rew`)
-  are catalogue texts and still name them on the phone. Not yet: the «…»
-  menu (favourite, hide) on a row or a compact tile (in the game's details only). The safe areas, the camera
-  side and `moveTaskToBack` are checked headless and by review only, not on a device yet.
+  (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with the
+  page instead of sticking, upright and on its side), the saves' pages in one column upright and on its side («Tutti i
+  salvataggi», whose rows open the game's details, and «Importa un salvataggio»), a rail item or tab always opening its
+  section at its root (the Library's grid even with details left open behind another section; the section shown, picked
+  again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu (a sheet upright, grown or closed by
+  its handle only, not by dragging its body; a side drawer on its side; a tap on the game resumes; «Rendi rapido» makes
+  the chosen slot the game's quick slot with `set_slot`, the same slot the shortcuts move, kept per game in its saves
+  folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The
+  library on the phone (`library/LibraryView.vue`, the same view as the desktop's): «Aggiungi giochi» in the shell's
+  top bar, the banners, «Continua a giocare» (the games played last), then «I tuoi giochi» with the console chips
+  (short names) and «Ordina e filtra» in the block's head (`LibrarySortButton`); the games as a list (the default) or a
+  compact grid with no buttons on the tiles, as `library.view` says (per device: the list on a phone, the grid
+  elsewhere); on its side «Continua a giocare» is a column on the left and the games are beside it. Each row's ▷
+  resumes a game played before, else plays it (`libraryView.ts` `resumes`). On the phone the shell has no
+  cover-coloured haze (the desktop and TV keep it), and its top bar has a search icon in place of the field, so no Ctrl
+  K. The keyboard's keys (C01's «Tastiera» card, C03's fullscreen row, E05's button, G06's Esc, the search's F11) show
+  on the phone only once a physical keyboard has been used in the run (#118, `lib/inputMode.ts` `keyboardSeen`; E05
+  then names the touch controls instead); G06 names Home there only with a controller connected, and with neither does
+  not show (`game/quickMenuHint.ts`). The Settings descriptions that name keys (`video.fps`, `speed.ffmode`,
+  `speed.rew`) are catalogue texts and still name them on the phone. Not yet: the «…» menu (favourite, hide) on a row
+  or a compact tile (in the game's details only). The safe areas, the camera side and `moveTaskToBack` are checked
+  headless and by review only, not on a device yet.
 - «Cartelle dei giochi» (#471, `components/settings/FoldersPage.vue`): a page of Settings › Libreria, not a place
   of the shell of its own, so the Navigation shows Settings while it is open. A search shows one indeterminate bar
   on every reachable folder: the scan counts no files per folder, so the design's «128 di 412 file» is not there.
@@ -240,15 +247,27 @@ before working on any area listed here, and update it in the same commit as a ch
   when the app ends before (not run on a device yet). Chosen again through the picker while that Snackbar is still
   up, it can lose the new permission if the release lands between the picker and the add (the shortcut at
   `library_release_folder`); it then reads «permission taken back» and is chosen again from there.
+- «Cartella dei salvataggi» (#511, `saves.savedir`; `emudome_core::saves_move`, `app/src-tauri/src/saves_folder.rs`):
+  the computer only (on Android a picked folder is a document tree and the cores take a path). Quitting during a move
+  does not wait for it: the journal and the single commit keep it safe, and the next start goes on or leaves the saves
+  where they were. A link (symbolic link, junction) inside the saves makes the move fail with the generic disk cause,
+  not a reason of its own. The copy is checked by size + MD5 read back after the flush (the system's cache, not the
+  medium), and the old copies are removed by size + modification time. While a game runs, the saves' folder is not
+  watched: a folder deleted (not unplugged) in the middle is made again by the game's next write; the check is at the
+  game's open and at each save command. The marker of a chosen folder (`.emudome-saves`) is recorded only for a
+  folder that was there when chosen: a location written for a folder not made yet, or before the marker existed,
+  takes any folder at that path. A location file that reads again later (a disk holding the app's data plugged back
+  in) is seen at the next start, not at once. Moving back to EmuDome's own folder sets aside what an earlier move
+  left there before the copy is checked: a copy that then fails leaves that set-aside folder beside it, whole.
 - «Gestisci lo spazio» (#29, S1–S3; `components/storage/StoragePage.vue`, `app/src-tauri/src/storage.rs`,
   `emudome_core::storage`): opened by E13's button (the shell's jump `manageSpace`) and by Settings › Salvataggi's
   `saves.space` row, in the page's place like the licences page, on every device. The space card (free / total, the
   bar of games / quick saves / EmuDome's other files / other apps), the games here from the heaviest, «Altri dati»
   (quick saves «Scegli», screenshots «Apri», temporary files «Svuota»). «Togli dal telefono» («… da questo
   dispositivo» off the phone) only for a game file in `<app local data>/games/` (a Drive download) that Drive has
-  (the Cloud section's shared list of the games on Drive, read once if none is fresh; the button shows once it
+  (the shared list of the games on Drive, read once if none is fresh; the button shows once it
   answered); the game stays in the library
-  unavailable (faded) and Cloud's «Su cloud» lists it first, with «Scarica». A game of the user's folders shows
+  unavailable (faded) and «Giochi su Google Drive» lists it with «Scarica». A game of the user's folders shows
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
@@ -259,32 +278,25 @@ before working on any area listed here, and update it in the same commit as a ch
   `st_dev` on Unix, the drive prefix on Windows, so a folder mounted inside a drive is not told apart; a game whose
   volume is unknown, a picked document, counts here), the others stay in the list.
 - Audio off 1× follows `audio.ff` for fast forward and slow motion alike (no separate slow-motion setting).
-- The quick menu's everyday settings (#475): «Rimappa per questo gioco» stays «Prossimamente» there (C02 lives in
-  the shell, which a running game does not show); `video.surroundImg` is picked in Settings only (its «Immagine
-  tua» is offered once one is chosen); the Game Boy palette card is set for the game but applies when the game
-  opens again, with no way to reopen it from the menu («Riavvia» resets the core, which keeps its restart options);
-  `pad.gyro` from «Spento» to a source (or back) applies when the game opens again too, which its row says: a core
-  asks for the sensors once while it loads, and one refused keeps its own fallback;
-  a slider card steps by the setting's own step (`screens.gap`: 1 px a press, 120 to cross).
-- Search and notifications (#32): one palette opens from the shell and from the quick menu (Y, Ctrl + K; the
-  hint in the menu's foot). In the shell the controller's shortcuts are disabled with «Apri un gioco per usarla»
-  (only fullscreen runs) and a setting opens at «Tutti i giochi». In the quick menu the shortcuts run as the
-  menu's own controls do (Salva / Carica and the slot steps on the menu's chosen slot, not Rust's current slot);
-  the held ones (fast forward held, rewind) and the pause stay disabled with a reason; a setting opens only if a
-  menu page shows it «in prova» (G09, G10, G16: seven rows), every other is disabled with «Aprila dalle
-  Impostazioni della libreria»; another game closes this one as «Chiudi il gioco» does (G14, close flow) and
-  then opens, with no question before (none designed). The page opened shows its first control, the row is not
-  lit. The notifications (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device,
-  games found, an update ready, news, a part not working, and «sincronizzazione completata» (#329: files up and
-  down, from «Sincronizza ora» and the full sync after a sign-in, only when files moved, a newer one replacing
-  an unread older one; the light sync at start counts only its settings file, never the pending pushes). A
-  «cover not found» notice does not exist: EmuDome does not look covers up (`docs/decisions.md`).
-  Part 2, the system notifications: Windows' toasts are done (a notice arriving while EmuDome is not in front, with
-  the game's cover, latest screenshot and the action's button; only while EmuDome runs). Android's (#390: the cover,
-  else the latest screenshot, as a large picture, amber, the action's button) is built but not run on a phone yet:
-  the moment it is asked (the interface's `document.hasFocus()` while the activity is paused) is unchecked there;
-  the important notices' picture blurred from the cover's colours is not built (no image processing for it); the
-  small icon is the system's information glyph (EmuDome has no monochrome mark yet). Linux shows none.
+- The quick menu changes, for the open game, the rows of «Schermi e immagine», the cheats, the speed, its tools,
+  the quick saves and the touch controls: no remapping (C02 lives in the shell, which a running game does not show),
+  audio or input settings; `video.surroundImg` is picked in Settings only; the Game Boy palette is set for the game
+  but applies when the game opens again, with no way to reopen it from the menu («Riavvia» resets the core, which
+  keeps its restart options).
+- Search and notifications (#32): one palette opens from the shell only (Y, Ctrl + K), not from the quick menu.
+  The controller's shortcuts are disabled
+  with «Apri un gioco per usarla» (only fullscreen runs) and a setting opens at «Tutti i giochi». The notifications
+  (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device, games found, an update
+  ready, news, a part not working, and «sincronizzazione completata» (#329: files up and down, from «Sincronizza ora»
+  and the full sync after a sign-in, only when files moved, a newer one replacing an unread older one; the light sync
+  at start counts only its settings file, never the pending pushes). A «cover not found» notice does not exist: EmuDome
+  does not look covers up (`docs/decisions.md`). Part 2, the system notifications: Windows' toasts are done (a notice
+  arriving while EmuDome is not in front, with the game's cover, latest screenshot and the action's button; only while
+  EmuDome runs). Android's (#390: the cover, else the latest screenshot, as a large picture, amber, the action's
+  button) is built but not run on a phone yet: the moment it is asked (the interface's `document.hasFocus()` while the
+  activity is paused) is unchecked there; the important notices' picture blurred from the cover's colours is not built
+  (no image processing for it); the small icon is the system's information glyph (EmuDome has no monochrome mark yet).
+  Linux shows none.
 - Cores are pinned (`cores.lock`: commit, URL, sha256; Trello #71) and packages list only those files with their
   licences and `cores/SOURCES.md`. mGBA for Windows and Android is built by EmuDome from the pinned source archive
   of the commit the buildbot built (Trello #88, `scripts/build-mgba.ps1`): reproducible, but only with the toolchain
@@ -322,6 +334,7 @@ before working on any area listed here, and update it in the same commit as a ch
   its libraries 16 KB-aligned, `libemudome_app.so` links with 16 KB pages (`.cargo/config.toml`), mGBA and the
   NDK's `libc++_shared.so` are aligned, and melonDS DS for Android is now EmuDome's own build of the
   pinned v1.4.0 source (`cores-melondsds-f394adb`, 16 KB-aligned).
+- The new mark's Android launcher icon, themed icon and Android 12 splash (#503) were not tried on a phone yet.
 - Releases (`docs/release.md`, Trello #44 / #50): no `main` branch and no tag yet, no release built. Windows: a
   per-user NSIS installer, data kept on uninstall unless the uninstaller's box is ticked, unsigned (SmartScreen).
   Linux: AppImage and deb targets, never built (no Linux here; mGBA for Linux unpinned, #92). Android: `-Bundle`
@@ -337,7 +350,7 @@ before working on any area listed here, and update it in the same commit as a ch
   and «Novità» (built of the Kit's parts); the licence texts are read from the package (a development build reads the repo's files; on Android they are the APK's assets, #322: not seen on a phone yet).
   `about.log` goes through the same save dialog as the saves' «Esporta…» on Android too (#314, not run on a phone yet). «Novità» (#209): the
   notice of a new version has not been seen on a phone yet; Google Play's «What's new» in Italian (`whatsnew-it-IT`) is uploaded whether or not the store listing
-  has Italian, which only an upload can tell; the desktop's `latest.json` notes are still written by hand.
+  has Italian, which only an upload can tell.
 - The game key migration (Trello #70) leaves in place, and reports, what facts cannot give to one game (a file name
   shared by several library games, no library game, the new place already taken); the app no longer reads those.
   The core's save directory is now the game's own folder, so melonDS DS's DLDI / DSi SD card images are per game
@@ -424,8 +437,11 @@ before working on any area listed here, and update it in the same commit as a ch
   while the game runs, then «closing» with the push's progress and «not uploaded» when the push fails or the settings
   leave it for later (#195: another device waits in its starting scene, or asks), push after exit (background, after
   the exit writes; the close never waits, a quit on the desktop waits up to 60 s with the window hidden; a game is pending
-  in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone at the
-  next start), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
+  in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone), what waits
+  is retried by itself while the app runs (`emudome_sync::retry`: pending pushes, and a sync that did not go through,
+  owed in the same file; no connection: from 30 s, doubling up to 5 min, and at once when the system says a network is
+  back; Drive full: its space asked every 15 min, nothing uploaded until it fits; access expired: after something goes
+  through; the open game and what the settings hold back are left alone), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
   both ways, as «Sincronizza ora»), «Sincronizza ora» (every game's
   saves both ways, not the open game's), game files up / down / to Drive's trash on request only, G04's
   answers; «Sincronizza ora» and a game file going up or down stop with their X (`cloud_cancel`). What moves is
@@ -447,7 +463,7 @@ before working on any area listed here, and update it in the same commit as a ch
   of a long «Sincronizza ora» reach the open screens when it ends. Not yet: a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one); a game file's
   resumable upload goes on after a restart (#332: its session is kept in `sync/state.json` as `uploads`, asked where it stands, resumed if the file is the same size and MD5 and the request the same; a session older than 6 days, a file changed, a 404 / 410 or any odd answer begins again; the X gives it up), but a big save or state file (a `Content::File` pushed by the `Syncer`) does not keep its session yet, only resumes within its call; the
   download compares the file's size plus 64 MiB with the room on the games folder's disk before it starts (`cloudDownloadNoRoom`, #331;
-  a disk the system cannot read goes on unchecked, logged; the room is only measured once, not held while the file arrives); G04's `thumb` is always null; `games()` lists every app file
+  a disk the system cannot read goes on unchecked, logged; the room is only measured once, not held while the file arrives); `games()` lists every app file
   in one `list_all` and downloads each device's library list (one request per device, 4 at a time; a test holds
   the count, #190): many devices still mean many requests, and nothing lists them only when needed. A game file
   that reached Drive just as its X was pressed is there although its row says it is not, until the next list. Deletions never travel (a
@@ -478,26 +494,24 @@ before working on any area listed here, and update it in the same commit as a ch
   (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
   «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
   newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
-  No row with `cloud.ssaves` off. The backend also has the saves summary for the whole section
-  (`cloud_saves_summary`: last sync, games waiting, games in conflict, from the local files) and
-  `placeCounts` (games only on Drive, only here, on both); no screen shows either yet, they wait for the Cloud
-  redesign.
-- Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
-  («Su cloud», «Scarica»), not in the library (by design: the library shows what can be played now);
-  a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
-  the Cloud section, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
+  No row with `cloud.ssaves` off.
+- Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in «Giochi su Google
+  Drive» and in the library (E02: tiles in the computer's grid, «Solo su Google Drive» under the games elsewhere,
+  the empty library's list), each with «Scarica». TV's shelves have no Drive tiles (no frame draws them): such a
+  game the library keeps shows there as one whose file is missing (also as its family's tile, when it is the shown
+  version and another one is on the device), one it does not keep not at all. A downloaded game joins the library
+  and is not opened by itself. The games list is one read of Drive shared by the Library,
+  the Cloud page, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
   5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
   for the next read). The saves' status line counts the games with saves in this device's index, not Drive's.
-  The rows' «Carica» / «Scarica» show their words, «Rimuovi da Drive» its icon alone (as the approved picture
-  shows; #104 would have every repeated row action as an icon alone). G04 shows outside the game only (its answer writes the saves the core holds); a conflict
-  met while a game starts waits in the queue and in the status card. G04's versions have no picture (`thumb` is
-  null). When to sync is also in the Cloud section (Settings › Cloud «Quando» as rows); what to sync only in
-  Settings › Cloud (the section links there). A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
+  G04 shows outside the game only (its answer writes the saves the core holds); a conflict
+  met while a game starts waits in the queue and in the status card. G04 shows no picture of a version, by design (the Kit's
+  SaveConflict «Nessuna immagine», frames a10-016/017/019): `CloudVersion.thumb` is always null and nothing reads it. What and when to sync are in Settings › Cloud «Cosa sincronizzare». A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
   (#188), is one Drive request with EmuDome's folder and the device known, never waits for a run holding the sync
   index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
   older layout is not adopted yet) is told once the game runs (`cloud://in-use`; a device still pushing is not told
   then: its saves come with the next open). The play time (#185) is every device's total once Drive's library lists were read (after
-  the sync at start, or the Cloud section's games list); until then, and offline before the first read, this
+  the sync at start, or the Cloud page's games list); until then, and offline before the first read, this
   device's own; a device's list that cannot be read keeps its last known time. #195: the system notifications (step 2) are not run on a phone or a Windows install yet; Play Console must
   have the dataSync foreground service declared (App content › Foreground service permissions) before an upload
   with it; Linux shows none (a D-Bus notification would be the way); a Windows toast is answered only while the app
@@ -510,13 +524,19 @@ before working on any area listed here, and update it in the same commit as a ch
   service and are not held in the background. Not yet: the push's bar counts
   bytes only (no file count: the progress carries none), the library's rows show no push state, and a closing marker
   is written once the sync index is free (a sync at start holding it delays it). The wait in the starting scene
-  checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run's S06 «Accedi con Google» signs in the
-  same way (`useCloudAccount`, `first-run/DriveRow.vue`), disabled with `cloudNotConfigured` /
-  `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
-  (`CloudFolderDialog`, App.vue, over the first run too; the same dialog for «Cambia cartella»), the Cloud
-  section's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Gestisci») and its single-column layout (head,
-  saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the
-  picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
+  checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run no longer signs in: its saves step's Google Drive row (a source of
+  saves from another emulator) is «Prossimamente»; the sign-in is the Cloud page's. The folder question after a
+  sign-in (`CloudFolderDialog`, App.vue; the same dialog for «Cambia cartella»), the Cloud
+  page's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Cosa sincronizzare») is not in the design's
+  frames; not run on a phone or with a real Google account by the checks. The frames' device update date is not
+  sent by the backend, and another device's name is the one it writes (the «Dispositivi» page). A save imported,
+  restored or deleted with no game open is not put on the pending list: it goes up at the game's next open or close,
+  or with «Sincronizza ora». The retry has no connectivity event: on the desktop (no network state) a connection
+  coming back is found by its backoff, up to 5 min later. Reopening a game while its previous session's push after
+  exit is still under way does not stop that push (only a run that leaves open games alone is stopped). A conflict
+  copy that holds only a quick save's thumbnail or record is not listed. A conflict's other copy (every save file) is listed with
+  the game's backups and restored from there; a copy of several files (a 3DS core's own) restores the files the
+  conflict was about, each conflicted file being one entry's content.
 - Android folders and files (Trello #47): not run on a device by the checks (a manual test on the S23). A 3DS game
   (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
   (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not
@@ -539,18 +559,25 @@ before working on any area listed here, and update it in the same commit as a ch
   is asked again for up to 7 s per tree and scan (all its folders together); still loading, its games are kept as they were and the scan's summary says nothing
   about it (a folder just added shows no games until a later search), and the provider's change notification is
   not listened to.
-- Key table (G12, #218): on a computer only (not on a touch screen, nor the phone's layout). F10 and the quick menu's
-  «Tutti i tasti» show it; there is no controller shortcut to show or hide it, and with a controller the table lists
-  its shortcuts only (the controller's own names come from the generic family, not the connected pad's, as G10 does).
-  The × hides it for the game being played and the next start shows it again; `pad.keytable` off keeps it away from
-  the start. Its place, size and collapsed state are kept on this device (`pad.ktplace`, not synced). It is a
-  webview element, so it is never in a screenshot (the core's frame); not run on a device by the checks. The quick
-  menu shows each key only with a keyboard or a controller in use, and not on the phone; Rewind has no entry on the
-  computer's menu to carry one.
+- Key table (G12, #218): on a computer only (not on a touch screen, nor the phone's layout). F10 and the toolbar's tool
+  show it (the quick menu has no entry); there is no controller shortcut to show or hide it, and with a controller the
+  table lists its shortcuts only (the controller's own names come from the generic family, not the connected pad's, as
+  G10 does). The × hides it for the game being played and the next start shows it again; `pad.keytable` off keeps it
+  away from the start. Its place, size and collapsed state are kept on this device (`pad.ktplace`, not synced). It is a
+  webview element, so it is never in a screenshot (the core's frame); not run on a device by the checks.
 - Input display (#242): on a computer only, like the key table. F8 shows and hides it, its × hides it for the game being
   played, `pad.inputdisp` shows it at each start; it is hidden while the quick menu is open. It draws the buttons and
   sticks the core reads (the merged keyboard, controller and touch input), polled by Rust every 8 ms while it is on
   screen and sent at most every 33 ms, only on a change. Its place and size are kept on this device (`pad.idplace`,
   not synced). There is no controller combo to show it. It is a webview element, so it is never in a screenshot;
   not run on a device by the checks.
-
+- What the interface's design draws and the backend does not give yet: a cheat's «Formato» only drives EmuDome's
+  check of the code and its label (the cores take the code alone: mGBA reads the whole list as GameShark or as
+  Action Replay after the first 8+8 code, whatever each cheat says); «Attività» has no line for a conflict's answer
+  or a game file going up or down. A disconnected disk is told apart only where the folder's spelling names a volume (a drive
+  letter, `/media`, `/run/media`, `/mnt`, `/Volumes`, an Android SD card's tree): a network share
+  (`\\server\share`) reads as a folder out of reach.
+- The design draws and the interface does not yet: the previews on the screen preset and effect cards
+  (colour stand-ins; the computer's «Anteprima» panel shows the design package's example pictures, not the running
+  shaders, and at a console level does not name a game that overrides it, a11-041); in-page search results on the desktop and TV in the page's blocks; the old page darkening under a
+  page that comes in.
