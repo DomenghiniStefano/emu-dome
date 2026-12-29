@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::{
-    check, copy_file, finish, locate, relocate, run, run_with, unfinished, verified,
-    write_location, Committed, Move, Places, Progress, JOURNAL_FILE, LEFTOVER_PREFIX,
-    LOCATION_FILE, MARKER, ROOM_MARGIN, STAMP,
+    check, copy_file, finish, locate, run, run_with, unfinished, verified, write_location,
+    Committed, Located, Move, Places, Progress, JOURNAL_FILE, LEFTOVER_PREFIX, LOCATION_FILE,
+    MARKER, ROOM_MARGIN, STAMP,
 };
 use crate::save_path::{PathLimits, PathUnit};
 use crate::settings::test_dir::TestDir;
@@ -39,6 +39,11 @@ fn places(dir: &TestDir) -> Places {
 fn write_bytes(path: &Path, bytes: &[u8]) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, bytes).unwrap();
+}
+
+/// [`super::relocate`] with a sync base that is always forgotten.
+fn relocate(p: &Places, current: &Located, to: &Path, now_ms: u64) -> Result<(), ErrorCode> {
+    super::relocate(p, current, to, now_ms, &mut || Ok(()))
 }
 
 /// Saves as the app lays them out: two games (one a 3DS game with its NAND), the shared files,
@@ -1090,4 +1095,95 @@ fn a_location_that_reads_again_after_the_start_can_still_be_chosen() {
     assert_eq!(locate(&p).ready(), Ok(p.default_root.clone()));
     assert_eq!(relocate(&p, &locate(&p), &disk, 10), Ok(()));
     assert_eq!(locate(&p).ready(), Ok(disk));
+}
+
+#[test]
+fn the_sync_base_is_forgotten_only_for_a_relocation_that_happens() {
+    let dir = TestDir::new("saves-move-forget-base");
+    let p = places(&dir);
+    let disk = dir.path("E/saves");
+    user_saves(&disk);
+    let wrong = dir.path("F");
+    write_bytes(&wrong.join("notes.txt"), b"mine");
+    let mut asked = 0;
+
+    // Refused: nothing forgotten.
+    let refused = super::relocate(&p, &locate(&p), &wrong, 1, &mut || {
+        asked += 1;
+        Ok(())
+    });
+    assert_eq!(refused, Err(ErrorCode::SavesRelocateNoSaves));
+    assert_eq!(asked, 0);
+
+    // The index cannot be written: the relocation is refused, the location unchanged.
+    let unwritable = ErrorCode::SavesMoveFailed {
+        cause: IoCause::PermissionDenied,
+    };
+    let failed = super::relocate(&p, &locate(&p), &disk, 2, &mut || Err(unwritable.clone()));
+    assert_eq!(failed, Err(unwritable));
+    assert!(!p.local.join(LOCATION_FILE).exists());
+    assert_eq!(locate(&p).root, p.default_root);
+
+    // Taken: forgotten once, before the location changes.
+    let taken = super::relocate(&p, &locate(&p), &disk, 3, &mut || {
+        asked += 1;
+        Ok(())
+    });
+    assert_eq!(taken, Ok(()));
+    assert_eq!(asked, 1);
+    assert_eq!(locate(&p).ready(), Ok(disk));
+}
+
+#[test]
+fn a_committed_folder_carries_no_stamp_even_before_the_old_copies_go() {
+    let dir = TestDir::new("saves-move-stamp-at-commit");
+    let p = places(&dir);
+    let disk = dir.path("E/saves");
+    user_saves(&p.default_root);
+    // Committed, then the app quit inside `finish`.
+    run(&request(&p, &p.default_root, &disk, &no_limit), &mut ignore).unwrap();
+    assert!(!disk.join(STAMP).exists());
+
+    // Next start without the disk: EmuDome's own folder taken meanwhile (the journal goes).
+    fs::rename(dir.path("E"), dir.path("E-away")).unwrap();
+    assert_eq!(relocate(&p, &locate(&p), &p.default_root, 4), Ok(()));
+    assert!(!p.local.join(JOURNAL_FILE).exists());
+
+    // The disk back: whole, it can be chosen again.
+    fs::rename(dir.path("E-away"), dir.path("E")).unwrap();
+    assert_eq!(relocate(&p, &locate(&p), &disk, 5), Ok(()));
+    assert_eq!(locate(&p).ready(), Ok(disk));
+}
+
+#[test]
+fn a_backups_folder_of_the_users_own_is_never_taken_for_the_old_backups() {
+    let dir = TestDir::new("saves-move-user-backups");
+    let p = places(&dir);
+    let emu = dir.path("D");
+    user_saves(&emu);
+    write_location(&p, &emu).unwrap();
+    // The old layout's backup, and the user's own backups beside it.
+    let old = "backups/My Game.1700000000000.launch.sav";
+    write_bytes(&emu.join(old), b"old backup");
+    write_bytes(&emu.join("backups/taxes.pdf"), b"pdf");
+    write_bytes(&emu.join("backups/photos/a.jpg"), b"jpeg");
+    let next = dir.path("next");
+
+    let moved = run(&request(&p, &emu, &next, &no_limit), &mut ignore).unwrap();
+    assert_eq!(moved.others, 2);
+    assert_eq!(finish(&p, &moved), 0);
+
+    assert!(next.join(old).is_file());
+    assert!(!emu.join(old).exists());
+    assert!(emu.join("backups/taxes.pdf").is_file());
+    assert!(emu.join("backups/photos/a.jpg").is_file());
+    assert!(!next.join("backups/taxes.pdf").exists());
+
+    // A folder with only the user's backups holds no EmuDome saves.
+    let mine = dir.path("mine");
+    write_bytes(&mine.join("backups/taxes.pdf"), b"pdf");
+    assert_eq!(
+        relocate(&p, &locate(&p), &mine, 6),
+        Err(ErrorCode::SavesRelocateNoSaves)
+    );
 }

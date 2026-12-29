@@ -10,11 +10,12 @@
 //! What is EmuDome's in that folder: each game's folder, `<console>/<hex of its key>`
 //! ([`crate::GameFiles`]: in-game save, quick saves, backups, cheats, patches, and what the core
 //! writes by itself there, Azahar's NAND), its screenshots `screenshots/<console>/<hex>`,
-//! `cores.json`, and the old layout's `backups/`. Nothing else in a folder the user chose, not
-//! even a ROM put in `gba/`, is ever moved, removed or overwritten: it stays where it is, and a
-//! move says how many such entries it left ([`Committed::others`]). A chosen folder carries a
-//! [`MARKER`] whose id the location file records: a folder at that path without it (an empty
-//! mount point, another disk) is not the saves' folder.
+//! `cores.json`, and the old layout's backups (`backups/<stem>.<ms>.<reason>.sav`). Nothing else
+//! in a folder the user chose, not even a ROM put in `gba/` or a `backups` folder of the user's,
+//! is ever moved, removed or overwritten: it stays where it is, and a move says how many such
+//! entries it left ([`Committed::others`]). A chosen folder carries a [`MARKER`] whose id the
+//! location file records: a folder at that path without it (an empty mount point, another disk)
+//! is not the saves' folder.
 //!
 //! Before anything reads or writes a save, [`Located::ready`] says whether the saves can be used
 //! now: not while the location file is unreadable (rule 1: never treated as EmuDome's own folder
@@ -41,13 +42,15 @@
 //!   original's time and flushed too; an EmuDome file in the copy that the old folder no longer has
 //!   is removed (only in a folder the journal and the stamp agree on).
 //! - Only once every file is checked does the location file change (atomic, [`write_location`]):
-//!   that is the moment the saves move. Until then EmuDome uses the old folder, untouched; a move
-//!   that stopped (an error, a crash, a power cut, the app quit meanwhile) leaves the saves there,
-//!   and choosing the same folder again goes on from where it stopped ([`Located::unfinished`]).
+//!   that is the moment the saves move, and the stamp goes at once (a quit afterwards must not
+//!   leave a whole folder looking unfinished). Until then EmuDome uses the old folder, untouched;
+//!   a move that stopped (an error, a crash, a power cut, the app quit meanwhile) leaves the saves
+//!   there, and choosing the same folder again goes on from where it stopped
+//!   ([`Located::unfinished`]).
 //! - Then ([`finish`]) the old copies go: a file is removed only if the new folder holds one of
 //!   the same size and modification time (copied and checked moments before); anything else
 //!   stays, and so does every folder that still holds something (the old saves' folder itself is
-//!   never removed). The stamp goes, the journal last. A start that finds the journal of a move
+//!   never removed). The journal goes last. A start that finds the journal of a move
 //!   whose location had changed finishes this step ([`locate`]), unless the new folder is not
 //!   there or the location cannot be read: then the journal stays for a later start.
 //!
@@ -55,7 +58,9 @@
 //! after the folder chosen went away for good, or for a move refused because the folder holds
 //! EmuDome saves of its own, and back to a disk after a while on EmuDome's own folder. Any folder
 //! that holds EmuDome saves is taken as it is; one that holds none is refused (a wrong pick is not
-//! taken for the saves), and so is the unfinished copy of a move (its [`STAMP`]).
+//! taken for the saves), and so is the unfinished copy of a move (its [`STAMP`]). The sync forgets
+//! every game's base first (the files are not the ones synced: a difference with Drive is a
+//! conflict the user answers); a move keeps it (the same bytes).
 
 use std::collections::BTreeSet;
 use std::fs::{self, OpenOptions};
@@ -599,6 +604,9 @@ fn run_with(
     // The moment the saves move.
     let marker =
         write_location(request.places, to).map_err(|e| failed(&request.places.local, &e))?;
+    // Committed: the stamp is not needed any more, and a quit before `finish` must not leave a
+    // whole folder looking like an unfinished copy.
+    remove_stamp(to);
     log::info!("saves move: the saves are in {} now", to.display());
     Ok(Committed {
         from: from.to_path_buf(),
@@ -634,13 +642,16 @@ pub fn finish(places: &Places, committed: &Committed) -> u64 {
 /// that is not there (`savesFolderMissing`), the unfinished copy of a move, stamped
 /// (`savesRelocateUnfinished`: it lacks part of the saves), a folder with no EmuDome saves in it
 /// (`savesRelocateNoSaves`: a wrong pick), and EmuDome's own folder, empty, while the saves can be
-/// used where they are (`savesRelocateNotNeeded`: a move is for that). An unreadable location
-/// file is copied aside first and then written over, so a location file is always there.
+/// used where they are (`savesRelocateNotNeeded`: a move is for that). Then `forget_sync_base`
+/// (the shell's: the sync index forgets every game's base, these files are not the ones synced);
+/// its failure refuses the relocation, nothing changed. An unreadable location file is copied
+/// aside first and then written over, so a location file is always there.
 pub fn relocate(
     places: &Places,
     current: &Located,
     to: &Path,
     now_ms: u64,
+    forget_sync_base: &mut dyn FnMut() -> Result<(), ErrorCode>,
 ) -> Result<(), ErrorCode> {
     // The folder in use, while it can be used: one that cannot (a location unreadable at start
     // that reads now, another disk at the chosen folder's path) may be chosen again.
@@ -669,6 +680,9 @@ pub fn relocate(
             return Err(ErrorCode::SavesRelocateNotNeeded);
         }
     }
+    // What was synced from the folder in use says nothing of these files: forgotten before they
+    // are taken, or nothing changes.
+    forget_sync_base()?;
     if let Err(e) = &read {
         let aside = places
             .local
@@ -729,10 +743,12 @@ fn real_dir(kind: fs::FileType) -> bool {
 }
 
 /// EmuDome's items in the saves' folder `root` (see the module comment), sorted: `cores.json`,
-/// the old layout's `backups/`, each game's folder (`<console>/<hex>`) and its screenshots
-/// (`screenshots/<console>/<hex>`); and how many entries beside them are not EmuDome's (a ROM
-/// put in `gba/`, the user's own folders): never moved nor removed. A link where an item would be
-/// is taken as the item, so that the move refuses it ([`take`]). Nothing when `root` is not there.
+/// the old layout's backups (`backups/<stem>.<ms>.<reason>.sav`, by
+/// [`crate::migration::legacy_backup`]), each game's folder (`<console>/<hex>`) and its
+/// screenshots (`screenshots/<console>/<hex>`); and how many entries beside them are not
+/// EmuDome's (a ROM put in `gba/`, the user's own folders and backups): never moved nor removed.
+/// A link where an item would be is taken as the item, so that the move refuses it ([`take`]).
+/// Nothing when `root` is not there.
 fn owned(root: &Path) -> io::Result<(Vec<PathBuf>, u64)> {
     let mut items = Vec::new();
     let mut others = 0;
@@ -740,8 +756,26 @@ fn owned(root: &Path) -> io::Result<(Vec<PathBuf>, u64)> {
         if name == STAMP || name == MARKER {
             continue;
         }
-        if name == crate::saves::CORE_VERSIONS || name == "backups" {
+        if name == crate::saves::CORE_VERSIONS {
             items.push(path);
+        } else if name == "backups" {
+            if kind.is_symlink() {
+                items.push(path);
+            } else if kind.is_dir() {
+                // The old layout's backups by their names only: a `backups` folder of the user's
+                // own (a chosen folder at a disk's root) is never taken with them.
+                for (file, at, kind) in entries(&path)? {
+                    if (kind.is_file() || kind.is_symlink())
+                        && crate::migration::legacy_backup(&file).is_some()
+                    {
+                        items.push(at);
+                    } else {
+                        others += 1;
+                    }
+                }
+            } else {
+                others += 1;
+            }
         } else if name == "screenshots" {
             if kind.is_symlink() {
                 items.push(path);
@@ -795,6 +829,7 @@ fn holders(root: &Path) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = ConsoleId::ALL.iter().map(|c| shots.join(c.id())).collect();
     out.push(shots);
     out.extend(ConsoleId::ALL.iter().map(|c| root.join(c.id())));
+    out.push(root.join("backups"));
     out
 }
 
