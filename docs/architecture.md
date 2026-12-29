@@ -724,6 +724,14 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          about_export_log through the save dialog)
                          dirs.rs (the data folders: Tauri's, EMUDOME_DATA_DIR, or the old identifier's for a
                          run whose copy did not finish), data_move.rs (that copy, first thing in setup)
+                         saves_folder.rs («Cartella dei salvataggi», #511: `locate` at setup gives
+                         `AppState::save_dir` (the one place the saves' folder is read, a `Mutex` a move
+                         changes), its problem on the health (`Part::SavesFolder`); `saves_location`,
+                         `saves_pick_folder`, `saves_move` (desktop only; refused while a game opens, is
+                         open or closing: `AppState::opening` held for the whole move; refused while a
+                         Drive run is under way: `CloudService::hold_runs` held for it, then
+                         `set_saves_root`; progress on `saves://move-progress`; the copy and its checks
+                         are `emudome_core::saves_move`'s))
                          library.rs (library commands, background scans, library://scan and library://changed,
                          play time (counted only while the core runs: `play_clock.rs`, a pure `Stopwatch`
                          fed by a `Sampler` thread from `Stats::paused`, which every pause source sets

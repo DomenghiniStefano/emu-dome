@@ -167,8 +167,9 @@ fn watch_core_user_folder(app: &tauri::AppHandle, core: CoreId) -> Option<AfterE
     }))
 }
 
-/// This process's path limits (`emudome_platform`), in the core's terms.
-fn path_limits() -> PathLimits {
+/// This process's path limits (`emudome_platform`), in the core's terms (also the saves' move,
+/// `saves_folder.rs`).
+pub(crate) fn path_limits() -> PathLimits {
     let l = emudome_platform::path_limits();
     PathLimits {
         dir: l.dir,

@@ -169,6 +169,21 @@ pub fn locate(places: &Places) -> Located {
     }
 }
 
+/// The folder of a move that did not finish copying while the saves are in `root`, if any. Read
+/// only ([`locate`] at start finishes what a committed move left).
+pub fn unfinished(places: &Places, root: &Path) -> Option<PathBuf> {
+    match read_journal(places) {
+        Ok(Some(journal)) if !same_path(&journal.to, root) && journal.to.join(STAMP).is_file() => {
+            Some(journal.to)
+        }
+        Ok(Some(_) | None) => None,
+        Err(e) => {
+            log::warn!("saves move journal unreadable: {e}");
+            None
+        }
+    }
+}
+
 /// The location file: the user's folder, or `None` for EmuDome's own. There but unreadable (not
 /// JSON, not an absolute path) is an error, never EmuDome's own folder.
 fn read_location(places: &Places) -> io::Result<Option<PathBuf>> {

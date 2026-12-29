@@ -90,6 +90,9 @@ import type { TouchControlId } from '@/generated/TouchControlId'
 import type { SaveExport } from '@/generated/app/SaveExport'
 import type { SaveMatch } from '@/generated/app/SaveMatch'
 import type { SavesMigration } from '@/generated/app/SavesMigration'
+import type { SavesLocation } from '@/generated/app/SavesLocation'
+import type { SavesMoveProgress } from '@/generated/app/SavesMoveProgress'
+import type { SavesMoved } from '@/generated/app/SavesMoved'
 import type { SavesSummary } from '@/generated/app/SavesSummary'
 import type { SettingsChanged } from '@/generated/app/SettingsChanged'
 import type { SlotInfo } from '@/generated/app/SlotInfo'
@@ -276,6 +279,9 @@ export type { SaveExport } from '@/generated/app/SaveExport'
 export type { SaveFile } from '@/generated/app/SaveFile'
 export type { SaveMatch } from '@/generated/app/SaveMatch'
 export type { SavesMigration } from '@/generated/app/SavesMigration'
+export type { SavesLocation } from '@/generated/app/SavesLocation'
+export type { SavesMoveProgress } from '@/generated/app/SavesMoveProgress'
+export type { SavesMoved } from '@/generated/app/SavesMoved'
 export type { SavesSummary } from '@/generated/app/SavesSummary'
 export type { SettingsChanged } from '@/generated/app/SettingsChanged'
 export type { SlotInfo } from '@/generated/app/SlotInfo'
@@ -601,6 +607,16 @@ export const emu = {
     /** The one-time move ended (`saves://migration`). */
     onMigration: (cb: (e: SavesMigration) => void): Promise<UnlistenFn> =>
       listen<SavesMigration>('saves://migration', e => cb(e.payload)),
+    /** «Cartella dei salvataggi» (#511): where this device's saves are. */
+    location: () => invoke<SavesLocation>('saves_location'),
+    /** The folder dialog for the saves' new folder (the computer only); null = cancelled. */
+    pickFolder: () => invoke<string | null>('saves_pick_folder'),
+    /** Moves the saves to `to` (null: back to EmuDome's own folder): copied, every file checked,
+     * then the old copies removed. Refused while a game is open or a Drive sync runs. */
+    move: (to: string | null) => invoke<SavesMoved>('saves_move', { to }),
+    /** How far the move is (`saves://move-progress`). */
+    onMoveProgress: (cb: (e: SavesMoveProgress) => void): Promise<UnlistenFn> =>
+      listen<SavesMoveProgress>('saves://move-progress', e => cb(e.payload)),
   },
   cheats: {
     /** The game's cheats, and whether its console's emulator takes any (L08, #287). */

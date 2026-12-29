@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::{
-    check, copy_file, finish, locate, run, run_with, verified, write_location, Move, Places,
-    Progress, JOURNAL_FILE, LOCATION_FILE, ROOM_MARGIN, STAMP,
+    check, copy_file, finish, locate, run, run_with, unfinished, verified, write_location, Move,
+    Places, Progress, JOURNAL_FILE, LOCATION_FILE, ROOM_MARGIN, STAMP,
 };
 use crate::save_path::{PathLimits, PathUnit};
 use crate::settings::test_dir::TestDir;
@@ -220,6 +220,7 @@ fn an_interrupted_move_keeps_the_old_folder_in_use_and_goes_on_when_asked_again(
     assert_eq!(located.root, p.default_root);
     assert!(!located.custom);
     assert_eq!(located.unfinished, Some(to.clone()));
+    assert_eq!(unfinished(&p, &p.default_root), Some(to.clone()));
     assert!(to.join(STAMP).is_file());
 
     // Asked again: the stamped folder is accepted, the two files already copied are not again.
@@ -239,6 +240,7 @@ fn an_interrupted_move_keeps_the_old_folder_in_use_and_goes_on_when_asked_again(
     let mut moved = inventory(&to);
     moved.remove(STAMP);
     assert_eq!(moved, without_tmp(before));
+    assert_eq!(unfinished(&p, &to), None);
     assert_eq!(locate(&p).unfinished, None);
 }
 

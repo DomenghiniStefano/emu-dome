@@ -206,6 +206,13 @@ impl Drop for PushGuard {
     }
 }
 
+/// The sync service if this run made it already (none: no sync has run, none can run beside a
+/// move of the saves until it is made, and it is made with the saves' folder of that moment).
+pub fn made_service(app: &AppHandle) -> Option<Arc<Service>> {
+    app.try_state::<Cloud>()
+        .and_then(|c| c.service.lock().as_ref().cloned())
+}
+
 /// Whether a push of a closed game is running now: quitting waits for it (`closing.rs`).
 pub fn pushes_running(app: &AppHandle) -> bool {
     app.try_state::<Cloud>()
@@ -282,8 +289,13 @@ impl Cloud {
             }
         };
         let data = crate::dirs::data(app).map_err(folder)?;
+        // This device's saves' folder (`saves.savedir`), which a move changes afterwards
+        // (`Service::set_saves_root`, `saves_folder.rs`).
+        let saves_root = app
+            .try_state::<AppState>()
+            .map_or_else(|| data.join("saves"), |s| s.save_dir());
         let paths = Paths {
-            saves_root: data.join("saves"),
+            saves_root,
             settings: data.join("settings"),
             sync: data.join("sync"),
             games: games_dir(app).map_err(folder)?,

@@ -49,6 +49,7 @@ mod play_clock;
 mod protocol;
 mod push_notices;
 mod saves;
+mod saves_folder;
 mod screens;
 mod settings;
 mod startup;
@@ -131,6 +132,9 @@ struct AppState {
     /// The shortcuts of the controllers and of the keyboard, carried out the same way.
     hotkeys: Arc<hotkeys::HotkeyRunner>,
     data_dir: PathBuf,
+    /// This device's saves' folder (`saves.savedir`): `<app data>/saves`, or the folder the user
+    /// moved them to (`saves_folder.rs`). Changed only by a move, while no game is open.
+    saves_root: Mutex<PathBuf>,
     resource_dir: Option<PathBuf>,
     /// The close flow (Trello #86): the window's X, quitting, closing or switching the game
     /// wait for the exit writes off the event loop, with progress on `emu://closing`.
@@ -146,7 +150,12 @@ struct AppState {
 
 impl AppState {
     fn save_dir(&self) -> PathBuf {
-        self.data_dir.join("saves")
+        self.saves_root.lock().clone()
+    }
+
+    /// The saves moved to `root` (`saves_folder.rs`).
+    fn set_save_dir(&self, root: PathBuf) {
+        *self.saves_root.lock() = root;
     }
 
     /// Lets go of every key (menu opened, focus lost): the open game's keyboard buttons, and the
@@ -405,6 +414,8 @@ pub fn run() {
             if let Some(problem) = data_move_problem {
                 health.set(health::Part::DataFolder, Some(problem));
             }
+            // Where this device keeps its saves (`saves.savedir`), before anything reads them.
+            let saves_root = saves_folder::locate(app, &data_dir, &health)?;
 
             let current: CurrentShared = Arc::default();
             // Android: the back button (as the controller's menu button / B), the launch
@@ -533,6 +544,7 @@ pub fn run() {
                 background: Mutex::default(),
                 hotkeys,
                 data_dir,
+                saves_root: Mutex::new(saves_root),
                 resource_dir: app.path().resource_dir().ok(),
                 closer: closing::Closer::default(),
                 opening: Mutex::new(()),
@@ -690,6 +702,9 @@ pub fn run() {
             saves::saves_import,
             saves::saves_import_folder,
             saves::saves_import_many,
+            saves_folder::saves_location,
+            saves_folder::saves_pick_folder,
+            saves_folder::saves_move,
             migration::saves_migration_status,
             first_run::first_run_show,
             first_run::first_run_done,
