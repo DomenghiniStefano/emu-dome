@@ -2767,6 +2767,7 @@
     "stepAuto": "Automatic slot",
     "stepQuick": "Quick slot",
     "stepInGame": "In-game save",
+    "stepCount": "{n} of {total}",
     "resumeTitle": "Resume where you left off?",
     "resumeMeta": "{title} · {console}",
     "resumeWhenAuto": "The automatic save is {when}.",

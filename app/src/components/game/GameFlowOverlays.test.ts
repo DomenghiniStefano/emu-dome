@@ -37,7 +37,13 @@ function show(game: GameInfo | null = null) {
 
 beforeEach(() => {
   i18n.global.locale.value = 'en'
-  Object.assign(flow, { launching: null, closing: null, closePhase: null, ending: false })
+  Object.assign(flow, {
+    launching: null,
+    closing: null,
+    closePhase: null,
+    closeSteps: [],
+    ending: false,
+  })
   cloud.progress = null
 })
 afterEach(() => {
@@ -104,6 +110,19 @@ describe('G14: the closing scene', () => {
     await nextTick()
     expect(w.find('.ed-close').classes()).toContain('is-done')
     expect(w.text()).toContain(i18n.global.t('closing.saved'))
+  })
+
+  it('names the write running and counts it out of the two («1 of 2», «2 of 2»)', async () => {
+    flow.closing = { title: 'Minish', saved: 'auto', game: minish }
+    const w = show()
+    flow.closeSteps = ['gameSave']
+    await nextTick()
+    expect(w.text()).toContain(i18n.global.t('flow.stepInGame'))
+    expect(w.text()).toContain(i18n.global.t('flow.stepCount', { n: 1, total: 2 }))
+    flow.closeSteps = ['gameSave', 'autoSave']
+    await nextTick()
+    expect(w.text()).toContain(i18n.global.t('flow.stepAuto'))
+    expect(w.text()).toContain(i18n.global.t('flow.stepCount', { n: 2, total: 2 }))
   })
 
   it('only the game save to write: the game save step; nothing written: no step, no «Saved»', async () => {

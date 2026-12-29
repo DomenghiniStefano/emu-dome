@@ -28,6 +28,10 @@ export function useClosing(toasts: Toasts) {
         // salvare»), and «Aspetta» (`saving` again after `timeout`, in the same close) keeps it
         // waiting: the scene never plays the steps it already showed again.
         if (p.phase === 'closed') return
+        if (!running) flow.closeSteps = []
+        if (p.step && !flow.closeSteps.includes(p.step)) {
+          flow.closeSteps = [...flow.closeSteps, p.step]
+        }
         if (running && p.phase === 'saving' && flow.closePhase === 'timeout') return
         // The party's start, once per close (a quit arriving meanwhile says `saved` again).
         if (!running) flow.savedAt = null

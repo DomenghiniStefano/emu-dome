@@ -2,7 +2,7 @@
 // E11 E12): what is on screen while a game starts, fails, runs, closes, stops or runs slow.
 // App.vue drives it (open / close / stats / events); GameFlowOverlays.vue draws it.
 import { reactive, watch } from 'vue'
-import type { ClosingPhase, ConsoleId, LibraryGame, Stats } from '@/emu'
+import type { ClosingPhase, ClosingStep, ConsoleId, LibraryGame, Stats } from '@/emu'
 import type { QuickSlot, ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
 
@@ -65,6 +65,9 @@ export const flow = reactive({
   /** The close flow's phase (`emu://closing`, useClosing), `closed` keeping the one before it: G14's
    * scene state. */
   closePhase: null as Exclude<ClosingPhase, 'closed'> | null,
+  /** The exit writes `emu://closing` has named in this close, in the order they started (the
+   * last one runs): G14's «1 di 2». Replaced whole. */
+  closeSteps: [] as ClosingStep[],
   /** When that phase became `saved` (ms): G14's party runs from there, `CLOSE_DONE_MS` long. */
   savedAt: null as number | null,
   /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the save the next open resumes from,

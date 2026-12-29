@@ -2767,6 +2767,7 @@
     "stepAuto": "Slot automatico",
     "stepQuick": "Slot rapido",
     "stepInGame": "Salvataggio del gioco",
+    "stepCount": "{n} di {total}",
     "resumeTitle": "Riprendere da dove eri?",
     "resumeMeta": "{title} · {console}",
     "resumeWhenAuto": "Il salvataggio automatico è {when}.",
