@@ -2079,8 +2079,16 @@ impl<D: DriveApi> CloudService<D> {
     /// is full), so a try with no connection shows nothing moving. `None`: nothing went further
     /// than that.
     pub async fn retry_waiting(&self, context: &RetryContext<'_>, now: Instant) -> Option<Moved> {
-        if !self.waiting() || self.live.lock().choose_folder {
+        if !self.waiting() {
             return None;
+        }
+        {
+            let live = self.live.lock();
+            // A run under way does the work, or its end says what is left; and its X stays
+            // the one that stops it.
+            if live.choose_folder || live.busy > 0 {
+                return None;
+            }
         }
         let general = (context.prefs)(None);
         let due = self.live.lock().retry.due(!general.offline(), now);
