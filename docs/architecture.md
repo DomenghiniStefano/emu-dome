@@ -301,9 +301,13 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          own `<app data>/saves`), per device, never synced; `locate` at start (an
                          unreadable file: `savesLocationUnreadable`, never written over; a chosen folder
                          not there: `savesFolderMissing`; `Located::ready` says whether the saves can be
-                         used now, looked at each time); only EmuDome's entries move (the console folders,
-                         `cores.json`, `screenshots/`, `backups/`: `is_emudome_entry`), anything else in a
-                         folder is never moved nor removed, counted as `others`; the move: `check` refuses
+                         used now, looked at each time); a chosen folder carries `.emudome-saves`
+                         (`MARKER`), its id recorded in the location file: the folder at that path
+                         without it (an empty mount point, another disk) is not ready; only EmuDome's
+                         items move (`owned`: each game's folder `<console>/<hex of a key>`, its
+                         screenshots `screenshots/<console>/<hex>`, `cores.json`, `backups/`), anything
+                         else, a ROM in `gba/` too, is never moved nor removed, counted as `others`; the
+                         move: `check` refuses
                          before any write (from a chosen folder not there, same folder, inside it or
                          holding it, a folder holding EmuDome saves that are not these (a stamp counts only
                          with its journal), a 3DS game's files too long under it, no room), the journal
@@ -311,13 +315,19 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          folder set aside whole as `saves-leftover-<ms>` beside it, the folder chosen
                          stamped, each file copied with its modification time, fsync'd and checked by
                          size + MD5 (data_move's `fingerprint`; a copy a resumed move keeps gets its time
-                         and an fsync too), the new folders fsync'd, links not followed, then the location
+                         and an fsync too, a read-only one it writes over is made writable first), the new
+                         folders fsync'd, links not followed, then the location
                          written (the one moment the saves move), then `finish` removes only the old files
-                         whose copy has the same size and time, never through two names of one folder; an
+                         whose copy has the same size and time, never through two names of one folder, and
+                         the old folder's marker; an
                          interrupted move leaves the old folder in use and goes on when the same folder
                          is chosen again; a start keeps the journal while it cannot finish; `relocate`
-                         points the saves at a folder that holds them when the chosen one is gone, an
-                         unreadable location file set aside first; unit-tested)
+                         points the saves at a folder that holds EmuDome saves, in any state, nothing
+                         copied or removed (the disk chosen before, after a while on EmuDome's own
+                         folder; a folder a move refused as holding saves of its own), refuses one with
+                         none (`savesRelocateNoSaves`) and a move's unfinished copy
+                         (`savesRelocateUnfinished`), an unreadable location file copied aside first and
+                         then written over; unit-tested)
                          bios/ (the user's own BIOS / firmware, `bios.*`: mod.rs slots, check by size + MD5
                          / firmware header / DSi footer (identification only, never a source), assess,
                          status, plan; one table per core in bios/<core>.rs with its policy (melonDS DS:
@@ -740,13 +750,14 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `SavesRoot` closure): refused while a move runs (`savesMoveRunning`), the location
                          file is unreadable or the chosen folder not there, a chosen folder never made;
                          `saves_location` (with the live `problem`), `saves_pick_folder`, `saves_move`
-                         (desktop only; refused while another runs, after a game was let go
+                         (desktop only; refused while another runs (the flag checked first, taken last so
+                         it drops before the sync gate opens), after a game was let go
                          (`savesMoveNeedsRestart`), while a game opens, is open or closing:
                          `AppState::opening` held for the whole move; refused while a Drive run is under
                          way, even between two games of a sync: `CloudService::hold_runs` held for it;
                          progress on `saves://move-progress`; the copy and its checks are
                          `emudome_core::saves_move`'s), `saves_relocate` (the saves looked for in a folder
-                         that holds them, nothing copied))
+                         that holds EmuDome saves, nothing copied, refused as `saves_move` says))
                          library.rs (library commands, background scans, library://scan and library://changed,
                          play time (counted only while the core runs: `play_clock.rs`, a pure `Stopwatch`
                          fed by a `Sampler` thread from `Stats::paused`, which every pause source sets
@@ -829,7 +840,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (useScanSnackbar) says it in the library; «Cartella dei salvataggi», #511:
                          SavesFolderRow, the row SettingRow draws for `saves.savedir` (the folder as its sub,
                          locked on the phone), SavesFolderDialog (where the saves are, the confirmation, the
-                         move with its Progress, a refusal in its note; when their folder is gone, «Scegli dove
+                         move with its Progress; a move refused because the folder holds EmuDome saves offers
+                         «Usa questi salvataggi», nothing copied, any other failure goes back to the first
+                         step with its reason in the note; when their folder is gone, «Scegli dove
                          sono…» / «Usa la cartella di EmuDome», nothing copied), useSavesFolder (the bridge's
                          `saves.location / pickFolder / move / relocate / onMoveProgress`), savesFolder.ts pure,
                          tested), controls,
