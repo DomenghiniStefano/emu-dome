@@ -18,7 +18,7 @@
 //! Saves written before 2026-11-20 were named by the ROM's file stem, flat in `<save_dir>`:
 //! [`crate::migration`] moves them once.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -327,6 +327,30 @@ pub struct Backup {
     pub size: u64,
     /// Whose version a conflict's copy is, if it said; `None` for the other reasons.
     pub device: Option<String>,
+    /// What restoring it puts back: the in-game save (all a file of `backups/` holds),
+    pub in_game: bool,
+    /// these quick save slots (a conflict's copy), in order,
+    pub slots: Vec<u8>,
+    /// and other files of the game (a core's own).
+    pub other_files: bool,
+}
+
+/// The quick save slot whose state, thumbnail or record the file `rel` (a path under a game's
+/// folder) is, with its extension ([`GameFiles::slot`]'s names).
+fn slot_file(rel: &Path) -> Option<(u8, &str)> {
+    if rel.parent() != Some(Path::new("")) {
+        return None;
+    }
+    let ext = rel.extension()?.to_str()?;
+    let stem = rel.file_stem()?.to_str()?;
+    let slot = if stem == "auto" {
+        AUTO_SLOT
+    } else if let Some(k) = stem.strip_prefix("auto-") {
+        k.parse::<u8>().ok()?.checked_add(100)?
+    } else {
+        stem.strip_prefix("slot")?.parse().ok()?
+    };
+    matches!(ext, "state" | "json" | "png").then_some((slot, ext))
 }
 
 /// Everything saved for one game.
@@ -429,6 +453,9 @@ pub fn backups(save_dir: &Path, game: &GameKey) -> Vec<Backup> {
                 reason,
                 size,
                 device: None,
+                in_game: true,
+                slots: Vec::new(),
+                other_files: false,
             })
         })
         .collect();
@@ -484,12 +511,22 @@ fn conflict_copies(files: &GameFiles) -> Vec<Backup> {
         .filter_map(|stamp| {
             let (at_ms, device) = parse_conflict_stamp(&stamp)?;
             let held = copied_files(&files.dir().join(CONFLICTS).join(&stamp));
+            let in_game = Path::new(IN_GAME_SAVE);
+            let slots: BTreeSet<u8> = held
+                .iter()
+                .filter_map(|(rel, _)| slot_file(rel).map(|(slot, _)| slot))
+                .collect();
             (!held.is_empty()).then(|| Backup {
                 name: format!("{CONFLICTS}/{stamp}"),
                 at_ms,
                 reason: BackupReason::Conflict,
                 size: held.iter().map(|(_, size)| size).sum(),
                 device,
+                in_game: held.iter().any(|(rel, _)| rel == in_game),
+                slots: slots.into_iter().collect(),
+                other_files: held
+                    .iter()
+                    .any(|(rel, _)| rel != in_game && slot_file(rel).is_none()),
             })
         })
         .collect()
@@ -633,6 +670,9 @@ pub fn backup(
             reason,
             size: data.len() as u64,
             device: None,
+            in_game: true,
+            slots: Vec::new(),
+            other_files: false,
         })
     };
     rotate(save_dir, game, keep);
@@ -1464,6 +1504,19 @@ mod tests {
         // The backups EmuDome rotates and calls «the latest» do not include it.
         assert_eq!(backups(&save_dir, game).len(), 1);
         assert_eq!(list[0].size, 5, "the note is not counted");
+        // Each row knows what it would put back.
+        let holds: Vec<_> = list
+            .iter()
+            .map(|b| (b.in_game, b.slots.clone(), b.other_files))
+            .collect();
+        assert_eq!(
+            holds,
+            vec![
+                (false, vec![1], false),
+                (true, vec![], false),
+                (true, vec![], false)
+            ]
+        );
 
         // The quick save comes back into its slot; the one it replaces is kept as a copy.
         restore(&save_dir, game, "conflicts/30-Deck", 35, 5).unwrap();

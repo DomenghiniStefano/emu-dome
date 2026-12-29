@@ -3125,6 +3125,7 @@
       "restore": "Prima di un ripristino",
       "conflict": "Altra versione di un conflitto"
     },
+    "otherFiles": "altri file del gioco",
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",
     "imported": "Salvataggio importato",

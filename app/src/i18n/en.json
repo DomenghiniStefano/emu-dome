@@ -3125,6 +3125,7 @@
       "restore": "Before a restore",
       "conflict": "Other version from a conflict"
     },
+    "otherFiles": "other game files",
     "exported": "Save exported",
     "restored": "Backup restored",
     "imported": "Save imported",

@@ -33,9 +33,11 @@ import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import { Text } from '@/design-system/components/text'
 import { focusInitial } from '@/nav'
 import SaveSlot from '@/components/saves/SaveSlot.vue'
+import { useSlotName } from '@/components/saves/useSlotName'
 import { gameScopeOf } from '@/lib/gameDetails'
 import { readSetting } from '@/lib/settingsModel'
 import { loadGameSaves, newestQuick } from './gameSaves'
+import { backupSub } from './backupSub'
 import { tvSlotAt } from './tvSlotAt'
 import GameCloudRow from './GameCloudRow.vue'
 
@@ -52,6 +54,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const slotName = useSlotName()
 const toasts = useToasts()
 const failWith = useErrorSink()
 const { touchDensity } = useDeviceLayout()
@@ -255,7 +258,7 @@ watch(saves, async () => {
             :key="b.name"
             as="div"
             :title="whenLabel(b.at)"
-            :sub="t(`saves.reason.${b.reason}`)"
+            :sub="backupSub(b, t, slotName)"
           >
             <template #trail>
               <Button
