@@ -14,6 +14,7 @@ import catalog from '@/generated/settings-catalog.json'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { dispatchNav, useNavScope } from '@/nav'
+import SettingsList from './SettingsList.vue'
 import { settingsSearch } from './settingsSearch'
 import SettingsView from './SettingsView.vue'
 
@@ -108,7 +109,7 @@ const controller = vi.hoisted(() => ({
   product: 0,
   battery: null,
 }))
-const device = vi.hoisted(() => ({ pad: true }))
+const device = vi.hoisted(() => ({ pad: true, phone: false }))
 const stored = vi.hoisted(() => ({ set: vi.fn(() => Promise.resolve()) }))
 vi.mock('@/emu', () => {
   const listen = () => Promise.resolve(() => {})
@@ -164,7 +165,7 @@ vi.mock('@/composables/useDeviceLayout', async importOriginal => {
   return {
     ...(await importOriginal<object>()),
     useDeviceLayout: () => ({
-      touchDensity: computed(() => false),
+      touchDensity: computed(() => device.phone),
       device: computed(() => 'desktop'),
     }),
   }
@@ -241,6 +242,7 @@ const ringed = (w: VueWrapper, key: string) =>
 beforeEach(() => {
   i18n.global.locale.value = 'en'
   device.pad = true
+  device.phone = false
   stored.set.mockClear()
   cloud.status = {
     signedIn: true,
@@ -347,6 +349,21 @@ describe('SettingsView, a result’s value', () => {
     const text = resultOf('pad.remap')!.textContent
     expect(text).toContain(i18n.global.t('settings.pad.remap.value.default'))
     expect(text).not.toContain(i18n.global.t('settings.pad.remap.value.custom'))
+    w.unmount()
+  })
+})
+
+describe('SettingsView, the phone’s search screen', () => {
+  it('stays when the field is emptied after coming back from a result', async () => {
+    device.phone = true
+    const { w } = show()
+    await settle()
+    await search('library.watch')
+    await open('library.watch')
+    await back()
+    expect(resultOf('library.watch')).not.toBeNull()
+    await search('')
+    expect(w.findComponent(SettingsList).exists()).toBe(false)
     w.unmount()
   })
 })

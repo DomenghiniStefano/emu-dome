@@ -359,6 +359,8 @@ function backToResults(): boolean {
   if (from === PAD && !props.inControls) emit('openControls')
   else if (from !== PAD && props.inControls) emit('leaveControls', null)
   listOpen.value = true
+  // The phone's search screen is open again: emptying its field leaves it open.
+  searchOpen.value = true
   query.value = q
   void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-result-key="${key}"]`)?.focus())
   return true
