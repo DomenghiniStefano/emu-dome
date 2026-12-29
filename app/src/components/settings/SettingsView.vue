@@ -87,7 +87,12 @@ import {
 import SettingRowView from './SettingRow.vue'
 import SpeedRangeRow from './SpeedRangeRow.vue'
 import ScreenPicks from '@/components/quick-menu/ScreenPicks.vue'
-import { pickChanges, screenPicks, type ScreenPickId } from '@/components/quick-menu/screenPicks'
+import {
+  pickChanges,
+  screenPicks,
+  setByHand,
+  type ScreenPickId,
+} from '@/components/quick-menu/screenPicks'
 import ElsewhereBlock from './ElsewhereBlock.vue'
 import {
   drawnByPage,
@@ -333,6 +338,12 @@ const picks = computed(() => {
     },
   })
 })
+/** «Hai regolato a mano…» under «Preset» (screenPicks.ts `setByHand`). */
+const byHand = computed(
+  () =>
+    !!picks.value &&
+    setByHand(picks.value, k => values[byKey.value.get(k)?.page ?? '']?.[k]?.source),
+)
 async function applyPick(id: ScreenPickId) {
   const value = (k: SettingKey) => {
     const e = byKey.value.get(k)
@@ -1013,6 +1024,7 @@ watchEffect(() => {
                       v-if="sec.page === SCREENS && sec.id === PRESETS_BEFORE && picks"
                       :title="t('qm.picks.label')"
                     >
+                      <FieldNote v-if="byHand">{{ t('settingsUi.presetByHand') }}</FieldNote>
                       <ScreenPicks :picks="picks" no-title @pick="applyPick" />
                     </LabelledBlock>
                     <LabelledBlock
@@ -1065,6 +1077,7 @@ watchEffect(() => {
                             @reset="store.reset(e.key)"
                             @open="pick(PAD)"
                             @open-cloud="pickPage(CLOUD_PAGE)"
+                            @open-video="pickInPage('video')"
                             @choose="choose(e.key)"
                             @edit="editScreens(e.key)"
                           />

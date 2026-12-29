@@ -74,6 +74,21 @@ export function screenPicks(c: ScreenPickInput): ScreenPick[] {
   })
 }
 
+/** The settings the picks set. */
+export const PICK_KEYS: readonly SettingKey[] = ['video.scale', 'video.filter', 'fx.fxpick']
+
+/** No pick is on and a value one of them sets was set by the user (a11-039): nothing changed yet
+ * matches no card either, and is not a change by hand. `source`: where the value comes from. */
+export const setByHand = (
+  picks: readonly ScreenPick[],
+  source: (key: SettingKey) => string | undefined,
+): boolean =>
+  !picks.some(p => p.on) &&
+  PICK_KEYS.some(k => {
+    const from = source(k)
+    return from !== undefined && from !== 'default'
+  })
+
 /** The changes a pick makes: only the values that differ from the current ones. */
 export function pickChanges(
   id: ScreenPickId,

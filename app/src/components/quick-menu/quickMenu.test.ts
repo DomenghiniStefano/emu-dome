@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ScreenStatus, SettingRow } from '@/emu'
 import { backKeyLabel } from './hints'
 import { cycleStartingAt, layoutCard, sourceLine, stepper } from './screenCards'
-import { ScreenPickId, pickChanges, screenPicks } from './screenPicks'
+import { ScreenPickId, pickChanges, screenPicks, setByHand } from './screenPicks'
 import { isEmptySlot, mainSlotCount, slotName } from './slots'
 import { chosenSpeed, followedSpeed, modeSpeeds, speedChoices } from './speedChoices'
 import { ToolId, menuTools } from './tools'
@@ -269,6 +269,14 @@ describe('screen picks', () => {
       locked: key => (key === 'fx.fxpick' ? 'settingsUi.lockedNeedsNative' : null),
     })
     expect(picks[0]?.available).toBe(true)
+  })
+
+  it('says «by hand» only when no card is on and a value was set', () => {
+    const none = screenPicks({ value: () => null, locked: () => null })
+    expect(setByHand(none, () => 'default')).toBe(false)
+    expect(setByHand(none, k => (k === 'video.filter' ? 'global' : 'default'))).toBe(true)
+    const on = screenPicks({ value, locked: () => null })
+    expect(setByHand(on, () => 'global')).toBe(false)
   })
 
   it('changes only the values that differ', () => {
