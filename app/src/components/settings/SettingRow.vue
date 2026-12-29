@@ -146,8 +146,9 @@ const layout = computed(() => {
   // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p; now the end of
   // «Generale»).
   if (k.type === 'action' && props.entry.key.startsWith('presets.')) return SettingLayout.Keep
-  // The effect file and the background image too (r11 «Effetti schermo» -p, «Video» -d).
-  if (KEEP_FILES.has(props.entry.key)) return SettingLayout.Keep
+  // The effect file too (r11 «Effetti schermo» -p). The background image goes under its name on
+  // the phone (a11-009, 035): its words do not fit beside it at 360.
+  if (props.entry.key === 'fx.fxfile') return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })
