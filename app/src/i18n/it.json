@@ -495,7 +495,7 @@
       "error": {
         "offline": {
           "title": "Google Drive non è raggiungibile",
-          "text": "Quando torna la connessione, premi «Sincronizza ora»."
+          "text": "EmuDome riprova appena torna la connessione."
         },
         "expired": {
           "title": "L’accesso a Google è scaduto",
@@ -563,7 +563,7 @@
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
       "when": "Quando apri un gioco, EmuDome prende da Google Drive i salvataggi più recenti. Quando lo chiudi, carica su Google Drive i salvataggi nuovi. «Sincronizza ora» fa lo stesso per tutti i giochi e per le impostazioni.",
-      "conflict": "Se un salvataggio cambia su due dispositivi prima della sincronizzazione, EmuDome ti chiede quale versione tenere. L’altra copia resta salvata a parte.",
+      "conflict": "Se un salvataggio cambia su due dispositivi prima della sincronizzazione, EmuDome ti chiede quale versione tenere. L’altra resta tra i backup.",
       "device": "Il Cloud non copia le impostazioni segnate «Solo su {here}».",
       "games": "EmuDome carica su Google Drive solo i giochi che scegli."
     },
@@ -588,7 +588,7 @@
     },
     "conflict": {
       "title": "Due versioni del salvataggio di «{title}»",
-      "text": "Scegli quale tenere. L’altra copia resta salvata a parte.",
+      "text": "Scegli quale tenere. L’altra resta tra i backup.",
       "otherName": "Altro dispositivo",
       "unknown": "—",
       "keepBoth": "Tieni entrambe",
@@ -617,8 +617,8 @@
       "failed": "Salvataggi non caricati",
       "retry": "Riprova",
       "reason": {
-        "offline": "Nessuna connessione. Premi «Riprova» quando torni online.",
-        "timedOut": "Google Drive non risponde. Premi «Riprova» tra poco.",
+        "offline": "Nessuna connessione. EmuDome riprova appena torna la connessione.",
+        "timedOut": "Google Drive non risponde. EmuDome riprova tra poco.",
         "quotaFull": "Il tuo Google Drive è pieno. Libera spazio, poi premi «Riprova».",
         "signedOut": "L’accesso a Google Drive è scaduto. Accedi di nuovo dalla sezione Cloud."
       }
@@ -914,7 +914,7 @@
     "cloudSignInFailed": "L’accesso a Google non è riuscito. {reason}",
     "cloudSignInUnsupported": "L’accesso a Google Drive non è ancora disponibile su questo dispositivo. Arriva con un prossimo aggiornamento.",
     "cloudAccessExpired": "L’accesso a Google Drive è scaduto oppure l’hai revocato. Accedi di nuovo dalla sezione Cloud.",
-    "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; EmuDome riprova alla prossima sincronizzazione.",
+    "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; i salvataggi in attesa partono appena torna la connessione.",
     "cloudQuotaFull": "Il tuo Google Drive è pieno, quindi EmuDome non ha caricato nulla. Libera spazio su Google Drive, poi sincronizza di nuovo.",
     "cloudDownloadNoRoom": "Su questo dispositivo non c’è abbastanza spazio per scaricare da Google Drive: servono {needed} e ne restano {free}. Libera spazio, poi riprova.",
     "cloudRequestFailed": "Google Drive ha rifiutato la richiesta. Non hai perso nulla; riprova più tardi.",
@@ -3369,7 +3369,7 @@
     "kind": {
       "savesNotUploaded": {
         "title": "Salvataggi non caricati",
-        "text": "Google Drive non ha risposto. Restano su questo dispositivo finché non riprovi."
+        "text": "Google Drive non ha risposto. Restano su questo dispositivo ed EmuDome riprova da solo."
       },
       "savesConflict": {
         "title": "Due versioni dei salvataggi",
