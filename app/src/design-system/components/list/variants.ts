@@ -14,13 +14,13 @@ export const ListShape = {
 } as const
 export type ListShape = (typeof ListShape)[keyof typeof ListShape]
 
-export const listVariants = cva('flex flex-col overflow-hidden font-sans', {
+// It never shrinks below its rows: clipping, in a page's or a Dialog's flex column it would be
+// squashed (to 0 in TV) instead of letting the column scroll.
+export const listVariants = cva('flex min-h-fit flex-col overflow-hidden font-sans', {
   variants: {
     shape: {
       [ListShape.Grouped]:
-        // In a Dialog it keeps its height and the body scrolls: clipping, it would shrink instead
-        // and cut its last rows (as the quick menu's MenuList).
-        'rounded-(--d-r-card) bg-surface in-data-[slot=ed-dialog]:flex-none in-data-[slot=ed-dialog]:bg-surface-highest ' +
+        'rounded-(--d-r-card) bg-surface in-data-[slot=ed-dialog]:bg-surface-highest ' +
         // Ridisegno 05: in a Popover's body edge to edge, no ground (bundle.css `.ed-popover__body > .ed-list`).
         // `in-popover-body:` lives in index.css: a `__` in a class's brackets never matches (#460).
         'in-popover-body:-mx-4 in-popover-body:rounded-none in-popover-body:bg-transparent',
