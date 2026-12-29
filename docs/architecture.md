@@ -1194,10 +1194,15 @@ before changing it, and keep it current in the same commit.
     `pad.stickdpad`, so a stick near it does not flicker presses); L1 / R1 `prev` / `next` (a scope's
     `tab`: tabs, TV's sections), L2 / R2 `prevLevel` / `nextLevel` (a scope's `level`: the Settings
     scope bar; in game they stay the game's, L3 + L2 / R2 Rewind and the held fast forward), X `more`,
-    Select `select`, Y `search` (the shell opens the search everywhere, X01: a scope's `search` handler,
+    Select `select`, Start `start` (the focused element answers the `navstart` event nav.ts sends it: its «…», or the
+    page its row opens), Y `search` (the shell opens the search everywhere, X01: a scope's `search` handler,
     bubbling like `back`), and the right stick past `pad.stickdpad` (`PadInput::stick`) `stickUp` /
     `stickDown` / `stickLeft` / `stickRight`, repeating like the d-pad (the C09 screens editor's own steps).
-  The interface tells Rust the menu is open with the `set_menu_open` command.
+  The interface tells Rust the menu is open with the `set_menu_open` command. While it reads the buttons itself
+  (a button's capture, the button test: `gamepad_capture`, held through `lib/controls.ts` `readPad`) the pads go to
+  `Router::listen` instead: nothing plays or navigates, and Guide / Home alone comes back as `home`, the way out
+  (nav.ts `onHomeButton`, the newest listener). Holding the menu's back button 1 s ends both too, for a system
+  that takes Home for itself.
 - The library's cover grid is windowed (Trello #91, `components/library/useCoverWindow.ts`, sums in
   `coverWindow.ts`): only the rows near the screen plus 2 are in the DOM, the grid's padding stands for the rest
   (rows measured once rendered, the others estimated), and a re-render never moves what is on screen. Inside it

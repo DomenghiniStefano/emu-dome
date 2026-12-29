@@ -14,6 +14,7 @@ import {
   useNavScope,
   useNavSection,
   type GridStep,
+  onHomeButton,
 } from './nav'
 import type { NavAction } from './emu'
 
@@ -1014,5 +1015,42 @@ describe('a key the focused control already handled (#456)', () => {
     const menu = el('<div role="menu"><div role="menuitem" tabindex="-1">a</div></div>')
     document.body.append(menu)
     expect(keyOn(menu.firstElementChild as HTMLElement, 'ArrowDown', true)).toBe('down')
+  })
+})
+
+describe('the controller’s Start and Home', () => {
+  it('Start asks the focused element for its other actions, never as a right click', async () => {
+    const heard: string[] = []
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h(
+          'div',
+          {
+            onNavstart: () => heard.push('start'),
+            onContextmenu: () => heard.push('contextmenu'),
+          },
+          [h('button', { id: 'row' })],
+        ),
+      ],
+    )
+    await nextTick()
+    document.getElementById('row')!.focus()
+    dispatchNav('start')
+    expect(heard).toEqual(['start'])
+  })
+
+  it('Home goes to the newest listener alone, and nowhere with none', () => {
+    const heard: string[] = []
+    dispatchNav('home')
+    const first = onHomeButton(() => heard.push('first'))
+    const second = onHomeButton(() => heard.push('second'))
+    dispatchNav('home')
+    second()
+    second()
+    dispatchNav('home')
+    first()
+    dispatchNav('home')
+    expect(heard).toEqual(['second', 'first'])
   })
 })
