@@ -7,7 +7,9 @@ import { nextTick, ref, type Ref } from 'vue'
 import type { Travel } from '@/lib/motion'
 import { FocusMark, QuickMenuView } from './view'
 
-const CONTROL = 'button, input, select, [tabindex]'
+// Not a radio group itself: it takes a tab stop for its radios, and focusing it would scroll the
+// whole group to the top, its page's first lines out of sight.
+const CONTROL = 'button, input, select, [tabindex]:not([role="radiogroup"])'
 
 export interface NavigationHooks {
   /** B / Esc on the first level. */
@@ -57,9 +59,11 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
   /** The page's marked control (or the first one inside a marked group), else its back arrow. */
   function focusPage() {
     const mark = find(`[${FocusMark.SubInitial}]:not(:disabled)`)
+    // A marked group of choices: the chosen one, else its first.
     const first = mark?.matches(CONTROL)
       ? mark
-      : mark?.querySelector<HTMLElement>(`:is(${CONTROL}):not(:disabled)`)
+      : (mark?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]:not(:disabled)') ??
+        mark?.querySelector<HTMLElement>(`:is(${CONTROL}):not(:disabled)`))
     const target = first ?? find(`[${FocusMark.Back}]`) ?? find(`[${FocusMark.Resume}]`)
     // The browser centres a focus it has to scroll to, taking the page's first lines out of sight
     // on a short window: only as far as the control needs.

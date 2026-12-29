@@ -95,6 +95,30 @@ describe('quick menu navigation', () => {
     expect(focused()).toBe('back')
   })
 
+  it('in a marked group of choices focuses the chosen one, not the group itself', async () => {
+    const root = ref<HTMLElement | null>(null)
+    let nav!: ReturnType<typeof useQuickMenuNavigation>
+    mounted = mount(
+      defineComponent({
+        setup() {
+          nav = useQuickMenuNavigation(root, { resume: vi.fn(), home: vi.fn() })
+          return () =>
+            h('section', { ref: root }, [
+              h('div', { [FocusMark.SubInitial]: '' }, [
+                h('div', { role: 'radiogroup', tabindex: '0' }, [
+                  h('button', { id: 'a', role: 'radio', 'aria-checked': 'false' }),
+                  h('button', { id: 'b', role: 'radio', 'aria-checked': 'true' }),
+                ]),
+              ]),
+            ])
+        },
+      }),
+      { attachTo: document.body },
+    )
+    nav.focusPage()
+    expect(focused()).toBe('b')
+  })
+
   it('says where each page comes from: in place on opening, forward, then back', async () => {
     const { wrapper, nav } = harness()
     mounted = wrapper
