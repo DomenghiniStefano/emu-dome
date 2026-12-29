@@ -37,8 +37,8 @@ import { search, type Candidate, type Results } from './search'
 import { actionReason } from './searchContext'
 
 /** An action: its name, its shortcut as keys (frames r06-x01: the keyboard's key where a
- * keyboard is there and has one, «F1», else (and always in TV, r06-x01-t) the controller's combo,
- * «L3» «R»; none when it has neither), and why it cannot run here (null: it can). */
+ * keyboard is there and has one, «F1», else (and always in TV, r06-x01-t) the connected controller's
+ * combo, «L3» «R»; none when it has neither), and why it cannot run here (null: it can). */
 export interface ActionItem {
   kind: 'action'
   id: KeyAction
@@ -87,6 +87,8 @@ export function useSearchSources() {
   const store = useSettingsValues(schema, byKey, ref(GLOBAL), failWith)
   const combos = ref<ComboRow[]>([])
   const modifier = ref<Pos>('l3')
+  /** A controller is connected: without one an action shows no combo (a13-001). */
+  const padded = ref(false)
   /** The combos are named as on the controller connected first («L3 + Y» on an Xbox pad), else
    * by position on a generic one. */
   const family = ref<PadFamily>('generic')
@@ -97,6 +99,7 @@ export function useSearchSources() {
       schema.value = await loadSchema()
       const [pads] = await Promise.all([emu.controls.pads(), store.loadAll()])
       family.value = pads[0]?.family ?? 'generic'
+      padded.value = pads.length > 0
       const bindings = await emu.controls.bindings(family.value, GLOBAL)
       combos.value = bindings.combos
       modifier.value = bindings.modifier
@@ -119,7 +122,7 @@ export function useSearchSources() {
         name: hotkeyName(c.hotkey),
         keys:
           key(c.hotkey) ??
-          (c.pos
+          (c.pos && padded.value
             ? [posName(family.value, modifier.value, false), posName(family.value, c.pos, false)]
             : []),
         reason: reasonOf(c.hotkey),
@@ -142,24 +145,28 @@ export function useSearchSources() {
     return s.pages.flatMap(page => {
       const rows = store.values[page]
       const pageName = t(msg.page(page))
-      // The page and the block, as the page draws it: a title that repeats the page's is not drawn.
+      const shown = shownOn(s, page).filter(e => rowVisible(e, rows, byKey.value))
+      const names = shown.map(e => t(msg.name(e.key)))
+      // The page alone (frame a13-001); the block too only where two rows of the page share their
+      // name (a title that repeats the page's is not drawn).
       const place = (key: SettingKey) => {
         const sec = s.sections.find(x => x.page === page && x.keys.includes(key))
         const block = sec ? t(msg.section(page, sec.id)) : pageName
-        return block === pageName ? pageName : t('search.settingBlock', { page: pageName, block })
+        const twice = names.filter(n => n === t(msg.name(key))).length > 1
+        return !twice || block === pageName
+          ? pageName
+          : t('search.settingBlock', { page: pageName, block })
       }
-      return shownOn(s, page)
-        .filter(e => rowVisible(e, rows, byKey.value))
-        .map(e => {
-          const value = rows?.[e.key]?.value ?? e.default
-          return {
-            kind: 'setting' as const,
-            entry: e,
-            name: t(msg.name(e.key)),
-            where: t('search.settingWhere', { page: place(e.key) }),
-            value: value === null ? '' : settingValueText(e, value, { t, te }),
-          }
-        })
+      return shown.map(e => {
+        const value = rows?.[e.key]?.value ?? e.default
+        return {
+          kind: 'setting' as const,
+          entry: e,
+          name: t(msg.name(e.key)),
+          where: t('search.settingWhere', { page: place(e.key) }),
+          value: value === null ? '' : settingValueText(e, value, { t, te }),
+        }
+      })
     })
   })
 

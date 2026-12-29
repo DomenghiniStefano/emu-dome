@@ -35,11 +35,23 @@ vi.mock('@/emu', () => ({
   emu: {
     settings: { schema: () => Promise.resolve(schema), page: () => Promise.resolve([]) },
     controls: {
-      pads: () => Promise.resolve([]),
-      bindings: () => Promise.resolve({ combos: [], modifier: 'l3' }),
+      pads: () => Promise.resolve(connected),
+      bindings: () =>
+        Promise.resolve({
+          combos: [{ hotkey: 'save', pos: 'north', status: 'ready' }],
+          modifier: 'l3',
+        }),
     },
   },
 }))
+
+const connected: { family: string }[] = []
+
+// A phone: no physical keyboard.
+vi.mock('@/composables/useKeyboardKeys', async () => {
+  const { ref } = await import('vue')
+  return { useKeyboardKeys: () => ref(false) }
+})
 
 const before = i18n.global.locale.value
 afterEach(() => (i18n.global.locale.value = before))
@@ -63,4 +75,22 @@ it('says the block a setting is in, unless its title only repeats the page’s',
     'Tutte le opzioni · Impostazioni › Motore di emulazione › melonDS DS',
   ])
   expect(found('volume')).toEqual([expect.stringMatching(/ · Impostazioni › Audio$/)])
+})
+
+it('shows an action’s combo only with a controller connected (no keyboard on a phone)', async () => {
+  let sources!: ReturnType<typeof useSearchSources>
+  mount(
+    defineComponent(() => {
+      sources = useSearchSources()
+      return () => h('div')
+    }),
+    { global: { plugins: [i18n] } },
+  )
+  const saveKeys = async () => {
+    await sources.load()
+    return sources.resultsFor(i18n.global.t('controls.hotkey.save')).actions[0]!.keys
+  }
+  expect(await saveKeys()).toEqual([])
+  connected.push({ family: 'generic' })
+  expect((await saveKeys()).length).toBe(2)
 })
