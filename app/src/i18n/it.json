@@ -1583,7 +1583,7 @@
         "option": {
           "ask": "Chiedi",
           "always": "Riprendi",
-          "ingame": "Avvia dall’inizio"
+          "ingame": "Ricomincia dal salvataggio del gioco"
         }
       },
       "undo": {
@@ -2754,7 +2754,7 @@
     "resumeWhenAuto": "Il salvataggio automatico è {when}.",
     "resumeWhenLatest": "L’ultimo salvataggio è {when}.",
     "resume": "Riprendi",
-    "restart": "Avvia dall’inizio",
+    "restart": "Ricomincia dal salvataggio del gioco",
     "loadBlock": {
       "vulkanNoTitleId": "Il caricamento è disattivato per questo gioco. Con Vulkan l’emulatore 3DS si blocca quando carica lo stato di un homebrew. Puoi comunque salvare."
     },

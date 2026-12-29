@@ -1583,7 +1583,7 @@
         "option": {
           "ask": "Ask",
           "always": "Resume",
-          "ingame": "Start from the beginning"
+          "ingame": "Restart from the in-game save"
         }
       },
       "undo": {
@@ -2754,7 +2754,7 @@
     "resumeWhenAuto": "The automatic save is {when}.",
     "resumeWhenLatest": "The latest save is {when}.",
     "resume": "Resume",
-    "restart": "Start from the beginning",
+    "restart": "Restart from the in-game save",
     "loadBlock": {
       "vulkanNoTitleId": "Loading is off for this game. With Vulkan, the 3DS emulator crashes when it loads a homebrew state. You can still save."
     },
