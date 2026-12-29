@@ -2028,10 +2028,6 @@
           "grid": "Griglia"
         }
       },
-      "group": {
-        "name": "Raggruppa per console",
-        "desc": "Divide la libreria in sezioni per console."
-      },
       "versions": {
         "name": "Raggruppa le versioni dello stesso gioco",
         "desc": "Un riquadro per gioco, con le sue versioni nei dettagli."

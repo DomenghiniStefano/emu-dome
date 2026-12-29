@@ -1583,8 +1583,8 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`), plus the touchpad's
     // `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353: `pad.inputdisp` is the input display),
     // less the touchpad's two again (dropped by the redesign, settings layout 6), less the ten
-    // rows of later phases that no frame draws (Trello #375).
-    assert_eq!(ENTRIES.len(), 175);
+    // rows of later phases that no frame draws and `library.group` (Trello #375).
+    assert_eq!(ENTRIES.len(), 174);
 }
 
 #[test]
@@ -3392,7 +3392,6 @@ fn the_entries_not_wired_yet_are_these() {
         unwired,
         [
             "screens.stereo",
-            "library.group",
             "library.covers",
             "bios.b3ds",
             "online.wfc",

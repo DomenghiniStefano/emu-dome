@@ -2028,10 +2028,6 @@
           "grid": "Grid"
         }
       },
-      "group": {
-        "name": "Group by console",
-        "desc": "Splits the library into sections by console."
-      },
       "versions": {
         "name": "Group versions of the same game",
         "desc": "One tile per game, with its versions in the details."

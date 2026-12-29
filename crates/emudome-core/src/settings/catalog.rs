@@ -973,7 +973,6 @@ pub static ENTRIES: &[Entry] = &[
             consoles: &[],
             value: DefaultValue::Text("list"),
         }]),
-    sw("library.group", false, G).not_wired(),
     // One tile per game for its regional versions (Trello #102, `library::group`); in place of
     // `library.region` (owner, 2026-11-22: no region rule, the tile shows the version launched
     // last).
@@ -1454,7 +1453,6 @@ pub static SECTIONS: &[Section] = &[
         keys: &[
             "library.sort",
             "library.view",
-            "library.group",
             "library.versions",
             "library.hidden",
             "library.covers",
@@ -1603,8 +1601,8 @@ mod tests {
         // toolbar's `pad.toolbar`, `pad.tbedge` and `pad.tblock` and `pad.tbtools` (#245), plus
         // the touchpad's `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353), less the
         // touchpad's two again (dropped by the redesign, settings layout 6), less the ten rows of
-        // later phases that no frame draws (Trello #375).
-        assert_eq!(ENTRIES.len(), 175);
+        // later phases that no frame draws and `library.group` (Trello #375).
+        assert_eq!(ENTRIES.len(), 174);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),
