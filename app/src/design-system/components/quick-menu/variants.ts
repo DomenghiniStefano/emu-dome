@@ -136,7 +136,9 @@ export const qmPagesVariants = cva('grid gap-2 *:rounded-(--d-r-field) *:bg-tona
         'item-lead:col-start-1 item-lead:row-start-1',
         'item-trail:col-start-2 item-trail:row-start-1 item-trail:justify-self-end',
         'item-text:col-span-2 item-text:row-start-2 item-text:self-start',
-        'item-title:text-qm-page item-title:whitespace-normal item-title:text-balance',
+        // The title's own leading and weight (ITEM_TITLE's utilities set them on the element, and
+        // the size's would lose to them), wrapping whole, never cut (2947, 3075).
+        'item-title:text-qm-page item-title:leading-(--text-qm-page--line-height) item-title:font-medium item-title:overflow-visible item-title:text-clip item-title:whitespace-normal item-title:text-balance',
         'item-sub:text-caption item-lead:*:size-5',
         'has-[>:nth-child(4)]:item-trail:*:size-icon-sm',
       ],
