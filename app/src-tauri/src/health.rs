@@ -16,7 +16,8 @@ use tauri::{AppHandle, Emitter, Manager};
 /// The pieces of EmuDome that report here, each with at most one code at a time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Part {
-    /// The graphics API of `video.api` has no GPU here (wgpu chose another), set at startup.
+    /// The graphics API of `video.api` has no GPU here (wgpu chose another), set at startup and
+    /// again when a game's start opens the GPU on another API (`game::graphics_api_for_next_game`).
     GraphicsApi,
     /// The native renderer could not start (the webview canvas is used).
     NativeVideo,

@@ -396,7 +396,8 @@ pub enum ErrorCode {
     /// (another graphics API, no Vulkan driver): it runs with the core's software renderer.
     HwRenderFallback,
     /// Health: the graphics API chosen in `video.api` (`api`: the option id, `vulkan`, `d3d12`,
-    /// `opengl`) has no GPU on this system: EmuDome chose one by itself for this run.
+    /// `opengl`) has no GPU on this system, or (chosen while the app runs) cannot show the game:
+    /// EmuDome chose one by itself, until the next game's start after another choice.
     GraphicsApiUnavailable { api: String },
     /// Health: the surface the system handed over (Android's) cannot be drawn on; nothing is
     /// shown until the next one.

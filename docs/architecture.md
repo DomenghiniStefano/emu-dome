@@ -594,10 +594,17 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          video.rs (wgpu; `GpuService`, one per app, opened on `video.api`'s backend at
                          startup (`GraphicsApi`; none there: wgpu's choice and `graphicsApiUnavailable`;
                          `api_in_use`, the backend its device runs on, answered by `video_graphics_api` for
-                         the row's «Automatica (Vulkan)»), owns instance / adapter / device for
-                         the whole run: surfaces attach and detach on it, a 3DS game leases the device
+                         the row's «Automatica (Vulkan)»), owns instance / adapter / device:
+                         surfaces attach and detach on it, a 3DS game leases the device
                          (`VulkanLease`) and the device is never remade under it; every submit and present
-                         holds its queue lock), gpu_interop.rs (the one module under wgpu: wgpu-hal / ash,
+                         holds its queue lock; `video.api` changed: opened again when a game starts, after
+                         the previous one closed and before the new one leases the device
+                         (`game::graphics_api_for_next_game`, `api_change` pure; `Renderer::reopen`: the
+                         video thread drops its surface and painter, `GpuService::reopen` makes a new
+                         instance, the surface is made again from its `SurfaceOrigin`, Tauri's window on the
+                         main thread or Android's surface; refused (`Reopened::Busy`) while a game let go
+                         still holds a lease; a surface the new API cannot use falls back to wgpu's choice
+                         with `graphicsApiUnavailable`, as at startup)), gpu_interop.rs (the one module under wgpu: wgpu-hal / ash,
                          the device opened with what a 3DS core uses (`open_device_for_cores`), the core's
                          image as a texture, raw barriers), hw_render.rs (a Vulkan core's frames: GPU copy
                          of the core's image into a game texture, readback into `Shared::frame`;

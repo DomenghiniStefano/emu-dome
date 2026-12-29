@@ -297,7 +297,10 @@ pub const EXTERNAL_SURFACE: bool = imp::EXTERNAL_SURFACE;
 pub const PHONE: bool = imp::PHONE;
 
 /// A drawing surface handed over by the system outside Tauri's window.
-/// It keeps the system object alive until dropped.
+/// It keeps the system object alive until dropped; a clone is another reference to the same
+/// system object (Android: `ANativeWindow_acquire`), so a renderer can make a surface on it again
+/// (the GPU opened anew for `video.api`).
+#[derive(Clone)]
 pub struct ExternalSurface {
     window: imp::SurfaceWindow,
     width: u32,
