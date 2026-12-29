@@ -700,11 +700,11 @@ describe('where a step lands', () => {
     expect(box.scrollTop).toBe(200)
   })
 
-  it('a bar that scrolls with the page changes nothing', async () => {
+  it('↑ onto the first element of the box brings the box to its top, the title with it', async () => {
     const box = await underBar('static')
     dispatchNav('up')
     expect(document.activeElement?.id).toBe('level')
-    expect(box.scrollTop).toBe(200)
+    expect(box.scrollTop).toBe(0)
   })
 
   /** Ridisegno 25f, the quick menu's foot: a column 300 tall that scrolls, a foot 100 tall at its
