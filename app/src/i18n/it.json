@@ -1186,8 +1186,7 @@
         "mgba": "mGBA",
         "perf": "Prestazioni",
         "melonds": "melonDS DS",
-        "azahar": "Azahar",
-        "tools": "Strumenti avanzati"
+        "azahar": "Azahar"
       },
       "online": {
         "online": "Online"
@@ -1299,14 +1298,6 @@
           "3x": "3×",
           "4x": "4×",
           "free": "Libera"
-        }
-      },
-      "portrait": {
-        "name": "Posizione del gioco in verticale",
-        "desc": "Dove mettere il gioco quando tieni il telefono in verticale.",
-        "option": {
-          "center": "Al centro",
-          "top": "In alto, sopra i controlli touch"
         }
       },
       "orient": {
@@ -1451,10 +1442,6 @@
           "hold": "Tieni premuto"
         }
       },
-      "second": {
-        "name": "Secondo schermo su un altro monitor",
-        "desc": "Mostra lo schermo inferiore su un secondo monitor collegato."
-      },
       "stereo": {
         "name": "3D stereoscopico",
         "desc": "Effetto 3D del Nintendo 3DS su uno schermo normale.",
@@ -1563,16 +1550,6 @@
       "rewlen": {
         "name": "Quanto puoi riavvolgere",
         "desc": "Più secondi usano più memoria del dispositivo."
-      },
-      "runahead": {
-        "name": "Riduci il ritardo dei controlli (run-ahead)",
-        "desc": "Calcola i fotogrammi in anticipo per una risposta più pronta. Pesa sul processore.",
-        "option": {
-          "1": "1 fotogramma",
-          "2": "2 fotogrammi",
-          "3": "3 fotogrammi",
-          "off": "Spento"
-        }
       }
     },
     "saves": {
@@ -2557,40 +2534,6 @@
         "value": {
           "none": "Nessuno"
         }
-      },
-      "ra": {
-        "name": "RetroAchievements",
-        "desc": "Obiettivi per i giochi Game Boy, GBA e DS.",
-        "button": "Accedi…"
-      },
-      "discord": {
-        "name": "Mostra su Discord a cosa stai giocando",
-        "desc": "Il nome del gioco compare sul tuo profilo Discord."
-      }
-    },
-    "adv": {
-      "advon": {
-        "name": "Mostra gli Strumenti avanzati",
-        "desc": "Aggiunge «Strumenti avanzati» alla riga «Strumenti» del menu rapido."
-      },
-      "framecnt": {
-        "name": "Mostra il contatore dei fotogrammi",
-        "desc": "Numero del fotogramma corrente e fotogrammi persi."
-      },
-      "movies": {
-        "name": "Registra e riproduci una partita",
-        "desc": "Registra i pulsanti premuti e riproduce la partita identica.",
-        "button": "Apri"
-      },
-      "cheatsearch": {
-        "name": "Cerca un cheat",
-        "desc": "Trova un valore in memoria (vite, soldi) e crea un codice.",
-        "button": "Apri"
-      },
-      "devtools": {
-        "name": "Strumenti per sviluppatori",
-        "desc": "Memoria, grafica (tile, palette, sprite), disassembler.",
-        "button": "Apri"
       }
     },
     "about": {

@@ -1582,8 +1582,9 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // `pad.idplace`, #242), plus the toolbar's three rows (`pad.toolbar`, `pad.tbedge`,
     // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`), plus the touchpad's
     // `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353: `pad.inputdisp` is the input display),
-    // less the touchpad's two again (dropped by the redesign, settings layout 6).
-    assert_eq!(ENTRIES.len(), 185);
+    // less the touchpad's two again (dropped by the redesign, settings layout 6), less the ten
+    // rows of later phases that no frame draws (Trello #375).
+    assert_eq!(ENTRIES.len(), 175);
 }
 
 #[test]
@@ -1598,7 +1599,7 @@ fn keys_are_unique_and_belong_to_a_page() {
         // picture and the sides), «Velocità di gioco» («Audio fuori da 1×»), «Generale» (the
         // presets).
         let kept = match e.page() {
-            "engine" => ["perf", "cores", "adv"].contains(&prefix),
+            "engine" => ["perf", "cores"].contains(&prefix),
             "screens" => ["fx", "video"].contains(&prefix),
             "speed" => e.key == "audio.ff",
             "general" => prefix == "presets",
@@ -1821,7 +1822,12 @@ fn sliders_levels_and_phases_are_sane() {
             assert!(min < max && step > 0, "{}: range", e.key);
         }
         assert!(!e.levels.list().is_empty(), "{}: no level", e.key);
-        assert!((1..=5).contains(&e.phase), "{}: phase {}", e.key, e.phase);
+        assert!(
+            (1..=CURRENT_PHASE).contains(&e.phase),
+            "{}: phase {}",
+            e.key,
+            e.phase
+        );
     }
     assert_eq!(CURRENT_PHASE, 3);
 }
@@ -2061,23 +2067,23 @@ fn synonyms_point_at_entries_and_reach_the_schema() {
 
 #[test]
 fn the_engine_page_holds_performance_engines_and_tools_with_their_keys() {
-    // T14 (#59 item 10): «Prestazioni», «Opzioni avanzate dell'emulatore» and «Strumenti
-    // avanzati» are one page, «Motore di emulazione» (Ridisegno 2 · 11), under «Avanzate»
-    // between «Opzioni per console» and «Online e integrazioni».
+    // T14 (#59 item 10): «Prestazioni» and «Opzioni avanzate dell'emulatore» are one page,
+    // «Motore di emulazione» (Ridisegno 2 · 11), under «Avanzate» between «Opzioni per console»
+    // and «Online e integrazioni».
     let keys: Vec<&str> = ENTRIES
         .iter()
         .filter(|e| e.page() == "engine")
         .map(|e| e.key)
         .collect();
     let count = |prefix: &str| keys.iter().filter(|k| k.starts_with(prefix)).count();
-    assert_eq!(keys.len(), 19);
-    assert_eq!((count("perf."), count("cores."), count("adv.")), (4, 10, 5));
+    assert_eq!(keys.len(), 14);
+    assert_eq!((count("perf."), count("cores.")), (4, 10));
     let sections: Vec<&str> = SECTIONS
         .iter()
         .filter(|s| s.page == "engine")
         .map(|s| s.id)
         .collect();
-    assert_eq!(sections, ["mgba", "perf", "melonds", "azahar", "tools"]);
+    assert_eq!(sections, ["mgba", "perf", "melonds", "azahar"]);
     let advanced = GROUPS.iter().find(|g| g.id == "advanced").map(|g| g.pages);
     assert_eq!(
         advanced,
@@ -3385,17 +3391,11 @@ fn the_entries_not_wired_yet_are_these() {
     assert_eq!(
         unwired,
         [
-            "screens.second",
             "screens.stereo",
-            "video.portrait",
-            "speed.runahead",
             "library.group",
             "library.covers",
             "bios.b3ds",
-            "adv.advon",
-            "adv.framecnt",
             "online.wfc",
-            "online.discord",
         ]
     );
     // Actions and preset cards are carried out by the interface: these are.

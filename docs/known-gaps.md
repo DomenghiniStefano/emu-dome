@@ -20,8 +20,15 @@ before working on any area listed here, and update it in the same commit as a ch
   (`CoreProfile::declared_options`, measured with `headless --list-options`, held to `cores.lock`'s version by a
   test): 17 for mGBA, 84 for melonDS DS, 32 for Azahar. A core whose count is unknown shows the row's
   text without a number (`settings.<key>.desc`; the count's own text is `settings.<key>.value.count`).
-- 15 catalogue entries with a value have no reader yet (`wired: false`, shown disabled with «arrives in a future
-  update»; the list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are
+- Settings rows still to come are shown disabled with «Prossimamente», never hidden (no row is of a later phase than
+  `CURRENT_PHASE` 3). Values with no reader (`wired: false`): `screens.stereo`, `library.group`, `library.covers`,
+  `bios.b3ds`, `online.wfc`; actions nothing carries out: `pad.turbo`, `saves.savedir`, `presets.export`,
+  `presets.importset` and the «Tutte le opzioni» ones (`cores.mgbaall`, `cores.mdsall`, `cores.azall`); the value list
+  is `the_entries_not_wired_yet_are_these` in settings/tests.rs. Left for 1.x with no row at all, since no frame draws
+  them (the one that gets built brings its row, section and texts back, #375): run-ahead, a second screen on another
+  monitor, the game's position in portrait (C06 already places the screen), «Strumenti avanzati» (their switch, the
+  frame counter, record and replay, cheat search, developer tools), RetroAchievements and Discord presence.
+- The action rows carried out are
   `cloud.acct`, `cloud.space`, `saves.space`, `about.ver`, `about.news`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their
   feature lives (`settings/rowJumps.ts`, through the shell's `Jump` / `jumpTo` in `shell/route.ts`, provided by
   AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud page (the games are its «Giochi su Google Drive» row),
@@ -169,7 +176,7 @@ before working on any area listed here, and update it in the same commit as a ch
   immagine» (stepping shows the layout at once and writes `screens.cycle` turned to start with it for the game, the
   layout it opens with; the package's screen choice with previews is not built), the C09 editor
   (`components/screen-editor`) and the «Coperchio chiuso» chip. The `screens.*` rows are phase 2 (`screens.custom`
-  phase 1, #111; `screens.stereo` phase 3, not wired; `screens.second` phase 5, hidden), so Settings › Schermi di DS e
+  phase 1, #111; `screens.stereo` phase 3, not wired), so Settings › Schermi di DS e
   3DS shows them while `CURRENT_PHASE` is 3, on every device. The `screens.custom` button opens C09 at the page's scope
   for DS / 3DS (a console or a game), and at «Tutti i giochi» or a one-screen console's scope a dialog asks for DS or
   3DS first and saves for that console. With no game the screens are named placeholders over the dark ground (no
