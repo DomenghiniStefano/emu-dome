@@ -2868,3 +2868,40 @@ async fn a_retried_push_holds_the_app_while_it_goes_up() {
     s.retry_waiting(&context, later()).await.unwrap();
     assert_eq!(held.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn a_game_that_cannot_go_holds_back_neither_the_others_nor_the_owed_sync() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("stuck");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    let other = GameRef {
+        key: GameKey::parse("gba:3c4d").unwrap(),
+        title: "Other Game".into(),
+        play_time: None,
+    };
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    pc.save("game.sav", b"b-new");
+    pc.dir.write("saves/gba/3c4d/game.sav", b"other");
+    drive.offline_after(Some(0));
+    assert!(s.sync_all(&prefs, &library, None).await.is_err());
+    assert!(s.push_after_exit(&prefs, &other).await.is_err());
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    // Every new file is refused: the game never uploaded fails, the other one only updates.
+    drive.fail_on(Some("create"));
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"b-new");
+    assert_eq!(s.status(ON).pending, vec![other.key.clone()]);
+    assert!(s.state.lock().data.owed.is_none(), "the sync was run");
+
+    // The cause gone: it goes at its next try.
+    drive.fail_on(None);
+    retry(&s, None, prefs, later() + MAX_DELAY * 100)
+        .await
+        .unwrap();
+    assert!(s.status(ON).pending.is_empty());
+}

@@ -5,6 +5,9 @@
 //! - A connection, Drive or disk failure: again after [`FIRST_DELAY`], doubled at every failure
 //!   in a row, never more than [`MAX_DELAY`]; at once when a network the system had said was gone
 //!   is back, or when anything else went through meanwhile.
+//! - A failure of one game's own (a file that cannot be read, a request Drive refuses): that
+//!   game waits alone ([`Stuck`]), doubling up to [`STUCK_MAX`], and holds no other back; its
+//!   going through, by itself or by the user, ends the wait.
 //! - An access that expired or a sign-in gone: not before something went through (the sign-in).
 //! - A full Drive: the space is asked about every [`ROOM_CHECK`], and the upload tried only once
 //!   it fits.
@@ -17,6 +20,8 @@ use crate::SyncError;
 pub const FIRST_DELAY: Duration = Duration::from_secs(30);
 /// The longest wait between two tries of a failure that may pass by itself.
 pub const MAX_DELAY: Duration = Duration::from_secs(5 * 60);
+/// The longest wait between two tries of a game whose own files or requests fail.
+pub const STUCK_MAX: Duration = Duration::from_secs(2 * 60 * 60);
 /// How often a full Drive is asked whether it has room again.
 pub const ROOM_CHECK: Duration = Duration::from_secs(15 * 60);
 
@@ -60,6 +65,29 @@ pub fn unreachable(e: &SyncError) -> bool {
     matches!(e, SyncError::Offline(_) | SyncError::TimedOut(_))
 }
 
+/// Whether `e` is one game's own failure: not the connection, the sign-in nor the space.
+pub fn of_one_game(e: &SyncError) -> bool {
+    wait_after(e) == Wait::Backoff && !unreachable(e)
+}
+
+/// The wait of one game that fails by itself.
+#[derive(Debug, Default)]
+pub struct Stuck {
+    failures: u32,
+    next: Option<Instant>,
+}
+
+impl Stuck {
+    pub fn due(&self, now: Instant) -> bool {
+        self.next.is_none_or(|at| now >= at)
+    }
+
+    pub fn failed(&mut self, now: Instant) {
+        self.failures = self.failures.saturating_add(1);
+        self.next = Some(now + delay(self.failures, STUCK_MAX));
+    }
+}
+
 /// What to do now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Due {
@@ -84,10 +112,10 @@ enum Hold {
     Room(u64),
 }
 
-/// The wait after `failures` in a row (from 1).
-fn delay(failures: u32) -> Duration {
+/// The wait after `failures` in a row (from 1), at most `cap`.
+fn delay(failures: u32, cap: Duration) -> Duration {
     let doubled = 1u32 << failures.saturating_sub(1).min(16);
-    FIRST_DELAY.saturating_mul(doubled).min(MAX_DELAY)
+    FIRST_DELAY.saturating_mul(doubled).min(cap)
 }
 
 impl Schedule {
@@ -119,7 +147,7 @@ impl Schedule {
             Wait::No => {}
             Wait::Backoff => {
                 self.failures = self.failures.saturating_add(1);
-                self.next = Some(now + delay(self.failures));
+                self.next = Some(now + delay(self.failures, MAX_DELAY));
             }
             Wait::Room { needed } => {
                 if self.hold != Some(Hold::SignIn) {
@@ -155,7 +183,10 @@ impl Schedule {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use super::{wait_after, Due, Schedule, Wait, FIRST_DELAY, MAX_DELAY, ROOM_CHECK};
+    use super::{
+        of_one_game, wait_after, Due, Schedule, Stuck, Wait, FIRST_DELAY, MAX_DELAY, ROOM_CHECK,
+        STUCK_MAX,
+    };
     use crate::SyncError;
 
     const SECOND: Duration = Duration::from_secs(1);
@@ -175,6 +206,25 @@ mod tests {
             wait = (wait * 2).min(MAX_DELAY);
         }
         assert_eq!(wait, MAX_DELAY);
+    }
+
+    #[test]
+    fn a_game_failing_by_itself_waits_up_to_hours_without_being_the_connection() {
+        assert!(of_one_game(&SyncError::Request("refused".into())));
+        assert!(!of_one_game(&SyncError::Offline("gone".into())));
+        assert!(!of_one_game(&SyncError::AccessExpired));
+        let mut now = Instant::now();
+        let mut s = Stuck::default();
+        assert!(s.due(now));
+        let mut wait = FIRST_DELAY;
+        for _ in 0..12 {
+            s.failed(now);
+            assert!(!s.due(now + wait - SECOND));
+            assert!(s.due(now + wait));
+            now += wait;
+            wait = (wait * 2).min(STUCK_MAX);
+        }
+        assert_eq!(wait, STUCK_MAX);
     }
 
     #[test]

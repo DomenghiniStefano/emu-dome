@@ -72,7 +72,7 @@ use crate::drive::{
 use crate::index::{RootFolder, SyncIndex};
 use crate::layout;
 use crate::marker::{self, InUse, Marker, HEARTBEAT};
-use crate::retry::{self, Due, Schedule, Wait};
+use crate::retry::{self, Due, Schedule, Stuck, Wait};
 use crate::root::{self, Want};
 use crate::sync::{
     is_game_save, library_snapshot, Area, Conflict, Device, Direction, Keep, LibraryGame, Outcome,
@@ -460,6 +460,8 @@ impl Drop for OnGame<'_> {
 struct RunNotes {
     /// A game opening or open was left alone: the sync stays owed.
     left: bool,
+    /// Everything was worked through: an error left is one game's own, and the sync is done.
+    through: bool,
 }
 
 /// What the automatic retry needs from the app, asked at each try.
@@ -814,6 +816,8 @@ struct Live {
     synced_games: u32,
     /// How long what waits holds back ([`crate::retry`]).
     retry: Schedule,
+    /// The games failing by themselves, each with its own wait ([`Stuck`]).
+    stuck: HashMap<GameKey, Stuck>,
     /// The games whose push was told as failed: a retry that sends them says so.
     told_failed: BTreeSet<GameKey>,
 }
@@ -1086,6 +1090,7 @@ impl<D: DriveApi> CloudService<D> {
         live.error = None;
         live.choose_folder = false;
         live.retry = Schedule::default();
+        live.stuck.clear();
         live.told_failed.clear();
         drop(live);
         self.set_owed(|_| None);
@@ -1882,6 +1887,7 @@ impl<D: DriveApi> CloudService<D> {
                 d.last_sync = Some(now_ms());
             }
         })?;
+        self.live.lock().stuck.remove(&game.key);
         Ok(Some(out))
     }
 
@@ -1958,8 +1964,14 @@ impl<D: DriveApi> CloudService<D> {
                     key,
                     play_time: None,
                 });
-            self.push_game(prefs, &game).await?;
-            done += 1;
+            match self.push_game(prefs, &game).await {
+                Ok(_) => done += 1,
+                // Its own failure: it waits, the others go.
+                Err(e) if retry::of_one_game(&e) => {
+                    log::info!("cloud: {} still waits: {e}", game.key);
+                }
+                Err(e) => return Err(e),
+            }
         }
         Ok(done)
     }
@@ -1967,7 +1979,7 @@ impl<D: DriveApi> CloudService<D> {
     // ---- What waits, and its retry ----
 
     /// `key`'s saves did not go: it waits on the pending list, whatever took it off meanwhile,
-    /// and the retry holds back as `e` says.
+    /// and the retry holds back as `e` says, only this game when the failure is its own.
     fn keep_waiting(&self, key: &GameKey, e: &SyncError) {
         let kept = self.state.lock().change(|d| {
             d.pending.insert(key.clone());
@@ -1975,7 +1987,15 @@ impl<D: DriveApi> CloudService<D> {
         if let Err(s) = kept {
             log::warn!("cloud: {key} not kept as pending: {s}");
         }
-        self.hold_back(e);
+        if retry::of_one_game(e) {
+            let mut live = self.live.lock();
+            live.stuck
+                .entry(key.clone())
+                .or_default()
+                .failed(Instant::now());
+        } else {
+            self.hold_back(e);
+        }
     }
 
     fn hold_back(&self, e: &SyncError) {
@@ -2069,6 +2089,7 @@ impl<D: DriveApi> CloudService<D> {
         let games: Vec<(GameKey, Prefs)> = pending
             .into_iter()
             .filter(|k| Some(k) != open.as_ref())
+            .filter(|k| self.live.lock().stuck.get(k).is_none_or(|s| s.due(now)))
             .map(|k| {
                 let prefs = (context.prefs)(Some(k.console()));
                 (k, prefs)
@@ -2108,12 +2129,10 @@ impl<D: DriveApi> CloudService<D> {
         }
         let library = (context.library)();
         self.learn_titles(&library);
+        // What holds everything back, and what one game failed with by itself.
         let mut failed: Option<SyncError> = None;
+        let mut of_a_game: Option<SyncError> = None;
         for (key, prefs) in games {
-            // Opened since the list was made: its own push follows its exit.
-            if (context.open)().as_ref() == Some(&key) {
-                continue;
-            }
             let record = library.iter().find(|g| g.id == key);
             let game = GameRef {
                 title: record.map_or_else(|| key.to_string(), |g| g.shown_title().to_owned()),
@@ -2123,6 +2142,11 @@ impl<D: DriveApi> CloudService<D> {
             let _held = (context.hold)();
             if let Err(e) = self.retry_push(&prefs, &game).await {
                 log::info!("cloud: {} still waits: {e}", game.key);
+                if retry::of_one_game(&e) {
+                    self.keep_waiting(&game.key, &e);
+                    of_a_game = Some(e);
+                    continue;
+                }
                 let wait = retry::wait_after(&e);
                 let stop = retry::unreachable(&e) || wait == Wait::SignIn;
                 if stop || failed.as_ref().is_none_or(|f| wait > retry::wait_after(f)) {
@@ -2142,6 +2166,7 @@ impl<D: DriveApi> CloudService<D> {
                 .await
             {
                 Ok(out) => moved = out,
+                Err(e) if retry::of_one_game(&e) => of_a_game = Some(e),
                 Err(e) => failed = Some(e),
             }
         }
@@ -2151,13 +2176,14 @@ impl<D: DriveApi> CloudService<D> {
                 let _ = self.finish::<()>(None, Err(e));
             }
             None => {
-                let _ = self.finish(None, Ok(()));
                 let unknown = self.live.lock().account.is_none();
                 if unknown {
                     if let Err(e) = self.refresh_account().await {
                         log::debug!("cloud: account not read after the retry: {e}");
                     }
                 }
+                // Last: the status keeps what a game failed with.
+                let _ = self.finish(None, of_a_game.map_or(Ok(()), Err));
                 self.live.lock().retry.rest(now);
             }
         }
@@ -2199,6 +2225,8 @@ impl<D: DriveApi> CloudService<D> {
         library: &[GameRecord],
         open: Option<&GameKey>,
     ) -> Result<Moved, SyncError> {
+        // The user asked: no game is left waiting out its failures.
+        self.live.lock().stuck.clear();
         let result = self.sync_run(prefs, library, open, true).await;
         if let Err(e) = &result {
             self.hold_back(e);
@@ -2260,7 +2288,9 @@ impl<D: DriveApi> CloudService<D> {
         self.drop_cancel(None, &cancel);
         self.progress(Phase::Done, None, 0, 0);
         let kind = if all_games { Owed::All } else { Owed::Light };
-        self.note_sync(kind, result.as_ref().err(), notes.left);
+        // Worked through: the game that failed waits on the pending list, not the whole sync.
+        let error = result.as_ref().err().filter(|_| !notes.through);
+        self.note_sync(kind, error, notes.left);
         let result = self.finish(None, result);
         if result.is_ok() {
             // The space bar and the account after what this sync moved. A failure is already
@@ -2286,6 +2316,8 @@ impl<D: DriveApi> CloudService<D> {
     ) -> Result<Moved, SyncError> {
         let stopped = || cancel.load(Ordering::SeqCst);
         let mut moved = Moved::default();
+        // The first failure of one game's own: told at the end.
+        let mut failed: Option<SyncError> = None;
         let device = self.device(&self.index)?;
         let now = now_ms();
         let titles = self.titles();
@@ -2360,6 +2392,13 @@ impl<D: DriveApi> CloudService<D> {
                         notes.left = true;
                         continue;
                     }
+                    Err(e) if retry::of_one_game(&e) => {
+                        log::info!("cloud: {key} not synced: {e}");
+                        drop(syncer);
+                        self.keep_unsent(prefs, &game, &e).await;
+                        failed.get_or_insert(e);
+                        continue;
+                    }
                     Err(e) => return Err(e),
                 };
                 moved.add(&out);
@@ -2379,6 +2418,7 @@ impl<D: DriveApi> CloudService<D> {
                         d.pending.remove(&key);
                         d.pushed.insert(key.clone(), now_ms());
                     })?;
+                    self.live.lock().stuck.remove(&key);
                 }
             }
         }
@@ -2402,6 +2442,10 @@ impl<D: DriveApi> CloudService<D> {
         let root = root::resolve(&self.drive, &self.index, Want::Look).await?;
         let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
+        notes.through = true;
+        if let Some(e) = failed {
+            return Err(e);
+        }
         self.state.lock().change(|d| d.last_sync = Some(now_ms()))?;
         Ok(moved)
     }
@@ -3292,12 +3336,17 @@ impl<D: DriveApi> CloudService<D> {
         self.drop_cancel(None, &cancel);
         self.progress(Phase::Done, Some(&game.key), 0, 0);
         if let Err(e) = &result {
-            // Something here that Drive does not have waits for the retry.
-            if retry::wait_after(e) != Wait::No && self.unsent(prefs, game).await {
-                self.keep_waiting(&game.key, e);
-            }
+            self.keep_unsent(prefs, game, e).await;
         }
         self.finish(Some(&game.key), result)
+    }
+
+    /// After `game`'s sync failed with `e`: something here that Drive does not have waits for
+    /// the retry.
+    async fn keep_unsent(&self, prefs: &Prefs, game: &GameRef, e: &SyncError) {
+        if retry::wait_after(e) != Wait::No && self.unsent(prefs, game).await {
+            self.keep_waiting(&game.key, e);
+        }
     }
 
     /// Whether `game` has a save here that Drive does not have; when that cannot be told, yes.
@@ -3367,6 +3416,7 @@ impl<D: DriveApi> CloudService<D> {
                 d.last_sync = Some(now_ms());
             }
         })?;
+        self.live.lock().stuck.remove(&game.key);
         Ok(out)
     }
 }
