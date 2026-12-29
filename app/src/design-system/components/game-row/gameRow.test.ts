@@ -117,7 +117,7 @@ describe('GameRow', () => {
     expect(chosen!.classList).toContain('touch:after:hidden')
   })
 
-  it("a Saves row that opens a page keeps the phone's chevron", async () => {
+  it('a Saves row that opens a page has its chevron', async () => {
     const root = await scope(() => [
       h(GameRow, { ...game, kind: GameRowKind.Saves, meta: 'Game · 32 kB' }),
     ])

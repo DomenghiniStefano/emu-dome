@@ -14,7 +14,7 @@
 // - `GameRowKind.Saves`: the whole row opens the game's saves (`open`): a thumbnail, the name on
 //   two lines, what is saved and its weight («Gioco + 3 rapidi · 2,4 MB», or the console in «Scegli
 //   il gioco»), «Messo da parte» (`setAside`); `current`, the open game, «where you are» (desktop
-//   and TV); the phone's chevron. `pick`, a row of «Scegli il gioco» (frame r08-v05-p-2): a choice,
+//   and TV); the chevron. `pick`, a row of «Scegli il gioco» (frame r08-v05-p-2): a choice,
 //   not a page, so no chevron; on the phone the chosen one (`current`) ends with a check in place
 //   of the mark.
 import type { HTMLAttributes } from 'vue'

@@ -7,7 +7,7 @@ export const GameRowKind = {
   Game: 'game',
   // The Saves' column (`--saves`): the whole row opens the game's saves; what is saved and how much
   // it weighs, «Messo da parte» when the game's save could not be read; the open one is «where you
-  // are» on the desktop and in TV, the phone shows the chevron.
+  // are» on the desktop and in TV; the chevron at its end.
   Saves: 'saves',
 } as const
 export type GameRowKind = (typeof GameRowKind)[keyof typeof GameRowKind]
@@ -44,9 +44,9 @@ export const GAMEROW_SAVES =
  * under the sub line, 4 · 8 below it. One copy per place, the other not laid out. */
 export const GAMEROW_ASIDE_END = 'flex touch:hidden tv:hidden'
 export const GAMEROW_ASIDE_UNDER = 'hidden touch:flex touch:mt-1 tv:flex tv:mt-2'
-/** The phone's chevron of a Saves row (it opens a page there). */
-export const GAMEROW_CHEVRON = 'icon hidden size-(--d-icon) touch:block'
+/** A Saves row’s chevron: it opens a page (a08-002, every density). */
+export const GAMEROW_CHEVRON = 'icon block size-(--d-icon)'
 /** «Scegli il gioco» (`pick`, frame r08-v05-p-2): on the phone the chosen game has no mark on the
  * left; its check at the row's end, as the chevron is drawn. */
 export const GAMEROW_PICK = 'touch:after:hidden'
-export const GAMEROW_PICKED = GAMEROW_CHEVRON
+export const GAMEROW_PICKED = 'icon hidden size-(--d-icon) touch:block'
