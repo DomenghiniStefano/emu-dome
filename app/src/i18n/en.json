@@ -578,7 +578,12 @@
       "desk": "This computer",
       "phone": "This phone",
       "tv": "This TV",
-      "games": "{n} game | {n} games"
+      "games": "{n} game | {n} games",
+      "updated": {
+        "today": "updated today",
+        "yesterday": "updated yesterday",
+        "on": "updated {date}"
+      }
     },
     "activity": {
       "about": "{title}: {what}",

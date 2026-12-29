@@ -3,7 +3,7 @@
 // Drive», or «Due versioni» while its saves have two) and its action, by place then title; all
 // computed here from the last list read from Drive (`cloud_games`) joined with the library, never
 // by asking Drive again.
-import type { CloudGame, ConsoleId, LibraryGame } from '@/emu'
+import type { CloudDevice, CloudGame, ConsoleId, LibraryGame } from '@/emu'
 import { fold } from '@/lib/settingsModel'
 import { ofConsole } from '@/components/library/libraryView'
 import type { GameAction } from './cloud'
@@ -97,6 +97,18 @@ export function otherDevices(games: readonly CloudGame[]): { name: string; games
   return [...count]
     .map(([name, n]) => ({ name, games: n }))
     .sort((a, b) => fold(a.name).localeCompare(fold(b.name), 'en'))
+}
+
+/** When the device called `name` last wrote its library list (the newest of two with one name);
+ * `thisDevice` for this one, whatever it is called. Null: not known. */
+export function deviceUpdated(
+  devices: readonly CloudDevice[],
+  who: { thisDevice: true } | { name: string },
+): number | null {
+  const dates = devices
+    .filter(d => ('thisDevice' in who ? d.thisDevice : !d.thisDevice && d.name === who.name))
+    .flatMap(d => (d.updated === null ? [] : [d.updated]))
+  return dates.length ? Math.max(...dates) : null
 }
 
 /** A library game the list has not seen (added since it was read): only here. */

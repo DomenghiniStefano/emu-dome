@@ -2,11 +2,12 @@
 // «Dispositivi» (a10-010, a10-011): this device first («Questo computer», «Questo telefono»,
 // «Questa TV») with how many games its library has, then every other device whose library list is
 // on Drive, with how many of the games on the list it has (cloudGames.ts `otherDevices`, from the
-// last list read: no other call to Drive). The frames' «aggiornato oggi» is not known to EmuDome
-// (Drive's lists carry no date read here): left out. Until the list is read, the loading bar; a
-// failed read says why with «Riprova» (the same list as «Giochi su Google Drive»). In TV the rows
-// take the focus: the controller reads down the page with it.
-import { computed } from 'vue'
+// last list read: no other call to Drive). Each says when it last wrote its library list
+// («aggiornato oggi», `cloud_devices`, filled by the same read), this device its name too. Until
+// the list is read, the loading bar; a failed read says why with «Riprova» (the same list as
+// «Giochi su Google Drive»). In TV the rows take the focus: the controller reads down the page
+// with it.
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Monitor, MonitorSmartphone, RefreshCw, Smartphone, Tv } from '@lucide/vue'
 import { Button } from '@/design-system/components/button'
@@ -15,9 +16,11 @@ import { List, ListItem } from '@/design-system/components/list'
 import { Progress } from '@/design-system/components/progress'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
-import { errorText } from '@/i18n/labels'
+import { emu, type CloudDevice } from '@/emu'
+import { errorText, updatedLabel } from '@/i18n/labels'
+import { ignore } from '@/lib/errors'
 import { library } from '@/lib/library'
-import { otherDevices } from './cloudGames'
+import { deviceUpdated, otherDevices } from './cloudGames'
 import { cloud } from './cloudState'
 import { useCloudGames } from './useCloudGames'
 
@@ -34,6 +37,25 @@ const self = computed(() =>
 )
 const games = (n: number) => t('cloud.devices.games', { n }, n)
 const others = computed(() => otherDevices(cloud.games))
+const devices = ref<CloudDevice[]>([])
+// Read again with each list of the games: the same read of Drive filled them.
+watch(
+  () => cloud.gamesAt,
+  () =>
+    ignore(
+      emu.cloud.devices().then(d => (devices.value = d)),
+      'the rows then say their games alone',
+    ),
+  { immediate: true },
+)
+/** A row's line: this device's name (the others' is their title), its games, when it wrote its
+ * list. */
+function sub(n: number, who: Parameters<typeof deviceUpdated>[1]): string {
+  const name = 'thisDevice' in who ? devices.value.find(d => d.thisDevice)?.name : undefined
+  const at = deviceUpdated(devices.value, who)
+  const when = at === null ? undefined : updatedLabel(at)
+  return [name, games(n), when].filter(Boolean).join(' · ')
+}
 const focusRow = computed(() => (uiMode.tv ? { tabindex: 0, 'data-ring': 'inset' } : {}))
 </script>
 
@@ -44,7 +66,7 @@ const focusRow = computed(() => (uiMode.tv ? { tabindex: 0, 'data-ring': 'inset'
       as="div"
       :icon="self.icon"
       :title="self.title"
-      :sub="games(library.games.length)"
+      :sub="sub(library.games.length, { thisDevice: true })"
     />
     <template v-if="cloud.gamesLoaded">
       <ListItem
@@ -54,7 +76,7 @@ const focusRow = computed(() => (uiMode.tv ? { tabindex: 0, 'data-ring': 'inset'
         as="div"
         :icon="MonitorSmartphone"
         :title="d.name"
-        :sub="games(d.games)"
+        :sub="sub(d.games, { name: d.name })"
       />
     </template>
   </List>

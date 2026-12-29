@@ -978,6 +978,13 @@ async fn a_list_of_the_games_reads_drive_once_and_one_list_per_device_whatever_t
         "one library list per device, none per game"
     );
     assert_eq!(few_calls, many_calls, "the same requests for 2 games or 60");
+    // «Dispositivi»: this device first, each with when its list was written, no further call.
+    let before = drive.calls();
+    let devices = s.devices();
+    assert_eq!(drive.calls(), before);
+    assert_eq!(devices.len(), 3);
+    assert!(devices[0].this_device && devices[0].name == "PC");
+    assert!(devices.iter().all(|d| d.updated.is_some()), "{devices:?}");
 }
 
 #[tokio::test]

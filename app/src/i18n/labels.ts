@@ -254,6 +254,15 @@ export function saveOnWhenLabel(ms: number, now = Date.now()): string {
     : t('saves.whenOn.date', { date, time })
 }
 
+/** «aggiornato oggi», «aggiornato ieri», «aggiornato il 7 dic» (Dispositivi). */
+export function updatedLabel(ms: number, now = Date.now()): string {
+  const ctx = dateContext(now)
+  const days = daysBefore(ms, ctx)
+  if (days <= 0) return t('cloud.devices.updated.today')
+  if (days === 1) return t('cloud.devices.updated.yesterday')
+  return t('cloud.devices.updated.on', { date: shortDateText(ms, ctx) })
+}
+
 /** When a setting was last changed, the day alone: «oggi», «ieri», «7 dic». */
 export function changedWhenLabel(ms: number, now = Date.now()): string {
   return dayText(ms, dateContext(now), t)

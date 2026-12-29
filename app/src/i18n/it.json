@@ -578,7 +578,12 @@
       "desk": "Questo computer",
       "phone": "Questo telefono",
       "tv": "Questa TV",
-      "games": "{n} gioco | {n} giochi"
+      "games": "{n} gioco | {n} giochi",
+      "updated": {
+        "today": "aggiornato oggi",
+        "yesterday": "aggiornato ieri",
+        "on": "aggiornato il {date}"
+      }
     },
     "activity": {
       "about": "{title}: {what}",

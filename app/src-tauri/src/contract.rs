@@ -52,6 +52,7 @@ fn generate() -> Result<Generated, String> {
     g.ts::<crate::push_notices::NoticePressed>()?;
     g.ts::<emudome_sync::service::AccountDto>()?;
     g.ts::<emudome_sync::service::CloudGame>()?;
+    g.ts::<emudome_sync::service::CloudDevice>()?;
     g.ts::<emudome_sync::service::GameState>()?;
     g.ts::<emudome_sync::service::FolderRef>()?;
     g.ts::<emudome_sync::service::FolderDto>()?;

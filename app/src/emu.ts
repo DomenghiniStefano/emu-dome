@@ -40,6 +40,7 @@ import type { Speed } from '@/generated/Speed'
 import type { BiosRow } from '@/generated/app/BiosRow'
 import type { CloudChoice } from '@/generated/app/CloudChoice'
 import type { CloudFolders } from '@/generated/app/CloudFolders'
+import type { CloudDevice } from '@/generated/app/CloudDevice'
 import type { CloudGame } from '@/generated/app/CloudGame'
 import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 import type { CloudSaves } from '@/generated/app/CloudSaves'
@@ -214,6 +215,7 @@ export type { CloudConflict } from '@/generated/app/CloudConflict'
 export type { CloudFolder } from '@/generated/app/CloudFolder'
 export type { CloudFolderRef } from '@/generated/app/CloudFolderRef'
 export type { CloudFolders } from '@/generated/app/CloudFolders'
+export type { CloudDevice } from '@/generated/app/CloudDevice'
 export type { CloudGame } from '@/generated/app/CloudGame'
 export type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 export type { CloudSaves } from '@/generated/app/CloudSaves'
@@ -731,6 +733,9 @@ export const emu = {
     /** The games here and on Drive: one listing of Drive plus one download per device's list,
      * never one per game. Read through `cloudState.ts` (`ensureGames`), shared by every screen. */
     games: () => invoke<CloudGame[]>('cloud_games'),
+    /** «Dispositivi»: the devices of the last `games` list, with when each wrote its library
+     * list; no call to Drive. */
+    devices: () => invoke<CloudDevice[]>('cloud_devices'),
     /** «Carica»: the game file goes to Drive (`cloudQuotaFull` when it does not fit). Each action
      * answers its row without reading Drive again (as it was when stopped by its X); null:
      * nothing of the game is left to list. */
