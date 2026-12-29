@@ -189,7 +189,7 @@ export function coverStatusError(): () => void {
 export function cardError() {
   const s = cloud.status
   if (s?.signedIn !== true || statusLine(s, cloud.progress).kind !== 'error') return null
-  return bannerError(s.error) !== null ? s.error : null
+  return s.error !== null && bannerError(s.error) !== null ? s.error : null
 }
 
 const onCard = (e: unknown) => cards > 0 && isErrorCode(e) && cardError()?.code === e.code
