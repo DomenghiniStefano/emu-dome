@@ -223,7 +223,11 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `screens::render` (CPU, nearest, turned as the shader turns, black ground) on the I/O
                          worker; the default layout is the core's frame byte for byte; the cover reads the file)
                          cheats.rs (each game's cheats, L08 / #287: `cheats.json` in its saves folder,
-                         `{ "$schema": 1, "cheats": [{ "name", "code", "enabled" }] }`, synced with the
+                         `{ "$schema": 1, "cheats": [{ "name", "code", "enabled", "format" }] }`
+                         (`format` = `CheatFormat`, absent reads as `auto`; `formats` what each console
+                         offers, `check` the malformed lines of a code for its format, pure;
+                         `malformed_line` what `cheats_set` refuses, only for a cheat that names one:
+                         the cores get no format, `retro_cheat_set` takes the code alone), synced with the
                          saves (not a quick save for `cloud.squick`); `read` / `write` (atomic) are the
                          shell's, off the emulation thread, `restore` is what a game starts with; an
                          unreadable file is never written over; `core_code` the form the cores take (lines
@@ -542,7 +546,7 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
 app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, the per-game hooks, setup, the
                          command list, `blocking()` for heavy commands), game_session.rs (`GameSession`: the
                          open game and what lives as long as it does, open / take / close / abandon; exit-path
-                         tests on `FakeCore`), cheats.rs (`cheats_get` / `cheats_set` / `cheats_import`:
+                         tests on `FakeCore`), cheats.rs (`cheats_get` / `cheats_check` / `cheats_set` / `cheats_import`:
                          the file read and written off the emulation thread, the open game's session sent
                          `Command::SetCheats` at once), game.rs (opening a game, `close_game`, `abandon_game`),
                          commands.rs (the one-line in-game commands, `key`), protocol.rs (the `emu://` scheme:

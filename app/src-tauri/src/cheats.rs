@@ -5,7 +5,7 @@
 //! An unreadable cheats file is never written over: a change is refused with `cheatsReadFailed`
 //! until it reads again (engineering rule 1).
 
-use emudome_core::cheats::{self, Cheat, Found};
+use emudome_core::cheats::{self, Cheat, CheatFormat, CheatProblem, Found};
 use emudome_core::{ErrorCode, GameFiles, GameKey, IoCause};
 use emudome_platform::PickFileError;
 use serde::Serialize;
@@ -22,6 +22,8 @@ use emudome_core::Command;
 pub struct CheatsDto {
     /// False on the 3DS (Azahar takes no cheats): the interface shows them disabled.
     supported: bool,
+    /// What the editor's «Formato» offers, the first one for a new code.
+    formats: Vec<CheatFormat>,
     cheats: Vec<Cheat>,
 }
 
@@ -79,13 +81,25 @@ pub async fn cheats_get(app: AppHandle, game: GameKey) -> Result<CheatsDto, Erro
     crate::blocking(app, move |app| {
         let supported = cheats::supported(game.console());
         let cheats = current(&files(app, &game))?;
-        Ok(CheatsDto { supported, cheats })
+        let formats = cheats::formats(game.console()).to_vec();
+        Ok(CheatsDto {
+            supported,
+            formats,
+            cheats,
+        })
     })
     .await?
 }
 
+/// L08: the lines of a code being typed that are not `format` codes of the game's console.
+#[tauri::command]
+pub fn cheats_check(game: GameKey, format: CheatFormat, code: String) -> Vec<CheatProblem> {
+    cheats::check(game.console(), format, &code)
+}
+
 /// L08: `list` becomes the game's cheats (added, edited, switched, removed, reordered): what was
-/// saved comes back, trimmed. `cheatInvalid` when one has no code.
+/// saved comes back, trimmed. `cheatInvalid` when one has no code, `cheatMalformed` when one that
+/// names a format does not have its shape.
 #[tauri::command]
 pub async fn cheats_set(
     app: AppHandle,
@@ -95,6 +109,9 @@ pub async fn cheats_set(
     crate::blocking(app, move |app| {
         ensure_supported(&game)?;
         let list = cheats::cleaned(list).ok_or(ErrorCode::CheatInvalid)?;
+        if let Some(line) = cheats::malformed_line(game.console(), &list) {
+            return Err(ErrorCode::CheatMalformed { line });
+        }
         let files = files(app, &game);
         // Never over a file that does not read.
         current(&files)?;

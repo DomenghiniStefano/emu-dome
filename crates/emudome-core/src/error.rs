@@ -467,6 +467,8 @@ pub enum ErrorCode {
     /// The saved controller mappings are there but could not be read: none is applied and the
     /// file is not written over, so no change is saved. Changes work again once it reads.
     PadMappingsReadFailed { cause: IoCause },
+    /// A cheat that names its format has a line that is not of it (`line`, from 1).
+    CheatMalformed { line: u32 },
 }
 
 impl crate::StartError {

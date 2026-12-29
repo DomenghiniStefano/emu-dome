@@ -290,8 +290,26 @@
       "codePlaceholder": "Un codice per riga",
       "codeHelp": "Incolla il codice com’è, anche su più righe.",
       "format": "Formato",
-      "formatAuto": "Automatico",
-      "formatWhy": "EmuDome passa il codice all’emulatore così com’è. L’emulatore riconosce il formato.",
+      "formatWhy": "EmuDome usa il formato per controllare il codice. L’emulatore lo riconosce da solo.",
+      "formats": {
+        "auto": "Automatico",
+        "gameShark": "GameShark",
+        "actionReplay": "Action Replay",
+        "codeBreaker": "CodeBreaker",
+        "gameGenie": "Game Genie"
+      },
+      "kinds": {
+        "auto": "un codice trucco",
+        "gameShark": "un codice GameShark",
+        "actionReplay": "un codice Action Replay",
+        "codeBreaker": "un codice CodeBreaker",
+        "gameGenie": "un codice Game Genie"
+      },
+      "problems": {
+        "characters": "La riga {line} non è {kind}: ha caratteri che il codice non usa.",
+        "length": "La riga {line} non è {kind}: controlla quanti caratteri ha.",
+        "incomplete": "La riga {line} non è {kind}: manca la seconda parte."
+      },
       "whyNoCode": "Prima scrivi il codice.",
       "cancel": "Annulla",
       "add": "Aggiungi",
@@ -950,7 +968,8 @@
     "padMappingNothingCaptured": "Non hai ancora premuto nessun pulsante. Premine uno sul controller, oppure annulla.",
     "padMappingRefused": "Il sistema non ha accettato questa configurazione del controller, quindi EmuDome non ha salvato niente. Ricomincia, oppure riavvia EmuDome e riprova.",
     "padMappingsWriteFailed": "EmuDome non ha salvato la configurazione del controller. Funziona solo finché EmuDome resta aperto. {cause}",
-    "padMappingsReadFailed": "Le configurazioni dei controller salvate non si leggono. EmuDome non ne usa nessuna e ha lasciato il file com’era. {cause}"
+    "padMappingsReadFailed": "Le configurazioni dei controller salvate non si leggono. EmuDome non ne usa nessuna e ha lasciato il file com’era. {cause}",
+    "cheatMalformed": "La riga {line} di un codice trucco non è scritta bene. Controlla il codice."
   },
   "errorCauses": {
     "data": {

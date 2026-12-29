@@ -7,14 +7,14 @@ import type { Cheat } from '@/emu'
 import CheatsGamePage from './CheatsGamePage.vue'
 
 const cheats: Cheat[] = [
-  { name: 'Money', code: 'AAAA', enabled: false },
-  { name: 'Lives', code: 'BBBB', enabled: false },
+  { name: 'Money', code: 'AAAA', enabled: false, format: 'auto' as const },
+  { name: 'Lives', code: 'BBBB', enabled: false, format: 'auto' as const },
 ] as Cheat[]
 const set = vi.fn<(id: string, list: Cheat[]) => Promise<Cheat[]>>()
 vi.mock('@/emu', () => ({
   emu: {
     cheats: {
-      get: () => Promise.resolve({ supported: true, cheats }),
+      get: () => Promise.resolve({ supported: true, formats: ['auto'], cheats }),
       set: (id: string, list: Cheat[]) => set(id, list),
     },
   },

@@ -11,8 +11,10 @@
 //   the compact EmptyState `ed-illo--cheats` with «Aggiungi un codice» (and the import, Low).
 //   «Aggiungi un codice» and «Modifica» open the same Dialog: on the phone full screen
 //   (× «Annulla», «Aggiungi» / «Salva» in its head), elsewhere the window with «Annulla» ·
-//   «Aggiungi»; fields Nome, Codice (multi-line, monospace), Formato (only «Automatico» for now,
-//   disabled with its reason); the confirmation unavailable until there is a code.
+//   «Aggiungi»; fields Nome, Codice (multi-line, monospace), Formato (the console's, asked
+//   to the backend); the confirmation unavailable until there is a code. A line that is not of the
+//   format (the backend's check) is said under Codice once the field is left or the confirmation
+//   pressed, and nothing is saved.
 // - In game: the warning, the codes with their Switch only (no «…», no add), a line saying where
 //   they are added; none: the small EmptyState.
 //
@@ -22,7 +24,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Ellipsis, FileUp, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
-import { emu, type Cheat, type GameId } from '@/emu'
+import { emu, type Cheat, type CheatFormat, type CheatProblem, type GameId } from '@/emu'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
@@ -42,7 +44,20 @@ import { CheatItem, List } from '@/design-system/components/list'
 import { Menu, MenuItem, MenuItemTone } from '@/design-system/components/menu'
 import { Select } from '@/design-system/components/select'
 import { Text, TextTone } from '@/design-system/components/text'
-import { added, cheatTitle, codeLines, edited, hasCode, removed, switched } from './cheatList'
+import {
+  added,
+  cheatTitle,
+  codeLines,
+  edited,
+  FORMAT_KIND,
+  FORMAT_NAME,
+  hasCode,
+  namedFormat,
+  normalizedCode,
+  PROBLEM_TEXT,
+  removed,
+  switched,
+} from './cheatList'
 import { tvCheatAt } from './tvSlotAt'
 import { useCheatSaves } from './useCheatSaves'
 
@@ -62,6 +77,8 @@ const addInHead = computed(() => !touchDensity.value && !uiMode.tv)
 
 const supported = ref(true)
 const list = ref<Cheat[] | null>(null)
+/** What the console's codes can be written as, the first for a new one. */
+const formats = ref<CheatFormat[]>([])
 /** The action under way: its button shows it is working. */
 const busy = ref<'save' | 'import' | null>(null)
 
@@ -72,6 +89,7 @@ async function load() {
     // Rule 7: the details show another game now.
     if (props.gameId !== id) return
     supported.value = got.supported
+    formats.value = got.formats
     list.value = got.cheats
   } catch (e) {
     if (props.gameId === id) failWith(e)
@@ -88,9 +106,12 @@ const { save } = useCheatSaves({
   reload: load,
 })
 
+/** Under a code's name: its format and how many lines it has. */
 const lines = (c: Cheat) => {
   const n = codeLines(c.code)
-  return t('details.cheats.lines', { n }, n)
+  const count = t('details.cheats.lines', { n }, n)
+  const format = namedFormat(c, formats.value)
+  return format ? `${t(FORMAT_NAME[format])} · ${count}` : count
 }
 
 // `save` reports its own failure (`failWith`): what it resolves is not needed here.
@@ -166,6 +187,8 @@ function openMenu(e: Event, index: number) {
 const editing = ref<number | 'new' | null>(null)
 const name = ref('')
 const code = ref('')
+/** The «Formato» chosen. */
+const format = ref<CheatFormat>('auto')
 const dialogOpen = computed({
   get: () => editing.value !== null,
   set: open => {
@@ -178,6 +201,8 @@ let refocus = 0
 function openAdd() {
   name.value = ''
   code.value = ''
+  format.value = formats.value[0] ?? 'auto'
+  resetCheck()
   refocus = list.value?.length ?? 0
   editing.value = 'new'
 }
@@ -186,19 +211,82 @@ function openEdit(index: number) {
   if (!c) return
   name.value = c.name
   code.value = c.code
+  format.value = shownFormat(c)
+  resetCheck()
   refocus = index
   editing.value = index
 }
+
+/** What «Formato» shows for a stored code: its own, else the console's first. */
+const shownFormat = (c: Cheat) =>
+  formats.value.includes(c.format) ? c.format : (formats.value[0] ?? 'auto')
+/** The code being edited, when its text and «Formato» are as they were: it is not checked again
+ * (an imported or older code keeps its name editable) and keeps its stored format. */
+function untouched(): Cheat | undefined {
+  const at = editing.value
+  const c = typeof at === 'number' ? list.value?.[at] : undefined
+  const same =
+    c && normalizedCode(c.code) === normalizedCode(code.value) && shownFormat(c) === format.value
+  return same ? c : undefined
+}
+
+// ---- the check of what is typed ----
+const problems = ref<CheatProblem[]>([])
+/** The problems are said: the code field was left, or the confirmation pressed. */
+const checking = ref(false)
+/** The last check asked: an older answer is dropped (rule 7). */
+let asked = 0
+function resetCheck() {
+  asked++
+  problems.value = []
+  checking.value = false
+}
+/** Asks the backend; true when the code, still the one asked about, can be saved. */
+async function check(): Promise<boolean> {
+  const n = ++asked
+  if (untouched()) {
+    problems.value = []
+    return true
+  }
+  try {
+    const got = await emu.cheats.check(props.gameId, format.value, code.value)
+    if (n !== asked) return false
+    problems.value = got
+    return got.length === 0
+  } catch (e) {
+    failWith(e)
+    return false
+  }
+}
+function leftCode() {
+  if (!hasCode(code.value)) return
+  checking.value = true
+  void check()
+}
+// Once said, the problems follow what is typed, so a fixed line clears.
+watch([code, format], () => {
+  if (checking.value) void check()
+})
+const problem = computed(() => {
+  const p = checking.value ? problems.value[0] : undefined
+  return p && t(PROBLEM_TEXT[p.reason], { line: p.line, kind: t(FORMAT_KIND[format.value]) })
+})
 
 const canSave = computed(() => hasCode(code.value) && busy.value === null)
 async function submit() {
   const at = editing.value
   if (!list.value || at === null || !canSave.value) return
   busy.value = 'save'
+  checking.value = true
+  // Not saved with a malformed line, nor if the Dialog was closed meanwhile.
+  if (!(await check()) || editing.value !== at) {
+    busy.value = null
+    return
+  }
   const next =
     at === 'new'
-      ? added(list.value, name.value, code.value)
-      : edited(list.value, at, name.value, code.value)
+      ? added(list.value, name.value, code.value, format.value)
+      : edited(list.value, at, name.value, code.value, untouched()?.format ?? format.value)
   if (await save(next)) {
     editing.value = null
     toasts.notify(t(at === 'new' ? 'details.cheats.addedToast' : 'details.cheats.editedToast'))
@@ -234,8 +322,9 @@ const dialogButtons = () => [
     run: () => void submit(),
   },
 ]
-const FORMAT_AUTO = 'auto'
-const formats = computed(() => [{ value: FORMAT_AUTO, label: t('details.cheats.formatAuto') }])
+const formatOptions = computed(() =>
+  formats.value.map(value => ({ value, label: t(FORMAT_NAME[value]) })),
+)
 
 async function importFile() {
   const id = props.gameId
@@ -390,9 +479,10 @@ async function importFile() {
         <Input :id="id" v-model="name" :placeholder="t('details.cheats.namePlaceholder')" />
       </Field>
       <Field
-        v-slot="{ id, describedby }"
+        v-slot="{ id, describedby, invalid }"
         :label="t('details.cheats.codeLabel')"
         :help="t('details.cheats.codeHelp')"
+        :error="problem"
       >
         <TextArea
           :id="id"
@@ -403,6 +493,8 @@ async function importFile() {
           spellcheck="false"
           autocapitalize="characters"
           :aria-describedby="describedby"
+          :invalid="invalid"
+          @focusout="leftCode"
         />
       </Field>
       <Field
@@ -410,7 +502,12 @@ async function importFile() {
         :label="t('details.cheats.format')"
         :help="t('details.cheats.formatWhy')"
       >
-        <Select :model-value="FORMAT_AUTO" :options="formats" :labelledby="labelId" disabled />
+        <Select
+          :model-value="format"
+          :options="formatOptions"
+          :labelledby="labelId"
+          @update:model-value="(value: string) => (format = value as CheatFormat)"
+        />
       </Field>
     </Dialog>
   </div>

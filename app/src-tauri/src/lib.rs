@@ -686,6 +686,7 @@ pub fn run() {
             saves::saves_export,
             saves::saves_import_pick,
             cheats::cheats_get,
+            cheats::cheats_check,
             cheats::cheats_set,
             cheats::cheats_import,
             saves::saves_import,

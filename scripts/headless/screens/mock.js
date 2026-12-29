@@ -1790,17 +1790,25 @@
     // code of two lines (the quick menu's «Cheat» page). The 3DS's core takes none.
     cheats_get: {
       supported: scenario.game !== "3ds",
+      formats: ["auto", "gameShark", "actionReplay", "codeBreaker"],
       cheats: scenario.cheats
         ? [
-            { name: "Vite infinite", code: "02000000 00000063", enabled: true },
+            {
+              name: "Vite infinite",
+              code: "02000000 00000063",
+              enabled: true,
+              format: "gameShark",
+            },
             {
               name: "Tutti gli oggetti",
               code: "82000010 000003E7\n82000014 000003E7",
               enabled: false,
+              format: "codeBreaker",
             },
           ]
         : [],
     },
+    cheats_check: [],
     library_get: library,
     // «Licenze» and the engines rows of «Informazioni» (Ridisegno 25f): Rust always answers a list
     // (`about_licences`), EmuDome, the cores this build ships and the other components.
