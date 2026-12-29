@@ -640,9 +640,10 @@ pub static ENTRIES: &[Entry] = &[
     )
     .device()
     // Direct3D 12 is a Windows API: never on a phone (on Linux it falls back, with the reason).
-    // Read once per run (the video starts with the app): its row names EmuDome's next start, not a
-    // game's.
-    .options_on(&[("d3d12", Platform::Desktop)]),
+    // Read when the app starts and when a game starts: the GPU is opened again on a changed API
+    // between games, never under a running one (`game::graphics_api_for_next_game` in the app).
+    .options_on(&[("d3d12", Platform::Desktop)])
+    .next_game(),
     // 3DS only (Azahar, `core_values/azahar.rs`); the other cores list them as unsupported.
     sel("video.res3d", &["1x", "2x", "3x", "4x"], "1x", ALL).phase(2),
     sel(

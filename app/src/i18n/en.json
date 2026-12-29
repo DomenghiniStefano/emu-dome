@@ -952,7 +952,7 @@
     "cloudCancelled": "Stopped. Nothing was left half copied.",
     "nativeVideoFallback": "EmuDome is using fallback graphics. Update the video driver and restart EmuDome.",
     "hwRenderFallback": "3DS games can’t use the graphics card, so they run with the slower software renderer. Update your graphics driver and restart EmuDome to try again.",
-    "graphicsApiUnavailable": "This system doesn’t support {api}, so EmuDome chose another graphics API. Pick one in Settings › Video and restart EmuDome, or update your graphics driver.",
+    "graphicsApiUnavailable": "This system doesn’t support {api}, so EmuDome chose another graphics API. Pick another one in Settings › Video, or update your graphics driver.",
     "videoSurfaceFailed": "The game isn’t showing on the screen. Switch to another app and back, or restart EmuDome.",
     "audioUnavailable": "Connect speakers or headphones to hear the sound. EmuDome keeps trying.",
     "controllersUnavailable": "Controllers can’t be used this time. Use the keyboard, or restart EmuDome to try again.",
@@ -1332,7 +1332,7 @@
       },
       "api": {
         "name": "Graphics API",
-        "desc": "Change it only if you see image problems. Applies the next time EmuDome starts.",
+        "desc": "Takes effect the next time a game starts.",
         "option": {
           "auto": "Automatic",
           "vulkan": "Vulkan",
