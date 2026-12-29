@@ -40,6 +40,7 @@ import {
   GAMEROW_SUB,
   GAMEROW_SUB_ICON,
   GAMEROW_TITLE,
+  GAMEROW_WORDS,
   GameRowKind,
 } from './variants'
 
@@ -95,7 +96,7 @@ const line = computed(() =>
     v-if="kind === GameRowKind.Game"
     as="div"
     :data-gamerow="kind"
-    :class="[GAMEROW, props.class]"
+    :class="[GAMEROW, downloadEmphasis && GAMEROW_WORDS, props.class]"
   >
     <template #lead>
       <GameCover
@@ -115,9 +116,11 @@ const line = computed(() =>
       :class="GAMEROW_OPEN"
       @click="emit('open')"
     >
-      <span data-slot="ed-item__title" :class="GAMEROW_TITLE[missing ? 'missing' : 'plain']">{{
-        title
-      }}</span>
+      <span
+        data-slot="ed-item__title"
+        :class="GAMEROW_TITLE[missing ? 'missing' : downloadEmphasis ? 'saves' : 'plain']"
+        >{{ title }}</span
+      >
       <span data-slot="ed-item__sub" :class="GAMEROW_SUB"
         ><Cloud v-if="remote !== undefined" :class="GAMEROW_SUB_ICON" aria-hidden="true" /><span>{{
           line
