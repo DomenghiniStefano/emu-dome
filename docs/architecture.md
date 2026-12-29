@@ -466,7 +466,7 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          logical paths `<console>/<hex>/<file>`), `Syncer`: plan,
                          pull before launch, push after exit, conflicts resolved keeping the other side
                          under `conflicts/<when>-<device>/` (or both sides, «Tieni entrambe»; the other side's
-                         `game.sav` always comes to this device, where `emudome_core::saves` lists it with the game's
+                         copy always comes to this device, whatever the file, where `emudome_core::saves` lists it with the game's
                          backups and restores it, never rotating it away: with `saves.backups` = 0 the save a restore replaces
                          is kept as one more copy; an answer given again after a failure writes no second copy, here or on Drive, and of
                          the copies Drive also holds, marked by a `<file>.on-drive` note, the newest 10 per file stay

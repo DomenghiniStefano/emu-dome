@@ -35,7 +35,7 @@
 //! - the index records a file only after its transfer succeeded, and is written after each one;
 //! - a conflict is never touched by [`Syncer::run`]; [`Syncer::resolve`] keeps the side not
 //!   chosen as a copy under `conflicts/<when>-<device>/`: this device's on this device,
-//!   Drive's on Drive, and here too when it is the in-game save or both are kept;
+//!   Drive's on Drive and here, so this device's list of backups has it, whatever the file;
 //! - nothing is ever deleted, on either side, but this device's conflict copies of a file past
 //!   the newest [`CONFLICT_COPIES`] that Drive also holds (the old device caches go to Drive's
 //!   trash, and nothing else does).
@@ -51,7 +51,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use emudome_core::core_profile::{CoreId, CoreProfile};
-use emudome_core::saves::{conflict_stamp, IN_GAME_SAVE, UNKNOWN_DEVICE};
+use emudome_core::saves::{conflict_stamp, ON_DRIVE_NOTE, UNKNOWN_DEVICE};
 use emudome_core::{GameKey, IoCause};
 use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
@@ -70,8 +70,6 @@ use crate::SyncError;
 pub const CONFLICTS: &str = emudome_core::saves::CONFLICTS;
 /// How many conflict copies of one file, among those Drive also holds, stay on this device.
 const CONFLICT_COPIES: usize = 10;
-/// Ends the name of the note beside a local conflict copy: Drive holds the same content.
-const ON_DRIVE: &str = ".on-drive";
 /// Files at most this big are read whole to be uploaded; bigger ones are streamed from the disk.
 const READ_WHOLE: u64 = crate::drive::rest::MULTIPART_MAX;
 /// The small files ([`READ_WHOLE`]) of one push that go up at the same time. The bigger ones
@@ -505,9 +503,7 @@ async fn send_push<D: DriveApi>(
 pub enum Keep {
     Local,
     Remote,
-    /// This device's goes on (as `Local`), and Drive's copy of every file is kept on both sides:
-    /// under `conflicts/` on Drive and in this device's game folder («Tieni entrambe»). `Local`
-    /// brings down only the in-game save's, for the game's backup list.
+    /// «Tieni entrambe»: as `Local`, which keeps Drive's copy of every file on both sides too.
     Both,
 }
 
@@ -642,6 +638,20 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             started.elapsed().saturating_sub(scanned).as_millis(),
         );
         Ok(steps)
+    }
+
+    /// Whether `area` holds a file here that is not what was last synced: a save not on Drive
+    /// yet, as this device alone can tell (no Drive call).
+    pub async fn unsent(&self, area: &Area) -> Result<bool, SyncError> {
+        self.index.readable()?;
+        let mut local = scan_local(&area.local, area.core).await?;
+        area.filter_quick(&mut local, &mut BTreeMap::new());
+        let prefix = area.prefix();
+        Ok(local.iter().any(|(rel, file)| {
+            self.index
+                .get(&format!("{prefix}{rel}"))
+                .is_none_or(|synced| synced.md5 != file.md5)
+        }))
     }
 
     /// Plans `area` and carries out the steps of `direction`. Conflicts are listed, not touched.
@@ -881,9 +891,9 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// Settles the conflict on `rel` keeping `keep`; the other side's content stays as a copy
-    /// under `conflicts/<now>-<device>/<rel>`: this device's here, Drive's on Drive (and here
-    /// too for the in-game save, or with [`Keep::Both`]). `Ok(false)`: the file is
-    /// no longer in conflict (it changed since the question): nothing was done, plan again.
+    /// under `conflicts/<now>-<device>/<rel>`: this device's here, Drive's on Drive and here,
+    /// whatever the file, so the game's backups list it. `Ok(false)`: the file is no longer in
+    /// conflict (it changed since the question): nothing was done, plan again.
     pub async fn resolve(
         &mut self,
         area: &Area,
@@ -901,35 +911,28 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             return Ok(false);
         };
         let (dir, name) = split_rel(rel);
-        // The copy made here of Drive's side, when one is.
-        let mut brought = None;
         match keep {
             Keep::Local | Keep::Both => {
                 let who = remote
                     .app_properties
                     .get("deviceName")
                     .map_or(UNKNOWN_DEVICE, String::as_str);
-                if keep == Keep::Both || rel == IN_GAME_SAVE {
-                    // The other side's copy comes here too, under `conflicts/`, beside this one:
-                    // the in-game save's is listed with the game's backups.
-                    let bytes = self.drive.download(&remote.id).await?;
-                    if remote.md5.as_deref() != Some(md5_hex(&bytes).as_str()) {
-                        return Err(SyncError::Request(format!(
-                            "{rel}: the download does not match Drive's checksum"
-                        )));
-                    }
-                    let stamp = conflict_stamp(now, who);
-                    brought = Some(keep_copy(area, &stamp, rel, bytes).await?);
+                // The other side's copy comes here too, under `conflicts/`, where the game's
+                // backups list it.
+                let bytes = self.drive.download(&remote.id).await?;
+                if remote.md5.as_deref() != Some(md5_hex(&bytes).as_str()) {
+                    return Err(SyncError::Request(format!(
+                        "{rel}: the download does not match Drive's checksum"
+                    )));
                 }
+                let brought = keep_copy(area, &conflict_stamp(now, who), rel, bytes).await?;
                 if !self.copied_already(area, rel, remote).await? {
                     let mut folder = vec![CONFLICTS.to_owned(), conflict_stamp(now, who)];
                     folder.extend(dir.iter().map(|s| (*s).to_owned()));
                     let target = self.ensure_in_area(area, &folder).await?;
                     self.drive.copy(&remote.id, &target, name).await?;
                 }
-                if let Some(copy) = brought {
-                    note_and_trim(area, rel, copy).await;
-                }
+                note_and_trim(area, rel, brought).await;
                 // Drive's copy is now the one decided over: push over it.
                 let mut over = step.clone();
                 over.remote = Some(remote.clone());
@@ -1791,7 +1794,7 @@ async fn note_and_trim(area: &Area, rel: &str, copy: PathBuf) {
 
 fn on_drive_note(copy: &Path) -> PathBuf {
     let mut name = copy.as_os_str().to_owned();
-    name.push(ON_DRIVE);
+    name.push(ON_DRIVE_NOTE);
     PathBuf::from(name)
 }
 
