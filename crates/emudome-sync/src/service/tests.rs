@@ -3116,9 +3116,12 @@ async fn saves_that_cannot_be_used_are_left_alone_and_stay_pending() {
         s.push_game(&prefs, &game()).await,
         Err(SyncError::Local(..))
     ));
-    s.sync_all(&prefs, &[record(&pc.dir.path("game.gba"))], None)
-        .await
-        .unwrap();
+    // «Sincronizza ora» says the saves were not reached, never that it synced.
+    let library = [record(&pc.dir.path("game.gba"))];
+    assert!(matches!(
+        s.sync_all(&prefs, &library, None).await,
+        Err(SyncError::Local(..))
+    ));
 
     assert_eq!(s.status(ON).pending, vec![key()], "still pending");
     assert!(drive

@@ -2487,8 +2487,15 @@ impl<D: DriveApi> CloudService<D> {
             let mut games: BTreeSet<GameKey> = tree.save_folders().into_iter().collect();
             games.extend(library.iter().map(|g| g.id.clone()));
             // Nothing on either side: nothing to plan (a library game never played). Nothing at
-            // all while the saves cannot be used: they are left alone, what waits stays pending.
-            let here = self.saves_root().ok();
+            // all while the saves cannot be used: they are left alone, what waits stays pending,
+            // and the sync ends with that failure (the settings and the library list still go).
+            let here = match self.saves_root() {
+                Ok(root) => Some(root),
+                Err(e) => {
+                    failed.get_or_insert(e);
+                    None
+                }
+            };
             let games: Vec<GameKey> = games
                 .into_iter()
                 .filter(|k| Some(k) != open)
@@ -2526,7 +2533,14 @@ impl<D: DriveApi> CloudService<D> {
                     continue;
                 };
                 // Built once the area is held: a move of the saves that ended meanwhile is seen.
-                let area = self.game_area(&game, prefs, game.play_time)?;
+                let area = match self.game_area(&game, prefs, game.play_time) {
+                    Ok(area) => area,
+                    // The saves went out of reach meanwhile: this game waits, the sync says so.
+                    Err(e) => {
+                        failed.get_or_insert(e);
+                        continue;
+                    }
+                };
                 let drive = Stoppable::new(&self.drive, &on.stop);
                 let mut syncer = Syncer::new(&drive, &self.index, device.clone())
                     .with_titles(&titles)
