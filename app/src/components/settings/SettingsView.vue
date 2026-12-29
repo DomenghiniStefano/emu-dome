@@ -884,35 +884,56 @@ const rowOf = (key: SettingKey) => `[data-setting-key="${key}"], [data-setting-k
 const litRow = props.row ?? null
 const editRow = props.editRow ?? false
 /** False when the row is not drawn here yet, or not here at all (a computer's row on the phone):
- * the page's first focus then. */
-async function lightRow(key: SettingKey | null): Promise<boolean> {
+ * the page's first focus then. `arrived`: the place is set already (`arriveAt`). */
+async function lightRow(key: SettingKey | null, arrived = false): Promise<boolean> {
   const e = key ? byKey.value.get(key) : undefined
-  if (!e) return false
-  pick(e.page)
+  if (!e || !schema.value) return false
+  if (!arrived) {
+    pick(e.page)
+    if (e.page === CLOUD_PAGE) await nextTick()
+    placeUnder(e, schema.value)
+  }
   if (e.page === PAD) findRow.value = e.key
   const ringWhenDrawn = () => void whenDrawn(rowOf(e.key)).then(el => el && ring(e.key, el))
-  // A Cloud row: the subpage that holds it (the page draws #497's, not the catalogue's rows).
   if (e.page === CLOUD_PAGE) {
-    await nextTick()
-    const sub = subpageForRow(e.key)
-    if (sub && opens(sub)) {
-      subpage.value = sub
-      openedOver(sub)
-      ringWhenDrawn()
-    }
+    if (subpage.value) ringWhenDrawn()
     return false
-  }
-  // A row of «Cartelle dei giochi» (#471): that page, over Libreria.
-  if (schema.value?.sections.some(s => onFoldersPage(s) && s.keys.includes(e.key))) {
-    asideRow = 'library.folders'
-    aside.value = 'folders'
-    openedOver('folders')
   }
   await nextTick()
   const el = root.value?.querySelector<HTMLElement>(rowOf(e.key))
   if (el) ring(e.key, el)
   else if (e.page === PAD) ringWhenDrawn()
   return !!el
+}
+/** The page over a row's page that holds the row: a Cloud row's subpage (the page draws #497's,
+ * not the catalogue's rows), a row of «Cartelle dei giochi» that page over Libreria (#471). */
+function placeUnder(e: SettingEntry, s: SettingsSchema) {
+  if (e.page === CLOUD_PAGE) {
+    const sub = subpageForRow(e.key)
+    if (sub && opens(sub)) {
+      subpage.value = sub
+      openedOver(sub)
+    }
+  } else if (s.sections.some(x => onFoldersPage(x) && x.keys.includes(e.key))) {
+    asideRow = 'library.folders'
+    aside.value = 'folders'
+    openedOver('folders')
+  }
+}
+/** Another screen's jump (`row`, with `editRow` its page opened), set before Settings first draws:
+ * the section's slide brings in the target itself, never the phone's list first, and no page of
+ * Settings slides in after it. `opensPage`: the row's page («Spazio», «Novità»…) is the target. */
+function arriveAt(s: SettingsSchema, key: SettingKey, opensPage: boolean) {
+  const e = s.entries.find(x => x.key === key)
+  if (!e) return
+  page.value = opensPage && key === 'saves.space' ? SPACE : e.page
+  listOpen.value = false
+  if (page.value === PAD && !props.inControls) emit('openControls')
+  const to = opensPage ? ASIDE_ROWS[key] : undefined
+  if (to) {
+    asideRow = key
+    aside.value = to
+  } else placeUnder(e, s)
 }
 function ring(key: SettingKey, el: HTMLElement) {
   lit.value = key
@@ -948,10 +969,13 @@ function unlight(e: FocusEvent) {
 }
 
 onMounted(async () => {
-  schema.value = await loadSchema()
+  const s = await loadSchema()
+  const opensPage = !!litRow && editRow && (litRow === 'saves.space' || !!ASIDE_ROWS[litRow])
+  if (litRow) arriveAt(s, litRow, opensPage)
+  schema.value = s
   await scopeBar.findContextConsole()
   await store.loadAll()
-  const lighted = await lightRow(litRow)
+  const lighted = !opensPage && (await lightRow(litRow, true))
   // E13's «Libera spazio» (#29) arrives as `saves.space` with `edit`: its page opens.
   if (litRow && editRow) {
     openedFromElsewhere = true
