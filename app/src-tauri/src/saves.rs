@@ -187,6 +187,12 @@ pub(crate) struct BackupDto {
     size: u64,
     /// Whose version a conflict's copy is, if it said; null for the other reasons.
     device: Option<String>,
+    /// What restoring it puts back: the in-game save,
+    in_game: bool,
+    /// these quick save slots (a conflict's copy),
+    slots: Vec<u8>,
+    /// and other files of the game.
+    other_files: bool,
 }
 
 /// TypeScript: `GameSaves` (generated). V02.
@@ -337,6 +343,9 @@ fn game_detail(app: &AppHandle, game: &GameKey, slots: u8) -> GameSavesDto {
                 reason: b.reason,
                 size: b.size,
                 device: b.device,
+                in_game: b.in_game,
+                slots: b.slots,
+                other_files: b.other_files,
             })
             .collect(),
         broken: s.broken,

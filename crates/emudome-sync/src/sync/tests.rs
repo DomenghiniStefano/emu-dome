@@ -586,6 +586,40 @@ async fn an_answer_whose_download_fails_or_does_not_match_changes_nothing() {
     }
 }
 
+#[tokio::test]
+async fn a_quick_save_kept_over_drives_brings_drives_copy_here_for_the_backups() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("slot1.state", b"base");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    assert!(!pc.syncer(&drive).unsent(&a).await.unwrap());
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    pc.save("slot1.state", b"pc-state");
+    assert!(
+        pc.syncer(&drive).unsent(&a).await.unwrap(),
+        "not on Drive yet"
+    );
+    phone.save("slot1.state", b"phone-state");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+
+    assert!(pc
+        .syncer(&drive)
+        .resolve(&a, "slot1.state", Keep::Local, 5)
+        .await
+        .unwrap());
+    assert_eq!(pc.read("slot1.state").unwrap(), b"pc-state");
+    assert_eq!(
+        pc.read("conflicts/5-phone/slot1.state").unwrap(),
+        b"phone-state"
+    );
+}
+
 /// Every version of every file, local or on Drive, is one of `allowed`.
 fn assert_whole(bytes: Option<Vec<u8>>, allowed: &[&[u8]]) {
     let bytes = bytes.expect("the file is there");

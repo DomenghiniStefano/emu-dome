@@ -32,6 +32,8 @@
 //!   ([`startup`]), «Sincronizza ora», or the bar's «Riprova». Quitting while such a push runs
 //!   lets it finish with the window already hidden, for at most `PUSH_GRACE`
 //!   ([`pushes_running`], `closing.rs`); one cut off there stays pending.
+//! - what waits (a push that failed, a whole sync that did not go through) is tried again by
+//!   itself while the app runs ([`start_retrying`]; when, in `emudome_sync::retry`).
 //! - when the app goes to the background with the game open (Android), once the session's
 //!   flush wrote its saves, they are pushed too with `cloud.sbg` ([`push_running`]), and every
 //!   `cloud.speriod` while it runs ([`start_periodic_push`]): the marker stays and the game stays
@@ -57,6 +59,7 @@
 //! The HTTP client trusts the roots the system hands over (Android's own store) or, without
 //! them, the ones `emudome_sync::http::client` reads itself (the desktop).
 
+use std::any::Any;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -76,7 +79,7 @@ use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
     game_saves_row, Choice, CloudDevice, CloudGame, CloudService, CloudStatus, Connection, Flags,
     FoldersDto, GameConflict, GameRef, GameSaves as CloudSaves, Moment, Moved, Notice, Paths,
-    Prefs, PushEvent, PushState, Reach, RowChange,
+    Prefs, PushEvent, PushState, Reach, RetryContext, RowChange,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -300,6 +303,13 @@ impl Cloud {
                 .map_err(|e| log::warn!("cloud: disk space of {}: {e}", dir.display()))
                 .ok()
         });
+        // Which games are opening or open: their saves are not synced by a run beside them.
+        let games_app = app.clone();
+        let in_play: emudome_sync::service::InPlay = Arc::new(move |game: &GameKey| {
+            games_app
+                .try_state::<AppState>()
+                .is_some_and(|s| s.games.holds(game))
+        });
         let made = Arc::new(
             CloudService::new(
                 RestDrive::new(auth.http().clone(), upload_http, auth),
@@ -307,10 +317,19 @@ impl Cloud {
                 system::device_name(),
                 Arc::new(move |notice| notify(&notify_app, notice)),
             )
-            .with_free_space(free_space),
+            .with_free_space(free_space)
+            .with_in_play(in_play),
         );
         // Made twice at once: the first one stays (one index per run).
-        Ok(self.service.lock().get_or_insert(made).clone())
+        let kept = self
+            .service
+            .lock()
+            .get_or_insert_with(|| made.clone())
+            .clone();
+        if Arc::ptr_eq(&kept, &made) {
+            start_retrying(app, made);
+        }
+        Ok(kept)
     }
 
     fn existing(&self) -> Option<Arc<Service>> {
@@ -478,7 +497,8 @@ fn prefs(app: &AppHandle, console: Option<ConsoleId>) -> Prefs {
     let reach =
         emudome_sync::service::reach(connection(system::network()), read.bool(keys::CLOUD_WIFI));
     if reach == Reach::Held {
-        log::info!("cloud: on metered data with «Solo con Wi-Fi»: the automatic moments wait");
+        // Debug: asked again at every look of the retry while something waits.
+        log::debug!("cloud: on metered data with «Solo con Wi-Fi»: the automatic moments wait");
     }
     Prefs {
         saves: read.bool(keys::CLOUD_SAVES),
@@ -566,6 +586,35 @@ fn row_change(result: Result<(), SyncError>, done: RowChange) -> Result<RowChang
     }
 }
 
+// ---- The retry ----
+
+/// The one task of the run that tries again what waits (`CloudService::keep_retrying`), with
+/// the settings, the library and the open game as they are at each try. No bar and no notice of
+/// its own but a sync's: the status says what still waits.
+fn start_retrying(app: &AppHandle, service: Arc<Service>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let active = || app.state::<Cloud>().active();
+        let settings_of = |console: Option<ConsoleId>| prefs(&app, console);
+        let records = || library::records(&app);
+        let open = || app.try_state::<AppState>().and_then(|s| s.games.held());
+        let done = |moved: Moved| {
+            settings::outside_changed(&app);
+            record_sync_done(&app, moved);
+        };
+        // A retry's push counts as a closed game's: a quit waits for it (`PUSH_GRACE`).
+        let pushes = app.state::<Cloud>().pushes.clone();
+        let hold = || -> Box<dyn Any + Send> { Box::new(PushGuard::new(&pushes)) };
+        let context = RetryContext {
+            prefs: &settings_of,
+            library: &records,
+            open: &open,
+            hold: &hold,
+        };
+        service.keep_retrying(&active, &context, &done).await;
+    });
+}
+
 // ---- The game flow ----
 
 /// At start, off the event loop: whether a sign-in is kept, the account, the pushes a previous run
@@ -609,6 +658,10 @@ fn start(app: &AppHandle, signed_in: bool) {
             return;
         }
         if account.is_err() {
+            // The retry runs the sync once Drive answers.
+            if prefs(&app, None).allows(Moment::AtStart) {
+                service.owe_sync(signed_in);
+            }
             return;
         }
         run_sync_at_start(&app, &service, signed_in).await;
@@ -657,6 +710,10 @@ async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
 /// the status (`cloud://status`).
 pub fn before_launch(app: &AppHandle, game: &GameKey) {
     let cloud = app.state::<Cloud>();
+    // A sync at work on this game stops and ends before anything reads its saves.
+    if let Some(service) = cloud.existing() {
+        tauri::async_runtime::block_on(service.leave_game(game));
+    }
     if !cloud.active() {
         return;
     }

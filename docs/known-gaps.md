@@ -415,8 +415,11 @@ before working on any area listed here, and update it in the same commit as a ch
   while the game runs, then «closing» with the push's progress and «not uploaded» when the push fails or the settings
   leave it for later (#195: another device waits in its starting scene, or asks), push after exit (background, after
   the exit writes; the close never waits, a quit on the desktop waits up to 60 s with the window hidden; a game is pending
-  in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone at the
-  next start), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
+  in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone), what waits
+  is retried by itself while the app runs (`emudome_sync::retry`: pending pushes, and a sync that did not go through,
+  owed in the same file; no connection: from 30 s, doubling up to 5 min, and at once when the system says a network is
+  back; Drive full: its space asked every 15 min, nothing uploaded until it fits; access expired: after something goes
+  through; the open game and what the settings hold back are left alone), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
   both ways, as «Sincronizza ora»), «Sincronizza ora» (every game's
   saves both ways, not the open game's), game files up / down / to Drive's trash on request only, G04's
   answers; «Sincronizza ora» and a game file going up or down stop with their X (`cloud_cancel`). What moves is
@@ -504,10 +507,14 @@ before working on any area listed here, and update it in the same commit as a ch
   sign-in (`CloudFolderDialog`, App.vue; the same dialog for «Cambia cartella»), the Cloud
   page's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Cosa sincronizzare») is not in the design's
   frames; not run on a phone or with a real Google account by the checks. The frames' device update date is not
-  sent by the backend, and another device's name is the one it writes (the «Dispositivi» page). Nothing retries on
-  reconnect (E07 asks for «Sincronizza ora»): the next sync is at a game's open or close, the periodic push, or
-  «Sincronizza ora». A conflict's other in-game save is listed with the game's backups; the other copies in
-  `conflicts/` (quick saves, a 3DS core's own files) are shown by no screen.
+  sent by the backend, and another device's name is the one it writes (the «Dispositivi» page). A save imported,
+  restored or deleted with no game open is not put on the pending list: it goes up at the game's next open or close,
+  or with «Sincronizza ora». The retry has no connectivity event: on the desktop (no network state) a connection
+  coming back is found by its backoff, up to 5 min later. Reopening a game while its previous session's push after
+  exit is still under way does not stop that push (only a run that leaves open games alone is stopped). A conflict
+  copy that holds only a quick save's thumbnail or record is not listed. A conflict's other copy (every save file) is listed with
+  the game's backups and restored from there; a copy of several files (a 3DS core's own) restores the files the
+  conflict was about, each conflicted file being one entry's content.
 - Android folders and files (Trello #47): not run on a device by the checks (a manual test on the S23). A 3DS game
   (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
   (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not

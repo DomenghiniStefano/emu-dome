@@ -1,23 +1,26 @@
 //! [`super::CloudService`] on [`FakeDrive`]: the game flow, the pending pushes and the games on
 //! Drive, with the data surviving every interruption.
 
+use std::any::Any;
 use std::fs;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
 use emudome_core::library::GameRecord;
+use emudome_core::settings::ConsoleId;
 use emudome_core::GameKey;
 use parking_lot::Mutex;
 
 use super::{
     missing_room, reach, Choice, CloudService, Connection, Flags, FreeSpace, GameRef, GameState,
-    Moment, Notice, Paths, Phase, Prefs, PushState, Reach, RowChange, StateFile, StateKeeper,
-    DOWNLOAD_MARGIN,
+    Moment, Moved, Notice, Paths, Phase, Prefs, PushState, Reach, RetryContext, RowChange,
+    StateFile, StateKeeper, DOWNLOAD_MARGIN,
 };
 use crate::drive::fake::FakeDrive;
 use crate::drive::{GameSource, PendingUpload, UploadKeeper};
 use crate::index::SyncIndex;
 use crate::marker::InUse;
+use crate::retry::{MAX_DELAY, ROOM_CHECK};
 use crate::sync::{Area, Device, QuickSync, Syncer};
 use crate::test_http::TestDir;
 use crate::time::now_ms;
@@ -2577,4 +2580,335 @@ fn a_state_file_that_cannot_be_read_is_not_written_over_for_a_session() {
     k.keep("create:p/a", &pending);
     assert_eq!(k.recall("create:p/a"), None);
     assert!(pc.dir.path("sync/state.json/inside").is_dir());
+}
+
+// ---- The retry ----
+
+/// One look of the retry at `at`, the library holding the game.
+async fn retry(
+    s: &CloudService<FakeDrive>,
+    open: Option<GameKey>,
+    prefs: Prefs,
+    at: std::time::Instant,
+) -> Option<Moved> {
+    let prefs_of = move |_: Option<ConsoleId>| prefs;
+    let library = || vec![record(std::path::Path::new("my.gba"))];
+    let open_of = move || open.clone();
+    let hold = || -> Box<dyn Any + Send> { Box::new(()) };
+    s.retry_waiting(
+        &RetryContext {
+            prefs: &prefs_of,
+            library: &library,
+            open: &open_of,
+            hold: &hold,
+        },
+        at,
+    )
+    .await
+}
+
+/// Which game a test says is opening or open.
+type Playing = Arc<Mutex<Option<GameKey>>>;
+
+fn service_told(peer: &Peer, drive: &FakeDrive, playing: &Playing) -> CloudService<FakeDrive> {
+    let playing = playing.clone();
+    peer.service(drive, "PC")
+        .with_in_play(Arc::new(move |game: &GameKey| {
+            playing.lock().as_ref() == Some(game)
+        }))
+}
+
+/// A moment past every backoff the schedule can ask for.
+fn later() -> std::time::Instant {
+    std::time::Instant::now() + MAX_DELAY * 2
+}
+
+fn on_drive(drive: &FakeDrive, name: &str) -> Option<Vec<u8>> {
+    let file = drive.at(&["EmuDome", "Game Boy Advance", "My Game", name])?;
+    drive.content(&file.id)
+}
+
+#[tokio::test]
+async fn a_failed_push_waits_through_a_restart_and_goes_up_when_the_connection_is_back() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-offline");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    pc.save("slot1.state", b"state");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    assert_eq!(s.status(ON).pending, vec![key()]);
+
+    // The app started again: still waiting, still not reachable.
+    let s = pc.service(&drive, "PC");
+    assert!(s.waiting());
+    assert_eq!(s.status(ON).pending, vec![key()]);
+    let now = std::time::Instant::now();
+    assert!(retry(&s, None, prefs, now).await.is_none());
+    let calls = drive.calls();
+    assert!(retry(&s, None, prefs, now).await.is_none());
+    assert_eq!(drive.calls(), calls, "not before its backoff: no busy loop");
+
+    drive.offline_after(None);
+    assert!(retry(&s, None, prefs, later()).await.is_some());
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(s.status(ON).error, None);
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+    assert_eq!(on_drive(&drive, "slot1.state").unwrap(), b"state");
+}
+
+#[tokio::test]
+async fn a_push_told_failed_is_told_done_by_the_retry() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-told");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert_eq!(push_states(&pc).last(), Some(&PushState::Done));
+}
+
+#[tokio::test]
+async fn a_push_refused_for_room_waits_until_drive_has_it() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-room");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.set_limit(Some(2));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    let uploads = drive.calls_of("create");
+
+    let now = std::time::Instant::now();
+    assert!(retry(&s, None, prefs, now + ROOM_CHECK * 2).await.is_none());
+    assert_eq!(drive.calls_of("create"), uploads, "not uploaded blindly");
+    assert_eq!(s.status(ON).pending, vec![key()]);
+
+    drive.set_limit(None);
+    assert!(retry(&s, None, prefs, now + ROOM_CHECK * 4).await.is_some());
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+}
+
+#[tokio::test]
+async fn the_retry_never_puts_an_old_save_over_a_newer_one() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-stale-pc");
+    let deck = Peer::new("retry-stale-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.push_game(&prefs, &game()).await.unwrap();
+    let d = deck.service(&drive, "Deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+
+    pc.save("game.sav", b"pc-old");
+    drive.offline_after(Some(0));
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    deck.save("game.sav", b"deck-new");
+    d.push_game(&prefs, &game()).await.unwrap();
+
+    retry(&s, None, prefs, later()).await;
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"deck-new");
+    assert_eq!(pc.read("game.sav").unwrap(), b"pc-old", "both kept");
+    assert_eq!(s.status(ON).conflicts, vec![key()]);
+}
+
+#[tokio::test]
+async fn the_retry_leaves_the_open_game_and_the_saves_kept_back_by_the_settings() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-left");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    // Reached once: the failure is not the reason the next looks stay still.
+    s.refresh_account().await.unwrap();
+    let calls = drive.calls();
+
+    let off = Prefs {
+        push: false,
+        ..Prefs::default()
+    };
+    assert!(retry(&s, Some(key()), prefs, later()).await.is_none());
+    assert!(retry(&s, None, off, later() + MAX_DELAY).await.is_none());
+    assert_eq!(drive.calls(), calls);
+    assert_eq!(s.status(ON).pending, vec![key()]);
+}
+
+#[tokio::test]
+async fn a_sync_that_could_not_reach_drive_is_run_again() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-sync");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.sync_all(&prefs, &[], None).await.is_err());
+
+    let s = pc.service(&drive, "PC");
+    assert!(s.waiting(), "owed, kept across a restart");
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert!(!s.waiting());
+}
+
+#[tokio::test]
+async fn a_sync_leaves_a_game_that_opened_and_syncs_it_after_it_closes() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("open-during-pc");
+    let deck = Peer::new("open-during-deck");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    pc.save("game.sav", b"base");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    s.push_game(&prefs, &game()).await.unwrap();
+    let d = deck.service(&drive, "Deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+    deck.save("game.sav", b"deck-new");
+    d.push_game(&prefs, &game()).await.unwrap();
+
+    // It opened after the sync took its list of games: the open game passed in is none.
+    *playing.lock() = Some(key());
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"base", "not touched");
+    assert!(s.waiting(), "the sync is still owed");
+    // Not while it is open.
+    assert!(retry(&s, Some(key()), prefs, later()).await.is_none());
+    assert_eq!(pc.read("game.sav").unwrap(), b"base");
+
+    *playing.lock() = None;
+    retry(&s, None, prefs, later() + MAX_DELAY).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"deck-new");
+    assert!(!s.waiting());
+}
+
+#[tokio::test]
+async fn a_game_opening_while_its_saves_move_stops_the_run_before_it_goes_on() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("open-mid-run");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    pc.save("game.sav", b"base");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    pc.save("game.sav", b"changed");
+
+    drive.hang_on(Some("update"));
+    let run = s.sync_all(&prefs, &library, None);
+    let open = async {
+        while drive.hung() == 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        drive.hang_on(None);
+        *playing.lock() = Some(key());
+        s.leave_game(&key()).await;
+    };
+    let (done, ()) = tokio::time::timeout(PATIENCE, async { tokio::join!(run, open) })
+        .await
+        .expect("the run stops and the open goes on");
+    done.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"base");
+    assert!(s.waiting(), "left for after the game");
+}
+
+#[tokio::test]
+async fn a_pending_push_leaves_a_game_that_is_opening_as_it_is() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("pending-opening");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    drive.offline_after(Some(0));
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    // Opening: not yet the open game the retry is told of.
+    *playing.lock() = Some(key());
+    retry(&s, None, prefs, later()).await;
+    s.push_pending(&prefs, &[game()], None).await.unwrap();
+    assert_eq!(s.status(ON).pending, vec![key()]);
+    assert!(on_drive(&drive, "game.sav").is_none());
+
+    *playing.lock() = None;
+    retry(&s, None, prefs, later() + MAX_DELAY).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+}
+
+#[tokio::test]
+async fn a_retried_push_holds_the_app_while_it_goes_up() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-held");
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    let prefs = Prefs::default();
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    let held = Arc::new(AtomicUsize::new(0));
+    let prefs_of = move |_: Option<ConsoleId>| prefs;
+    let library = Vec::<GameRecord>::new;
+    let open = || None;
+    let counted = held.clone();
+    let hold = move || -> Box<dyn Any + Send> {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Box::new(())
+    };
+    let context = RetryContext {
+        prefs: &prefs_of,
+        library: &library,
+        open: &open,
+        hold: &hold,
+    };
+    s.retry_waiting(&context, later()).await.unwrap();
+    assert_eq!(held.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn a_game_that_cannot_go_holds_back_neither_the_others_nor_the_owed_sync() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("stuck");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    let other = GameRef {
+        key: GameKey::parse("gba:3c4d").unwrap(),
+        title: "Other Game".into(),
+        play_time: None,
+    };
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    pc.save("game.sav", b"b-new");
+    pc.dir.write("saves/gba/3c4d/game.sav", b"other");
+    drive.offline_after(Some(0));
+    assert!(s.sync_all(&prefs, &library, None).await.is_err());
+    assert!(s.push_after_exit(&prefs, &other).await.is_err());
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    // Every new file is refused: the game never uploaded fails, the other one only updates.
+    drive.fail_on(Some("create"));
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"b-new");
+    assert_eq!(s.status(ON).pending, vec![other.key.clone()]);
+    assert!(s.state.lock().data.owed.is_none(), "the sync was run");
+
+    // The cause gone: it goes at its next try.
+    drive.fail_on(None);
+    retry(&s, None, prefs, later() + MAX_DELAY * 100)
+        .await
+        .unwrap();
+    assert!(s.status(ON).pending.is_empty());
 }
