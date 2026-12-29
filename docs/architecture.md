@@ -296,6 +296,19 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          ones, #90: copy + fsync + size/MD5 check per file, the old folders only read, a stamp
                          per new folder until `migration-90/done`, a new folder with data of its own never
                          written over, `migration-90/report.json`; unit-tested)
+                         saves_move.rs (the saves' folder of this device, «Cartella dei salvataggi»,
+                         `saves.savedir`, #511: `<app local data>/saves-location.json` (none: EmuDome's
+                         own `<app data>/saves`), per device, never synced; `locate` at start (an
+                         unreadable file: EmuDome's own folder and `savesLocationUnreadable`, never
+                         written over; a chosen folder not there: `savesFolderMissing`); the move:
+                         `check` refuses before any write (same folder, inside it or holding it, a
+                         folder with files of its own, a 3DS game's files too long under it, no room),
+                         the journal `saves-move.json` first, the folder chosen stamped, each file
+                         copied with its modification time, fsync'd and checked by size + MD5 (data_move's
+                         `fingerprint`), links not followed, then the location written (the one
+                         moment the saves move), then `finish` removes only the old files whose copy
+                         has the same size and time; an interrupted move leaves the old folder in use
+                         and goes on when the same folder is chosen again; unit-tested)
                          bios/ (the user's own BIOS / firmware, `bios.*`: mod.rs slots, check by size + MD5
                          / firmware header / DSi footer (identification only, never a source), assess,
                          status, plan; one table per core in bios/<core>.rs with its policy (melonDS DS:

@@ -74,7 +74,7 @@ export function errorText(e: unknown): string {
       const option = backendKey(`settings.fx.fxpick.option.${e.params.name}`)
       params.name = known(option) ? t(option) : e.params.name
     }
-    if (e.code === 'cloudDownloadNoRoom') {
+    if (e.code === 'cloudDownloadNoRoom' || e.code === 'savesMoveNoRoom') {
       params.needed = sizeLabel(e.params.needed)
       params.free = sizeLabel(e.params.free)
     }

@@ -47,6 +47,7 @@ pub mod rewind;
 pub mod rumble;
 pub mod save_path;
 pub mod saves;
+pub mod saves_move;
 pub mod screens;
 pub mod screenshot;
 pub mod settings;

@@ -979,7 +979,18 @@
     "padMappingsWriteFailed": "EmuDome non ha salvato la configurazione del controller. Funziona solo finché EmuDome resta aperto. {cause}",
     "padMappingsReadFailed": "Le configurazioni dei controller salvate non si leggono. EmuDome non ne usa nessuna e ha lasciato il file com’era. {cause}",
     "cheatMalformed": "La riga {line} di un codice trucco non è scritta bene. Controlla il codice.",
-    "libraryFolderDisconnected": "La cartella {path} è su un disco o una scheda non collegati. Ricollega il disco o rimetti la scheda per giocare."
+    "libraryFolderDisconnected": "La cartella {path} è su un disco o una scheda non collegati. Ricollega il disco o rimetti la scheda per giocare.",
+    "savesMoveGameOpen": "Chiudi il gioco prima di spostare i salvataggi.",
+    "savesMoveSyncRunning": "È in corso una sincronizzazione con Google Drive. Riprova quando è finita.",
+    "savesMoveSameFolder": "I salvataggi sono già in questa cartella. Scegline un’altra.",
+    "savesMoveInsideSaves": "Questa cartella è dentro quella dei salvataggi, o la contiene. Scegline un’altra.",
+    "savesMoveFolderNotEmpty": "Questa cartella contiene già altri file. Scegli una cartella vuota.",
+    "savesMoveNoRoom": "Sul disco di questa cartella non c’è abbastanza spazio: servono {needed} e ne restano {free}. Libera spazio o scegli un’altra cartella.",
+    "savesMovePathTooLong": "Il percorso di questa cartella è troppo lungo per i giochi 3DS: l’emulatore ha bisogno di percorsi da {length} caratteri e Windows ne accetta {limit}. Scegli una cartella con un percorso più corto, oppure attiva i percorsi lunghi in Windows.",
+    "savesMoveFailed": "I salvataggi non sono stati spostati: sono ancora tutti nella cartella di prima. {cause}",
+    "savesMoveUnavailable": "Su questo dispositivo la cartella dei salvataggi non si cambia.",
+    "savesLocationUnreadable": "Il file che dice dove sono i salvataggi non si legge. Per ora EmuDome usa la sua cartella e non sposta i salvataggi. {cause}",
+    "savesFolderMissing": "La cartella dei salvataggi ({folder}) non si trova. Se è su un disco esterno, collegalo e riavvia EmuDome."
   },
   "errorCauses": {
     "data": {
@@ -1016,6 +1027,11 @@
       "notFound": "Questo file non si trova. Controlla che ci sia ancora e sceglilo di nuovo.",
       "permissionDenied": "EmuDome non ha il permesso di leggere questo file. Spostalo in una cartella accessibile e sceglilo di nuovo.",
       "other": "Questo file non si legge. Controlla che ci sia ancora e sceglilo di nuovo."
+    },
+    "savesMoveFailed": {
+      "notFound": "La cartella scelta non c’è più. Se è su un disco esterno, collegalo, poi riprova.",
+      "permissionDenied": "EmuDome non ha il permesso di scrivere in quella cartella. Scegline un’altra.",
+      "other": "Un file non si è copiato, o la copia non è uguale all’originale. Controlla il disco della cartella scelta, poi riprova."
     }
   },
   "errorReasons": {
