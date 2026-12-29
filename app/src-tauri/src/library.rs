@@ -316,6 +316,9 @@ pub(crate) enum ScanEvent {
     Progress {
         checked: usize,
         found: usize,
+        /// The name of the library folder being searched («Nella cartella …»): a picked
+        /// Android folder's display name, else the folder's own; `None` for a single file.
+        folder: Option<String>,
     },
     Done {
         found: usize,
@@ -583,11 +586,17 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
     let started = Instant::now();
     let mut last: Option<Instant> = None;
     let documents = PlatformDocuments::new(app);
-    let outcome = library::scan_with_documents(input, &documents, &mut |checked, found| {
+    let outcome = library::scan_with_documents(input, &documents, &mut |checked, found, folder| {
         // About ten progress events a second.
         if last.is_none_or(|t| t.elapsed() >= Duration::from_millis(100)) {
             last = Some(Instant::now());
-            emit_scan(app, ScanEvent::Progress { checked, found });
+            let folder = folder.and_then(|f| searched_name(f, &state.trees.lock()));
+            let event = ScanEvent::Progress {
+                checked,
+                found,
+                folder,
+            };
+            emit_scan(app, event);
         }
     });
     // Asked of the system before the lock (the interface reads it on the event loop), and only
@@ -1357,6 +1366,22 @@ fn remember_tree_name(state: &LibraryState, tree: &str, name: &str) {
     if let Err(e) = state.lib.lock().remember_folder_name(tree, name) {
         log::warn!("library: the name of {tree} not kept: {e:?}");
     }
+}
+
+/// What a scan says it is searching: the folder's own name; a picked tree's display name as
+/// read at this scan's start, else the last folder its URI names, else none.
+fn searched_name(folder: &str, trees: &HashMap<String, TreeSeen>) -> Option<String> {
+    if emudome_platform::is_content_uri(folder) {
+        return trees
+            .get(folder)
+            .and_then(|t| t.name.clone())
+            .or_else(|| emudome_platform::document_tree_label(folder));
+    }
+    Some(
+        Path::new(folder)
+            .file_name()
+            .map_or_else(|| folder.to_owned(), |n| n.to_string_lossy().into_owned()),
+    )
 }
 
 /// A folder of `library.folders` for the interface. A picked document tree (Android) shows its

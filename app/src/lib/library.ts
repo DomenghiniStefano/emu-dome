@@ -54,7 +54,7 @@ export const library = reactive({
   families: markRaw([]) as GameFamily[],
   scanning: false,
   /** Latest `progress` of the running scan. */
-  progress: null as { checked: number; found: number } | null,
+  progress: null as { checked: number; found: number; folder: string | null } | null,
   summary: null as ScanSummary | null,
   /** How many scans have started (their `started`): a `done` that finds a newer one running
    * leaves `scanning` alone. */
@@ -225,7 +225,7 @@ export async function startLibrary(): Promise<() => void> {
           return
         case 'progress':
           library.scanning = true
-          library.progress = { checked: e.checked, found: e.found }
+          library.progress = { checked: e.checked, found: e.found, folder: e.folder }
           return
         case 'done':
           void scanDone(e.added, {

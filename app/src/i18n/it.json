@@ -138,6 +138,7 @@
     "scan": {
       "title": "Ricerca dei giochi in corso",
       "scene": "Ricerca in corso",
+      "in": "Nella cartella {folder}",
       "found": "Ancora nessun gioco trovato | 1 gioco trovato | {found} giochi trovati"
     },
     "added": {

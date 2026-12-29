@@ -138,6 +138,7 @@
     "scan": {
       "title": "Searching for games",
       "scene": "Searching",
+      "in": "In the folder {folder}",
       "found": "No games found yet | 1 game found | {found} games found"
     },
     "added": {
