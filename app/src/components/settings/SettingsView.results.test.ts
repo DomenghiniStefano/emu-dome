@@ -353,6 +353,20 @@ describe('SettingsView, a result’s value', () => {
   })
 })
 
+describe('SettingsView, the way back to a result’s search', () => {
+  it('is gone once another search is typed', async () => {
+    const { w } = show()
+    await settle()
+    await search('library.watch')
+    await open('library.watch')
+    await search('audio')
+    await search('')
+    await back()
+    expect(settingsSearch.query).toBe('')
+    w.unmount()
+  })
+})
+
 describe('SettingsView, the phone’s search screen', () => {
   it('stays when the field is emptied after coming back from a result', async () => {
     device.phone = true

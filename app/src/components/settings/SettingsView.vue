@@ -325,9 +325,9 @@ function closeSearch() {
   query.value = ''
   void nextTick(() => mainBox.value && focusInitial(mainBox.value))
 }
-/** The search a result was opened from: B on its page goes back to it. `from`: the page it ran
- * over; `over`: the page the result opened over its own (under Cloud, or «Cartelle dei
- * giochi»), whose way back is to the results too. */
+/** The search a result was opened from: B on its page goes back to it, until another search is
+ * typed. `from`: the page it ran over; `over`: the page the result opened over its own (under
+ * Cloud, or «Cartelle dei giochi»), whose way back is to the results too. */
 const returnTo = shallowRef<{
   query: string
   key: SettingKey
@@ -338,6 +338,9 @@ const returnTo = shallowRef<{
 function openedOver(over: Subpage | 'folders') {
   if (returnTo.value) returnTo.value = { ...returnTo.value, over }
 }
+watch(query, q => {
+  if (q.trim()) returnTo.value = null
+})
 async function openResult(key: SettingKey) {
   returnTo.value = { query: query.value, key, from: page.value }
   forgetResults()
