@@ -111,5 +111,21 @@
   "padMappingsWriteFailed",
   "padMappingsReadFailed",
   "cheatMalformed",
-  "libraryFolderDisconnected"
+  "libraryFolderDisconnected",
+  "savesMoveGameOpen",
+  "savesMoveSyncRunning",
+  "savesMoveSameFolder",
+  "savesMoveInsideSaves",
+  "savesMoveFolderNotEmpty",
+  "savesMoveNoRoom",
+  "savesMovePathTooLong",
+  "savesMoveFailed",
+  "savesMoveUnavailable",
+  "savesLocationUnreadable",
+  "savesFolderMissing",
+  "savesMoveRunning",
+  "savesMoveNeedsRestart",
+  "savesRelocateNotNeeded",
+  "savesRelocateNoSaves",
+  "savesRelocateUnfinished"
 ]

@@ -469,19 +469,6 @@
     },
     {
       "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "screens.second",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "screens"
-    },
-    {
-      "consoles": [
         "3ds"
       ],
       "key": "screens.stereo",
@@ -661,28 +648,6 @@
         "global"
       ],
       "options": [],
-      "page": "video"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "video.portrait",
-      "kind": "choice",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [
-        "center",
-        "top"
-      ],
       "page": "video"
     },
     {
@@ -1048,28 +1013,6 @@
         "session"
       ],
       "options": [],
-      "page": "speed"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "speed.runahead",
-      "kind": "choice",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [
-        "off",
-        "1",
-        "2",
-        "3"
-      ],
       "page": "speed"
     },
     {
@@ -2375,22 +2318,6 @@
         "nds",
         "3ds"
       ],
-      "key": "library.group",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "library"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
       "key": "library.versions",
       "kind": "toggle",
       "levels": [
@@ -3358,120 +3285,8 @@
         "nds",
         "3ds"
       ],
-      "key": "adv.advon",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "engine"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.framecnt",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "engine"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.movies",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "engine"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.cheatsearch",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "engine"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "adv.devtools",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "engine"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
       "key": "online.wfc",
       "kind": "text",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "online"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "online.ra",
-      "kind": "action",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "online"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "online.discord",
-      "kind": "toggle",
       "levels": [
         "global"
       ],
@@ -3691,10 +3506,6 @@
     },
     {
       "id": "azahar",
-      "page": "engine"
-    },
-    {
-      "id": "tools",
       "page": "engine"
     },
     {
