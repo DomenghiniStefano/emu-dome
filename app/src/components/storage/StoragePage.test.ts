@@ -32,7 +32,10 @@ vi.mock('@/components/cloud/cloudState', () => ({
   }),
   ensureGames: vi.fn(() => Promise.resolve()),
 }))
-vi.mock('./useStorageStatus', () => ({ useStorageStatus: () => ({ status: ref(null) }) }))
+vi.mock('./useStorageStatus', () => ({
+  coverStorageWarning: () => () => {},
+  useStorageStatus: () => ({ status: ref(null) }),
+}))
 
 useNavHarness()
 
