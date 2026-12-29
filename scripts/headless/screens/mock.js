@@ -1200,6 +1200,7 @@
       entry("video.vsync", "video", { type: "toggle" }, true, {
         perDevice: true,
         mostUsed: false,
+        needsNativeVideo: true,
       }),
       entry(
         "fx.fxpick",
@@ -1213,15 +1214,17 @@
           "soft_pixels",
         ]),
         "lcd",
+        { needsNativeVideo: true },
       ),
       entry(
         "fx.fxint",
         "fx",
         { type: "slider", min: 0, max: 100, step: 5, unit: "percent" },
         60,
-        { mostUsed: false },
+        { mostUsed: false, needsNativeVideo: true },
       ),
       entry("fx.fxfile", "fx", { type: "action", style: "button" }, null, {
+        needsNativeVideo: true,
         levels: G,
         mostUsed: false,
       }),
