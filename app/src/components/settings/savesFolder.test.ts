@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
 import {
   folderMode,
   movedNotice,
@@ -7,6 +8,9 @@ import {
   SavesFolderStep,
   stepAfterFailure,
 } from './savesFolder'
+
+// `isErrorCode` (i18n/labels) reaches emu.ts through the streamer mode; the bridge is not needed.
+vi.mock('@/emu', () => ({ emu: {} }))
 
 describe('the bar of the saves’ move', () => {
   it('has no known length before the first file, nor with nothing to copy', () => {

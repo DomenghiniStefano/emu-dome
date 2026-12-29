@@ -3255,7 +3255,7 @@
     "doneHome": "Saves moved back to EmuDome’s folder.",
     "left": "{n} file stayed in the old folder. | {n} files stayed in the old folder.",
     "others": "{n} item that isn’t EmuDome’s stayed in the old folder. | {n} items that aren’t EmuDome’s stayed in the old folder.",
-    "setAside": "The files left in EmuDome’s folder are in a «saves-leftover» folder next to the saves folder.",
+    "setAside": "The files left in EmuDome’s folder are in a “saves-leftover” folder next to the saves folder.",
     "find": "Choose where they are…",
     "findHome": "Use EmuDome’s folder",
     "findTitle": "Use this folder?",
