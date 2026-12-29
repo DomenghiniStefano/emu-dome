@@ -441,7 +441,7 @@ before working on any area listed here, and update it in the same commit as a ch
   of a long «Sincronizza ora» reach the open screens when it ends. Not yet: a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one); a game file's
   resumable upload goes on after a restart (#332: its session is kept in `sync/state.json` as `uploads`, asked where it stands, resumed if the file is the same size and MD5 and the request the same; a session older than 6 days, a file changed, a 404 / 410 or any odd answer begins again; the X gives it up), but a big save or state file (a `Content::File` pushed by the `Syncer`) does not keep its session yet, only resumes within its call; the
   download compares the file's size plus 64 MiB with the room on the games folder's disk before it starts (`cloudDownloadNoRoom`, #331;
-  a disk the system cannot read goes on unchecked, logged; the room is only measured once, not held while the file arrives); G04's `thumb` is always null; `games()` lists every app file
+  a disk the system cannot read goes on unchecked, logged; the room is only measured once, not held while the file arrives); `games()` lists every app file
   in one `list_all` and downloads each device's library list (one request per device, 4 at a time; a test holds
   the count, #190): many devices still mean many requests, and nothing lists them only when needed. A game file
   that reached Drive just as its X was pressed is there although its row says it is not, until the next list. Deletions never travel (a
@@ -483,8 +483,8 @@ before working on any area listed here, and update it in the same commit as a ch
   5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
   for the next read). The saves' status line counts the games with saves in this device's index, not Drive's.
   G04 shows outside the game only (its answer writes the saves the core holds); a conflict
-  met while a game starts waits in the queue and in the status card. G04's versions have no picture (`thumb` is
-  null). What and when to sync are in Settings › Cloud «Cosa sincronizzare». A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
+  met while a game starts waits in the queue and in the status card. G04 shows no picture of a version, by design (the Kit's
+  SaveConflict «Nessuna immagine», frames a10-016/017/019): `CloudVersion.thumb` is always null and nothing reads it. What and when to sync are in Settings › Cloud «Cosa sincronizzare». A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
   (#188), is one Drive request with EmuDome's folder and the device known, never waits for a run holding the sync
   index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
   older layout is not adopted yet) is told once the game runs (`cloud://in-use`; a device still pushing is not told
