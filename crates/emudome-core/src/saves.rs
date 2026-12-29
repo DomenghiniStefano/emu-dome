@@ -475,20 +475,17 @@ fn conflict_folder(files: &GameFiles, name: &str) -> Option<PathBuf> {
 }
 
 /// The saves a conflict copy's folder holds, as paths under the game's folder with their sizes:
-/// not the sync's notes, nor a write cut off.
-fn copied_files(folder: &Path) -> Vec<(PathBuf, u64)> {
+/// not the sync's notes, nor a write cut off. A folder or entry that cannot be read is an error:
+/// a copy is never taken for less than it holds.
+fn copied_files(folder: &Path) -> io::Result<Vec<(PathBuf, u64)>> {
     let mut out = Vec::new();
     let mut folders = vec![PathBuf::new()];
     while let Some(dir) = folders.pop() {
-        let Ok(entries) = std::fs::read_dir(folder.join(&dir)) else {
-            continue;
-        };
-        for entry in entries.filter_map(Result::ok) {
+        for entry in std::fs::read_dir(folder.join(&dir))? {
+            let entry = entry?;
             let name = entry.file_name();
             let rel = dir.join(&name);
-            let Ok(meta) = entry.metadata() else {
-                continue;
-            };
+            let meta = entry.metadata()?;
             if meta.is_dir() {
                 folders.push(rel);
             } else if name
@@ -500,23 +497,24 @@ fn copied_files(folder: &Path) -> Vec<(PathBuf, u64)> {
         }
     }
     out.sort();
-    out
+    Ok(out)
 }
 
 /// What of a conflict copy is put back: [`copied_files`], less a slot's thumbnail or record
 /// whose state the copy does not hold (alone it is nothing to restore).
-fn restorable(folder: &Path) -> Vec<(PathBuf, u64)> {
-    let all = copied_files(folder);
+fn restorable(folder: &Path) -> io::Result<Vec<(PathBuf, u64)>> {
+    let all = copied_files(folder)?;
     let states: BTreeSet<u8> = all
         .iter()
         .filter_map(|(rel, _)| slot_file(rel))
         .filter_map(|(slot, ext)| (ext == "state").then_some(slot))
         .collect();
-    all.into_iter()
+    Ok(all
+        .into_iter()
         .filter(|(rel, _)| {
             slot_file(rel).is_none_or(|(slot, ext)| ext == "state" || states.contains(&slot))
         })
-        .collect()
+        .collect())
 }
 
 /// The saves Drive conflicts kept aside, unordered: one entry per copy, whatever it holds (the
@@ -526,7 +524,8 @@ fn conflict_copies(files: &GameFiles) -> Vec<Backup> {
         .into_iter()
         .filter_map(|stamp| {
             let (at_ms, device) = parse_conflict_stamp(&stamp)?;
-            let held = restorable(&files.dir().join(CONFLICTS).join(&stamp));
+            // A copy that cannot be read is not offered.
+            let held = restorable(&files.dir().join(CONFLICTS).join(&stamp)).unwrap_or_default();
             let in_game = Path::new(IN_GAME_SAVE);
             let slots: BTreeSet<u8> = held
                 .iter()
@@ -775,7 +774,7 @@ pub fn restore(
         (vec![(PathBuf::from(IN_GAME_SAVE), data)], false)
     } else {
         let folder = conflict_folder(&files, name).ok_or_else(not_one)?;
-        let copy = restorable(&folder)
+        let copy = restorable(&folder)?
             .into_iter()
             .map(|(rel, _)| std::fs::read(folder.join(&rel)).map(|data| (rel, data)))
             .collect::<io::Result<Vec<_>>>()?;
