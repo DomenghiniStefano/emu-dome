@@ -1,16 +1,22 @@
 // «Cartella dei salvataggi» (`saves.savedir`, #511): where this device's saves are, and their move
 // to another folder, for SavesFolderRow and its Dialog. While the saves cannot be used where they
 // are said to be (their folder gone, the file saying where they are unreadable: `problem`), the
-// Dialog asks where they are instead (`saves_relocate`, nothing copied). A refusal or a failure
-// stays in the Dialog, said in its note under the action that retries it; a move or a choice that
-// ended says so in a toast and closes the Dialog. Only the newest request's answer is applied
-// (engineering rule 7).
-import { computed, ref } from 'vue'
+// Dialog asks where they are instead (`saves_relocate`, nothing copied). A move refused because the
+// folder holds EmuDome saves of its own offers to use those (Adopt); any other refusal or failure
+// goes back to the first step, said in its note. A move or a choice that ended says so in a toast
+// and closes the Dialog. Only the newest request's answer is applied (engineering rule 7).
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type SavesLocation, type SavesMoved, type SavesMoveProgress } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { ignore } from '@/lib/errors'
-import { folderMode, movedNotice, SavesFolderMode, SavesFolderStep } from './savesFolder'
+import {
+  folderMode,
+  movedNotice,
+  SavesFolderMode,
+  SavesFolderStep,
+  stepAfterFailure,
+} from './savesFolder'
 
 export function useSavesFolder() {
   const { t } = useI18n()
@@ -83,6 +89,21 @@ export function useSavesFolder() {
     return parts.join(' ')
   }
 
+  /** A move or a choice did not happen: the offer to use the saves the folder holds, or back to
+   * the first step with the reason in its note (`stepAfterFailure`). The location is read again:
+   * a copy cut off, or a folder gone, changes what the first step says. */
+  function failedWith(e: unknown) {
+    const next = stepAfterFailure(e)
+    step.value = next
+    if (next === SavesFolderStep.Adopt) {
+      failed.value = null
+    } else {
+      failed.value = e
+      target.value = null
+    }
+    ignore(load(), 'load reports its own failure')
+  }
+
   async function moveSaves(): Promise<void> {
     if (step.value === SavesFolderStep.Moving) return
     step.value = SavesFolderStep.Moving
@@ -103,10 +124,7 @@ export function useSavesFolder() {
         problem: null,
       }
     } catch (e) {
-      failed.value = e
-      step.value = SavesFolderStep.Confirm
-      // A copy cut off leaves its folder to go on with: the note of the first step says so.
-      ignore(load(), 'load reports its own failure')
+      failedWith(e)
     } finally {
       stop?.()
     }
@@ -123,16 +141,26 @@ export function useSavesFolder() {
       ++asked
       location.value = now
     } catch (e) {
-      failed.value = e
+      failedWith(e)
     } finally {
       finding.value = false
     }
   }
 
-  /** The Confirm step's action: the move, or the choice of where the saves are. */
+  /** The Confirm or Adopt step's action: the move, or the choice of where the saves are (their
+   * folder gone, or a folder that holds saves of its own taken as it is). */
   function move(): Promise<void> {
-    return mode.value === SavesFolderMode.Find ? findSaves() : moveSaves()
+    const find = mode.value === SavesFolderMode.Find || step.value === SavesFolderStep.Adopt
+    return find ? findSaves() : moveSaves()
   }
+
+  // What the Dialog does changed under it (the saves' folder went away or came back): back to the
+  // first step, never a confirmation whose button now does something else.
+  watch(mode, () => {
+    if (step.value === SavesFolderStep.Moving || finding.value) return
+    step.value = SavesFolderStep.Where
+    target.value = null
+  })
 
   return {
     location,

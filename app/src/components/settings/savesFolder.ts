@@ -2,13 +2,16 @@
 // whether it moves the saves or tells where they are, what the bar shows, what the toast says once
 // the saves moved. The move itself is Rust's (`saves_folder.rs`, `emudome_core::saves_move`).
 import type { MessageKey } from '@/i18n/typed'
+import { isErrorCode } from '@/i18n/labels'
 import type { SavesLocation, SavesMoved, SavesMoveProgress } from '@/emu'
 
-/** Where the Dialog is: the folder the saves are in, the move asked for, the move running. */
+/** Where the Dialog is: the folder the saves are in, the move asked for, the move running, the
+ * offer to use the saves a folder already holds (a move refused there). */
 export const SavesFolderStep = {
   Where: 'where',
   Confirm: 'confirm',
   Moving: 'moving',
+  Adopt: 'adopt',
 } as const
 export type SavesFolderStep = (typeof SavesFolderStep)[keyof typeof SavesFolderStep]
 
@@ -55,4 +58,14 @@ export function movedNotice(m: SavesMoved): {
     others: m.others,
     setAside: m.setAside,
   }
+}
+
+/** Where the Dialog goes when a move or a choice did not happen: a folder that holds EmuDome
+ * saves of its own offers to use them instead (nothing copied); anything else goes back to the
+ * first step, its reason in the note, never to a confirmation that what changed meanwhile (the
+ * saves' folder gone) could turn into another action on the same button. */
+export function stepAfterFailure(e: unknown): SavesFolderStep {
+  return isErrorCode(e) && e.code === 'savesMoveFolderNotEmpty'
+    ? SavesFolderStep.Adopt
+    : SavesFolderStep.Where
 }

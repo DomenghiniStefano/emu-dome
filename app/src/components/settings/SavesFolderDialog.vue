@@ -5,14 +5,16 @@
 //   «Riporta nella cartella di EmuDome» when it is not, a move that did not finish in the note;
 //   «Annulla» / «Scegli una cartella…», which opens the system's folder dialog;
 // - «Spostare i salvataggi?», what the move does, «Scegli un’altra cartella» to pick again;
-//   «Annulla» / «Sposta i salvataggi»; a refusal or a failure in the note (`errorText`), the High
-//   retrying it;
+//   «Annulla» / «Sposta i salvataggi»; a refusal or a failure goes back to the first step, said
+//   in its note (`errorText`);
 // - while the saves move, locked (no way out: the copy is checked file by file), the High busy, a
 //   Progress with the files in figures. A move that ended closes it and says so in a toast.
 // When the saves cannot be used where they are said to be (`SavesFolderMode.Find`: their folder
 // gone, the file saying where they are unreadable), the first step says why in its note and asks
 // where they are: «Scegli dove sono…», or «Usa la cartella di EmuDome»; then «Usare questa
-// cartella?», nothing copied, «Usa questa cartella».
+// cartella?», nothing copied, «Usa questa cartella». A move refused because the folder holds
+// EmuDome saves of its own (Adopt) offers «Usare i salvataggi di questa cartella?», nothing
+// copied, «Usa questi salvataggi», or «Scegli un’altra cartella».
 import { computed } from 'vue'
 import { Folder, FolderInput, FolderOpen } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
@@ -46,16 +48,22 @@ const streamer = useStreamerMode()
 
 const moving = computed(() => props.step === SavesFolderStep.Moving)
 const where = computed(() => props.step === SavesFolderStep.Where)
+const adopt = computed(() => props.step === SavesFolderStep.Adopt)
 const find = computed(() => props.mode === SavesFolderMode.Find)
 const bar = computed(() => moveBar(props.progress))
 
 const title = computed(() => {
   if (where.value) return t('settings.saves.savedir.name')
+  if (adopt.value) return t('savesFolder.adoptTitle')
   if (!find.value) return t('savesFolder.confirmTitle')
   return props.target === null ? t('savesFolder.findHomeTitle') : t('savesFolder.findTitle')
 })
 const text = computed(() => {
   if (where.value) return find.value ? undefined : t('savesFolder.where')
+  if (adopt.value) {
+    const folder = props.target ? streamer.folder(props.target) : ''
+    return t('savesFolder.adoptText', { folder })
+  }
   if (find.value) {
     return props.target === null
       ? t('savesFolder.findHomeText')
@@ -64,6 +72,10 @@ const text = computed(() => {
   return props.target === null
     ? t('savesFolder.confirmHome')
     : t('savesFolder.confirmText', { folder: streamer.folder(props.target) })
+})
+const confirmLabel = computed(() => {
+  if (adopt.value) return t('savesFolder.adopt')
+  return find.value ? t('savesFolder.use') : t('savesFolder.move')
 })
 const note = computed(() => {
   if (props.failed) return { text: errorText(props.failed), tone: NoteTone.Error }
@@ -95,7 +107,7 @@ const actions = computed<DialogAction[]>(() => [
         run: () => emit('pick'),
       }
     : {
-        label: find.value ? t('savesFolder.use') : t('savesFolder.move'),
+        label: confirmLabel.value,
         icon: FolderInput,
         emphasis: ButtonEmphasis.High,
         busy: moving.value || props.finding,
@@ -122,7 +134,7 @@ const actions = computed<DialogAction[]>(() => [
       :detail="t('savesFolder.count', { files: bar.files, total: bar.total }, bar.total)"
     />
     <template v-else-if="where">
-      <List v-if="location">
+      <List v-if="location && (!find || location.custom)">
         <ListItem
           as="div"
           :icon="Folder"

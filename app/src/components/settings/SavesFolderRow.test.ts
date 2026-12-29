@@ -1,6 +1,6 @@
 // «Cartella dei salvataggi» (`saves.savedir`, #511): the row as the frames draw it (its name, no
-// «Prossimamente»), the folder the saves are in as its sub, a press that opens its Dialog, and on
-// the phone the row unavailable with its reason.
+// «Prossimamente»), the folder the saves are in as its sub, a press that opens its Dialog, what a
+// refused or failed move leads to, and on the phone the row unavailable with its reason.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -164,6 +164,50 @@ describe('«Cartella dei salvataggi»', () => {
     expect(bridge.move).not.toHaveBeenCalled()
     expect(body()).not.toContain(i18n.global.t('savesFolder.findTitle'))
     expect(w.find('[data-slot="ed-item__sub"]').text()).toBe('F:/Saves')
+    w.unmount()
+  })
+
+  it('a folder that holds EmuDome saves of its own offers to use them, nothing copied', async () => {
+    bridge.pickFolder.mockResolvedValueOnce('F:/Saves')
+    bridge.move.mockRejectedValueOnce({ code: 'savesMoveFolderNotEmpty', params: {} })
+    const body = () => document.body.textContent ?? ''
+    const w = await row('desktop')
+    await w.find('[data-setting-key="saves.savedir"]').trigger('click')
+    await flushPromises()
+    button(i18n.global.t('savesFolder.choose')).click()
+    await flushPromises()
+    button(i18n.global.t('savesFolder.move')).click()
+    await flushPromises()
+
+    expect(body()).toContain(i18n.global.t('savesFolder.adoptTitle'))
+    button(i18n.global.t('savesFolder.adopt')).click()
+    await flushPromises()
+
+    expect(bridge.move).toHaveBeenCalledTimes(1)
+    expect(bridge.relocate).toHaveBeenCalledWith('F:/Saves')
+    expect(body()).not.toContain(i18n.global.t('savesFolder.adoptTitle'))
+    expect(w.find('[data-slot="ed-item__sub"]').text()).toBe('F:/Saves')
+    w.unmount()
+  })
+
+  it('a move that failed goes back to the first step, its reason in the note', async () => {
+    const failed = { code: 'savesMoveFailed', params: { cause: 'notFound' } }
+    bridge.pickFolder.mockResolvedValueOnce('F:/Saves')
+    bridge.move.mockRejectedValueOnce(failed)
+    const body = () => document.body.textContent ?? ''
+    const w = await row('desktop')
+    await w.find('[data-setting-key="saves.savedir"]').trigger('click')
+    await flushPromises()
+    button(i18n.global.t('savesFolder.choose')).click()
+    await flushPromises()
+    button(i18n.global.t('savesFolder.move')).click()
+    await flushPromises()
+
+    expect(body()).toContain(errorText(failed))
+    expect(body()).toContain(i18n.global.t('savesFolder.choose'))
+    expect(body()).not.toContain(i18n.global.t('savesFolder.confirmTitle'))
+    expect(body()).not.toContain(i18n.global.t('savesFolder.use'))
+    expect(bridge.relocate).not.toHaveBeenCalled()
     w.unmount()
   })
 

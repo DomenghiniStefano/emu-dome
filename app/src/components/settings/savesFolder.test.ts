@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { folderMode, movedNotice, moveBar, SavesFolderMode } from './savesFolder'
+import {
+  folderMode,
+  movedNotice,
+  moveBar,
+  SavesFolderMode,
+  SavesFolderStep,
+  stepAfterFailure,
+} from './savesFolder'
 
 describe('the bar of the saves’ move', () => {
   it('has no known length before the first file, nor with nothing to copy', () => {
@@ -69,5 +76,22 @@ describe('what the Dialog does', () => {
         problem: { code: 'savesLocationUnreadable', params: { cause: 'other' } },
       }),
     ).toBe(SavesFolderMode.Find)
+  })
+})
+
+describe('where the Dialog goes after a move or a choice that did not happen', () => {
+  it('offers the saves a folder holds of its own, nothing copied', () => {
+    const refused = { code: 'savesMoveFolderNotEmpty', params: {} }
+    expect(stepAfterFailure(refused)).toBe(SavesFolderStep.Adopt)
+  })
+
+  it('goes back to the first step for anything else, a folder gone meanwhile too', () => {
+    const failures = [
+      { code: 'savesMoveFailed', params: { cause: 'notFound' } },
+      { code: 'savesFolderMissing', params: { folder: 'E:/Saves' } },
+      { code: 'savesRelocateUnfinished', params: {} },
+      new Error('not a code'),
+    ]
+    for (const e of failures) expect(stepAfterFailure(e)).toBe(SavesFolderStep.Where)
   })
 })
