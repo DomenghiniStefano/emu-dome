@@ -195,7 +195,11 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          offered again, `dismissedUpdate`), `report_problem` (a part reported and not
                          recovered since is not recorded again, `reportedProblems`, a part a newer build
                          knows kept as it is), an unread «controller
-                         connected» or «sync done» replaced by a newer one; `Notifications` newest
+                         connected» or «sync done» replaced by a newer one; the lines of the Cloud's
+                         «Attività» (`Notice::is_log`: saves and settings moved, `SyncFailed` with its
+                         `SyncProblem`): born read, not the bell's, its removals leave them, 50 kept apart,
+                         the same game's (or the settings') within an hour made one, a failure told once
+                         per outage (`report_sync_failure` / `sync_worked`, `reportedSync`); `Notifications` newest
                          first, at most 100, a newer kind kept unlisted; `Store` on
                          `<app local data>/notifications.json`, `$schema` 1, write_atomic, unreadable
                          never written over; unit-tested)
