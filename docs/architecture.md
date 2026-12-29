@@ -195,7 +195,11 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          offered again, `dismissedUpdate`), `report_problem` (a part reported and not
                          recovered since is not recorded again, `reportedProblems`, a part a newer build
                          knows kept as it is), an unread «controller
-                         connected» or «sync done» replaced by a newer one; `Notifications` newest
+                         connected» or «sync done» replaced by a newer one; the lines of the Cloud's
+                         «Attività» (`Notice::is_log`: saves and settings moved, `SyncFailed` with its
+                         `SyncProblem`): born read, not the bell's, its removals leave them, 50 kept apart,
+                         the same game's (or the settings') within an hour made one, a failure told once
+                         per outage (`report_sync_failure` / `sync_worked`, `reportedSync`); `Notifications` newest
                          first, at most 100, a newer kind kept unlisted; `Store` on
                          `<app local data>/notifications.json`, `$schema` 1, write_atomic, unreadable
                          never written over; unit-tested)
@@ -452,6 +456,11 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `gba/<hex>/` and `games/gba/<hex>.<ext>` tagged then renamed in place (same
                          ids, titles from the library, the devices' lists, the game files), EmuDome's
                          folder marked `layout` = `2` last; data-survival tests on `FakeDrive`),
+                         activity.rs (what a run tells for the Cloud's «Attività»: `Activity`, the files a
+                         game's saves or the settings moved, a failure as its `SyncProblem`
+                         (`problem_of`), a run that went through; handed to the app's closure,
+                         `CloudService::with_activity`: a pull, a push, a sync; a push after exit that
+                         failed has its own «saves not uploaded» notice instead),
                          decide.rs (the
                          conflict rule: none / push / pull / conflict, pure, tested exhaustively),
                          retry.rs (when what could not go is tried again: `Schedule`, `wait_after`: a
@@ -637,7 +646,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `record_now` on the caller's (news.rs); the store is managed before the health,
                          which records into it from the start;
                          recorded by cloud.rs (saves not uploaded, two versions; settled when the status
-                         no longer lists them), library.rs (games a scan EmuDome started added, never the
+                         no longer lists them; «Attività»'s lines from the service's `Activity`,
+                         `sync_failed` / `sync_worked`), library.rs (games a scan EmuDome started added, never the
                          user's own scans, `by_user`; added up in the unread one, its id kept; a game played on a device
                          already known for a minute or more, `played_more`), health.rs (a part not
                          working, settled when it works; not recorded again while an earlier run's report

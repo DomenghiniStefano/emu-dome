@@ -3438,6 +3438,27 @@
         "downloaded": "1 file scaricato. | {n} file scaricati.",
         "both": "File caricati: {uploaded}, scaricati: {downloaded}."
       },
+      "savesSynced": {
+        "uploaded": "1 file caricato | {n} file caricati",
+        "downloaded": "1 file scaricato | {n} file scaricati",
+        "both": "File caricati: {uploaded}, scaricati: {downloaded}",
+        "uploadedDrive": "1 file caricato su Google Drive | {n} file caricati su Google Drive",
+        "downloadedDrive": "1 file scaricato da Google Drive | {n} file scaricati da Google Drive"
+      },
+      "settingsSynced": {
+        "title": "Impostazioni",
+        "text": "1 file sincronizzato | {n} file sincronizzati"
+      },
+      "syncFailed": {
+        "title": "Sincronizzazione non riuscita",
+        "reason": {
+          "unreachable": "Google Drive non raggiungibile",
+          "signIn": "Accesso a Google Drive scaduto",
+          "driveFull": "Google Drive è pieno",
+          "refused": "Google Drive ha rifiutato la richiesta",
+          "device": "Un file di EmuDome non si legge o non si scrive"
+        }
+      },
       "updateReady": {
         "title": "EmuDome {version} è pronto",
         "text": "L’installazione richiede pochi secondi. Salvataggi e impostazioni restano."

@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
 use emudome_core::library::GameRecord;
+use emudome_core::notifications::SyncProblem;
 use emudome_core::settings::ConsoleId;
 use emudome_core::GameKey;
 use parking_lot::Mutex;
@@ -16,6 +17,7 @@ use super::{
     Moment, Moved, Notice, Paths, Phase, Prefs, PushState, Reach, RetryContext, RowChange,
     StateFile, StateKeeper, DOWNLOAD_MARGIN,
 };
+use crate::activity::Activity;
 use crate::drive::fake::FakeDrive;
 use crate::drive::{GameSource, PendingUpload, UploadKeeper};
 use crate::index::SyncIndex;
@@ -2007,6 +2009,95 @@ async fn a_sync_says_how_many_files_went_each_way_and_nothing_when_it_moved_none
         .await
         .unwrap();
     assert!(pulled.downloaded >= 1, "the save came down: {pulled:?}");
+}
+
+// ---- What «Attività» is told ----
+
+/// A service that also keeps what it tells «Attività».
+fn logged(peer: &Peer, drive: &FakeDrive) -> (CloudService<FakeDrive>, Arc<Mutex<Vec<Activity>>>) {
+    let seen: Arc<Mutex<Vec<Activity>>> = Arc::default();
+    let keep = seen.clone();
+    let service = peer
+        .service(drive, "PC")
+        .with_activity(Arc::new(move |a| keep.lock().push(a)));
+    (service, seen)
+}
+
+/// What moved or failed since the last look, without the «worked» of each run that went through.
+fn lines(seen: &Mutex<Vec<Activity>>) -> Vec<Activity> {
+    std::mem::take(&mut *seen.lock())
+        .into_iter()
+        .filter(|a| *a != Activity::Worked)
+        .collect()
+}
+
+fn moved_saves(uploaded: u32, downloaded: u32) -> Activity {
+    Activity::Saves {
+        game: key(),
+        title: "My Game".into(),
+        uploaded,
+        downloaded,
+    }
+}
+
+#[tokio::test]
+async fn a_push_after_exit_and_a_pull_tell_activity_what_moved() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("activity-pc");
+    let deck = Peer::new("activity-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"played");
+    let (s, seen) = logged(&pc, &drive);
+    s.push_after_exit(&prefs, &game()).await.unwrap();
+    assert_eq!(lines(&seen), vec![moved_saves(1, 0)]);
+    // Nothing changed: no line.
+    s.push_after_exit(&prefs, &game()).await.unwrap();
+    assert_eq!(lines(&seen), vec![]);
+    let (s, seen) = logged(&deck, &drive);
+    s.pull_game(&prefs, &game()).await.unwrap();
+    assert_eq!(lines(&seen), vec![moved_saves(0, 1)]);
+}
+
+#[tokio::test]
+async fn a_sync_tells_activity_the_settings_and_each_game_even_one_only_on_drive() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("activity-sync-pc");
+    let deck = Peer::new("activity-sync-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"played");
+    pc.dir.write("settings/global.json", b"{}");
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    let (s, seen) = logged(&pc, &drive);
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    let settings = |uploaded, downloaded| Activity::Settings {
+        uploaded,
+        downloaded,
+    };
+    assert_eq!(lines(&seen), vec![settings(1, 0), moved_saves(1, 0)]);
+    // Not in this device's library: named by its folder on Drive, not by its key.
+    let (s, seen) = logged(&deck, &drive);
+    s.sync_all(&prefs, &[], None).await.unwrap();
+    assert_eq!(lines(&seen), vec![settings(0, 1), moved_saves(0, 1)]);
+}
+
+#[tokio::test]
+async fn a_sync_that_cannot_reach_drive_tells_activity_and_the_exit_push_does_not() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("activity-offline");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"played");
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    let (s, seen) = logged(&pc, &drive);
+    drive.offline_after(Some(0));
+    assert!(s.sync_all(&prefs, &library, None).await.is_err());
+    let unreachable = Activity::Failed(SyncProblem::Unreachable);
+    assert_eq!(lines(&seen), vec![unreachable]);
+    // A push after exit that fails has its own notice.
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    assert_eq!(lines(&seen), vec![]);
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert!(seen.lock().contains(&Activity::Worked));
 }
 
 #[tokio::test]

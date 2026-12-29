@@ -5,6 +5,7 @@ import {
   badgeText,
   filterCounts,
   filterNotices,
+  isHistory,
   isToDo,
   noticeSections,
   noticeView,
@@ -28,6 +29,35 @@ const note = (notice: Notice, over: Partial<Notification> = {}): Notification =>
 })
 
 const GAME = 'gba:1a2b'
+
+describe('the sync’s history', () => {
+  const moved = (uploaded: number, downloaded: number) =>
+    note({ kind: 'savesSynced', game: GAME, title: 'Star Pilot', uploaded, downloaded })
+
+  it('a game’s saves say their count and the way they went', () => {
+    const view = (up: number, down: number) => noticeView(moved(up, down), i18n)
+    expect(view(2, 0).text).toBe('<notifications.kind.savesSynced.uploaded#2{"n":2}>')
+    expect(view(2, 0).icon).toBe('upload')
+    expect(view(0, 1).text).toBe('<notifications.kind.savesSynced.downloaded#1{"n":1}>')
+    expect(view(0, 1).icon).toBe('download')
+    expect(view(1, 1).icon).toBe('sync')
+    expect(view(2, 0).gameTitle).toBe('Star Pilot')
+  })
+
+  it('the settings and a failure with its reason', () => {
+    const settings = noticeView(note({ kind: 'settingsSynced', uploaded: 1, downloaded: 0 }), i18n)
+    expect(settings.text).toBe('<notifications.kind.settingsSynced.text#1{"n":1}>')
+    const failed = noticeView(note({ kind: 'syncFailed', reason: 'driveFull' }), i18n)
+    expect(failed.text).toBe('<notifications.kind.syncFailed.reason.driveFull>')
+    expect(failed.icon).toBe('failed')
+  })
+
+  it('its lines are told apart from the notifications', () => {
+    expect(isHistory(moved(1, 0))).toBe(true)
+    expect(isHistory(note({ kind: 'syncFailed', reason: 'refused' }))).toBe(true)
+    expect(isHistory(note({ kind: 'syncDone', uploaded: 1, downloaded: 0 }))).toBe(false)
+  })
+})
 
 describe('noticeView', () => {
   it('saves not uploaded: the game, Drive’s silence, «Riprova»', () => {

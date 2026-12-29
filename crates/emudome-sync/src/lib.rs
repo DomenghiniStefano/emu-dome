@@ -26,9 +26,11 @@
 //!   the pending pushes, «Sincronizza ora», the games on Drive, the devices, the conflicts'
 //!   answers, the activity, and every DTO of the Cloud screens.
 //! - [`retry`]: when what could not go to Drive is tried again, a pure schedule.
+//! - [`activity`]: what a run has for the Cloud's «Attività» (what moved, a failure).
 //! - [`notices`]: the system notifications of the saves going up (#195), a pure decision on the
 //!   pushes' starts, progress and ends.
 
+pub mod activity;
 pub mod auth;
 pub mod decide;
 pub mod drive;

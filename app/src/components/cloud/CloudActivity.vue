@@ -1,13 +1,22 @@
 <script setup lang="ts">
 // «Attività» (a10-012, a10-013): what the sync did, newest first, from the notification centre
-// (cloudActivity.ts; the words are the centre's own, noticeView): its icon, what happened, about
-// which game, and when; the time on the right on the desktop and in TV, after the line on the
-// phone («oggi, 11:06»). Nothing here does anything: the notices' actions stay in the centre. In
-// TV the rows take the focus: the controller reads down the page with it. With none yet, an empty
-// state.
+// (cloudActivity.ts, over the centre's words, noticeView): its icon, what moved or what happened,
+// about which game, and when; the time on the right on the desktop and in TV, after the line on
+// the phone («oggi, 11:06»). Nothing here does anything: the notices' actions stay in the centre.
+// In TV the rows take the focus: the controller reads down the page with it. With none yet, an
+// empty state.
 import { computed, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { CloudOff, MonitorSmartphone, RefreshCw, Split } from '@lucide/vue'
+import {
+  CircleX,
+  CloudOff,
+  Download,
+  MonitorSmartphone,
+  RefreshCw,
+  Settings,
+  Split,
+  Upload,
+} from '@lucide/vue'
 import type { Notification } from '@/emu'
 import { CardText } from '@/design-system/components/card'
 import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
@@ -17,34 +26,37 @@ import { uiMode } from '@/composables/useUiMode'
 import { noticeView, type NoticeIcon } from '@/components/notifications/notifications'
 import { useNotifications } from '@/components/notifications/useNotifications'
 import { whenLabel, whenMidLabel } from '@/i18n/labels'
-import { cloudActivity } from './cloudActivity'
+import { activityText, cloudActivity } from './cloudActivity'
 
 const i18n = useI18n()
 const { t } = i18n
 const { touchDensity } = useDeviceLayout()
-const { list } = useNotifications()
+const { all } = useNotifications()
 
 const ICON: Partial<Record<NoticeIcon, Component>> = {
   sync: RefreshCw,
   cloudOff: CloudOff,
   versions: Split,
   devices: MonitorSmartphone,
+  upload: Upload,
+  download: Download,
+  settings: Settings,
+  failed: CircleX,
 }
 
 const rows = computed(() =>
-  cloudActivity(list.value).map((n: Notification) => {
+  cloudActivity(all.value).map((n: Notification) => {
     const v = noticeView(n, i18n)
-    const when = whenLabel(n.at)
+    const { title, sub } = activityText(n, v, i18n, !touchDensity.value)
     return {
       id: n.id,
       icon: ICON[v.icon],
-      title: v.gameTitle
-        ? t('cloud.activity.about', { title: v.gameTitle, what: v.title })
-        : v.title,
-      sub: touchDensity.value
-        ? t('cloud.activity.line', { text: v.text, when: whenMidLabel(n.at) })
-        : v.text,
-      when,
+      title,
+      sub:
+        touchDensity.value && sub
+          ? t('cloud.activity.line', { text: sub, when: whenMidLabel(n.at) })
+          : sub,
+      when: whenLabel(n.at),
     }
   }),
 )
