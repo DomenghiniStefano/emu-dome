@@ -126,7 +126,7 @@ import {
   shownOn,
   type ShownSection,
 } from './settingsPage'
-import { neverReset, rowValue } from './settingRowModel'
+import { chosenList, neverReset, rowValue } from './settingRowModel'
 import { innerSlide } from '@/components/shell/pageMotion'
 import { listShown, settingsPane, SettingsPane } from './settingsPane'
 import { tvSettingsKeys } from './tvSettingsKeys'
@@ -311,6 +311,11 @@ const ranged = (sec: ShownSection) =>
     const console = 'console' in scope.value ? scope.value.console : null
     return !s || lockReason(e, s, effective.value, console) !== null
   })
+/** A custom layout (`screens.custom`) is saved at the level edited. */
+const hasCustomLayout = computed(() => {
+  const e = byKey.value.get(LAYOUT_CUSTOM)
+  return !!e && chosenList(rowValue(e, values[e.page]?.[e.key])).length > 0
+})
 /** «Schermi e immagine»'s «Preset» (the quick menu's, screenPicks.ts): at the level edited, each
  * card setting size, smoothing and effect together; a card that would change a locked setting
  * says why. Shown before the effect's block, not in a search. */
@@ -1043,6 +1048,7 @@ watchEffect(() => {
                             :scoped="scopeBar.scoped.value"
                             :console="'console' in scope ? scope.console : null"
                             :highlighted="lit === e.key"
+                            :has-custom="hasCustomLayout"
                             @set="v => store.set(e.key, v)"
                             @reset="store.reset(e.key)"
                           />
