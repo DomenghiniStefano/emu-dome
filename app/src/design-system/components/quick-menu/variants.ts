@@ -149,11 +149,21 @@ export const qmPagesVariants = cva('grid gap-2 *:rounded-(--d-r-field) *:bg-tona
 })
 export type QmPagesLayout = 'row' | 'list'
 
+// A row with a Segmented has it under its name, at the menu's whole width, the options sharing it
+// (every row of the frames a06-023 is `ed-setting--under`; bundle.css 2615-2616): beside the name it
+// overflows the panel.
+const QM_SEG_ROW = [
+  '*:has-data-seg:flex-col *:has-data-seg:items-stretch',
+  '*:has-data-seg:setting-text:self-stretch',
+  '*:has-data-seg:setting-control:max-w-none',
+  '*:has-data-seg:setting-control:*:flex *:has-data-seg:setting-control:*:w-full',
+  '*:has-data-seg:setting-control:*:*:flex-1',
+].join(' ')
+
 // A page's rows (727-730): SettingRows with no list ground, 20 apart (32 in TV).
 // Its rows keep no padding, least height or ground of their own: the menu's padding is theirs
 // (bundle.css 2610-2611, `.ed-qm__rows > .ed-setting`).
-export const QM_ROWS =
-  'flex flex-col gap-(--qm-rows-gap) *:data-[slot=ed-setting]:min-h-0 *:data-[slot=ed-setting]:p-0 *:data-[slot=ed-setting]:bg-transparent'
+export const QM_ROWS = `flex flex-col gap-(--qm-rows-gap) *:data-[slot=ed-setting]:min-h-0 *:data-[slot=ed-setting]:p-0 *:data-[slot=ed-setting]:bg-transparent ${QM_SEG_ROW}`
 // A block's title in the body (697): `label`, 500, `ink-muted`.
 export const QM_BLOCK_TITLE =
   'm-0 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink-muted'
