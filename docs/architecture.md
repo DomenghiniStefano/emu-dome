@@ -469,7 +469,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          pull before launch, push after exit, conflicts resolved keeping the other side
                          under `conflicts/<when>-<device>/` (or both sides, «Tieni entrambe»; the other side's
                          copy always comes to this device, whatever the file, where `emudome_core::saves` lists it with the game's
-                         backups and restores it, never rotating it away: with `saves.backups` = 0 the save a restore replaces
+                         backups and restores it (a row says what it puts back, `Backup::slots`; a quick save
+                         comes back with the copy's thumbnail and record or none; a copy that cannot be read
+                         whole is not restored), never rotating it away: with `saves.backups` = 0 the save a restore replaces
                          is kept as one more copy; an answer given again after a failure writes no second copy, here or on Drive, and of
                          the copies Drive also holds, marked by a `<file>.on-drive` note, the newest 10 per file stay
                          here), `cloud.squick`'s quick
@@ -501,7 +503,14 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          what waits is retried: `retry_waiting` / `keep_retrying` (every `RETRY_TICK`, when
                          retry.rs says so: Drive asked first, then the pending pushes, never the open
                          game's nor one the settings hold back, then the owed sync, `owed` in state.json,
-                         `owe_sync`; a push told failed is told done; `RetryContext` is what it asks the app),
+                         `owe_sync`; a push told failed is told done; `RetryContext` is what it asks the app,
+                         `hold` among it: what a quit waits for while a retried push goes up; a game failing
+                         by itself, an unreadable file or a refused request, waits alone, `retry::Stuck`, up
+                         to 2 h, and holds back neither the others nor the owed sync),
+                         a game opening or open is never synced by a run beside it (`InPlay` is the app's
+                         answer, `GameSession::holds`, asked for each game once its area is held;
+                         `leave_game`, called before the pull at launch, stops a run already at work on it;
+                         the sync it left stays owed; its own exit's push is not asked),
                          `push_running` (the open game's flushed saves, marker and pending kept),
                          `push_after_exit` (the marker «closing» then gone, or «not uploaded» when
                          the push fails or the settings leave it; its start and end on `cloud://push`,

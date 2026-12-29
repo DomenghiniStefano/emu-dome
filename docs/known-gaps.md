@@ -510,7 +510,9 @@ before working on any area listed here, and update it in the same commit as a ch
   sent by the backend, and another device's name is the one it writes (the «Dispositivi» page). A save imported,
   restored or deleted with no game open is not put on the pending list: it goes up at the game's next open or close,
   or with «Sincronizza ora». The retry has no connectivity event: on the desktop (no network state) a connection
-  coming back is found by its backoff, up to 5 min later. A conflict's other copy (every save file) is listed with
+  coming back is found by its backoff, up to 5 min later. Reopening a game while its previous session's push after
+  exit is still under way does not stop that push (only a run that leaves open games alone is stopped). A conflict
+  copy that holds only a quick save's thumbnail or record is not listed. A conflict's other copy (every save file) is listed with
   the game's backups and restored from there; a copy of several files (a 3DS core's own) restores the files the
   conflict was about, each conflicted file being one entry's content.
 - Android folders and files (Trello #47): not run on a device by the checks (a manual test on the S23). A 3DS game
