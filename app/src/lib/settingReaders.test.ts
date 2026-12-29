@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Each key of INTERFACE_READS is still named by an interface file that is not the settings
 // screens themselves (they show every row, which is not reading it). Blind spot: a file that
 // names a key without reading its value (a list of rows, a comment) passes; whether the code

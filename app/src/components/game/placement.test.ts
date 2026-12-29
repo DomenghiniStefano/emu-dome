@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { afterRefusal, effectivePlacement, phoneSend, samePlacement } from './placement'
 import { insetShares, NO_INSET } from './inset'

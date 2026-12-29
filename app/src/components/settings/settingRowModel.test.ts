@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingEntry, SettingRow, SettingsSchema } from '@/emu'
 import { SURROUND_CARDS } from '@/lib/surround'

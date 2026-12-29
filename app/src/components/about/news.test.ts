@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ReleaseNotes } from '@/emu'
 import { isInstalled, newsLines } from './news'

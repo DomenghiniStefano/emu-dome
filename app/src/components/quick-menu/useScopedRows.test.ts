@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The pages the quick menu's rows are read from come from the schema, not from the key's prefix:
 // «Schermi e immagine» (`screens`) holds `fx.*` and `video.scale`.
 import { describe, expect, it, vi } from 'vitest'

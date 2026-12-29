@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { bottomInset, insetShares, NO_INSET, sameInset } from './inset'
 

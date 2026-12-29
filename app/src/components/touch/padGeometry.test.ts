@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { dpadDirections } from '@/components/game/dpad'
 import { DPAD_ARM, DPAD_ARMS, DPAD_BOX, DPAD_CROSS, roundedPolygon } from './padGeometry'

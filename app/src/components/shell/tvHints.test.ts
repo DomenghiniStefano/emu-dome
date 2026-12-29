@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The TV keys' bar: what each place says its buttons do.
 import { describe, expect, it } from 'vitest'
 import { tvHints } from './tvHints'

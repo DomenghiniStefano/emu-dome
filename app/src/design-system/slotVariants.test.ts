@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Tailwind reads `_` inside a class's brackets as a space, so a slot name with `__` written there
 // (`has-[[data-slot=ed-x__y]]:…`) matches nothing, silently: it takes a `@custom-variant`
 // (index.css). Blind spot: a class built at run time.

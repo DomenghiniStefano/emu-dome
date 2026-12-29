@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GameSaves, QuickSave, SettingKey, SettingRow, SettingsSchema } from '@/emu'
 import {

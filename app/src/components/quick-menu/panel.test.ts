@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { NO_INSET } from '@/components/game/inset'
 import { MenuInset, panelInset } from './panel'

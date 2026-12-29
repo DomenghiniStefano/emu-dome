@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { CloseState, OpenState } from '@/design-system/components/game-open'
 import { closeStateOf, openStateOf } from './sceneState'

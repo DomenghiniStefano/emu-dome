@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { SettingDevice } from '@/emu'
 import { asksOnDisconnect, type UiPreference } from '@/lib/uiMode'

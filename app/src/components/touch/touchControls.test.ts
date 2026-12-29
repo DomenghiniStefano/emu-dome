@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { SettingRow } from '@/emu'
 import { gameButton, prefsFrom, stickMark, stickOf } from './touchControls'

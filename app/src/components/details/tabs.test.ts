@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { cycle } from '@/lib/cycle'
 import { DETAILS_TABS, isDetailsTab, keptScroll, type DetailsTab } from './tabs'

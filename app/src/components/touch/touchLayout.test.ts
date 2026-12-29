@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { snapMove } from './snapAlign'
 import type { ConsoleId, TouchControlId, TouchLayout, TouchOrientation, TouchSetup } from '@/emu'

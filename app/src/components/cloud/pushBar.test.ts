@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The bar of a closed game's push (#195): a short push never shows, «done» for a moment, a
 // failure until dismissed or a later push went through, and the words of its causes.
 import { describe, expect, it } from 'vitest'

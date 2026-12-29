@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { Button } from '@/emu'
 import { createPresser, TURBO_HALF_MS, type Every } from './touchPress'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { actionPos, confirmSide, padGlyph, padWordsKey } from './padGlyphs'
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ClosingProgress } from '@/emu'
 import { closingView } from './closing'

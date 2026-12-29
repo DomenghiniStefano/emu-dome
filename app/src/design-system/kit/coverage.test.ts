@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The Kit page covers the whole design system: every component folder has its section, and every
 // section has its group on the review board (review.ts). A card that adds a component adds its
 // section in the same commit, or this fails.

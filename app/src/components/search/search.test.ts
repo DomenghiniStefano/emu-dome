@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import en from '@/i18n/en.json'
 import { distance, match, nearMiss, rank, search, toQuery, type Candidate } from './search'

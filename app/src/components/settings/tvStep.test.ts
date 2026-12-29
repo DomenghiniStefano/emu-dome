@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingEntry, SettingKind } from '@/emu'
 import { MAX_IN_PLACE, stepOption, stepsInPlace, toggled, tvStep } from './tvStep'

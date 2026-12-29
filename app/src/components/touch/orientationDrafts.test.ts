@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { TouchLayout } from '@/emu'
 import { commit, historyOf, undo } from './editorHistory'

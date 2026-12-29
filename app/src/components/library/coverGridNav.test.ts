@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { Direction } from '@/nav'
 import { coverStep, listStep, type CoverCell, type CoverPart, type GridShape } from './coverGridNav'

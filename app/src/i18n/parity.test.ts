@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The texts the backend's codes and the settings catalogue need, held against both message files
 // (Trello #73). The lists come from Rust, generated into src/generated/ (crates/emudome-core/src/
 // contract.rs, which fails `cargo test` when they are stale): a new `ErrorCode` variant or a
