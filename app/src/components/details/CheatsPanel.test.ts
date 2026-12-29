@@ -29,6 +29,12 @@ vi.mock('@/composables/useDeviceLayout', () => ({
   useDeviceLayout: () => ({ touchDensity: touch, portrait: touch }),
 }))
 
+const { mode } = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
+  return { mode: reactive({ tv: false }) }
+})
+vi.mock('@/composables/useUiMode', () => ({ uiMode: mode }))
+
 useNavHarness()
 beforeAll(() => {
   config.global.plugins = [...(config.global.plugins ?? []), i18n]
@@ -77,6 +83,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   visible.value = true
   touch.value = false
+  mode.tv = false
   i18n.global.locale.value = 'en'
   bridge.get.mockResolvedValue({ supported: true, cheats: [one, two] })
   bridge.set.mockImplementation(async (_id: string, list: unknown[]) => list)
@@ -229,6 +236,19 @@ describe('CheatsPanel, the details’ tab', () => {
     const head = dialog()!.querySelector<HTMLElement>('[data-slot="ed-dialog__head"]')!
     expect(buttons(head, 'Add')).toHaveLength(1)
     expect(dialog()!.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+  })
+
+  it.each([false, true])('the Dialog’s foot, «Cancel» first but in TV (%s)', async tv => {
+    mode.tv = tv
+    const foot = async () => {
+      buttons(document, 'Add a code')[0]!.click()
+      await settle()
+      return [...dialog()!.querySelectorAll('[data-slot="ed-dialog__foot"] button')].map(b =>
+        b.textContent?.trim(),
+      )
+    }
+    await show()
+    expect(await foot()).toEqual([tv ? 'Add' : 'Cancel', tv ? 'Cancel' : 'Add'])
   })
 })
 

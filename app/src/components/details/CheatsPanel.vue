@@ -215,7 +215,12 @@ const dialogMeta = computed(() =>
       })
     : undefined,
 )
-const dialogActions = computed(() => [
+/** «Annulla», then the confirmation; in TV the other way round (a03-109). */
+const dialogActions = computed(() => {
+  const actions = dialogButtons()
+  return uiMode.tv ? actions.reverse() : actions
+})
+const dialogButtons = () => [
   {
     label: t('details.cheats.cancel'),
     emphasis: ButtonEmphasis.Medium,
@@ -228,7 +233,7 @@ const dialogActions = computed(() => [
     busy: busy.value === 'save',
     run: () => void submit(),
   },
-])
+]
 const FORMAT_AUTO = 'auto'
 const formats = computed(() => [{ value: FORMAT_AUTO, label: t('details.cheats.formatAuto') }])
 
