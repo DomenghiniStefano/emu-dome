@@ -520,6 +520,22 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('in TV, Start on a category goes into its page', async () => {
+    layout.phone = false
+    layout.tv = true
+    const w = show()
+    await flushPromises()
+    const video = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
+    ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.video.name')))!
+    video.focus()
+    dispatchNav('start')
+    await flushPromises()
+    await nextTick()
+    expect(document.activeElement?.closest('[data-setting-key]')).not.toBeNull()
+    w.unmount()
+  })
+
   it('in TV, the keys’ bar follows the focus: categories, a switch, a choice card', async () => {
     layout.phone = false
     layout.tv = true

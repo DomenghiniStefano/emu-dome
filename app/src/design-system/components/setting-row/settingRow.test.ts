@@ -634,6 +634,11 @@ describe('SettingRow parts (Ridisegno 2 · 03)', () => {
     expect(go).not.toHaveBeenCalled()
     link.click()
     expect(go).toHaveBeenCalledTimes(1)
+    // The controller's Start on the row's control: the same page.
+    row.querySelector<HTMLInputElement>('input[role="switch"]')!.focus()
+    dispatchNav('start')
+    expect(go).toHaveBeenCalledTimes(2)
+    expect(on.value).toBe(true)
   })
 
   it('`go`: the link over the row and the control above it reach each other by ◀ ▶ (the link measured at its ›)', async () => {

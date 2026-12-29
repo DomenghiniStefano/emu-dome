@@ -590,27 +590,35 @@ const pageColumn = ref<HTMLElement | null>(null)
 const mainBox = ref<HTMLElement | null>(null)
 const scopeRef = ref<InstanceType<typeof SettingsScope> | null>(null)
 
+/** Into the page from its category: at its first row that takes the focus (a hosted page with no
+ * setting rows, at its first control): never the shell's search above, never a row far down the
+ * page because the category sits low. */
+function enterPage(): boolean {
+  const column = pageColumn.value
+  if (!column) return false
+  // The page's first row: a setting's, or one the page draws itself (`data-page-row`, Salvataggi's
+  // «Tutti i salvataggi»), past the ScopeBar.
+  const rows = '[data-setting-key], [data-page-row]'
+  for (const row of column.querySelectorAll<HTMLElement>(rows)) {
+    focusInitial(row)
+    if (row.contains(document.activeElement)) return true
+  }
+  focusInitial(column)
+  return column.contains(document.activeElement)
+}
+
 /** TV: ◀ ▶ on a switch or a short list change it in place, as on the TV's rows before (#30). */
 function own(action: string): boolean {
-  // ▶ from a category enters the page at its first row that takes the focus (a hosted page with no
-  // setting rows, at its first control): never the shell's search above, never a row far down the
-  // page because the category sits low.
+  // From a category: ▶ enters the page shown; Start («Vai alla pagina», a11-003) the focused
+  // category's page.
   const active = document.activeElement
-  if (
-    action === 'right' &&
-    active instanceof HTMLElement &&
-    active.closest('[data-slot="ed-sidenav"]') &&
-    pageColumn.value
-  ) {
-    // The page's first row: a setting's, or one the page draws itself (`data-page-row`, Salvataggi's
-    // «Tutti i salvataggi»), past the ScopeBar.
-    const rows = '[data-setting-key], [data-page-row]'
-    for (const row of pageColumn.value.querySelectorAll<HTMLElement>(rows)) {
-      focusInitial(row)
-      if (row.contains(document.activeElement)) return true
+  if (active instanceof HTMLElement && active.closest('[data-slot="ed-sidenav"]')) {
+    if (action === 'right') return enterPage()
+    if (action === 'start') {
+      active.click()
+      void nextTick(enterPage)
+      return true
     }
-    focusInitial(pageColumn.value)
-    return pageColumn.value.contains(document.activeElement)
   }
   // ↓ in the page never lands in the SideNav: from a row in a box of its own (the presets' cards)
   // the nearest below could be one of its categories; at the page's end it stays there. The rest
@@ -846,6 +854,8 @@ const atNeverReset = ref(false)
 const atStepped = ref(false)
 /** The focus is on a button's row of C02, and whether that row is changed. */
 const atBind = ref<{ changed: boolean }>()
+/** The focus is on a row that opens its page: Start goes there. */
+const atGo = ref(false)
 function trackFocus(e: FocusEvent) {
   const el = e.target instanceof Element ? e.target : null
   inNav.value = !!el?.closest('[data-slot="ed-sidenav"]')
@@ -854,6 +864,9 @@ function trackFocus(e: FocusEvent) {
   atBind.value = bind
     ? { changed: !!bind.querySelector('[data-slot="ed-setting__mark"]') }
     : undefined
+  atGo.value = !!el
+    ?.closest('[data-slot="ed-setting"]')
+    ?.querySelector('[data-slot="ed-setting__go"]')
   const key = el?.closest<HTMLElement>('[data-setting-key]')?.dataset.settingKey
   const entry = schema.value?.entries.find(e => e.key === key)
   atNeverReset.value = !!entry && neverReset(entry)
@@ -867,6 +880,7 @@ watchEffect(() => {
     inNav: inNav.value,
     atConsole: atConsole.value,
     atBind: atBind.value,
+    go: atGo.value,
     allSaves: subpage.value === 'allSaves' && !searching.value,
     change: (rowsPage || overview) && atStepped.value,
     // «Impostazioni più usate»: its recent changes at «Tutti i giochi» are full rows, reset with X.

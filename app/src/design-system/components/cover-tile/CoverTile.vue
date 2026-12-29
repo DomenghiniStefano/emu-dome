@@ -15,8 +15,8 @@
 //   `download`, «Scarica» (or «Annulla» while it moves) takes «Gioca»'s place, `…` only with a
 //   `menu` slot; `below` for its progress. The three are one button, so the focus stays on it.
 // - TV (Kit «Riprendere un gioco in TV»): no buttons on the cover; A opens the details, X (nav.ts's
-//   `contextmenu` on the focused tile) resumes or plays, Start opens the Menu (the screen sets
-//   `menu`: Start is no nav step yet). The cover grows to `scale-focus-tv` with `shadow-md`.
+//   `contextmenu` on the focused tile) resumes or plays, Start (its `navstart`, in every layout)
+//   opens the Menu. The cover grows to `scale-focus-tv` with `shadow-md`.
 import { computed, useId } from 'vue'
 import { Cloud, CloudDownload, Ellipsis, Play, X } from '@lucide/vue'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
@@ -57,7 +57,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ open: []; play: []; download: []; stop: [] }>()
 const menu = defineModel<boolean>('menu', { default: false })
-defineSlots<{ menu?: () => unknown; below?: () => unknown }>()
+const slots = defineSlots<{ menu?: () => unknown; below?: () => unknown }>()
 const texts = useDsTexts()
 
 const id = useId()
@@ -93,6 +93,13 @@ const action = computed(() => {
   }
 })
 
+// Start: the Menu «…», where the tile has one.
+function start(e: Event) {
+  if (!slots.menu) return
+  e.preventDefault()
+  menu.value = true
+}
+
 // X in TV: the shortcut to play, without the details; a mouse's right button does nothing here.
 function more(e: MouseEvent) {
   if (
@@ -108,7 +115,7 @@ function more(e: MouseEvent) {
 </script>
 
 <template>
-  <article data-slot="ed-tile" :class="TILE" :aria-labelledby="ids.title">
+  <article data-slot="ed-tile" :class="TILE" :aria-labelledby="ids.title" @navstart="start">
     <GameCover
       :title
       :color

@@ -24,7 +24,8 @@
       "levels": "Level",
       "console": "Change console",
       "bind": "Change button",
-      "more": "More actions"
+      "more": "More actions",
+      "goPage": "Go to page"
     },
     "ask": {
       "connect": {

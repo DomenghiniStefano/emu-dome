@@ -153,7 +153,7 @@ function keepFocus(index: number) {
   )?.focus()
 }
 
-// ---- «…» (Start in TV) ----
+// ---- «…» (Start, a right click) ----
 const menuAt = ref<number | null>(null)
 function openMenu(e: Event, index: number) {
   if (!props.titled) return
@@ -285,6 +285,7 @@ async function importFile() {
             :no-more="!titled"
             @update:model-value="(on: boolean) => toggle(i, on)"
             @contextmenu="(e: Event) => openMenu(e, i)"
+            @navstart="(e: Event) => openMenu(e, i)"
           >
             <template #more="{ label }">
               <Menu

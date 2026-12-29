@@ -10,8 +10,8 @@
 //   the Snackbar says it with no «Annulla».
 // - «…» on Automatico, which cannot be deleted (EmuDome fills it by itself): its details.
 // Controller / keyboard: the Menu and the Dialogs open their own nav scope; B / Esc close them and
-// the focus goes back to the «…». Start in TV (nav.ts's `contextmenu`) on the row opens the «…»
-// too. `hidden`: past the list's 3 newest while it is closed.
+// the focus goes back to the «…». Start (nav.ts's `navstart`) on the row opens the «…» too, as a
+// right click or the keyboard's Menu key (`contextmenu`) does. `hidden`: past the list's 3 newest while it is closed.
 import { computed, ref } from 'vue'
 import { backendKey, useI18n } from '@/i18n/typed'
 import { Ellipsis, Play, Trash2, Upload } from '@lucide/vue'
@@ -68,7 +68,7 @@ const outdatedNote = computed(() =>
 const menu = ref(false)
 const details = ref(false)
 const confirm = ref(false)
-/** Start in TV on the row (nav.ts's `contextmenu`): the «…». */
+/** Start, or a right click, on the row: the «…». */
 function more(e: Event) {
   e.preventDefault()
   if (auto.value) details.value = true
@@ -165,6 +165,7 @@ const deleteActions = computed(() => [
     @open="details = true"
     @play="emit('play', quick.slot)"
     @contextmenu="more"
+    @navstart="more"
   >
     <template v-if="quick.thumbUrl && !empty" #shot>
       <img :src="quick.thumbUrl" alt="" />
