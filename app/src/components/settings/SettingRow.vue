@@ -9,7 +9,8 @@
 // Each kind's control is the Kit's (Switch, Segmented or, where its options do not fit on the
 // phone, RadioGroup, Select (the sheet on the phone), Slider (with marks for the speeds),
 // DateTimeField, Input, the accent circles, SettingOrder, choice cards); file / action rows keep
-// their own parts, and the game folders are a summary row (SettingFolders, #471)
+// their own parts, the game folders are a summary row (SettingFolders, #471), and «Cartella dei
+// salvataggi» a row that opens its Dialog (SavesFolderRow, #511)
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
 import { computed, inject, ref, watch } from 'vue'
@@ -48,6 +49,7 @@ import SettingCards from './SettingCards.vue'
 import SettingFileAction from './SettingFileAction.vue'
 import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
+import SavesFolderRow from './SavesFolderRow.vue'
 import { LIT_ROW } from './litRow'
 import { rowActionIcon } from './rowActionIcon'
 import { nearestStop } from './sliderStops'
@@ -153,14 +155,8 @@ const badge = computed(() =>
 )
 
 const KEEP_FILES: ReadonlySet<string> = new Set(['fx.fxfile', 'video.surroundImg'])
-/** Still to come, drawn as its «Prossimamente» Badge alone, no faded button (r11 «Salvataggi»:
- * «Cartella dei salvataggi»). */
-const BADGE_ONLY: ReadonlySet<string> = new Set(['saves.savedir'])
-const badgeOnly = computed(() => state.value.notYet && BADGE_ONLY.has(props.entry.key))
 const layout = computed(() => {
   const k = kind.value
-  // Nothing in the control's place: no band for it under the name on the phone.
-  if (badgeOnly.value) return SettingLayout.Keep
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
   if (k.type === 'multi') return SettingLayout.Under
   // «Informazioni» (r11): the value and the buttons beside the name on the phone too.
@@ -324,6 +320,15 @@ function setSwatch(id: string) {
     :modified="state.changedHere && !compact"
     :disabled="disabled"
     @manage="emit('choose')"
+  />
+  <!-- «Cartella dei salvataggi» (#511): the folder the saves are in, a press opens its Dialog. -->
+  <SavesFolderRow
+    v-else-if="key === 'saves.savedir'"
+    :setting-key="key"
+    :title="name"
+    :locked="locked"
+    :disabled="disabled || !!compact"
+    :badge="badge"
   />
   <ListItem
     v-else-if="jump"
@@ -516,7 +521,7 @@ function setSwatch(id: string) {
       >
       <SettingFileAction
         v-else-if="kind.type === 'file' || kind.type === 'action'"
-        :text="badgeOnly ? '' : buttonText"
+        :text="buttonText"
         :icon="actionIcon"
         :file-state="fileState"
         :in-button="KEEP_FILES.has(key) ? (fileState === noFile ? '' : fileState) : undefined"

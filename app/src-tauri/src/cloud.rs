@@ -206,6 +206,20 @@ impl Drop for PushGuard {
     }
 }
 
+/// The sync service if this run made it already, never made for the asking: a move of the saves
+/// holds its runs off (`saves_folder.rs`). One made during the move asks where the saves are at
+/// each run ([`AppState::saves_ready`]: none while they move), so it never works in the old folder.
+pub fn existing_service(app: &AppHandle) -> Option<Arc<Service>> {
+    app.try_state::<Cloud>().and_then(|c| c.existing())
+}
+
+/// The saves are about to be taken from another folder as they are (`saves_folder.rs`): the sync
+/// forgets every game's base, so a difference with Drive is a conflict the user answers, never a
+/// push of older saves over newer ones. Works whether or not this run made the service.
+pub fn forget_game_bases(app: &AppHandle) -> Result<(), ErrorCode> {
+    app.state::<Cloud>().forget_game_bases(app)
+}
+
 /// Whether a push of a closed game is running now: quitting waits for it (`closing.rs`).
 pub fn pushes_running(app: &AppHandle) -> bool {
     app.try_state::<Cloud>()
@@ -269,9 +283,12 @@ impl Cloud {
         Ok(made)
     }
 
-    /// The sync service, made at its first use with the app's folders.
+    /// The sync service, made at its first use with the app's folders. Made under the slot's lock,
+    /// so its index is read after any change made on the file meanwhile
+    /// ([`Self::forget_game_bases`]) and a run never has two indexes writing one file.
     fn service(&self, app: &AppHandle) -> Result<Arc<Service>, ErrorCode> {
-        if let Some(s) = self.service.lock().as_ref() {
+        let mut slot = self.service.lock();
+        if let Some(s) = slot.as_ref() {
             return Ok(s.clone());
         }
         let auth = self.auth()?;
@@ -282,6 +299,15 @@ impl Cloud {
             }
         };
         let data = crate::dirs::data(app).map_err(folder)?;
+        // This device's saves' folder (`saves.savedir`) is asked at each run, once it holds its
+        // area: a move changes it, and while the saves cannot be used (their folder not there,
+        // a move under way) no run touches them (`AppState::saves_ready`, `saves_folder.rs`).
+        let saves_app = app.clone();
+        let saves_root: emudome_sync::service::SavesRoot = Arc::new(move || {
+            saves_app
+                .try_state::<AppState>()
+                .and_then(|s| s.saves_ready().ok())
+        });
         let paths = Paths {
             saves_root: data.join("saves"),
             settings: data.join("settings"),
@@ -319,22 +345,39 @@ impl Cloud {
                 Arc::new(move |notice| notify(&notify_app, notice)),
             )
             .with_free_space(free_space)
+            .with_saves_root(saves_root)
             .with_in_play(in_play)
             .with_activity({
                 let app = app.clone();
                 Arc::new(move |activity| record_activity(&app, activity))
             }),
         );
-        // Made twice at once: the first one stays (one index per run).
-        let kept = self
-            .service
-            .lock()
-            .get_or_insert_with(|| made.clone())
-            .clone();
-        if Arc::ptr_eq(&kept, &made) {
-            start_retrying(app, made);
-        }
-        Ok(kept)
+        *slot = Some(made.clone());
+        drop(slot);
+        start_retrying(app, made.clone());
+        Ok(made)
+    }
+
+    /// Forgets every game's base in the sync index (`saves_relocate`): through the service when
+    /// this run made it, else on the index file itself, under the lock that makes the service so
+    /// that no service reads the file meanwhile. Refused (the relocation with it) when the index
+    /// cannot be read or written.
+    fn forget_game_bases(&self, app: &AppHandle) -> Result<(), ErrorCode> {
+        let slot = self.service.lock();
+        let forgotten = match slot.as_ref() {
+            Some(service) => service.forget_game_bases(),
+            None => {
+                let data = crate::dirs::data(app).map_err(|e| {
+                    log::warn!("cloud: no data folder: {e}");
+                    ErrorCode::SaveFileFailed {
+                        cause: emudome_core::IoCause::NotFound,
+                    }
+                })?;
+                emudome_sync::index::SyncIndex::open(&data.join("sync")).forget_games()
+            }
+        }?;
+        log::info!("cloud: the saves were taken from another folder: {forgotten} bases forgotten");
+        Ok(())
     }
 
     fn existing(&self) -> Option<Arc<Service>> {

@@ -621,6 +621,12 @@ pub fn core_needs_restart(core_path: &Path) -> bool {
     CORES_NEEDING_RESTART.lock().contains(&core_key(core_path))
 }
 
+/// Whether any game was let go in this run of the app: its thread may still write into the saves
+/// (the saves' folder does not move then, `savesMoveNeedsRestart`).
+pub fn any_core_let_go() -> bool {
+    !CORES_NEEDING_RESTART.lock().is_empty()
+}
+
 fn mark_core_needs_restart(core_path: &Path) {
     let key = core_key(core_path);
     let mut cores = CORES_NEEDING_RESTART.lock();

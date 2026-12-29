@@ -87,8 +87,8 @@ const SCHEMA = {
     },
     entry('audio.ff', 'audio'),
     { ...entry('audio.out', 'audio'), platform: 'desktop' },
-    // Still to come: its Badge alone, nothing to press.
-    { ...entry('saves.savedir', 'saves'), kind: { type: 'action', style: 'button' }, wired: false },
+    // «Cartella dei salvataggi»: the whole row is its press (SavesFolderRow).
+    { ...entry('saves.savedir', 'saves'), kind: { type: 'action', style: 'button' } },
     entry('speed.spstart', 'speed'),
     entry('online.wfc', 'online'),
     ...['about.news', 'about.lic'].map(key => ({
@@ -129,6 +129,16 @@ vi.mock('@/emu', () => ({
       },
     },
     library: {},
+    saves: {
+      location: () =>
+        Promise.resolve({
+          folder: '/data/saves',
+          custom: false,
+          unfinished: null,
+          movable: true,
+          problem: null,
+        }),
+    },
   },
 }))
 // The device and the TV layout, as each test sets them before it mounts the view.
@@ -413,19 +423,13 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  it('a jump to a row with nothing to press focuses the row, named by it and by its Badge', async () => {
+  it('a jump to a row that is one press focuses the row itself', async () => {
     const w = show({ row: 'saves.savedir' })
     await settle()
     await nextTick()
     const row = document.querySelector<HTMLElement>('[data-setting-key="saves.savedir"]')!
+    expect(row.tagName).toBe('BUTTON')
     expect(document.activeElement).toBe(row)
-    const said = (attr: string) =>
-      row
-        .getAttribute(attr)!
-        .split(' ')
-        .map(id => document.getElementById(id)!.textContent!.trim())
-    expect(said('aria-labelledby')).toEqual([i18n.global.t('settings.saves.savedir.name')])
-    expect(said('aria-describedby')).toContain(i18n.global.t('ds.bind.soon'))
     w.unmount()
   })
 

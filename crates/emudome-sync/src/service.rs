@@ -443,6 +443,12 @@ pub type Notify = Arc<dyn Fn(Notice) + Send + Sync>;
 /// them runs beside it ([`CloudService::leave_game`]).
 pub type InPlay = Arc<dyn Fn(&GameKey) -> bool + Send + Sync>;
 
+/// Where the saves are now, asked at each run once it holds its area («Cartella dei salvataggi»
+/// moves them); `None` while they cannot be used (their folder not there, the file that says
+/// where they are unreadable, a move under way): no run touches them then, and what waits to go
+/// up stays pending.
+pub type SavesRoot = Arc<dyn Fn() -> Option<PathBuf> + Send + Sync>;
+
 /// A run at work on one game's files; [`CloudService::leave_game`] sets its flag.
 struct OnGame<'a> {
     runs: &'a Mutex<HashMap<GameKey, Arc<AtomicBool>>>,
@@ -879,6 +885,9 @@ struct AreaGuard<'a> {
 pub struct CloudService<D> {
     drive: D,
     paths: Paths,
+    /// Where the saves are now: `paths.saves_root`, or what the app says
+    /// ([`CloudService::with_saves_root`]).
+    saves_root: SavesRoot,
     device_name: String,
     notify: Notify,
     /// The index, shared by every run: each call to it is short, never across a Drive call
@@ -942,6 +951,10 @@ impl<D: DriveApi> CloudService<D> {
             folder_gate: tokio::sync::RwLock::new(()),
             state: Arc::new(Mutex::new(StateFile::open(&paths.sync))),
             drive,
+            saves_root: {
+                let root = paths.saves_root.clone();
+                Arc::new(move || Some(root.clone()))
+            },
             paths,
             device_name,
             notify,
@@ -958,6 +971,14 @@ impl<D: DriveApi> CloudService<D> {
             activity: None,
             runs: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// The saves are where `saves_root` says at each run ([`SavesRoot`]), not at a path fixed
+    /// when the service was made.
+    #[must_use]
+    pub fn with_saves_root(mut self, saves_root: SavesRoot) -> Self {
+        self.saves_root = saves_root;
+        self
     }
 
     #[must_use]
@@ -1204,7 +1225,9 @@ impl<D: DriveApi> CloudService<D> {
     fn with_room_left(&self, e: SyncError) -> SyncError {
         if let SyncError::NoRoom { needed, free: 0 } = e {
             let ask = self.free_space.as_ref();
-            let free = ask.and_then(|ask| ask(&self.paths.saves_root)).unwrap_or(0);
+            let free = ask
+                .and_then(|ask| self.saves_root().ok().and_then(|root| ask(&root)))
+                .unwrap_or(0);
             return SyncError::NoRoom { needed, free };
         }
         e
@@ -1295,6 +1318,38 @@ impl<D: DriveApi> CloudService<D> {
         })
     }
 
+    /// Where the saves are now ([`SavesRoot`]); a local error while they cannot be used, which
+    /// leaves what waits to go up pending.
+    fn saves_root(&self) -> Result<PathBuf, SyncError> {
+        (self.saves_root)().ok_or_else(|| {
+            log::info!("cloud: the saves cannot be used now, they are left alone");
+            SyncError::Local(
+                IoCause::NotFound,
+                "the saves' folder cannot be used now".to_owned(),
+            )
+        })
+    }
+
+    /// Holds every run off the saves while they move to another folder («Cartella dei
+    /// salvataggi», `emudome_core::saves_move`): `None` while a run is under way, even between two
+    /// games of a sync (the move is refused, it never waits for one). Runs that start while the
+    /// guard is held wait for it, then build their area from where the saves are by then: the
+    /// index and `sync/` name each game's files relative to its folder, never by a path.
+    pub fn hold_runs(&self) -> Option<tokio::sync::RwLockWriteGuard<'_, ()>> {
+        if self.live.lock().busy > 0 {
+            return None;
+        }
+        self.folder_gate.try_write().ok()
+    }
+
+    /// The saves are taken from another folder as they are (`saves_relocate`): the base of every
+    /// game is forgotten, so a side that differs from Drive is a conflict, never a push of older
+    /// saves over newer ones ([`SyncIndex::forget_games`]). Called with [`Self::hold_runs`]
+    /// held. A move (a verified copy) keeps the base: the bytes are the same.
+    pub fn forget_game_bases(&self) -> Result<usize, SyncError> {
+        self.index.forget_games()
+    }
+
     /// EmuDome's folder is about to change (chosen, made, renamed, remembered at the first
     /// write): waits for the runs under way, and holds the new ones back until it is done.
     async fn lock_folder_change(&self) -> tokio::sync::RwLockWriteGuard<'_, ()> {
@@ -1313,14 +1368,21 @@ impl<D: DriveApi> CloudService<D> {
         })
     }
 
-    fn game_area(&self, game: &GameRef, prefs: &Prefs, play_time: Option<u64>) -> Area {
+    /// `game`'s area, from where the saves are now: built once the run holds its area, so a move
+    /// of the saves that ended meanwhile is seen.
+    fn game_area(
+        &self,
+        game: &GameRef,
+        prefs: &Prefs,
+        play_time: Option<u64>,
+    ) -> Result<Area, SyncError> {
         let mut props = Properties::new();
         if let Some(t) = play_time {
             props.insert("playTime".into(), t.to_string());
         }
-        Area::game(&self.paths.saves_root, &game.key, props)
+        Ok(Area::game(&self.saves_root()?, &game.key, props)
             .with_title(Some(&game.title))
-            .with_quick(prefs.quick)
+            .with_quick(prefs.quick))
     }
 
     /// Keeps what a run found about `game`'s conflicts, and tells the interface of new ones.
@@ -1671,7 +1733,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(Outcome::default());
         };
         let device = self.device(&self.index)?;
-        let area = self.game_area(game, prefs, None);
+        let area = self.game_area(game, prefs, None)?;
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pulling, Some(&key), done, total);
@@ -1704,7 +1766,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(());
         };
         let device = self.device(&self.index)?;
-        let area = Area::game(&self.paths.saves_root, game, Properties::new());
+        let area = Area::game(&self.saves_root()?, game, Properties::new());
         let now = now_ms();
         let titles = self.titles();
         let mut syncer = Syncer::new(&self.drive, &self.index, device).with_titles(&titles);
@@ -1802,7 +1864,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(());
         };
         let device = self.device(&self.index)?;
-        let area = Area::game(&self.paths.saves_root, &game.key, Properties::new());
+        let area = Area::game(&self.saves_root()?, &game.key, Properties::new());
         let titles = self.titles();
         Syncer::new(&self.drive, &self.index, device)
             .with_titles(&titles)
@@ -1918,7 +1980,7 @@ impl<D: DriveApi> CloudService<D> {
             waiting.elapsed().as_millis()
         );
         let device = self.device(&self.index)?;
-        let area = self.game_area(game, prefs, game.play_time);
+        let area = self.game_area(game, prefs, game.play_time)?;
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pushing, Some(&key), done, total);
@@ -1984,7 +2046,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(Outcome::default());
         };
         let device = self.device(&self.index)?;
-        let area = self.game_area(game, prefs, game.play_time);
+        let area = self.game_area(game, prefs, game.play_time)?;
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pushing, Some(&key), done, total);
@@ -2432,11 +2494,23 @@ impl<D: DriveApi> CloudService<D> {
             let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
             let mut games: BTreeSet<GameKey> = tree.save_folders().into_iter().collect();
             games.extend(library.iter().map(|g| g.id.clone()));
-            // Nothing on either side: nothing to plan (a library game never played).
+            // Nothing on either side: nothing to plan (a library game never played). Nothing at
+            // all while the saves cannot be used: they are left alone, what waits stays pending,
+            // and the sync ends with that failure (the settings and the library list still go).
+            let here = match self.saves_root() {
+                Ok(root) => Some(root),
+                Err(e) => {
+                    failed.get_or_insert(e);
+                    None
+                }
+            };
             let games: Vec<GameKey> = games
                 .into_iter()
                 .filter(|k| Some(k) != open)
-                .filter(|k| self.paths.saves_root.join(k.dir()).is_dir() || tree.has_saves(k))
+                .filter(|k| {
+                    here.as_ref()
+                        .is_some_and(|r| r.join(k.dir()).is_dir() || tree.has_saves(k))
+                })
                 .collect();
             let steps = u32::try_from(games.len()).unwrap_or(u32::MAX);
             for (n, key) in (1u32..).zip(games) {
@@ -2449,7 +2523,6 @@ impl<D: DriveApi> CloudService<D> {
                     play_time: record.map(|g| g.play_time_secs),
                     key: key.clone(),
                 };
-                let area = self.game_area(&game, prefs, game.play_time);
                 if record.is_none() {
                     self.shown.lock().insert(key.clone(), game.title.clone());
                 }
@@ -2466,6 +2539,15 @@ impl<D: DriveApi> CloudService<D> {
                 let Some(on) = self.take_closed(&key) else {
                     notes.left = true;
                     continue;
+                };
+                // Built once the area is held: a move of the saves that ended meanwhile is seen.
+                let area = match self.game_area(&game, prefs, game.play_time) {
+                    Ok(area) => area,
+                    // The saves went out of reach meanwhile: this game waits, the sync says so.
+                    Err(e) => {
+                        failed.get_or_insert(e);
+                        continue;
+                    }
                 };
                 let drive = Stoppable::new(&self.drive, &on.stop);
                 let mut syncer = Syncer::new(&drive, &self.index, device.clone())
@@ -2987,7 +3069,7 @@ impl<D: DriveApi> CloudService<D> {
                 return Ok(0);
             };
             let device = self.device(&self.index)?;
-            let area = self.game_area(game, prefs, game.play_time);
+            let area = self.game_area(game, prefs, game.play_time)?;
             let prefix = area.prefix();
             let keep = match choice {
                 Choice::Local => Keep::Local,
@@ -3485,7 +3567,9 @@ impl<D: DriveApi> CloudService<D> {
         let Ok(device) = self.device(&self.index) else {
             return true;
         };
-        let area = self.game_area(game, prefs, None);
+        let Ok(area) = self.game_area(game, prefs, None) else {
+            return true;
+        };
         Syncer::new(&self.drive, &self.index, device)
             .unsent(&area)
             .await
@@ -3506,7 +3590,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(Outcome::default());
         };
         let device = self.device(&self.index)?;
-        let area = self.game_area(game, prefs, game.play_time);
+        let area = self.game_area(game, prefs, game.play_time)?;
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Syncing, Some(&key), done, total);

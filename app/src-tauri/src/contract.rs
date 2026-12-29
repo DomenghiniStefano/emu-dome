@@ -35,6 +35,10 @@ fn generate() -> Result<Generated, String> {
     g.ts::<crate::cheats::CheatsDto>()?;
     g.ts::<crate::saves::ExportWhat>()?;
     g.ts::<crate::saves::FolderSavesDto>()?;
+    // «Cartella dei salvataggi» (#511).
+    g.ts::<crate::saves_folder::LocationDto>()?;
+    g.ts::<crate::saves_folder::MoveProgress>()?;
+    g.ts::<crate::saves_folder::MovedDto>()?;
     g.ts::<crate::settings::Changed<'static>>()?;
     g.ts::<crate::theme::Theme>()?;
     g.ts::<crate::pads::PadInfo>()?;

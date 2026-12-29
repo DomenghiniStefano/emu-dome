@@ -179,7 +179,7 @@ pub struct SlotMeta {
 /// The last version seen of each core, by `library_name`, written at every game start.
 pub type CoreVersions = BTreeMap<String, String>;
 
-const CORE_VERSIONS: &str = "cores.json";
+pub(crate) const CORE_VERSIONS: &str = "cores.json";
 
 /// Whether a quick save might not load: its core has been seen since in another version.
 /// No record (a save from before EmuDome kept them) or a core never seen: not outdated, so an

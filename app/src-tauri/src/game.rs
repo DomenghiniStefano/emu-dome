@@ -167,8 +167,9 @@ fn watch_core_user_folder(app: &tauri::AppHandle, core: CoreId) -> Option<AfterE
     }))
 }
 
-/// This process's path limits (`emudome_platform`), in the core's terms.
-fn path_limits() -> PathLimits {
+/// This process's path limits (`emudome_platform`), in the core's terms (also the saves' move,
+/// `saves_folder.rs`).
+pub(crate) fn path_limits() -> PathLimits {
     let l = emudome_platform::path_limits();
     PathLimits {
         dir: l.dir,
@@ -675,7 +676,12 @@ fn open_path(
             core: core.name().into(),
         });
     }
-    refuse_deep_save_dir(core, &state.save_dir(), &game)?;
+    // The saves must be there to be read and written: not while they move, nor while their
+    // folder is not there (a disk unplugged: plug it in again, or choose the folder again in
+    // «Cartella dei salvataggi») or the file that says where they are cannot be read. A chosen
+    // folder is never made here (`saves_folder.rs`).
+    let saves_root = state.saves_ready()?;
+    refuse_deep_save_dir(core, &saves_root, &game)?;
 
     // One open at a time; the previous game closes first, through the close flow (its
     // progress on `emu://closing`, the user's choice if it takes too long).
@@ -692,7 +698,8 @@ fn open_path(
     // Drive (#31): the game's newer saves come down first (G03), before anything reads them.
     cloud::before_launch(app, &game);
     let flow = settings::game_flow(app, core, console_id, &game);
-    let save_dir = state.save_dir();
+    // Asked again with the open held: no move runs now, and the folder may have gone meanwhile.
+    let save_dir = state.saves_ready()?;
     // E04 (a broken in-game save is set aside and the open refused) and the launch backup.
     saves::before_open(app, &save_dir, &game)?;
     let newest_save = emudome_core::newest_save(&save_dir, &game);

@@ -3003,3 +3003,176 @@ async fn a_game_that_cannot_go_holds_back_neither_the_others_nor_the_owed_sync()
         .unwrap();
     assert!(s.status(ON).pending.is_empty());
 }
+
+/// «Cartella dei salvataggi»: a move holds every run off the saves, and the runs after it work in
+/// the new folder; the index names each file under its game's folder, so nothing goes up again.
+#[tokio::test]
+async fn the_saves_moved_to_another_folder_sync_from_there() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("moved-pc");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"before");
+    let here = Arc::new(Mutex::new(Some(pc.dir.path("saves"))));
+    let root = here.clone();
+    let s = pc
+        .service(&drive, "PC")
+        .with_saves_root(Arc::new(move || root.lock().clone()));
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+
+    // The move: one at a time, never beside a run.
+    let held = s.hold_runs().expect("no run under way");
+    assert!(s.hold_runs().is_none(), "one move at a time");
+    let moved = pc.dir.path("elsewhere");
+    fs::create_dir_all(moved.join("gba")).unwrap();
+    fs::rename(pc.dir.path("saves/gba/1a2b"), moved.join("gba/1a2b")).unwrap();
+    *here.lock() = Some(moved.clone());
+    drop(held);
+
+    // Equal on both sides: nothing goes up again.
+    s.mark_pending(&key()).unwrap();
+    assert!(s
+        .push_game(&prefs, &game())
+        .await
+        .unwrap()
+        .pushed
+        .is_empty());
+    // A change in the new folder goes up from there.
+    fs::write(moved.join("gba/1a2b/game.sav"), b"after").unwrap();
+    s.mark_pending(&key()).unwrap();
+    assert_eq!(
+        s.push_game(&prefs, &game()).await.unwrap().pushed,
+        vec!["gba/1a2b/game.sav".to_owned()]
+    );
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"after");
+}
+
+/// A sync of every game builds each game's area once it holds it: saves that moved between two
+/// games are read from their new folder, never from the one the sync started with.
+#[tokio::test]
+async fn a_sync_of_every_game_reads_each_game_where_the_saves_are_by_then() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("moved-mid-sync");
+    let first = pc.dir.path("saves");
+    let moved = pc.dir.path("elsewhere");
+    pc.dir.write("saves/gba/0001/game.sav", b"one");
+    pc.dir.write("saves/gba/0002/game.sav", b"stale two");
+    pc.dir.write("elsewhere/gba/0001/game.sav", b"one");
+    pc.dir.write("elsewhere/gba/0002/game.sav", b"moved two");
+    let here = Arc::new(Mutex::new(Some(first)));
+    let root = here.clone();
+    let switch = here.clone();
+    let to = moved.clone();
+    let second = GameKey::parse("gba:0002").unwrap();
+    let s = CloudService::new(
+        drive.clone(),
+        pc.paths(),
+        "PC".to_owned(),
+        Arc::new(move |n| {
+            // The second game's step is told before its area is held: the move lands there.
+            if let Notice::Progress(p) = &n {
+                if p.phase == Phase::Syncing && p.game.as_ref() == Some(&second) {
+                    *switch.lock() = Some(to.clone());
+                }
+            }
+        }),
+    )
+    .with_saves_root(Arc::new(move || root.lock().clone()));
+
+    s.sync_all(&Prefs::default(), &records(2), None)
+        .await
+        .unwrap();
+
+    let sent: Vec<Vec<u8>> = drive
+        .tree()
+        .iter()
+        .filter(|(path, _)| path.ends_with("game.sav"))
+        .filter_map(|(_, f)| drive.content(&f.id))
+        .collect();
+    assert!(sent.contains(&b"moved two".to_vec()), "{sent:?}");
+    assert!(!sent.contains(&b"stale two".to_vec()), "{sent:?}");
+    assert_eq!(*here.lock(), Some(moved));
+}
+
+/// While the saves cannot be used (their folder unplugged, a move under way) no run touches
+/// them: nothing goes up, nothing comes down, and what waits to go up stays pending.
+#[tokio::test]
+async fn saves_that_cannot_be_used_are_left_alone_and_stay_pending() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("saves-away");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"kept");
+    let here: Arc<Mutex<Option<std::path::PathBuf>>> = Arc::new(Mutex::new(None));
+    let root = here.clone();
+    let s = pc
+        .service(&drive, "PC")
+        .with_saves_root(Arc::new(move || root.lock().clone()));
+    s.mark_pending(&key()).unwrap();
+
+    assert!(matches!(
+        s.push_game(&prefs, &game()).await,
+        Err(SyncError::Local(..))
+    ));
+    // «Sincronizza ora» says the saves were not reached, never that it synced.
+    let library = [record(&pc.dir.path("game.gba"))];
+    assert!(matches!(
+        s.sync_all(&prefs, &library, None).await,
+        Err(SyncError::Local(..))
+    ));
+
+    assert_eq!(s.status(ON).pending, vec![key()], "still pending");
+    assert!(drive
+        .tree()
+        .iter()
+        .all(|(path, _)| !path.ends_with("game.sav")));
+    assert_eq!(pc.read("game.sav"), Some(b"kept".to_vec()));
+
+    // Back: the push goes.
+    *here.lock() = Some(pc.dir.path("saves"));
+    s.push_game(&prefs, &game()).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+}
+
+/// Another folder of saves taken as it is (`saves_relocate`, not a move): its files are other
+/// bytes than the ones synced, so the base is forgotten and an older save there is a conflict
+/// the user answers, never pushed over Drive's newer one.
+#[tokio::test]
+async fn older_saves_taken_from_another_folder_are_a_conflict_never_a_push() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("relocated-pc");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"old");
+    let here = Arc::new(Mutex::new(Some(pc.dir.path("saves"))));
+    let root = here.clone();
+    let s = pc
+        .service(&drive, "PC")
+        .with_saves_root(Arc::new(move || root.lock().clone()));
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+    // The disk with these saves goes away; meanwhile the game is played on and pushed.
+    let disk = pc.dir.path("disk");
+    pc.dir.write("disk/gba/1a2b/game.sav", b"old");
+    pc.save("game.sav", b"newer");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"newer");
+
+    // The disk is chosen again as it is.
+    let held = s.hold_runs().expect("no run under way");
+    assert!(s.forget_game_bases().unwrap() >= 1);
+    *here.lock() = Some(disk.clone());
+    drop(held);
+    let library = [record(&pc.dir.path("game.gba"))];
+    s.sync_all(&prefs, &library, None).await.unwrap();
+
+    assert_eq!(
+        on_drive(&drive, "game.sav").unwrap(),
+        b"newer",
+        "Drive unchanged"
+    );
+    assert_eq!(fs::read(disk.join("gba/1a2b/game.sav")).unwrap(), b"old");
+    assert_eq!(s.status(ON).conflicts, vec![key()]);
+}

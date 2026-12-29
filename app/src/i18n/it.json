@@ -979,7 +979,23 @@
     "padMappingsWriteFailed": "EmuDome non ha salvato la configurazione del controller. Funziona solo finché EmuDome resta aperto. {cause}",
     "padMappingsReadFailed": "Le configurazioni dei controller salvate non si leggono. EmuDome non ne usa nessuna e ha lasciato il file com’era. {cause}",
     "cheatMalformed": "La riga {line} di un codice trucco non è scritta bene. Controlla il codice.",
-    "libraryFolderDisconnected": "La cartella {path} è su un disco o una scheda non collegati. Ricollega il disco o rimetti la scheda per giocare."
+    "libraryFolderDisconnected": "La cartella {path} è su un disco o una scheda non collegati. Ricollega il disco o rimetti la scheda per giocare.",
+    "savesMoveGameOpen": "Chiudi il gioco prima di spostare i salvataggi.",
+    "savesMoveSyncRunning": "È in corso una sincronizzazione con Google Drive. Riprova quando è finita.",
+    "savesMoveSameFolder": "I salvataggi sono già in questa cartella. Scegline un’altra.",
+    "savesMoveInsideSaves": "Questa cartella è dentro quella dei salvataggi, o la contiene. Scegline un’altra.",
+    "savesMoveFolderNotEmpty": "Questa cartella contiene già salvataggi di EmuDome che non sono questi. Scegli un’altra cartella.",
+    "savesMoveNoRoom": "Sul disco di questa cartella non c’è abbastanza spazio: servono {needed} e ne restano {free}. Libera spazio o scegli un’altra cartella.",
+    "savesMovePathTooLong": "Il percorso di questa cartella è troppo lungo per i giochi 3DS: l’emulatore ha bisogno di percorsi da {length} caratteri e Windows ne accetta {limit}. Scegli una cartella con un percorso più corto, oppure attiva i percorsi lunghi in Windows.",
+    "savesMoveFailed": "I salvataggi non sono stati spostati: sono ancora tutti nella cartella di prima. {cause}",
+    "savesMoveUnavailable": "Su questo dispositivo la cartella dei salvataggi non si cambia.",
+    "savesLocationUnreadable": "Il file che dice dove sono i salvataggi non si legge: finché non si legge, i giochi non si aprono e i salvataggi non si sincronizzano. Scegli dove sono in Impostazioni › Salvataggi. {cause}",
+    "savesFolderMissing": "La cartella dei salvataggi ({folder}) non si trova. Se è su un disco esterno, collegalo, poi riprova. Se non c’è più, sceglila di nuovo in Impostazioni › Salvataggi.",
+    "savesMoveRunning": "I salvataggi si stanno spostando in un’altra cartella. Riprova quando lo spostamento è finito.",
+    "savesMoveNeedsRestart": "Un gioco chiuso senza risposta potrebbe scrivere ancora nei salvataggi. Riavvia EmuDome, poi sposta i salvataggi.",
+    "savesRelocateNotNeeded": "I salvataggi si raggiungono dove sono e la cartella di EmuDome è vuota: per portarli lì, spostali.",
+    "savesRelocateNoSaves": "In questa cartella non ci sono salvataggi di EmuDome. Scegli la cartella che li contiene.",
+    "savesRelocateUnfinished": "Questa cartella contiene una copia dei salvataggi che non è finita. Scegli la cartella da cui è partito lo spostamento."
   },
   "errorCauses": {
     "data": {
@@ -1016,6 +1032,11 @@
       "notFound": "Questo file non si trova. Controlla che ci sia ancora e sceglilo di nuovo.",
       "permissionDenied": "EmuDome non ha il permesso di leggere questo file. Spostalo in una cartella accessibile e sceglilo di nuovo.",
       "other": "Questo file non si legge. Controlla che ci sia ancora e sceglilo di nuovo."
+    },
+    "savesMoveFailed": {
+      "notFound": "La cartella scelta non c’è più. Se è su un disco esterno, collegalo, poi riprova.",
+      "permissionDenied": "EmuDome non ha il permesso di scrivere in quella cartella. Scegline un’altra.",
+      "other": "Un file non si è copiato, o la copia non è uguale all’originale. Controlla il disco della cartella scelta, poi riprova."
     }
   },
   "errorReasons": {
@@ -3215,6 +3236,38 @@
       "meta": "Salvato: {when} · {size}",
       "autoText": "EmuDome lo aggiorna in automatico mentre giochi."
     }
+  },
+  "savesFolder": {
+    "default": "Cartella di EmuDome",
+    "where": "I salvataggi e i salvataggi rapidi di questo dispositivo sono qui.",
+    "choose": "Scegli una cartella…",
+    "home": "Riportali nella cartella di EmuDome",
+    "unfinished": "Lo spostamento in {folder} non è finito: i salvataggi sono ancora tutti qui. Scegli di nuovo quella cartella per finirlo.",
+    "cancel": "Annulla",
+    "confirmTitle": "Spostare i salvataggi?",
+    "confirmText": "EmuDome copia salvataggi e salvataggi rapidi in {folder}, controlla ogni copia, poi li toglie dalla cartella di prima.",
+    "confirmHome": "EmuDome riporta salvataggi e salvataggi rapidi nella sua cartella, controlla ogni copia, poi li toglie da quella di adesso.",
+    "other": "Scegli un’altra cartella",
+    "move": "Sposta i salvataggi",
+    "moving": "Spostamento dei salvataggi",
+    "count": "{files} di {total} file | {files} di {total} file",
+    "done": "Salvataggi spostati nella nuova cartella.",
+    "doneHome": "Salvataggi riportati nella cartella di EmuDome.",
+    "left": "{n} file è rimasto nella cartella di prima. | {n} file sono rimasti nella cartella di prima.",
+    "others": "{n} elemento che non è di EmuDome è rimasto nella cartella di prima. | {n} elementi che non sono di EmuDome sono rimasti nella cartella di prima.",
+    "setAside": "I file che restavano nella cartella di EmuDome sono in una cartella «saves-leftover» accanto a quella dei salvataggi.",
+    "find": "Scegli dove sono…",
+    "findHome": "Usa la cartella di EmuDome",
+    "findTitle": "Usare questa cartella?",
+    "findHomeTitle": "Usare la cartella di EmuDome?",
+    "findText": "Da ora EmuDome cerca i salvataggi in {folder}. Nessun file viene copiato o tolto.",
+    "findHomeText": "Da ora EmuDome cerca i salvataggi nella sua cartella. Nessun file viene copiato o tolto.",
+    "use": "Usa questa cartella",
+    "found": "EmuDome cerca i salvataggi nella cartella scelta.",
+    "foundHome": "EmuDome cerca i salvataggi nella sua cartella.",
+    "adoptTitle": "Usare i salvataggi di questa cartella?",
+    "adoptText": "In {folder} ci sono già salvataggi di EmuDome. EmuDome può usare quelli: i salvataggi di adesso restano dove sono, né copiati né tolti.",
+    "adopt": "Usa questi salvataggi"
   },
   "firstRun": {
     "stepOf": "Passo {n} di {total}",

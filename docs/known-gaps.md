@@ -247,6 +247,18 @@ before working on any area listed here, and update it in the same commit as a ch
   when the app ends before (not run on a device yet). Chosen again through the picker while that Snackbar is still
   up, it can lose the new permission if the release lands between the picker and the add (the shortcut at
   `library_release_folder`); it then reads «permission taken back» and is chosen again from there.
+- «Cartella dei salvataggi» (#511, `saves.savedir`; `emudome_core::saves_move`, `app/src-tauri/src/saves_folder.rs`):
+  the computer only (on Android a picked folder is a document tree and the cores take a path). Quitting during a move
+  does not wait for it: the journal and the single commit keep it safe, and the next start goes on or leaves the saves
+  where they were. A link (symbolic link, junction) inside the saves makes the move fail with the generic disk cause,
+  not a reason of its own. The copy is checked by size + MD5 read back after the flush (the system's cache, not the
+  medium), and the old copies are removed by size + modification time. While a game runs, the saves' folder is not
+  watched: a folder deleted (not unplugged) in the middle is made again by the game's next write; the check is at the
+  game's open and at each save command. The marker of a chosen folder (`.emudome-saves`) is recorded only for a
+  folder that was there when chosen: a location written for a folder not made yet, or before the marker existed,
+  takes any folder at that path. A location file that reads again later (a disk holding the app's data plugged back
+  in) is seen at the next start, not at once. Moving back to EmuDome's own folder sets aside what an earlier move
+  left there before the copy is checked: a copy that then fails leaves that set-aside folder beside it, whole.
 - «Gestisci lo spazio» (#29, S1–S3; `components/storage/StoragePage.vue`, `app/src-tauri/src/storage.rs`,
   `emudome_core::storage`): opened by E13's button (the shell's jump `manageSpace`) and by Settings › Salvataggi's
   `saves.space` row, in the page's place like the licences page, on every device. The space card (free / total, the

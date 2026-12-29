@@ -979,7 +979,23 @@
     "padMappingsWriteFailed": "EmuDome didn’t save the controller setup. It works only until EmuDome closes. {cause}",
     "padMappingsReadFailed": "The saved controller setups can’t be read. EmuDome uses none of them and left the file as it is. {cause}",
     "cheatMalformed": "Line {line} of a cheat code isn’t written right. Check the code.",
-    "libraryFolderDisconnected": "The folder {path} is on a drive or card that isn’t connected. Reconnect the drive or put the card back to play."
+    "libraryFolderDisconnected": "The folder {path} is on a drive or card that isn’t connected. Reconnect the drive or put the card back to play.",
+    "savesMoveGameOpen": "Close the game before moving the saves.",
+    "savesMoveSyncRunning": "A Google Drive sync is under way. Try again once it ends.",
+    "savesMoveSameFolder": "The saves are in this folder already. Choose another one.",
+    "savesMoveInsideSaves": "This folder is inside the saves folder, or holds it. Choose another one.",
+    "savesMoveFolderNotEmpty": "This folder already holds EmuDome saves that aren’t these. Choose another folder.",
+    "savesMoveNoRoom": "The drive of this folder doesn’t have enough room: {needed} needed, {free} left. Free up space or choose another folder.",
+    "savesMovePathTooLong": "This folder’s path is too long for 3DS games: the emulator needs paths of {length} characters, and Windows allows {limit}. Choose a folder with a shorter path, or turn on long paths in Windows.",
+    "savesMoveFailed": "The saves weren’t moved: they’re all still in the folder they were in. {cause}",
+    "savesMoveUnavailable": "The saves folder can’t be changed on this device.",
+    "savesLocationUnreadable": "The file that says where the saves are can’t be read: until it can, games don’t open and the saves don’t sync. Choose where they are in Settings › Saves. {cause}",
+    "savesFolderMissing": "The saves folder ({folder}) can’t be found. If it’s on an external drive, connect it, then try again. If it’s gone, choose it again in Settings › Saves.",
+    "savesMoveRunning": "The saves are moving to another folder. Try again once the move ends.",
+    "savesMoveNeedsRestart": "A game that was closed without answering may still be writing to the saves. Restart EmuDome, then move them.",
+    "savesRelocateNotNeeded": "The saves can be reached where they are and EmuDome’s folder is empty: to put them there, move them.",
+    "savesRelocateNoSaves": "This folder holds no EmuDome saves. Choose the folder that holds them.",
+    "savesRelocateUnfinished": "This folder holds a copy of the saves that didn’t finish. Choose the folder the move started from."
   },
   "errorCauses": {
     "data": {
@@ -1016,6 +1032,11 @@
       "notFound": "This file can’t be found. Check that it’s still there and choose it again.",
       "permissionDenied": "EmuDome isn’t allowed to read this file. Move it to a folder you can open and choose it again.",
       "other": "This file can’t be read. Check that it’s still there and choose it again."
+    },
+    "savesMoveFailed": {
+      "notFound": "The chosen folder isn’t there any more. If it’s on an external drive, connect it, then try again.",
+      "permissionDenied": "EmuDome isn’t allowed to write in that folder. Choose another one.",
+      "other": "A file didn’t copy, or its copy isn’t the same as the original. Check the drive of the chosen folder, then try again."
     }
   },
   "errorReasons": {
@@ -3215,6 +3236,38 @@
       "meta": "Saved: {when} · {size}",
       "autoText": "EmuDome updates it automatically while you play."
     }
+  },
+  "savesFolder": {
+    "default": "EmuDome’s folder",
+    "where": "This device’s saves and quick saves are here.",
+    "choose": "Choose a folder…",
+    "home": "Move them back to EmuDome’s folder",
+    "unfinished": "The move to {folder} didn’t finish: the saves are all still here. Choose that folder again to finish it.",
+    "cancel": "Cancel",
+    "confirmTitle": "Move the saves?",
+    "confirmText": "EmuDome copies the saves and quick saves to {folder}, checks every copy, then removes them from the folder they were in.",
+    "confirmHome": "EmuDome copies the saves and quick saves back to its own folder, checks every copy, then removes them from the folder they’re in now.",
+    "other": "Choose another folder",
+    "move": "Move the saves",
+    "moving": "Moving the saves",
+    "count": "{files} of {total} file | {files} of {total} files",
+    "done": "Saves moved to the new folder.",
+    "doneHome": "Saves moved back to EmuDome’s folder.",
+    "left": "{n} file stayed in the old folder. | {n} files stayed in the old folder.",
+    "others": "{n} item that isn’t EmuDome’s stayed in the old folder. | {n} items that aren’t EmuDome’s stayed in the old folder.",
+    "setAside": "The files left in EmuDome’s folder are in a «saves-leftover» folder next to the saves folder.",
+    "find": "Choose where they are…",
+    "findHome": "Use EmuDome’s folder",
+    "findTitle": "Use this folder?",
+    "findHomeTitle": "Use EmuDome’s folder?",
+    "findText": "From now on EmuDome looks for the saves in {folder}. No file is copied or removed.",
+    "findHomeText": "From now on EmuDome looks for the saves in its own folder. No file is copied or removed.",
+    "use": "Use this folder",
+    "found": "EmuDome looks for the saves in the folder chosen.",
+    "foundHome": "EmuDome looks for the saves in its own folder.",
+    "adoptTitle": "Use the saves in this folder?",
+    "adoptText": "{folder} already holds EmuDome saves. EmuDome can use those: the current saves stay where they are, neither copied nor removed.",
+    "adopt": "Use these saves"
   },
   "firstRun": {
     "stepOf": "Step {n} of {total}",

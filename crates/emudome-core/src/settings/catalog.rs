@@ -727,7 +727,9 @@ pub static ENTRIES: &[Entry] = &[
     )
     .show_if("saves.rtc", &["fixed"]),
     sel("saves.resume", &["ask", "always", "ingame"], "always", ALL).next_game(),
-    act("saves.savedir", G).device(),
+    // «Cartella dei salvataggi» (#511): moves this device's saves (`crate::saves_move`); the
+    // computer only (on Android a picked folder is a document tree, the cores take a path).
+    act("saves.savedir", G).device().pc().carried_out(),
     // «Spazio» (#29): the page of what EmuDome's files weigh, in the page's place.
     link("saves.space", G).carried_out(),
     // ---- Controlli touch (touch) ----

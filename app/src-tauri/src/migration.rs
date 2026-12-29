@@ -108,7 +108,10 @@ fn paths(app: &AppHandle) -> tauri::Result<Paths> {
     let data = crate::dirs::data(app)?;
     let local = crate::dirs::local(app)?;
     Ok(Paths {
-        saves_root: data.join("saves"),
+        // This device's saves' folder (`saves.savedir`, `saves_folder.rs`).
+        saves_root: app
+            .try_state::<crate::AppState>()
+            .map_or_else(|| data.join("saves"), |s| s.save_dir()),
         settings_games: data.join("settings").join("game"),
         device_file: local.join("local-settings").join("device.json"),
         work_dir: data.join("migration-70"),

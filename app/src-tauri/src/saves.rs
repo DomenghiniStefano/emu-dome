@@ -359,8 +359,14 @@ pub async fn saves_restore(app: AppHandle, game: GameKey, name: String) -> Resul
         crate::migration::wait(app);
         let state = app.state::<AppState>();
         ensure_closed(&state, &game)?;
-        saves::restore(&state.save_dir(), &game, &name, now_ms(), keep_backups(app))
-            .map_err(file_failed)
+        saves::restore(
+            &state.saves_ready()?,
+            &game,
+            &name,
+            now_ms(),
+            keep_backups(app),
+        )
+        .map_err(file_failed)
     })
     .await?
 }
@@ -372,7 +378,7 @@ pub async fn saves_restore_latest(app: AppHandle, game: GameKey) -> Result<(), E
         crate::migration::wait(app);
         let state = app.state::<AppState>();
         ensure_closed(&state, &game)?;
-        let save_dir = state.save_dir();
+        let save_dir = state.saves_ready()?;
         let newest = saves::backups(&save_dir, &game)
             .into_iter()
             .next()
@@ -408,7 +414,7 @@ pub async fn saves_delete_quick(app: AppHandle, game: GameKey, slot: u8) -> Resu
         crate::migration::wait(app);
         let state = app.state::<AppState>();
         ensure_closed(&state, &game)?;
-        saves::delete_quick(&state.save_dir(), &game, slot).map_err(file_failed)
+        saves::delete_quick(&state.saves_ready()?, &game, slot).map_err(file_failed)
     })
     .await?
 }
@@ -542,7 +548,7 @@ pub async fn saves_import(app: AppHandle, file: String, game: GameKey) -> Result
         ensure_closed(&state, &game)?;
         let (name, bytes) = held_import(&file)?;
         saves::import_file(
-            &state.save_dir(),
+            &state.saves_ready()?,
             &game,
             &name,
             &bytes,
@@ -705,7 +711,7 @@ fn import_match(app: &AppHandle, state: &AppState, m: &MatchDto) -> Result<(), E
     ensure_closed(state, &m.game)?;
     let bytes = read_save(app, &m.file, &m.name)?;
     saves::import_file(
-        &state.save_dir(),
+        &state.saves_ready()?,
         &m.game,
         &m.name,
         &bytes,

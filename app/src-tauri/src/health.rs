@@ -34,6 +34,9 @@ pub enum Part {
     /// A core that wrote into its own user folder instead of the game's (Azahar, Trello #97):
     /// set once seen, kept until EmuDome restarts.
     CoreUserFolder,
+    /// Where this device keeps its saves (`saves_folder.rs`): the location file unreadable, or the
+    /// folder chosen not there; cleared once the saves move.
+    SavesFolder,
 }
 
 impl Part {
@@ -45,7 +48,7 @@ impl Part {
             }
             Part::Audio => ProblemPart::Audio,
             Part::Controllers => ProblemPart::Controllers,
-            Part::DataFolder | Part::CoreUserFolder => ProblemPart::Data,
+            Part::DataFolder | Part::CoreUserFolder | Part::SavesFolder => ProblemPart::Data,
         }
     }
 
@@ -57,7 +60,7 @@ impl Part {
             Part::Controllers => "controllers",
             // Run at start on the main thread, or by the close flow's worker: never in a
             // guarded thread.
-            Part::DataFolder | Part::CoreUserFolder => "data",
+            Part::DataFolder | Part::CoreUserFolder | Part::SavesFolder => "data",
         }
     }
 }

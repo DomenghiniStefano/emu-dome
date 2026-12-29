@@ -3410,6 +3410,7 @@ fn the_entries_not_wired_yet_are_these() {
             "cloud.space",
             "cloud.sgames",
             "saves.import",
+            "saves.savedir",
             "saves.space",
             "pad.dev1",
             "pad.dev2",

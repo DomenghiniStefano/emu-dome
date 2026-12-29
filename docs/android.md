@@ -68,6 +68,10 @@ current in the same commit.
   it may be saved as `emudome.log.txt`); the toast names the file as the provider calls it. A process killed
   between the pick and the end of the copy leaves the empty or half document (nothing can run then). Logcat:
   `android save target created:`, `android save target written:`, `android save target removed:`.
+- The saves' folder (`saves.savedir`, «Cartella dei salvataggi», #511) does not move on Android: a folder picked
+  there is a document tree, and the cores take their save folder as a path (Azahar writes its NAND under it). The
+  row is shown locked «Solo su questo computer», `saves_pick_folder` / `saves_move` refuse with
+  `savesMoveUnavailable`, and the saves stay in the app's own data folder.
 - Android's back button (Trello #14, `SystemBridge.kt` → `hotkeys::back_button`): in game with the quick menu
   closed it is the controller's menu button (`emu://menu`), anywhere else its B (`emu://nav` back). At the shell's
   root on the phone (#29) B goes to the section left last (the route's `trail`), then the Library, then leaves to the

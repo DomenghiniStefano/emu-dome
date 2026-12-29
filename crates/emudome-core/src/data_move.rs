@@ -450,8 +450,9 @@ fn copy_verified(from: &Path, to: &Path) -> io::Result<u64> {
     Ok(original.0)
 }
 
-/// Size and MD5 of a file, read in blocks (a file may be several GB: an SD card image).
-fn fingerprint(path: &Path) -> io::Result<(u64, [u8; 16])> {
+/// Size and MD5 of a file, read in blocks (a file may be several GB: an SD card image). Also the
+/// check of the saves' move ([`crate::saves_move`]).
+pub(crate) fn fingerprint(path: &Path) -> io::Result<(u64, [u8; 16])> {
     let mut file = File::open(path)?;
     let mut hasher = Md5::new();
     let mut buf = vec![0u8; 1 << 16];
