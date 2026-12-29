@@ -22,6 +22,7 @@ import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/
 import { Dialog, DialogTone } from '@/design-system/components/dialog'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { Menu, MenuItem, MenuItemTone, MenuSeparator } from '@/design-system/components/menu'
+import { Text, TextTone } from '@/design-system/components/text'
 import { SlotRow, SlotTag, SlotTagKind } from '@/design-system/components/slot-tile'
 import { askBeforeDelete } from './askBeforeDelete'
 import { coverOf } from '@/components/cover/coverOf'
@@ -212,15 +213,15 @@ const deleteActions = computed(() => [
   </SlotRow>
 
   <!-- V03, the slot's details -->
-  <Dialog
-    v-model:open="details"
-    :title="name"
-    :meta="t('saves.slot.meta', { when, size: sizeLabel(quick.size) })"
-    :text="auto ? t('saves.slot.autoText') : undefined"
-    :note="outdatedNote"
-    :actions="detailActions"
-  >
+  <Dialog v-model:open="details" :title="name" :note="outdatedNote" :actions="detailActions">
+    <!-- The picture first, then when and how big, and the sentence (a08-009, a08-011). -->
     <SlotShot :src="quick.thumbUrl" />
+    <div class="flex flex-col gap-1">
+      <Text :tone="TextTone.Muted">{{
+        t('saves.slot.meta', { when, size: sizeLabel(quick.size) })
+      }}</Text>
+      <Text v-if="auto">{{ t('saves.slot.autoText') }}</Text>
+    </div>
   </Dialog>
 
   <!-- X04 «Eliminare lo slot N?» -->
