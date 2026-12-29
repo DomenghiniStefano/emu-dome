@@ -145,9 +145,11 @@ export const SETTING_REASON = 'min-w-0 flex-1'
 
 // A field beside the name is 240 wide, the whole width where it goes under (`--d-setting-field-w`);
 // on the phone a Segmented takes the whole width, its options sharing what their words leave
-// (bundle.css 655, 684-686; a11-047, 049: «Bilanciata» wider than «Bassa»).
+// (bundle.css 655, 684-686; a11-047, 049: «Bilanciata» wider than «Bassa»). The options keep 8 at their sides, the rest of the room shared by
+// `flex-auto`: with 16 the speed's «Audio fuori da 1×» (a11-049) wants 336 of the 329 a 393 phone has and
+// fell back to radios (useSegmentsFit).
 const FIELDS =
-  '[&>:is([data-slot=ed-select],[data-slot=ed-input],[data-slot=ed-slider],[data-slot=ed-datetime])]:w-(--d-setting-field-w) touch:[&>[data-slot=ed-seg]]:flex touch:[&>[data-slot=ed-seg]]:w-full touch:[&>[data-slot=ed-seg]>*]:flex-auto'
+  '[&>:is([data-slot=ed-select],[data-slot=ed-input],[data-slot=ed-slider],[data-slot=ed-datetime])]:w-(--d-setting-field-w) touch:[&>[data-slot=ed-seg]]:flex touch:[&>[data-slot=ed-seg]]:w-full touch:[&>[data-slot=ed-seg]>*]:flex-auto touch:[&>[data-slot=ed-seg]>*]:px-2'
 // Locked or not there yet, the control fades as a whole: what inside it says it is unavailable
 // does not fade again, and every part of it says it cannot be pressed (bundle.css 672, 673).
 const NO_SECOND_FADE =
