@@ -367,6 +367,25 @@ describe('SettingsView, the way back to a result’s search', () => {
   })
 })
 
+describe('SettingsView, the category picked again from a result’s page', () => {
+  it('leaves B working: from that page to the hub', async () => {
+    const { w, inControls } = show()
+    await settle()
+    await search('pad.dead')
+    await open('pad.dead')
+    await new Promise(r => setTimeout(r, 2))
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.pad.name')))!
+      .click()
+    await settle()
+    expect(rowOf('pad.dead')).not.toBeNull()
+    await back()
+    expect(rowOf('pad.dead')).toBeNull()
+    expect(inControls.value).toBe(true)
+    w.unmount()
+  })
+})
+
 describe('SettingsView, the phone’s search screen', () => {
   it('stays when the field is emptied after coming back from a result', async () => {
     device.phone = true

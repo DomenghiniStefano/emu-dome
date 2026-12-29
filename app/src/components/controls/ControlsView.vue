@@ -75,8 +75,6 @@ const gameFocus = arrival?.game ?? null
 // The devices are not read yet: the place is asked as if both were there, and the view shows
 // what the device in use has.
 const place = props.find ? controlsPlace(props.find, { pad: true, keyboard: true }) : null
-/** The page a search result opened. */
-const found = props.returns ? (place?.page ?? null) : null
 
 /** The page open one step below the hub; null = the hub. */
 const page = ref<ControlsPage | null>(arrival ? ControlsPage.Remap : (place?.page ?? null))
@@ -151,7 +149,8 @@ function open(to: ControlsPage) {
  * when already on the hub (the shell then goes on). */
 function back(): boolean {
   if (shown.value === null) return false
-  if (shown.value === found) {
+  // `returns` falls when Settings forgets the search (its category picked again): to the hub then.
+  if (props.returns && shown.value === place?.page) {
     emit('results')
     return true
   }
