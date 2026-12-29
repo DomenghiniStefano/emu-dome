@@ -72,7 +72,8 @@ export const dialogOverlayVariants = cva(
       // full-screen one fills it.
       form: {
         [DialogForm.Sheet]: '',
-        [DialogForm.Basic]: 'touch:items-center touch:p-layout-margin',
+        [DialogForm.Basic]:
+          'touch:items-center touch:p-layout-margin touch:landscape:py-layout-margin-touch',
         [DialogForm.Fullscreen]: 'touch:items-stretch',
       },
     },

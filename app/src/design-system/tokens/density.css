@@ -869,6 +869,15 @@
   --d-dialog-full-pl: calc(var(--spacing-4) + var(--safe-l));
   --d-dialog-full-pr: calc(var(--spacing-4) + var(--safe-r));
 }
+/* On its side the phone's height is short: 16 above and below, or the column of actions leaves the
+   text no room (360 high). */
+@media (orientation: landscape) {
+  [data-density='touch'] {
+    --d-dialog-basic-max-h: calc(
+      100dvh - var(--layout-margin-touch) * 2 - var(--safe-t) - var(--safe-b)
+    );
+  }
+}
 [data-layout='tv'] {
   --d-dialog-basic-w: calc(880px * var(--tv-scale));
 }
