@@ -32,6 +32,8 @@ import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import { focusInitial } from '@/nav'
 import SaveSlot from '@/components/saves/SaveSlot.vue'
+import { gameScopeOf } from '@/lib/gameDetails'
+import { readSetting } from '@/lib/settingsModel'
 import { loadGameSaves, newestQuick } from './gameSaves'
 import { tvSlotAt } from './tvSlotAt'
 import GameCloudRow from './GameCloudRow.vue'
@@ -56,9 +58,17 @@ const device = computed(() => (touchDensity.value ? 'phone' : uiMode.tv ? 'tv' :
 
 const saves = ref<GameSaves | null>(null)
 const quick = computed(() => newestQuick(saves.value?.quick ?? []))
+/** The automatic slot's tag: this game's `saves.autoq`, null when off. */
+const autoEvery = ref<string | null>(null)
 
 async function load() {
   const id = props.game.id
+  void readSetting('saves.autoq', gameScopeOf(props.game))
+    .then(row => {
+      const v = row?.value
+      if (props.game.id === id) autoEvery.value = typeof v === 'string' && v !== 'never' ? v : null
+    })
+    .catch(failWith)
   try {
     const loaded = await loadGameSaves(props.game)
     // Rule 7: the details show another game now; its own load shows.
@@ -174,6 +184,7 @@ watch(saves, async () => {
             :game="game"
             :quick="item"
             :device="device"
+            :auto-every="autoEvery"
             @play="slot => emit('play', slot)"
             @deleted="deleted"
           />

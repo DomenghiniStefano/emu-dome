@@ -24,6 +24,11 @@ vi.mock('@/composables/useDeviceLayout', () => ({
 }))
 vi.mock('@/composables/useUiMode', () => ({ uiMode: { tv: false } }))
 
+vi.mock('@/lib/settingsModel', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/settingsModel')>()),
+  readSetting: () => Promise.resolve({ value: '5min' }),
+}))
+
 // SaveSlot stands in as its row: the slot's number, hidden as the list says, and a button that
 // says the slot was deleted.
 const SlotStub = defineComponent({
