@@ -35,6 +35,9 @@ export const GameMissing = {
 } as const
 export type GameMissing = (typeof GameMissing)[keyof typeof GameMissing]
 
+// A small cover's mark keeps to the cell that fits it in every density.
+const MONO_ROW = '[--d-cover-mono:var(--d-cover-mono-row)]'
+
 // The game's colour in the field (`--cover-field`) and the mark (`--cover-mark`), set by the cover
 // (gameCover.ts). Not reachable (`is-missing`) or only on Google Drive (`is-remote`): at
 // `opacity-muted`, still read; in Chiaro a missing one goes grey and opaque instead, so the light
@@ -48,9 +51,9 @@ export const coverVariants = cva(
         [CoverSize.Hero]: 'w-(--d-cover-hero) rounded-lg',
         [CoverSize.HeroCompact]: 'w-(--d-cover-hero-compact) rounded-lg',
         [CoverSize.Small]: 'w-(--d-cover-small) rounded-(--d-cover-r)',
-        [CoverSize.Row]: 'w-12 rounded-(--d-cover-r-row)',
-        [CoverSize.List]: 'w-12 rounded-(--d-cover-r-row)',
-        [CoverSize.Thumb]: 'w-(--d-cover-thumb) rounded-(--d-cover-r-thumb)',
+        [CoverSize.Row]: `w-12 rounded-(--d-cover-r-row) ${MONO_ROW}`,
+        [CoverSize.List]: `w-12 rounded-(--d-cover-r-row) ${MONO_ROW}`,
+        [CoverSize.Thumb]: `w-(--d-cover-thumb) rounded-(--d-cover-r-thumb) ${MONO_ROW}`,
       },
       faded: {
         none: '',

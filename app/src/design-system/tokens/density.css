@@ -512,6 +512,8 @@
      every cover 16 in TV, `[data-layout="tv"] .ed-cover`).
    - `--d-cover-mono`: the mark's size, a whole cell of Geist Pixel (52.63 =
      cell 2, 78.95 = cell 3, 105.26 = cell 4: never scaled, or the cell breaks).
+   - `--d-cover-mono-row`: the mark of a row's and a thumbnail's cover (48 wide, TV thumbnail 56):
+     cell 2 in TV too, where cell 3 is wider than the cover and cut.
    - `--d-continue-shot`, `--d-continue-shot-r`: a continue card's picture (168 · 120 · the whole
      card in TV) and its radius (the card's less 12; TV none).
    - `--d-continues-cols`: the row of continue cards (desktop 360 columns, TV four).
@@ -538,6 +540,7 @@
   --d-cover-r-row: var(--radius-sm);
   --d-cover-r-thumb: var(--radius-xs);
   --d-cover-mono: 52.63px;
+  --d-cover-mono-row: 52.63px;
   --d-continue-shot: 168px;
   --d-continue-shot-r: calc(var(--d-r-card) - 12px);
   --d-continues-cols: repeat(auto-fill, minmax(360px, 1fr));
