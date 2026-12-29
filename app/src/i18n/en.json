@@ -984,13 +984,16 @@
     "savesMoveSyncRunning": "A Google Drive sync is under way. Try again once it ends.",
     "savesMoveSameFolder": "The saves are in this folder already. Choose another one.",
     "savesMoveInsideSaves": "This folder is inside the saves folder, or holds it. Choose another one.",
-    "savesMoveFolderNotEmpty": "This folder already holds other files. Choose an empty folder.",
+    "savesMoveFolderNotEmpty": "This folder already holds EmuDome saves that aren’t these. Choose another folder.",
     "savesMoveNoRoom": "The drive of this folder doesn’t have enough room: {needed} needed, {free} left. Free up space or choose another folder.",
     "savesMovePathTooLong": "This folder’s path is too long for 3DS games: the emulator needs paths of {length} characters, and Windows allows {limit}. Choose a folder with a shorter path, or turn on long paths in Windows.",
     "savesMoveFailed": "The saves weren’t moved: they’re all still in the folder they were in. {cause}",
     "savesMoveUnavailable": "The saves folder can’t be changed on this device.",
-    "savesLocationUnreadable": "The file that says where the saves are can’t be read. For now EmuDome uses its own folder and doesn’t move the saves. {cause}",
-    "savesFolderMissing": "The saves folder ({folder}) can’t be found. If it’s on an external drive, connect it and restart EmuDome."
+    "savesLocationUnreadable": "The file that says where the saves are can’t be read: until it can, games don’t open and the saves don’t sync. Choose where they are in Settings › Saves. {cause}",
+    "savesFolderMissing": "The saves folder ({folder}) can’t be found. If it’s on an external drive, connect it, then try again. If it’s gone, choose it again in Settings › Saves.",
+    "savesMoveRunning": "The saves are moving to another folder. Try again once the move ends.",
+    "savesMoveNeedsRestart": "A game that was closed without answering may still be writing to the saves. Restart EmuDome, then move them.",
+    "savesRelocateNotNeeded": "The saves can be reached where they are: to change folder, move them."
   },
   "errorCauses": {
     "data": {

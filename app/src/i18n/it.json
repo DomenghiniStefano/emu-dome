@@ -984,13 +984,16 @@
     "savesMoveSyncRunning": "È in corso una sincronizzazione con Google Drive. Riprova quando è finita.",
     "savesMoveSameFolder": "I salvataggi sono già in questa cartella. Scegline un’altra.",
     "savesMoveInsideSaves": "Questa cartella è dentro quella dei salvataggi, o la contiene. Scegline un’altra.",
-    "savesMoveFolderNotEmpty": "Questa cartella contiene già altri file. Scegli una cartella vuota.",
+    "savesMoveFolderNotEmpty": "Questa cartella contiene già salvataggi di EmuDome che non sono questi. Scegli un’altra cartella.",
     "savesMoveNoRoom": "Sul disco di questa cartella non c’è abbastanza spazio: servono {needed} e ne restano {free}. Libera spazio o scegli un’altra cartella.",
     "savesMovePathTooLong": "Il percorso di questa cartella è troppo lungo per i giochi 3DS: l’emulatore ha bisogno di percorsi da {length} caratteri e Windows ne accetta {limit}. Scegli una cartella con un percorso più corto, oppure attiva i percorsi lunghi in Windows.",
     "savesMoveFailed": "I salvataggi non sono stati spostati: sono ancora tutti nella cartella di prima. {cause}",
     "savesMoveUnavailable": "Su questo dispositivo la cartella dei salvataggi non si cambia.",
-    "savesLocationUnreadable": "Il file che dice dove sono i salvataggi non si legge. Per ora EmuDome usa la sua cartella e non sposta i salvataggi. {cause}",
-    "savesFolderMissing": "La cartella dei salvataggi ({folder}) non si trova. Se è su un disco esterno, collegalo e riavvia EmuDome."
+    "savesLocationUnreadable": "Il file che dice dove sono i salvataggi non si legge: finché non si legge, i giochi non si aprono e i salvataggi non si sincronizzano. Scegli dove sono in Impostazioni › Salvataggi. {cause}",
+    "savesFolderMissing": "La cartella dei salvataggi ({folder}) non si trova. Se è su un disco esterno, collegalo, poi riprova. Se non c’è più, sceglila di nuovo in Impostazioni › Salvataggi.",
+    "savesMoveRunning": "I salvataggi si stanno spostando in un’altra cartella. Riprova quando lo spostamento è finito.",
+    "savesMoveNeedsRestart": "Un gioco chiuso senza risposta potrebbe scrivere ancora nei salvataggi. Riavvia EmuDome, poi sposta i salvataggi.",
+    "savesRelocateNotNeeded": "I salvataggi si raggiungono dove sono: per cambiare cartella, spostali."
   },
   "errorCauses": {
     "data": {

@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use super::{
-    check, copy_file, finish, locate, run, run_with, unfinished, verified, write_location, Move,
-    Places, Progress, JOURNAL_FILE, LOCATION_FILE, ROOM_MARGIN, STAMP,
+    check, copy_file, finish, locate, relocate, run, run_with, unfinished, verified,
+    write_location, Committed, Move, Places, Progress, JOURNAL_FILE, LEFTOVER_PREFIX,
+    LOCATION_FILE, ROOM_MARGIN, STAMP,
 };
 use crate::save_path::{PathLimits, PathUnit};
 use crate::settings::test_dir::TestDir;
@@ -341,12 +342,12 @@ fn a_disk_without_room_for_the_saves_is_refused() {
 }
 
 #[test]
-fn a_folder_with_files_of_its_own_is_refused_and_left_as_it_is() {
+fn a_folder_with_emudome_saves_of_its_own_is_refused_and_left_as_it_is() {
     let dir = TestDir::new("saves-move-taken");
     let p = places(&dir);
-    let to = dir.path("Documents");
+    let to = dir.path("Old install");
     user_saves(&p.default_root);
-    write_bytes(&to.join("notes.txt"), b"mine");
+    write_bytes(&to.join("gba/9f/game.sav"), b"theirs");
 
     assert_eq!(
         run(&request(&p, &p.default_root, &to, &no_limit), &mut ignore).unwrap_err(),
@@ -354,7 +355,7 @@ fn a_folder_with_files_of_its_own_is_refused_and_left_as_it_is() {
     );
     assert_eq!(
         inventory(&to),
-        BTreeMap::from([("notes.txt".to_owned(), b"mine".to_vec())])
+        BTreeMap::from([("gba/9f/game.sav".to_owned(), b"theirs".to_vec())])
     );
 
     // An unfinished copy of ANOTHER folder's saves is not mixed with these either.
@@ -532,4 +533,310 @@ fn a_missing_folder_is_told_at_start() {
             folder: gone.to_string_lossy().into_owned()
         })
     );
+}
+
+fn set_mtime(path: &Path, at: SystemTime) {
+    fs::File::options()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(at)
+        .unwrap();
+}
+
+#[test]
+fn moving_from_a_chosen_folder_that_is_not_there_is_refused_whatever_the_target() {
+    let dir = TestDir::new("saves-move-from-missing");
+    let p = places(&dir);
+    let gone = dir.path("unplugged/saves");
+    write_location(&p, &gone).unwrap();
+    let elsewhere = dir.path("elsewhere");
+    let missing = ErrorCode::SavesFolderMissing {
+        folder: gone.to_string_lossy().into_owned(),
+    };
+
+    // «Riportali nella cartella di EmuDome», or another folder: nothing to copy, never committed.
+    for to in [p.default_root.clone(), elsewhere.clone()] {
+        assert_eq!(
+            run(&request(&p, &gone, &to, &no_limit), &mut ignore).unwrap_err(),
+            missing
+        );
+    }
+    assert_eq!(locate(&p).root, gone);
+    assert!(!p.local.join(JOURNAL_FILE).exists());
+    assert!(!elsewhere.exists());
+    assert!(!p.default_root.exists());
+}
+
+#[test]
+fn the_saves_are_ready_only_where_they_can_be_read_and_written() {
+    let dir = TestDir::new("saves-move-ready");
+    let p = places(&dir);
+    // EmuDome's own folder, not made yet: ready (no saves so far).
+    assert_eq!(locate(&p).ready(), Ok(p.default_root.clone()));
+
+    // A chosen folder that is not there: not ready, and looked at again each time.
+    let usb = dir.path("usb/saves");
+    write_location(&p, &usb).unwrap();
+    let located = locate(&p);
+    assert_eq!(
+        located.ready(),
+        Err(ErrorCode::SavesFolderMissing {
+            folder: usb.to_string_lossy().into_owned()
+        })
+    );
+    fs::create_dir_all(&usb).unwrap();
+    assert_eq!(located.ready(), Ok(usb.clone()));
+
+    // An unreadable location: never EmuDome's own folder with nothing in it.
+    write_bytes(&p.local.join(LOCATION_FILE), b"garbage");
+    assert_eq!(
+        locate(&p).ready(),
+        Err(ErrorCode::SavesLocationUnreadable {
+            cause: IoCause::Other
+        })
+    );
+}
+
+#[test]
+fn what_is_not_emudomes_in_a_chosen_folder_is_never_moved_nor_removed() {
+    let dir = TestDir::new("saves-move-others");
+    let p = places(&dir);
+    let stick = dir.path("stick");
+    // The folder chosen holds the user's own things: they are not in the way, and stay.
+    write_bytes(&stick.join("photos/a.jpg"), b"jpeg");
+    write_bytes(&stick.join("notes.txt"), b"mine");
+    user_saves(&p.default_root);
+    let saves = without_tmp(inventory(&p.default_root));
+    let there = run(
+        &request(&p, &p.default_root, &stick, &no_limit),
+        &mut ignore,
+    )
+    .unwrap();
+    assert_eq!(there.others, 0);
+    finish(&p, &there);
+    assert_eq!(fs::read(stick.join("notes.txt")).unwrap(), b"mine".to_vec());
+
+    // Moving on: only EmuDome's entries go; the user's stay, counted, never removed.
+    let next = dir.path("next");
+    let moved = run(&request(&p, &stick, &next, &no_limit), &mut ignore).unwrap();
+    assert_eq!(moved.others, 2);
+    assert_eq!(finish(&p, &moved), 0);
+    assert_eq!(inventory(&next), saves);
+    assert_eq!(
+        inventory(&stick),
+        BTreeMap::from([
+            ("notes.txt".to_owned(), b"mine".to_vec()),
+            ("photos/a.jpg".to_owned(), b"jpeg".to_vec()),
+        ])
+    );
+}
+
+#[test]
+fn a_stamp_without_its_journal_lets_nothing_be_removed_or_overwritten() {
+    let dir = TestDir::new("saves-move-stale-stamp");
+    let p = places(&dir);
+    let b = dir.path("B");
+    user_saves(&p.default_root);
+    // A move to B that stopped, then the journal gone (a start that could not see B): B keeps
+    // copies and a stamp naming these saves.
+    write_bytes(
+        &b.join("gba/1a/game.sav"),
+        b"older copy, the only one of this",
+    );
+    write_bytes(
+        &b.join("gba/7c/game.sav"),
+        b"a game the saves no longer have",
+    );
+    write_bytes(&b.join(STAMP), p.default_root.to_string_lossy().as_bytes());
+    let before = inventory(&b);
+
+    assert_eq!(
+        run(&request(&p, &p.default_root, &b, &no_limit), &mut ignore).unwrap_err(),
+        ErrorCode::SavesMoveFolderNotEmpty
+    );
+    assert_eq!(inventory(&b), before);
+}
+
+#[test]
+fn a_stamp_in_the_folder_in_use_is_taken_away_at_start() {
+    let dir = TestDir::new("saves-move-live-stamp");
+    let p = places(&dir);
+    let live = dir.path("live");
+    user_saves(&live);
+    write_bytes(&live.join(STAMP), b"Z:/old");
+    write_location(&p, &live).unwrap();
+
+    assert_eq!(locate(&p).root, live);
+
+    assert!(!live.join(STAMP).exists());
+    assert!(live.join("gba/1a/game.sav").is_file());
+}
+
+#[test]
+fn what_an_earlier_move_left_in_emudomes_folder_is_set_aside_on_the_way_back() {
+    let dir = TestDir::new("saves-move-leftover");
+    let p = places(&dir);
+    let custom = dir.path("custom");
+    user_saves(&custom);
+    write_location(&p, &custom).unwrap();
+    // A file that stayed behind once (changed after its copy).
+    write_bytes(&p.default_root.join("gba/1a/slot2.state"), b"left behind");
+    let saves = without_tmp(inventory(&custom));
+
+    let back = run(
+        &request(&p, &custom, &p.default_root, &no_limit),
+        &mut ignore,
+    )
+    .unwrap();
+    finish(&p, &back);
+
+    let aside = back.set_aside.clone().unwrap();
+    assert!(aside
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .starts_with(LEFTOVER_PREFIX));
+    assert_eq!(aside.parent(), p.default_root.parent());
+    // Never deleted: whole, beside the saves.
+    assert_eq!(
+        fs::read(aside.join("gba/1a/slot2.state")).unwrap(),
+        b"left behind".to_vec()
+    );
+    assert_eq!(without_tmp(inventory(&p.default_root)), saves);
+    assert_eq!(locate(&p).root, p.default_root);
+}
+
+#[test]
+fn a_resumed_move_gives_the_copies_it_keeps_their_originals_time() {
+    let dir = TestDir::new("saves-move-resume-time");
+    let p = places(&dir);
+    let to = dir.path("to");
+    let sav = p.default_root.join("gba/1a/game.sav");
+    write_bytes(&sav, &[4; 64]);
+    let long_ago = SystemTime::UNIX_EPOCH + Duration::from_secs(1_600_000_000);
+    set_mtime(&sav, long_ago);
+    // An earlier pass of this move copied it (equal bytes) but stopped before its time was set.
+    write_bytes(&to.join("gba/1a/game.sav"), &[4; 64]);
+    write_bytes(&to.join(STAMP), p.default_root.to_string_lossy().as_bytes());
+    let journal = format!(
+        r#"{{"$schema":1,"from":{:?},"to":{:?},"started":1}}"#,
+        p.default_root.to_string_lossy(),
+        to.to_string_lossy()
+    );
+    write_bytes(&p.local.join(JOURNAL_FILE), journal.as_bytes());
+
+    let mut copies = 0;
+    let mut count = |a: &Path, b: &Path| {
+        copies += 1;
+        copy_file(a, b)
+    };
+    let committed = run_with(
+        &request(&p, &p.default_root, &to, &no_limit),
+        &mut ignore,
+        &mut count,
+    )
+    .unwrap();
+
+    assert_eq!(copies, 0, "equal: not copied again");
+    let kept = fs::metadata(to.join("gba/1a/game.sav")).unwrap();
+    let gap = kept.modified().unwrap().duration_since(long_ago).unwrap();
+    assert!(gap < Duration::from_secs(2), "{gap:?}");
+    // So the old copy goes: it is the same file, same time.
+    assert_eq!(finish(&p, &committed), 0);
+    assert!(!sav.exists());
+}
+
+#[test]
+fn a_start_keeps_the_journal_while_it_cannot_finish() {
+    let dir = TestDir::new("saves-move-keep-journal");
+    let p = places(&dir);
+    let to = dir.path("usb/saves");
+    user_saves(&p.default_root);
+    run(&request(&p, &p.default_root, &to, &no_limit), &mut ignore).unwrap();
+    // The new folder's disk is unplugged before the old copies went.
+    fs::rename(&to, dir.path("usb/away")).unwrap();
+
+    let located = locate(&p);
+
+    assert_eq!(located.root, to);
+    assert!(
+        p.local.join(JOURNAL_FILE).is_file(),
+        "kept for a later start"
+    );
+    assert!(p.default_root.join("gba/1a/game.sav").is_file());
+
+    // The location unreadable: the journal may be the only record of where the saves are.
+    write_bytes(&p.local.join(LOCATION_FILE), b"garbage");
+    locate(&p);
+    assert!(p.local.join(JOURNAL_FILE).is_file());
+}
+
+#[test]
+fn two_names_of_one_folder_never_remove_its_files() {
+    let dir = TestDir::new("saves-move-one-folder");
+    let p = places(&dir);
+    user_saves(&p.default_root);
+    let before = inventory(&p.default_root);
+    let committed = Committed {
+        from: p.default_root.clone(),
+        to: p.default_root.join("."),
+        files: 8,
+        bytes: 0,
+        others: 0,
+        set_aside: None,
+    };
+
+    assert_eq!(finish(&p, &committed), 0);
+
+    assert_eq!(inventory(&p.default_root), before);
+}
+
+#[test]
+fn a_folder_gone_for_good_is_replaced_by_one_that_holds_the_saves() {
+    let dir = TestDir::new("saves-move-relocate");
+    let p = places(&dir);
+    let gone = dir.path("E/saves");
+    let found = dir.path("F/saves");
+    user_saves(&found);
+    write_location(&p, &gone).unwrap();
+
+    // A folder that is not there either is refused.
+    let nowhere = dir.path("G/saves");
+    assert_eq!(
+        relocate(&p, &gone, &nowhere, 5),
+        Err(ErrorCode::SavesFolderMissing {
+            folder: nowhere.to_string_lossy().into_owned()
+        })
+    );
+    assert_eq!(relocate(&p, &gone, &found, 5), Ok(()));
+    let located = locate(&p);
+    assert_eq!(located.root, found);
+    assert_eq!(located.ready(), Ok(found.clone()));
+    // Nothing copied, nothing removed.
+    assert!(found.join("gba/1a/game.sav").is_file());
+
+    // While the saves can be used where they are, they are moved instead.
+    assert_eq!(
+        relocate(&p, &found, &p.default_root, 6),
+        Err(ErrorCode::SavesRelocateNotNeeded)
+    );
+}
+
+#[test]
+fn an_unreadable_location_is_set_aside_when_the_saves_are_looked_for_elsewhere() {
+    let dir = TestDir::new("saves-move-relocate-unreadable");
+    let p = places(&dir);
+    write_bytes(&p.local.join(LOCATION_FILE), b"garbage");
+
+    assert_eq!(relocate(&p, &p.default_root, &p.default_root, 7), Ok(()));
+
+    // Never written over: kept beside, whole.
+    assert_eq!(
+        fs::read(p.local.join("saves-location.unreadable-7.json")).unwrap(),
+        b"garbage".to_vec()
+    );
+    let located = locate(&p);
+    assert_eq!(located.problem, None);
+    assert_eq!(located.ready(), Ok(p.default_root.clone()));
 }

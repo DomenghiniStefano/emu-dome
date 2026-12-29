@@ -509,6 +509,15 @@ pub enum ErrorCode {
     /// Health: the saves' folder this device uses (`folder`, chosen in «Cartella dei salvataggi»)
     /// is not there (a disk unplugged, the folder moved or deleted).
     SavesFolderMissing { folder: String },
+    /// The saves are moving to another folder now: a second move, a game's opening or a save
+    /// written meanwhile waits for it to end.
+    SavesMoveRunning,
+    /// A game was let go this run (E11, a close that timed out): its core may still write into
+    /// the saves, so they do not move until EmuDome restarts.
+    SavesMoveNeedsRestart,
+    /// «Scegli la cartella» of a missing saves' folder, while the saves can be used where they
+    /// are: they are moved, not looked for elsewhere.
+    SavesRelocateNotNeeded,
 }
 
 impl crate::StartError {
