@@ -8,13 +8,12 @@
 //
 // The caller's attributes (`size`, the click) go on the Button.
 import { computed } from 'vue'
-import { CloudAlert, CloudCheck, CloudOff, CloudSync } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 // TV's label is drawn as the controller's name beside it (`ed-shell__device ed-cloud`).
 import { SHELL_DEVICE, SHELL_DEVICE_ICON } from '@/design-system/components/app-shell/variants'
-import { CLOUD_ATTENTION, CLOUD_BUTTON, CLOUD_SYNC, CloudState } from './variants'
+import { CLOUD_ATTENTION, CLOUD_BUTTON, CLOUD_ICONS, CLOUD_SYNC, CloudState } from './variants'
 
 defineOptions({ inheritAttrs: false })
 
@@ -24,13 +23,6 @@ const props = defineProps<{
    * 11:06»); the state's own words without it. */
   detail?: string
 }>()
-
-const ICONS = {
-  [CloudState.Ok]: CloudCheck,
-  [CloudState.Sync]: CloudSync,
-  [CloudState.Offline]: CloudOff,
-  [CloudState.Attention]: CloudAlert,
-} as const
 
 const texts = useDsTexts()
 const name = computed(() =>
@@ -49,12 +41,12 @@ const look = computed(() =>
     v-bind="$attrs"
     :data-state="state"
     :emphasis="ButtonEmphasis.Low"
-    :icon="ICONS[state]"
+    :icon="CLOUD_ICONS[state]"
     :label="name"
     :class="cn(CLOUD_BUTTON, look)"
   />
   <span data-slot="ed-cloud" :data-state="state" :class="cn(SHELL_DEVICE, look)">
-    <component :is="ICONS[state]" :class="SHELL_DEVICE_ICON" aria-hidden="true" />
+    <component :is="CLOUD_ICONS[state]" :class="SHELL_DEVICE_ICON" aria-hidden="true" />
     <span>{{ texts.cloudLabel[state] }}</span>
   </span>
 </template>

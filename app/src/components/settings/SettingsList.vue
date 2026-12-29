@@ -6,12 +6,17 @@
 // (SettingsView), kept mounted while the list turns into the results. The desk and TV have the
 // SideNav. The current page's row is the list's first focus (`data-nav-initial`), never the search
 // field above it: a field focused on the phone opens the keyboard.
+import { computed } from 'vue'
+import { Cloud } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { ModCount } from '@/design-system/components/setting-row'
+import { CLOUD_ICONS } from '@/design-system/components/cloud-status'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { msg } from '@/lib/settingsModel'
+import { cloudStateOf } from '@/components/cloud/cloud'
+import { cloud } from '@/components/cloud/cloudState'
 import { CLOUD_PAGE } from '@/components/shell/route'
 import type { NavGroup, NavPage } from './settingsNav'
 
@@ -27,6 +32,11 @@ defineProps<{
 const emit = defineEmits<{ pick: [page: string] }>()
 const { t, te } = useI18n()
 const texts = useDsTexts()
+// The Cloud row's icon (a11-000): its state's, a plain cloud before the sign-in.
+const cloudIcon = computed(() => {
+  const state = cloudStateOf(cloud.status, cloud.progress)
+  return state ? CLOUD_ICONS[state] : Cloud
+})
 </script>
 
 <template>
@@ -39,6 +49,7 @@ const texts = useDsTexts()
           :key="p.id"
           :title="label(p)"
           :sub="p.id === CLOUD_PAGE ? cloudLine : undefined"
+          :icon="p.id === CLOUD_PAGE ? cloudIcon : undefined"
           :trail="ListItemTrail.Page"
           :aria-current="p.id === page ? 'page' : undefined"
           :data-nav-initial="p.id === page ? '' : undefined"
