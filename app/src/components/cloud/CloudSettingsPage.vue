@@ -12,7 +12,7 @@ export type CloudPage = 'games' | 'sync' | 'devices' | 'activity'
 // this device is signed in (no status yet, or a «signed out» the credential store has not
 // confirmed), the loading bar, never the invite to sign in (#403). The status is read again when
 // the page opens; the games list is the shared one (cloudState.ts).
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useErrorSink } from '@/composables/useToasts'
 import { uiMode } from '@/composables/useUiMode'
@@ -24,7 +24,15 @@ import CloudHow from './CloudHow.vue'
 import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusBanner from './CloudStatusBanner.vue'
 import { gamePlace, otherDevices, withLibrary } from './cloudGames'
-import { cloud, doubtSignedOut, failCloud, gameTitle, loadStatus, signInState } from './cloudState'
+import {
+  cloud,
+  coverStatusError,
+  doubtSignedOut,
+  failCloud,
+  gameTitle,
+  loadStatus,
+  signInState,
+} from './cloudState'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudGames } from './useCloudGames'
 import { useCloudSettingRows } from './useCloudSettingRows'
@@ -87,6 +95,9 @@ const rows = computed<{ page: CloudPage; title: string; sub: string }[]>(() => [
 const groups = computed(() =>
   uiMode.tv ? [rows.value.slice(0, 2), rows.value.slice(2)] : [rows.value],
 )
+
+// Before the status is read: its card says offline / expired / full, not a toast.
+onBeforeUnmount(coverStatusError())
 
 onMounted(async () => {
   void settings.load()

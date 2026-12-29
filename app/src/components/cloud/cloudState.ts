@@ -29,7 +29,7 @@ import { isErrorCode } from '@/i18n/labels'
 import { reportError } from '@/lib/errors'
 import { latest } from '@/lib/latest'
 import { library } from '@/lib/library'
-import { errorKey } from './cloud'
+import { bannerError, errorKey } from './cloud'
 import { gamesStale } from './cloudGames'
 import { launchStep, POLL_FAILURES, POLL_MS, type WaitReason } from './launchWait'
 import { applyPushEvent, keptBars, retrying, type PushBar } from './pushBar'
@@ -169,6 +169,28 @@ export async function loadStatus() {
 // failure is told by its own rejection (`userAction`), and the status it sends meanwhile tells
 // nothing, so it is never told twice.
 
+// One message per state (a10-005, 020, 022): while the Cloud page's status card says offline,
+// expired or full, that failure is not also a toast. An action the user started keeps its toast
+// when the card already said it before the press: nothing on screen would change.
+
+/** Status cards on screen. */
+let cards = 0
+
+/** The Cloud page shows its status card; call the answer when it leaves. */
+export function coverStatusError(): () => void {
+  cards++
+  return () => {
+    cards--
+  }
+}
+
+const onCard = (e: unknown) =>
+  cards > 0 &&
+  cloud.status?.signedIn === true &&
+  isErrorCode(e) &&
+  cloud.status.error?.code === e.code &&
+  bannerError(cloud.status.error) !== null
+
 let told: string | null = null
 /** User actions running. */
 let acting = 0
@@ -179,13 +201,15 @@ function tellStatusError(s: CloudStatus) {
   const key = errorKey(s.error)
   if (key !== null && key !== told) {
     if (acting > 0) held = s.error
-    else reportError(s.error)
+    else if (!onCard(s.error)) reportError(s.error)
   }
   told = key
 }
 
-/** A command's failure: told, unless it is the failure the status already told. */
+/** A command's failure: told, unless it is the failure the status already told or the card
+ * shows. */
 export function failCloud(e: unknown) {
+  if (onCard(e)) return
   if (isErrorCode(e) && e.code === told) {
     console.warn('cloud: already told', e)
     return
@@ -200,13 +224,14 @@ export function failCloud(e: unknown) {
  */
 export async function userAction(run: () => Promise<unknown>): Promise<boolean> {
   acting++
+  const before = cloud.status?.error?.code
   let failed = false
   try {
     await run()
     return true
   } catch (e) {
     failed = true
-    reportError(e)
+    if (!onCard(e) || (isErrorCode(e) && e.code === before)) reportError(e)
     if (isErrorCode(e)) told = e.code
     return false
   } finally {
@@ -214,7 +239,8 @@ export async function userAction(run: () => Promise<unknown>): Promise<boolean> 
     if (acting === 0) {
       const late = held
       held = null
-      if (!failed && late && errorKey(cloud.status?.error ?? null) === errorKey(late)) {
+      const still = errorKey(cloud.status?.error ?? null) === errorKey(late)
+      if (!failed && late && still && !onCard(late)) {
         reportError(late)
       }
     }

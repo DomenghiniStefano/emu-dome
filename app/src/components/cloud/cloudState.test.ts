@@ -18,6 +18,7 @@ import {
   doubtSignedOut,
   dropConflict,
   ensureGames,
+  coverStatusError,
   failCloud,
   forgetGames,
   inUseToAsk,
@@ -160,6 +161,44 @@ describe('user actions', () => {
     failCloud(offline)
     applyStatus(status({ error: offline }))
     expect(bridge.report).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the status card on screen (one message per state)', () => {
+  let leave: () => void
+  // Braces: a function returned from beforeEach is run again as its cleanup.
+  beforeEach(() => {
+    leave = coverStatusError()
+  })
+  afterEach(() => leave())
+
+  it('a failure the card shows is no toast, another one is', () => {
+    applyStatus(status({ error: offline }))
+    failCloud(offline)
+    expect(bridge.report).not.toHaveBeenCalled()
+    failCloud({ code: 'saveGameOpen' })
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+  })
+
+  it('an action that turns the card to the failure says nothing more', async () => {
+    await userAction(async () => {
+      applyStatus(status({ error: offline }))
+      throw offline
+    })
+    expect(bridge.report).not.toHaveBeenCalled()
+  })
+
+  it('an action failing as the card already says is told: nothing would change', async () => {
+    applyStatus(status({ error: offline }))
+    await userAction(() => Promise.reject(offline))
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+  })
+
+  it('once the card is gone the failure is a toast again', () => {
+    leave()
+    applyStatus(status({ error: offline }))
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+    leave = () => {}
   })
 })
 
