@@ -2672,6 +2672,20 @@
     "lockedNeedsNative": "Needs the Accelerated display method. Choose it in the quick menu, under “Screens and picture”.",
     "needsNativeCard": "Needs the “Accelerated” method",
     "presetByHand": "You changed size, effect or smoothing by hand. Choose a preset to change them together.",
+    "preview": {
+      "title": "Preview",
+      "noEffect": "no effect",
+      "smoothing": {
+        "none": "no smoothing",
+        "light": "light smoothing",
+        "soft": "soft smoothing"
+      },
+      "integer": "whole pixels",
+      "example": "Example with a {console} game. The quick menu shows the result on your game.",
+      "exampleScreens": "Example with a {console} game. The editor shows the screen layout.",
+      "game": "This is how {game} looks.",
+      "compat": "With the “Compatible” method EmuDome applies no effects. Shown here: {name}, {smoothing}."
+    },
     "effectsOff": {
       "desktop": "Effects only work with the “Accelerated” method. This computer uses “Compatible”.",
       "phone": "Effects only work with the “Accelerated” method. This phone uses “Compatible”."

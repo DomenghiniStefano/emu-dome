@@ -2672,6 +2672,20 @@
     "lockedNeedsNative": "Richiede il metodo di visualizzazione Accelerato. Sceglilo nel menu rapido, in «Schermi e immagine».",
     "needsNativeCard": "Serve il metodo «Accelerato»",
     "presetByHand": "Hai regolato a mano dimensione, effetto o smussatura. Scegli un preset per cambiarli insieme.",
+    "preview": {
+      "title": "Anteprima",
+      "noEffect": "nessun effetto",
+      "smoothing": {
+        "none": "nessuna smussatura",
+        "light": "smussatura leggera",
+        "soft": "smussatura morbida"
+      },
+      "integer": "pixel interi",
+      "example": "Esempio con un gioco {console}. Dal menu rapido vedi il risultato sul tuo gioco.",
+      "exampleScreens": "Esempio con un gioco {console}. L’editor mostra la disposizione degli schermi.",
+      "game": "Così vedi {game}.",
+      "compat": "Con il metodo «Compatibile» EmuDome non applica gli effetti. Qui vedi {name}, {smoothing}."
+    },
     "effectsOff": {
       "desktop": "Gli effetti funzionano solo con il metodo «Accelerato». Questo computer usa «Compatibile».",
       "phone": "Gli effetti funzionano solo con il metodo «Accelerato». Questo telefono usa «Compatibile»."

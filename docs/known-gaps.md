@@ -548,6 +548,7 @@ before working on any area listed here, and update it in the same commit as a ch
   form's «Formato» stays «Automatico»); nothing says ahead that a slot may not load; a game's details know neither
   its quick slot outside a running session (no «Rapido» tag) nor tag the automatic save with its interval; no notice
   or activity entry for a sync of one file or a failed one.
-- The design draws and the interface does not yet: the previews of the screen effect presets (no frame to show
-  outside a game); in-page search results on the desktop and TV in the page's blocks; the old page darkening under a
+- The design draws and the interface does not yet: the previews on the screen preset and effect cards
+  (colour stand-ins; the computer's «Anteprima» panel shows the design package's example pictures, not the running
+  shaders, and at a console level does not name a game that overrides it, a11-041); in-page search results on the desktop and TV in the page's blocks; the old page darkening under a
   page that comes in.

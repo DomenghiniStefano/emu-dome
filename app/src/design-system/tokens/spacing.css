@@ -159,6 +159,10 @@
   --container-meter: 400px;
   /* An EmptyState's text: two short lines. */
   --container-text-short: 40ch;
+  /* «Schermi e immagine» on the computer (a11-010): the page and the preview beside it, side by
+     side from a column of `container-preview` (under it the page keeps the whole width). */
+  --container-preview: 720px;
+  --grid-template-columns-preview: minmax(0, 1fr) 240px;
   --grid-template-columns-choice-rows: repeat(auto-fill, minmax(240px, 1fr));
   --grid-template-columns-choice-rows-tv: repeat(
     auto-fill,
