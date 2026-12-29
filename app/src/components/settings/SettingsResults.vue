@@ -92,6 +92,11 @@ function where(e: SettingEntry, page: string): string {
         : name,
   })
 }
+/** A result on a narrow phone: the name and where it is whole, on more lines, and a long value
+ * wraps in at most two fifths of the row, so it never cuts them. */
+const RESULT_ROW =
+  'item-title:whitespace-normal item-sub:whitespace-normal [&>[data-slot=ed-item__trail]]:max-w-2/5 [&>[data-slot=ed-item__trail]]:flex-initial [&>[data-slot=ed-item__trail]]:text-right'
+
 function valueOf(e: SettingEntry, page: string): string | undefined {
   const v = props.values[page]?.[e.key]?.value ?? e.default
   const text = v === null || v === '' ? '' : settingValueText(e, v, { t, te })
@@ -133,6 +138,7 @@ const groups = computed(() =>
         <ListItem
           v-else
           :data-result-key="r.key"
+          :class="RESULT_ROW"
           :icon="PAGE_ICONS[g.page] ?? Settings"
           :sub="r.where"
           :value="r.value"
