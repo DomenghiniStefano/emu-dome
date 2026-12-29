@@ -112,6 +112,9 @@ export const dialogVariants = cva(
 )
 export type DialogVariants = VariantProps<typeof dialogVariants>
 
+/** A basic Dialog whose text actions carry icons: TV wider, so they stay on one row. */
+export const DIALOG_BASIC_ICONS = 'tv:w-(--d-dialog-basic-w-icons)'
+
 export const DIALOG_HEAD = 'flex items-start gap-3 tv:gap-4'
 /** The tone's icon sits on the title's first line: as tall as `heading`'s line. */
 export const dialogIconVariants = cva('grid h-(--d-heading-lh) flex-none place-items-center', {

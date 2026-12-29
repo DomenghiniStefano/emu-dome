@@ -699,6 +699,15 @@ describe('Ridisegno 2 · 02: the basic Dialog', () => {
     expect(document.activeElement).toBe(button('Annulla'))
   })
 
+  it('is wider in TV when its actions carry icons, so they keep one row', async () => {
+    const icon = { render: () => null }
+    await screen({
+      form: DialogForm.Basic,
+      actions: [act('Annulla'), act('Chiudi', { icon }), act('Salva', { icon })],
+    })
+    expect(sheetClass()).toContain('tv:w-(--d-dialog-basic-w-icons)')
+  })
+
   it('stacked, the confirmation goes on top', async () => {
     await screen({ form: DialogForm.Basic, stack: true, actions: [cancel(), restart()] })
     expect(foot()).toEqual(['Riavvia', 'Annulla'])
