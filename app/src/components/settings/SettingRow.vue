@@ -86,6 +86,9 @@ const props = defineProps<{
   go?: string
   /** Locked from outside the settings, with this reason (useSettingRow `held`). */
   held?: MessageKey | null
+  /** Whoever draws the row opens Video on `openVideo`: «Effetto schermo» on the Compatible
+   * method then says so with the link to it, in place of the lock line. */
+  videoLink?: boolean
 }>()
 const emit = defineEmits<{
   set: [SettingValue]
@@ -131,14 +134,16 @@ const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
 /** r11 «Informazioni»: the version stands in the control's place, not under the name. */
 const version = computed(() => (key.value === 'about.ver' ? desc.value : undefined))
 const disabled = computed(() => state.value.disabled)
-/** «Effetto schermo» on the Compatible method (a11-204): the row says why in its description, with
- * the way to Video, and each card says what it needs. In the quick menu the lock line stays. */
+/** «Effetto schermo» on the Compatible method (a11-204): each card says what it needs, and where
+ * the way to Video works (`videoLink`) the row says why in its description, with it. Elsewhere
+ * (the quick menu) the lock line stays. */
 const effectsOff = computed(
   () =>
     !props.compact &&
     key.value === 'fx.fxpick' &&
     state.value.reason === 'settingsUi.lockedNeedsNative',
 )
+const linked = computed(() => effectsOff.value && !!props.videoLink)
 /** The place a `--jump` row leads to (rowJumps.ts). */
 const jump = computed(() => jumpPlace(props.entry))
 /** A row of this device only: «Solo su questo telefono». */
@@ -336,7 +341,7 @@ function setSwatch(id: string) {
         ? levelName(state.inheritedFrom)
         : undefined
     "
-    :locked="effectsOff ? undefined : locked"
+    :locked="linked ? undefined : locked"
     :soon="soon"
     :badge="badge"
     :highlighted="highlighted || (!!litRow && litRow === entry.key)"
@@ -344,7 +349,7 @@ function setSwatch(id: string) {
     @reset="emit('reset')"
     @go="emit('go')"
   >
-    <template v-if="effectsOff" #desc>
+    <template v-if="linked" #desc>
       {{ t(`settingsUi.effectsOff.${schema.device}`) }}
       <span class="block">
         <Link :placement="LinkPlacement.Standalone" @click="emit('openVideo')">{{

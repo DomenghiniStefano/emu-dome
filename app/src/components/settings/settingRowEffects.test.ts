@@ -2,14 +2,15 @@
 // and each card what it needs.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, type VNode } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
-import type { SettingEntry, SettingsSchema } from '@/emu'
+import type { SettingEntry, SettingRecent, SettingsSchema } from '@/emu'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { nativeAvailable, videoMode } from '@/lib/videoMode'
 import SettingRow from './SettingRow.vue'
+import SettingsOverview from './SettingsOverview.vue'
 
 vi.mock('@/emu', () => ({ emu: { settings: { onChanged: () => Promise.resolve(() => {}) } } }))
 
@@ -38,35 +39,66 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+const schema = { device: 'desktop', currentPhase: 3, entries: [entry] } as SettingsSchema
+
+async function compatible(render: () => VNode) {
+  i18n.global.locale.value = 'en'
+  videoMode.value = 'webview'
+  nativeAvailable.value = true
+  const w = mount(
+    defineComponent(() => {
+      provideToasts(createToasts())
+      return render
+    }),
+    {
+      attachTo: document.body,
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+    },
+  )
+  await flushPromises()
+  return w
+}
+const row = (more: Record<string, unknown>) =>
+  h(SettingRow, {
+    entry,
+    row: undefined,
+    schema,
+    level: 'global',
+    levelName: () => 'All games',
+    scoped: false,
+    ...more,
+  })
+
 describe('the screen effects on Compatible', () => {
   it('says why on the row and the cards, and leads to Video', async () => {
-    i18n.global.locale.value = 'en'
-    videoMode.value = 'webview'
-    nativeAvailable.value = true
     const open = vi.fn()
-    const w = mount(
-      defineComponent(() => {
-        provideToasts(createToasts())
-        return () =>
-          h(SettingRow, {
-            entry,
-            row: undefined,
-            schema: { device: 'desktop', currentPhase: 3, entries: [entry] } as SettingsSchema,
-            level: 'global',
-            levelName: () => 'All games',
-            scoped: false,
-            onOpenVideo: open,
-          })
-      }),
-      {
-        attachTo: document.body,
-        global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
-      },
-    )
-    await flushPromises()
+    const w = await compatible(() => row({ videoLink: true, onOpenVideo: open }))
     expect(w.text()).toContain(i18n.global.t('settingsUi.effectsOff.desktop'))
     const needs = i18n.global.t('settingsUi.needsNativeCard')
     expect(w.findAll('[data-slot="ed-card__why"]').map(c => c.text())).toEqual([needs, needs])
+    await w.get('[data-slot="ed-link"]').trigger('click')
+    expect(open).toHaveBeenCalledOnce()
+    w.unmount()
+  })
+
+  it('keeps the lock line and draws no link where nothing opens Video (the quick menu)', async () => {
+    const w = await compatible(() => row({}))
+    expect(w.find('[data-slot="ed-link"]').exists()).toBe(false)
+    expect(w.text()).toContain(i18n.global.t('settingsUi.lockedNeedsNative'))
+    w.unmount()
+  })
+
+  it('leads to Video from «Modificate di recente» too', async () => {
+    const open = vi.fn()
+    const w = await compatible(() =>
+      h(SettingsOverview, {
+        schema,
+        values: {},
+        recent: [{ key: 'fx.fxpick', level: 'global', at: 0 } as SettingRecent],
+        levelName: () => 'All games',
+        onOpenVideo: open,
+      }),
+    )
     await w.get('[data-slot="ed-link"]').trigger('click')
     expect(open).toHaveBeenCalledOnce()
     w.unmount()

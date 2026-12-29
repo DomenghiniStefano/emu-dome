@@ -1147,6 +1147,7 @@ watchEffect(() => {
                   :level-name="levelName"
                   @pick="pickPage"
                   @open-recent="openRecent"
+                  @open-video="pickInPage('video')"
                   @set="store.set"
                   @reset="store.reset"
                 />
@@ -1234,6 +1235,7 @@ watchEffect(() => {
                           />
                           <SettingRowView
                             v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
+                            video-link
                             :entry="e"
                             :row="values[sec.page]?.[e.key]"
                             :image-row="
