@@ -503,6 +503,22 @@ fn copied_files(folder: &Path) -> Vec<(PathBuf, u64)> {
     out
 }
 
+/// What of a conflict copy is put back: [`copied_files`], less a slot's thumbnail or record
+/// whose state the copy does not hold (alone it is nothing to restore).
+fn restorable(folder: &Path) -> Vec<(PathBuf, u64)> {
+    let all = copied_files(folder);
+    let states: BTreeSet<u8> = all
+        .iter()
+        .filter_map(|(rel, _)| slot_file(rel))
+        .filter_map(|(slot, ext)| (ext == "state").then_some(slot))
+        .collect();
+    all.into_iter()
+        .filter(|(rel, _)| {
+            slot_file(rel).is_none_or(|(slot, ext)| ext == "state" || states.contains(&slot))
+        })
+        .collect()
+}
+
 /// The saves Drive conflicts kept aside, unordered: one entry per copy, whatever it holds (the
 /// in-game save, quick saves, a core's own files).
 fn conflict_copies(files: &GameFiles) -> Vec<Backup> {
@@ -510,7 +526,7 @@ fn conflict_copies(files: &GameFiles) -> Vec<Backup> {
         .into_iter()
         .filter_map(|stamp| {
             let (at_ms, device) = parse_conflict_stamp(&stamp)?;
-            let held = copied_files(&files.dir().join(CONFLICTS).join(&stamp));
+            let held = restorable(&files.dir().join(CONFLICTS).join(&stamp));
             let in_game = Path::new(IN_GAME_SAVE);
             let slots: BTreeSet<u8> = held
                 .iter()
@@ -735,8 +751,8 @@ fn write_in(dir: &Path, rel: &Path, data: &[u8]) -> io::Result<()> {
 
 /// Puts a backup, or a conflict's copy, back. A backup, and a copy of the in-game save alone,
 /// replace the in-game save, which becomes a backup first. A copy that holds quick saves or a
-/// core's own files puts each of its files back, the ones they replace kept together as another
-/// copy. A conflict's copy stays where it is; with `saves.backups` = 0 what it replaces is kept
+/// core's own files puts each of its files back, a quick save with the copy's thumbnail and
+/// record or none, the ones they replace kept together as another copy. A conflict's copy stays where it is; with `saves.backups` = 0 what it replaces is kept
 /// as a copy too, since the next launch removes every backup.
 pub fn restore(
     save_dir: &Path,
@@ -759,7 +775,7 @@ pub fn restore(
         (vec![(PathBuf::from(IN_GAME_SAVE), data)], false)
     } else {
         let folder = conflict_folder(&files, name).ok_or_else(not_one)?;
-        let copy = copied_files(&folder)
+        let copy = restorable(&folder)
             .into_iter()
             .map(|(rel, _)| std::fs::read(folder.join(&rel)).map(|data| (rel, data)))
             .collect::<io::Result<Vec<_>>>()?;
@@ -768,8 +784,17 @@ pub fn restore(
     if copy.is_empty() {
         return Err(not_one());
     }
-    let rels: Vec<PathBuf> = copy.iter().map(|(rel, _)| rel.clone()).collect();
+    let mut rels: Vec<PathBuf> = copy.iter().map(|(rel, _)| rel.clone()).collect();
     let in_game_alone = rels.iter().all(|rel| rel == Path::new(IN_GAME_SAVE));
+    // A restored quick save brings its own thumbnail and record: the ones of the state it
+    // replaces, when the copy has none, go with that state.
+    let stale: Vec<PathBuf> = rels
+        .iter()
+        .filter(|rel| slot_file(rel).is_some_and(|(_, ext)| ext == "state"))
+        .flat_map(|rel| [rel.with_extension("json"), rel.with_extension("png")])
+        .filter(|side| !rels.contains(side))
+        .collect();
+    rels.extend(stale.iter().cloned());
     if from_conflict && (keep == 0 || !in_game_alone) {
         keep_as_copy(&files, now_ms, &rels)?;
     } else {
@@ -777,6 +802,12 @@ pub fn restore(
     }
     for (rel, data) in &copy {
         write_in(files.dir(), rel, data)?;
+    }
+    for side in &stale {
+        match std::fs::remove_file(files.dir().join(side)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            Ok(()) | Err(_) => {}
+        }
     }
     rotate(save_dir, game, keep);
     Ok(())
@@ -1532,6 +1563,33 @@ mod tests {
         assert_eq!(read("saves/gba/1a/conflicts/20-Deck/game.sav"), b"theirs");
         assert!(restore(&save_dir, game, "conflicts/99-Deck", 50, 5).is_err());
         assert!(restore(&save_dir, game, "conflicts/../x", 50, 5).is_err());
+    }
+
+    #[test]
+    fn a_restored_quick_save_brings_its_own_record_and_thumbnail() {
+        let dir = TestDir::new("saves-conflict-slot");
+        let save_dir = dir.path("saves");
+        let game = &lanterna();
+        write(&dir, "saves/gba/1a/slot1.state", b"my state");
+        write(&dir, "saves/gba/1a/slot1.json", b"my record");
+        write(&dir, "saves/gba/1a/slot1.png", b"my shot");
+        write(&dir, "saves/gba/1a/conflicts/30-Deck/slot1.state", b"state");
+        write(&dir, "saves/gba/1a/conflicts/30-Deck/slot1.json", b"record");
+        // A thumbnail alone is nothing to restore.
+        write(&dir, "saves/gba/1a/conflicts/25-Deck/slot2.png", b"shot");
+        let list = listed_backups(&save_dir, game);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].slots, vec![1]);
+
+        restore(&save_dir, game, "conflicts/30-Deck", 40, 5).unwrap();
+        let read = |rel: &str| std::fs::read(dir.path(rel)).unwrap();
+        assert_eq!(read("saves/gba/1a/slot1.state"), b"state");
+        assert_eq!(read("saves/gba/1a/slot1.json"), b"record");
+        assert!(!dir.path("saves/gba/1a/slot1.png").exists(), "not its own");
+        // What was replaced is kept whole.
+        assert_eq!(read("saves/gba/1a/conflicts/40-/slot1.state"), b"my state");
+        assert_eq!(read("saves/gba/1a/conflicts/40-/slot1.json"), b"my record");
+        assert_eq!(read("saves/gba/1a/conflicts/40-/slot1.png"), b"my shot");
     }
 
     #[test]
