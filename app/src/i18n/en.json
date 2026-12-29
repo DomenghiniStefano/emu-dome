@@ -3293,6 +3293,24 @@
       "autoText": "EmuDome updates it automatically while you play."
     }
   },
+  "savesFolder": {
+    "default": "EmuDome’s folder",
+    "where": "This device’s saves and quick saves are here.",
+    "choose": "Choose a folder…",
+    "home": "Move them back to EmuDome’s folder",
+    "unfinished": "The move to {folder} didn’t finish: the saves are all still here. Choose that folder again to finish it.",
+    "cancel": "Cancel",
+    "confirmTitle": "Move the saves?",
+    "confirmText": "EmuDome copies the saves and quick saves to {folder}, checks every copy, then removes them from the folder they were in.",
+    "confirmHome": "EmuDome copies the saves and quick saves back to its own folder, checks every copy, then removes them from the folder they’re in now.",
+    "other": "Choose another folder",
+    "move": "Move the saves",
+    "moving": "Moving the saves",
+    "count": "{files} of {total} file | {files} of {total} files",
+    "done": "Saves moved to the new folder.",
+    "doneHome": "Saves moved back to EmuDome’s folder.",
+    "left": "{n} file stayed in the old folder. | {n} files stayed in the old folder."
+  },
   "firstRun": {
     "stepOf": "Step {n} of {total}",
     "stepOptional": "Step {n} of {total} · Optional",

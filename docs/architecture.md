@@ -811,7 +811,12 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          drawn there only, and not counted by Libreria's «Solo le modificate»; «Cerca di
                          nuovo i giochi» in composables/useRescan.ts: the scan's own count,
                          `library.lastScan`, said by a toast on the page only, the Library's Snackbar
-                         (useScanSnackbar) says it in the library), controls,
+                         (useScanSnackbar) says it in the library; «Cartella dei salvataggi», #511:
+                         SavesFolderRow, the row SettingRow draws for `saves.savedir` (the folder as its sub,
+                         locked on the phone), SavesFolderDialog (where the saves are, the confirmation, the
+                         move with its Progress, a refusal in its note), useSavesFolder (the bridge's
+                         `saves.location / pickFolder / move / onMoveProgress`), savesFolder.ts pure,
+                         tested), controls,
                          quick-menu (Ridisegno 2 · 10, package «06 · Menu rapido»: the phone upright a sheet at 66 % with its
                          handle (a drag up grows it, down closes the menu) and «Tira su per vedere tutto»; elsewhere a side panel
                          at the right edge, the game fitted beside it; top: the game's name and «Chiudi il gioco» (the close flow),

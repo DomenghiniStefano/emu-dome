@@ -3293,6 +3293,24 @@
       "autoText": "EmuDome lo aggiorna in automatico mentre giochi."
     }
   },
+  "savesFolder": {
+    "default": "Cartella di EmuDome",
+    "where": "I salvataggi e i salvataggi rapidi di questo dispositivo sono qui.",
+    "choose": "Scegli una cartella…",
+    "home": "Riportali nella cartella di EmuDome",
+    "unfinished": "Lo spostamento in {folder} non è finito: i salvataggi sono ancora tutti qui. Scegli di nuovo quella cartella per finirlo.",
+    "cancel": "Annulla",
+    "confirmTitle": "Spostare i salvataggi?",
+    "confirmText": "EmuDome copia salvataggi e salvataggi rapidi in {folder}, controlla ogni copia, poi li toglie dalla cartella di prima.",
+    "confirmHome": "EmuDome riporta salvataggi e salvataggi rapidi nella sua cartella, controlla ogni copia, poi li toglie da quella di adesso.",
+    "other": "Scegli un’altra cartella",
+    "move": "Sposta i salvataggi",
+    "moving": "Spostamento dei salvataggi",
+    "count": "{files} di {total} file | {files} di {total} file",
+    "done": "Salvataggi spostati nella nuova cartella.",
+    "doneHome": "Salvataggi riportati nella cartella di EmuDome.",
+    "left": "{n} file è rimasto nella cartella di prima. | {n} file sono rimasti nella cartella di prima."
+  },
   "firstRun": {
     "stepOf": "Passo {n} di {total}",
     "stepOptional": "Passo {n} di {total} · Facoltativo",
