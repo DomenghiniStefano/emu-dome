@@ -106,7 +106,7 @@ struct Moving<'a>(&'a AtomicBool);
 
 impl<'a> Moving<'a> {
     fn start(flag: &'a AtomicBool) -> Option<Self> {
-        (!flag.swap(true, Ordering::SeqCst)).then_some(Self(flag))
+        (!flag.swap(true, Ordering::SeqCst)).then(|| Self(flag))
     }
 }
 
@@ -226,9 +226,10 @@ fn move_saves(app: &AppHandle, to: Option<String>) -> Result<MovedDto, ErrorCode
         return Err(ErrorCode::SavesMoveUnavailable);
     }
     let state = app.state::<AppState>();
-    let Some(_moving) = Moving::start(&state.saves_moving) else {
+    // Another move or relocation under way: refused at once (the flag itself is taken below).
+    if state.saves_moving.load(Ordering::SeqCst) {
         return Err(ErrorCode::SavesMoveRunning);
-    };
+    }
     // A game let go this run may still write into the saves: they move after a restart.
     if emudome_core::any_core_let_go() {
         return Err(ErrorCode::SavesMoveNeedsRestart);
@@ -250,6 +251,11 @@ fn move_saves(app: &AppHandle, to: Option<String>) -> Result<MovedDto, ErrorCode
     let _runs = match &cloud {
         Some(service) => Some(service.hold_runs().ok_or(ErrorCode::SavesMoveSyncRunning)?),
         None => None,
+    };
+    // Taken last, so it is let go first: no run woken by the gate meanwhile finds the saves
+    // still «moving».
+    let Some(_moving) = Moving::start(&state.saves_moving) else {
+        return Err(ErrorCode::SavesMoveRunning);
     };
     // Saves that cannot be used do not move: an unreadable location file says nothing of where
     // they are, and a chosen folder that is not there has nothing to copy (`saves_move` refuses
@@ -289,6 +295,7 @@ fn move_saves(app: &AppHandle, to: Option<String>) -> Result<MovedDto, ErrorCode
         custom,
         unfinished: None,
         problem: None,
+        marker: committed.marker.clone(),
     });
     app.state::<SharedHealth>().set(Part::SavesFolder, None);
     let left = saves_move::finish(&places, &committed);
@@ -307,9 +314,10 @@ fn relocate_saves(app: &AppHandle, to: Option<String>) -> Result<(), ErrorCode> 
         return Err(ErrorCode::SavesMoveUnavailable);
     }
     let state = app.state::<AppState>();
-    let Some(_moving) = Moving::start(&state.saves_moving) else {
+    // Another move or relocation under way: refused at once (the flag itself is taken below).
+    if state.saves_moving.load(Ordering::SeqCst) {
         return Err(ErrorCode::SavesMoveRunning);
-    };
+    }
     let places = places(app).map_err(no_folder)?;
     let to = target(&places, to)?;
     let Some(_opening) = state.opening.try_lock() else {
@@ -323,11 +331,40 @@ fn relocate_saves(app: &AppHandle, to: Option<String>) -> Result<(), ErrorCode> 
         Some(service) => Some(service.hold_runs().ok_or(ErrorCode::SavesMoveSyncRunning)?),
         None => None,
     };
-    let from = state.save_dir();
-    saves_move::relocate(&places, &from, &to, now_ms())?;
+    // Taken last, so it is let go first: no run woken by the gate meanwhile finds the saves
+    // still «moving».
+    let Some(_moving) = Moving::start(&state.saves_moving) else {
+        return Err(ErrorCode::SavesMoveRunning);
+    };
+    let current = state.saves.lock().clone();
+    saves_move::relocate(&places, &current, &to, now_ms())?;
     let located = saves_move::locate(&places);
     app.state::<SharedHealth>()
         .set(Part::SavesFolder, located.problem.clone());
     state.set_saves(located);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use super::Moving;
+
+    #[test]
+    fn a_second_move_is_refused_and_leaves_the_first_ones_flag_set() {
+        let flag = AtomicBool::new(false);
+        let first = Moving::start(&flag);
+        assert!(first.is_some());
+
+        assert!(Moving::start(&flag).is_none(), "one at a time");
+        assert!(
+            flag.load(Ordering::SeqCst),
+            "the refusal does not clear the move under way"
+        );
+
+        drop(first);
+        assert!(!flag.load(Ordering::SeqCst));
+        assert!(Moving::start(&flag).is_some());
+    }
 }
