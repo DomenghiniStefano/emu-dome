@@ -22,7 +22,7 @@ System v2.1) and the Screens artifact linked from `CLAUDE.md` «Interface and to
   `touch`, `tv-mode`, `updates`. Tailwind reads classes from the whole of `app/src`
   (`@source` in `design-system/index.css`), so a new folder needs no line there.
 - `composables/`: the `useX` functions used by two or more features or by the app root (`useDeviceLayout`,
-  `useListeners`, `useSettingsChanged`, `useToasts` with `useErrorSink`, `useUiMode`); `lib/`: plain modules and
+  `useItemFocusKept`, `useListeners`, `useSettingsChanged`, `useToasts` with `useErrorSink`, `useUiMode`); `lib/`: plain modules and
   helpers shared the same way (`cycle`, `settingsModel`, `controls`, `theme`, `appearance`…). A
   module only one feature uses moves into that feature's folder.
 - The root holds the app's wiring only: `main.ts`, `App.vue`, `emu.ts` (the only file that calls
