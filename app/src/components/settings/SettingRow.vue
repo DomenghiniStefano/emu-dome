@@ -18,6 +18,7 @@ import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { DateTimeField } from '@/design-system/components/date-time-field'
 import { Input } from '@/design-system/components/input'
+import { Link, LinkPlacement } from '@/design-system/components/link'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
@@ -49,6 +50,7 @@ import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
 import { rowActionIcon } from './rowActionIcon'
 import { jumpPlace, opensCloud } from './rowJumps'
+import { msg } from '@/lib/settingsModel'
 import { chosenList, onlyHere, swatchKey } from './settingRowModel'
 import { useRowChoose } from './useRowChoose'
 import { useSegmentsFit } from './useSegmentsFit'
@@ -99,6 +101,8 @@ const emit = defineEmits<{
   openCloud: []
   /** `go`: the row's page picked. */
   go: []
+  /** «Effetto schermo» on the Compatible method: open Video, where the method is chosen. */
+  openVideo: []
 }>()
 
 const { t, te, locale } = useI18n()
@@ -124,6 +128,14 @@ const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
 /** r11 «Informazioni»: the version stands in the control's place, not under the name. */
 const version = computed(() => (key.value === 'about.ver' ? desc.value : undefined))
 const disabled = computed(() => state.value.disabled)
+/** «Effetto schermo» on the Compatible method (a11-204): the row says why in its description, with
+ * the way to Video, and each card says what it needs. In the quick menu the lock line stays. */
+const effectsOff = computed(
+  () =>
+    !props.compact &&
+    key.value === 'fx.fxpick' &&
+    state.value.reason === 'settingsUi.lockedNeedsNative',
+)
 /** The place a `--jump` row leads to (rowJumps.ts). */
 const jump = computed(() => jumpPlace(props.entry))
 /** A row of this device only: «Solo su questo telefono». */
@@ -305,7 +317,6 @@ function setSwatch(id: string) {
   <SettingRow
     v-else
     ref="dsRow"
-    v-slot="p"
     :data-setting-key="key"
     :as="kind.type === 'toggle' || sheet ? 'label' : 'div'"
     :layout="sheet ? SettingLayout.Keep : layout"
@@ -322,7 +333,7 @@ function setSwatch(id: string) {
         ? levelName(state.inheritedFrom)
         : undefined
     "
-    :locked="locked"
+    :locked="effectsOff ? undefined : locked"
     :soon="soon"
     :badge="badge"
     :highlighted="highlighted"
@@ -330,167 +341,178 @@ function setSwatch(id: string) {
     @reset="emit('reset')"
     @go="emit('go')"
   >
-    <Text v-if="version" as="span" data-slot="ed-setting__value">{{ version }}</Text>
-    <Switch
-      v-else-if="kind.type === 'toggle'"
-      :id="p.controlId"
-      :model-value="value === true"
-      :labelledby="p.labelledby"
-      :describedby="p.describedby"
-      :disabled="p.disabled"
-      @update:model-value="set"
-    />
-    <RadioGroup
-      v-else-if="segments && !segmentsFit"
-      class="w-full"
-      :model-value="String(value ?? '')"
-      :label="name"
-      :aria-describedby="p.describedby"
-      :disabled="p.disabled"
-      @update:model-value="set"
-    >
-      <RadioGroupItem v-for="o in options" :key="o.id" :value="o.id" :disabled="!!o.why">{{
-        o.text
-      }}</RadioGroupItem>
-    </RadioGroup>
-    <Segmented
-      v-else-if="segments"
-      :model-value="String(value ?? '')"
-      :label="name"
-      :aria-describedby="p.describedby"
-      @update:model-value="v => typeof v === 'string' && v && set(v)"
-    >
-      <SegmentedItem
-        v-for="o in options"
-        :key="o.id"
-        :value="o.id"
-        :disabled="p.disabled || !!o.why"
-        >{{ o.text }}</SegmentedItem
-      >
-    </Segmented>
-    <Select
-      v-else-if="sheet"
-      :id="p.controlId"
-      :model-value="String(value ?? '')"
-      :options="selectOptions"
-      :form="SelectForm.Row"
-      sheet
-      :title="name"
-      :labelledby="p.labelledby"
-      :aria-describedby="p.describedby"
-      :disabled="p.disabled"
-      @update:model-value="set"
-    />
-    <Select
-      v-else-if="kind.type === 'choice' && kind.style === 'list'"
-      :model-value="String(value ?? '')"
-      :options="selectOptions"
-      :labelledby="p.labelledby"
-      :aria-describedby="p.describedby"
-      :disabled="p.disabled"
-      @update:model-value="set"
-    />
-    <Slider
-      v-else-if="kind.type === 'slider'"
-      :model-value="Number(value ?? kind.min)"
-      :min="kind.min"
-      :max="kind.max"
-      :step="kind.step"
-      :value-text="t(`settingsUi.unit.${kind.unit}`, { v: Number(value ?? 0) })"
-      :labelledby="p.labelledby"
-      :disabled="p.disabled"
-      @commit="set"
-    />
-    <Slider
-      v-else-if="marks"
-      :model-value="markAt"
-      :min="0"
-      :max="Math.max(0, options.length - 1)"
-      :step="1"
-      marks
-      :value-text="markText"
-      :labelledby="p.labelledby"
-      :disabled="p.disabled"
-      @update:model-value="(i: number) => (markDraft = i)"
-      @commit="setMark"
-    />
-    <DateTimeField
-      v-else-if="kind.type === 'dateTime'"
-      :model-value="dateDraft ?? String(value ?? '')"
-      :min-year="kind.minYear"
-      :max-year="kind.maxYear"
-      :locale="locale"
-      :labelledby="p.labelledby"
-      :describedby="p.describedby"
-      :disabled="p.disabled"
-      @update:model-value="v => (dateDraft = v)"
-      @commit="commitDate"
-    />
-    <Input
-      v-else-if="kind.type === 'text'"
-      :model-value="String(value ?? '')"
-      :aria-labelledby="p.labelledby"
-      :aria-describedby="p.describedby"
-      :placeholder="key === 'online.wfc' ? t('settings.online.wfc.value.none') : ''"
-      :disabled="p.disabled"
-      @change="(e: Event) => set((e.target as HTMLInputElement).value)"
-    />
-    <Swatches
-      v-else-if="kind.type === 'colour'"
-      :model-value="swatchValue"
-      :options="swatchOptions"
-      :labelledby="p.labelledby"
-      :describedby="p.describedby"
-      :disabled="p.disabled"
-      @update:model-value="setSwatch"
-    />
-    <!-- a screen layout: the C09 screens editor (the page asks for the console when its scope has
-         none with two screens); the touch controls: the C06 editor, one console at a time -->
-    <Button
-      v-else-if="kind.type === 'screenLayout' || kind.type === 'touchLayout'"
-      :size="ButtonSize.Small"
-      :icon="actionIcon"
-      :disabled="p.disabled || compact"
-      @click="emit('edit')"
-      >{{ buttonText }}</Button
-    >
-    <SettingFileAction
-      v-else-if="kind.type === 'file' || kind.type === 'action'"
-      :text="badgeOnly ? '' : buttonText"
-      :icon="actionIcon"
-      :file-state="fileState"
-      :in-button="KEEP_FILES.has(key) ? (fileState === noFile ? '' : fileState) : undefined"
-      :not-yet="state.notYet"
-      :disabled="disabled"
-      :loading="choosing"
-      :describedby="[p.labelledby, p.describedby].filter(Boolean).join(' ')"
-      @choose="choose"
-    />
-    <template v-else-if="kind.type === 'multi'">
-      <SettingOrder
-        :model-value="chosenList(value)"
-        :options="orderOptions"
-        :title="name"
+    <template v-if="effectsOff" #desc>
+      {{ t(`settingsUi.effectsOff.${schema.device}`) }}
+      <span class="block">
+        <Link :placement="LinkPlacement.Standalone" @click="emit('openVideo')">{{
+          t(msg.page('video'))
+        }}</Link>
+      </span>
+    </template>
+    <template #default="p">
+      <Text v-if="version" as="span" data-slot="ed-setting__value">{{ version }}</Text>
+      <Switch
+        v-else-if="kind.type === 'toggle'"
+        :id="p.controlId"
+        :model-value="value === true"
         :labelledby="p.labelledby"
+        :describedby="p.describedby"
         :disabled="p.disabled"
         @update:model-value="set"
-        @dialog="ordering = $event"
       />
-      <TvDialogHints v-if="ordering" />
+      <RadioGroup
+        v-else-if="segments && !segmentsFit"
+        class="w-full"
+        :model-value="String(value ?? '')"
+        :label="name"
+        :aria-describedby="p.describedby"
+        :disabled="p.disabled"
+        @update:model-value="set"
+      >
+        <RadioGroupItem v-for="o in options" :key="o.id" :value="o.id" :disabled="!!o.why">{{
+          o.text
+        }}</RadioGroupItem>
+      </RadioGroup>
+      <Segmented
+        v-else-if="segments"
+        :model-value="String(value ?? '')"
+        :label="name"
+        :aria-describedby="p.describedby"
+        @update:model-value="v => typeof v === 'string' && v && set(v)"
+      >
+        <SegmentedItem
+          v-for="o in options"
+          :key="o.id"
+          :value="o.id"
+          :disabled="p.disabled || !!o.why"
+          >{{ o.text }}</SegmentedItem
+        >
+      </Segmented>
+      <Select
+        v-else-if="sheet"
+        :id="p.controlId"
+        :model-value="String(value ?? '')"
+        :options="selectOptions"
+        :form="SelectForm.Row"
+        sheet
+        :title="name"
+        :labelledby="p.labelledby"
+        :aria-describedby="p.describedby"
+        :disabled="p.disabled"
+        @update:model-value="set"
+      />
+      <Select
+        v-else-if="kind.type === 'choice' && kind.style === 'list'"
+        :model-value="String(value ?? '')"
+        :options="selectOptions"
+        :labelledby="p.labelledby"
+        :aria-describedby="p.describedby"
+        :disabled="p.disabled"
+        @update:model-value="set"
+      />
+      <Slider
+        v-else-if="kind.type === 'slider'"
+        :model-value="Number(value ?? kind.min)"
+        :min="kind.min"
+        :max="kind.max"
+        :step="kind.step"
+        :value-text="t(`settingsUi.unit.${kind.unit}`, { v: Number(value ?? 0) })"
+        :labelledby="p.labelledby"
+        :disabled="p.disabled"
+        @commit="set"
+      />
+      <Slider
+        v-else-if="marks"
+        :model-value="markAt"
+        :min="0"
+        :max="Math.max(0, options.length - 1)"
+        :step="1"
+        marks
+        :value-text="markText"
+        :labelledby="p.labelledby"
+        :disabled="p.disabled"
+        @update:model-value="(i: number) => (markDraft = i)"
+        @commit="setMark"
+      />
+      <DateTimeField
+        v-else-if="kind.type === 'dateTime'"
+        :model-value="dateDraft ?? String(value ?? '')"
+        :min-year="kind.minYear"
+        :max-year="kind.maxYear"
+        :locale="locale"
+        :labelledby="p.labelledby"
+        :describedby="p.describedby"
+        :disabled="p.disabled"
+        @update:model-value="v => (dateDraft = v)"
+        @commit="commitDate"
+      />
+      <Input
+        v-else-if="kind.type === 'text'"
+        :model-value="String(value ?? '')"
+        :aria-labelledby="p.labelledby"
+        :aria-describedby="p.describedby"
+        :placeholder="key === 'online.wfc' ? t('settings.online.wfc.value.none') : ''"
+        :disabled="p.disabled"
+        @change="(e: Event) => set((e.target as HTMLInputElement).value)"
+      />
+      <Swatches
+        v-else-if="kind.type === 'colour'"
+        :model-value="swatchValue"
+        :options="swatchOptions"
+        :labelledby="p.labelledby"
+        :describedby="p.describedby"
+        :disabled="p.disabled"
+        @update:model-value="setSwatch"
+      />
+      <!-- a screen layout: the C09 screens editor (the page asks for the console when its scope has
+         none with two screens); the touch controls: the C06 editor, one console at a time -->
+      <Button
+        v-else-if="kind.type === 'screenLayout' || kind.type === 'touchLayout'"
+        :size="ButtonSize.Small"
+        :icon="actionIcon"
+        :disabled="p.disabled || compact"
+        @click="emit('edit')"
+        >{{ buttonText }}</Button
+      >
+      <SettingFileAction
+        v-else-if="kind.type === 'file' || kind.type === 'action'"
+        :text="badgeOnly ? '' : buttonText"
+        :icon="actionIcon"
+        :file-state="fileState"
+        :in-button="KEEP_FILES.has(key) ? (fileState === noFile ? '' : fileState) : undefined"
+        :not-yet="state.notYet"
+        :disabled="disabled"
+        :loading="choosing"
+        :describedby="[p.labelledby, p.describedby].filter(Boolean).join(' ')"
+        @choose="choose"
+      />
+      <template v-else-if="kind.type === 'multi'">
+        <SettingOrder
+          :model-value="chosenList(value)"
+          :options="orderOptions"
+          :title="name"
+          :labelledby="p.labelledby"
+          :disabled="p.disabled"
+          @update:model-value="set"
+          @dialog="ordering = $event"
+        />
+        <TvDialogHints v-if="ordering" />
+      </template>
+      <SettingCards
+        v-else-if="(kind.type === 'choice' && kind.style === 'cards') || kind.type === 'apply'"
+        :setting-key="key"
+        :options="options"
+        :apply="kind.type === 'apply'"
+        :value="String(value ?? '')"
+        :image-url="thumb"
+        :labelledby="p.labelledby"
+        :describedby="p.describedby"
+        :disabled="p.disabled || effectsOff"
+        :why="effectsOff ? t('settingsUi.needsNativeCard') : undefined"
+        @set="set"
+        @apply="askPreset"
+      />
     </template>
-    <SettingCards
-      v-else-if="(kind.type === 'choice' && kind.style === 'cards') || kind.type === 'apply'"
-      :setting-key="key"
-      :options="options"
-      :apply="kind.type === 'apply'"
-      :value="String(value ?? '')"
-      :image-url="thumb"
-      :labelledby="p.labelledby"
-      :describedby="p.describedby"
-      :disabled="p.disabled"
-      @set="set"
-      @apply="askPreset"
-    />
   </SettingRow>
   <PresetConfirmDialog
     v-if="pendingPreset"

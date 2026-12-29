@@ -254,10 +254,21 @@ describe('screen picks', () => {
       value,
       locked: key => (key === 'fx.fxpick' ? 'settingsUi.lockedNeedsNative' : null),
     })
-    expect(picks.filter(p => p.available).map(p => p.id)).toEqual([ScreenPickId.Sharp])
-    // Its card says why (SCHERMATE: the effects on Compatible are off with the reason).
-    expect(picks[2]?.why).toBe('settingsUi.lockedNeedsNative')
+    // The picks with no effect stay: smoothing works on both methods (a11-204).
+    expect(picks.filter(p => p.available).map(p => p.id)).toEqual([
+      ScreenPickId.Sharp,
+      ScreenPickId.Soft,
+    ])
+    expect(picks[2]?.why).toBe('settingsUi.needsNativeCard')
     expect(picks[0]?.why).toBeNull()
+  })
+
+  it('keeps «Pixel netti» usable on Compatible with an effect stored', () => {
+    const picks = screenPicks({
+      value: key => (key === 'fx.fxpick' ? 'lcd' : value(key)),
+      locked: key => (key === 'fx.fxpick' ? 'settingsUi.lockedNeedsNative' : null),
+    })
+    expect(picks[0]?.available).toBe(true)
   })
 
   it('changes only the values that differ', () => {

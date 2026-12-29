@@ -2670,6 +2670,12 @@
     "lockedPhone": "Solo su questo telefono.",
     "lockedDesktop": "Solo su questo computer.",
     "lockedNeedsNative": "Richiede il metodo di visualizzazione Accelerato. Sceglilo nel menu rapido, in «Schermi e immagine».",
+    "needsNativeCard": "Serve il metodo «Accelerato»",
+    "presetByHand": "Hai regolato a mano dimensione, effetto o smussatura. Scegli un preset per cambiarli insieme.",
+    "effectsOff": {
+      "desktop": "Gli effetti funzionano solo con il metodo «Accelerato». Questo computer usa «Compatibile».",
+      "phone": "Gli effetti funzionano solo con il metodo «Accelerato». Questo telefono usa «Compatibile»."
+    },
     "lockedConsole": "Non disponibile su questa console. Il suo emulatore non ha questa opzione.",
     "layoutEditor": {
       "screens": {
