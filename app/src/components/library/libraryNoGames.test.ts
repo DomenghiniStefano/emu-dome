@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { markRaw, nextTick } from 'vue'
 import type { CloudGame, CloudStatus } from '@/emu'
 import { cloud, forgetGames } from '@/components/cloud/cloudState'
+import type { LibraryGame } from '@/emu'
 import { Progress } from '@/design-system/components/progress'
 import { SectionPage } from '@/design-system/components/section-page'
 import { i18n } from '@/i18n'
@@ -122,6 +123,13 @@ describe('LibraryView in E02', () => {
     shell.phone = true
     show()
     expect(shell.action()).not.toBeNull()
+  })
+
+  it('lists no game the user hid', () => {
+    e02()
+    library.games = [{ id: drive.id, hidden: true, available: false } as LibraryGame]
+    const w = show()
+    expect(states(w)).toEqual({ reading: false, e02: false, l02: true })
   })
 
   it('leaves both ways to L02 itself with nothing on Drive', () => {

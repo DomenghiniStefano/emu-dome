@@ -191,7 +191,11 @@ const play = (g: LibraryGame) => open(g, resumes(g) ? 'newest' : undefined)
 const { busy, addFolder, addFiles } = useAddGames()
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
 const empty = computed(() => library.loaded && local.value.length === 0)
-const onlyDrive = computed(() => empty.value && drive.games.value.length > 0)
+/** E02's games: not the ones the user hid, unless shown (Settings' «Giochi nascosti»). */
+const downloadable = computed(() =>
+  drive.games.value.filter(g => show.hidden || !ownGame(g.id)?.hidden),
+)
+const onlyDrive = computed(() => empty.value && downloadable.value.length > 0)
 /** No game here and Drive yet to answer: which empty state it is is not known. */
 const waiting = computed(() => (empty.value ? drive.pending.value : null))
 // The search's scene takes the place of the empty state's focused button, and goes when it ends.
@@ -259,7 +263,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
     </template>
     <LibraryDriveEmpty
       v-else-if="onlyDrive"
-      :games="drive.games.value"
+      :games="downloadable"
       :download="drive.download"
       :share="drive.share"
       :error="library.error"

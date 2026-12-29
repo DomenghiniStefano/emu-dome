@@ -3,6 +3,7 @@
 // locali», a02-012): `ed-illo--cloud`, the games with «Scarica» (the first one the High), then
 // «Scegli una cartella…».
 import { FolderOpen } from '@lucide/vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import {
@@ -14,6 +15,7 @@ import {
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import type { RemoteDownload } from '@/design-system/components/game'
 import { List } from '@/design-system/components/list'
+import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import type { CloudGame } from '@/emu'
 import DriveGameRow from './DriveGameRow.vue'
 import { EMPTY } from './variants'
@@ -33,6 +35,9 @@ const emit = defineEmits<{
   chooseFolder: []
 }>()
 const { t } = useI18n()
+// The TV keys' bar names what its buttons do, not a cover's keys (as L02).
+onMounted(() => (tvLibraryAt.value = 'empty'))
+onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
 </script>
 
 <template>
