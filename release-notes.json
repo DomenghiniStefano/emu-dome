@@ -1,10 +1,12 @@
 {
   "0.1.1": {
     "en": [
-      "Domì and the scenes of opening and closing a game, the first start and the game search show in full again."
+      "Domì and the scenes of opening and closing a game, the first start and the game search show in full again.",
+      "On the phone, «Read» on a news item and the other shortcuts into Settings open their page directly; pages no longer show through each other while they slide."
     ],
     "it": [
-      "Domì e le scene di apertura e chiusura del gioco, del primo avvio e della ricerca dei giochi si vedono di nuovo per intero."
+      "Domì e le scene di apertura e chiusura del gioco, del primo avvio e della ricerca dei giochi si vedono di nuovo per intero.",
+      "Sul telefono, «Leggi» su una novità e le altre scorciatoie verso le Impostazioni aprono subito la loro pagina; le pagine non si vedono più una attraverso l’altra mentre scorrono."
     ]
   },
   "0.1.0": {
