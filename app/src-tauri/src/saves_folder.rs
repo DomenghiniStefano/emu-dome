@@ -337,7 +337,10 @@ fn relocate_saves(app: &AppHandle, to: Option<String>) -> Result<(), ErrorCode> 
         return Err(ErrorCode::SavesMoveRunning);
     };
     let current = state.saves.lock().clone();
-    saves_move::relocate(&places, &current, &to, now_ms())?;
+    // The files there are not the ones synced: the sync forgets each game's base before they are
+    // taken (under the gate held above), so a difference with Drive is a conflict, never a push.
+    let mut forget = || crate::cloud::forget_game_bases(app);
+    saves_move::relocate(&places, &current, &to, now_ms(), &mut forget)?;
     let located = saves_move::locate(&places);
     app.state::<SharedHealth>()
         .set(Part::SavesFolder, located.problem.clone());
