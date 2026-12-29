@@ -354,8 +354,9 @@ forbid 'invoke outside emu.ts' 'Call the command through a typed function in app
 # "Lucide icons, no emoji": emoji and decorative symbols (U+2600-27BF dingbats such as check
 # marks, U+2B00-2BFF, U+1F000-1FAFF, the emoji selector U+FE0F) in the UI and in the Rust
 # sources (error messages reach the UI). Cannot see an emoji built from code points at runtime.
+# Binary files (images) are skipped (-I): their bytes can match the ranges by chance.
 forbid 'no emoji' 'Use a Lucide icon or plain text.' \
-	git grep --untracked -nP '[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]' -- app/src app/src-tauri/src crates
+	git grep --untracked -I -nP '[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{FE0F}]' -- app/src app/src-tauri/src crates
 
 # "User interface: never hardcoded": text nodes and static placeholder / title / aria-label /
 # alt / label attributes in the .vue templates must go through t(). The rules, the exemptions
