@@ -12,7 +12,7 @@ before working on any area listed here, and update it in the same commit as a ch
   drives mGBA only, `video.res3d` / `video.texf` / `perf.cpuclock` Azahar only; elsewhere their rows are disabled
   with the reason (`CoreProfile::unsupported_settings`). The game's clock (`saves.rtc`, Trello #102) drives melonDS
   DS only (`melonds_start_time_mode` real / relative / absolute, applied when the game opens again): «Shifted» reads
-  `saves.rtcdays` / `rtchours` / `rtcminutes` (days past 14 round to the core's 30, 60… 364), «Fixed» reads
+  `saves.rtcdays` / `rtchours` / `rtcminutes` (past 14 days the slider offers only the core's 30, 60… 364, the slider's `values`; one stored between them is kept and the core takes the nearest), «Fixed» reads
   `saves.rtcdate` (`Kind::DateTime`, local `YYYY-MM-DDTHH:MM`, 2000–2099); mGBA and Azahar declare no clock
   option, so the rows are disabled on GB / GBC / GBA / 3DS with the reason. The 3DS rows are phase 3, the current phase
   (`CURRENT_PHASE`), so they are shown on every device, though no desktop release ships Azahar. The interface does not show `emu://core-restart` yet. The «All … options»
@@ -542,12 +542,12 @@ before working on any area listed here, and update it in the same commit as a ch
   screen and sent at most every 33 ms, only on a change. Its place and size are kept on this device (`pad.idplace`,
   not synced). There is no controller combo to show it. It is a webview element, so it is never in a screenshot;
   not run on a device by the checks.
-- What the interface's design draws and the backend does not give yet: a library scan's events name no folder (the
-  scene has no «Nella cartella» line); Home is not in `PadState`, so the first run's button test has no «Premi Home
-  per uscire»; a cheat is name, code and switch only (no format: the row and the quick menu give the line count, the
-  form's «Formato» stays «Automatico»); nothing says ahead that a slot may not load; a game's details know neither
-  its quick slot outside a running session (no «Rapido» tag) nor tag the automatic save with its interval; no notice
-  or activity entry for a sync of one file or a failed one.
+- What the interface's design draws and the backend does not give yet: Home is not in `PadState`, so the first
+  run's button test has no «Premi Home per uscire»; a cheat is name, code and switch only (no format: the row and
+  the quick menu give the line count, the form's «Formato» stays «Automatico»); no notice or activity entry for a
+  sync of one file or a failed one. A disconnected disk is told apart only where the folder's spelling names a
+  volume (a drive letter, `/media`, `/run/media`, `/mnt`, `/Volumes`, an Android SD card's tree): a network share
+  (`\\server\share`) reads as a folder out of reach.
 - The design draws and the interface does not yet: the previews of the screen effect presets (no frame to show
   outside a game); in-page search results on the desktop and TV in the page's blocks; the old page darkening under a
   page that comes in.

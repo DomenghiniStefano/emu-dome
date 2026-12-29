@@ -149,7 +149,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `LOADING_BUDGET` (7 s) per tree for the whole scan; once spent, its tree is `not_ready`:
                          not unreachable, its games not found and their cache
                          entries kept as they were, its later loading listings not waited for; progress is sent
-                         before each document is opened; `location_rank` makes the same game found in
+                         before each document is opened, each naming the library folder it is in («Nella cartella …»);
+                         `location_rank` makes the same game found in
                          several places keep the device's own storage over a cloud provider's;
                          a game belongs to the deepest chosen folder that holds it (#468: a chosen
                          folder inside another is walked as its own, `holds`; removing a folder,
@@ -299,7 +300,7 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          data folders (old_data_dirs: beside the new ones on desktop, none on Android),
                          paths.rs (how long a path this process can create: `path_limits`, Windows long
                          paths for the process and the `LongPathsEnabled` policy, read only);
-                         storage.rs (`disk_space`: the room on a path's volume, fs2, every system; E13),
+                         storage.rs (`disk_space`: the room on a path's volume, fs2, every system; E13; `volume_missing`: a library folder's disk or card not there),
                          `open_folder` / `OPEN_FOLDER` (a folder in the system's file manager: Explorer,
                          xdg-open; none on Android), `CONTENT_LINKS_DIR`,
                          `move_to_background` (Android's back at the shell's root: `SystemBridge.moveToBack`;
@@ -512,7 +513,8 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          or sent nothing does not), `sync_all` / `sync_start`,
                          `games` (one `list_all` + one download per device's library list, a few at a
                          time, never one per game; its rows kept; the other devices' lists told as
-                         `Notice::OtherDevices`, also by `read_other_devices` after the sync at start,
+                         `Notice::OtherDevices`, also by `read_other_devices` after the sync at start; each list's `updated`
+                         kept for `devices`, the «Dispositivi» page's `cloud_devices`,
                          #185) / `game_row` (a row after an action,
                          from those rows, no Drive call, #187) / `upload_game` (quota checked) /
                          `download_game` (room checked first through the injected `FreeSpace`, the
