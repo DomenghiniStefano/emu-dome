@@ -42,6 +42,11 @@ export type NoticeIcon =
   | 'video'
   | 'controller'
   | 'data'
+  // The lines of the Cloud's «Attività» alone (`isHistory`).
+  | 'upload'
+  | 'download'
+  | 'settings'
+  | 'failed'
 
 /** One notification in words. */
 export interface NoticeView {
@@ -79,6 +84,26 @@ function syncDoneText(uploaded: number, downloaded: number, t: Words['t']): stri
   }
   if (uploaded > 0) return t('notifications.kind.syncDone.uploaded', { n: uploaded }, uploaded)
   return t('notifications.kind.syncDone.downloaded', { n: downloaded }, downloaded)
+}
+
+type Kind = Notification['notice']['kind']
+const HISTORY: ReadonlySet<Kind> = new Set<Kind>(['savesSynced', 'settingsSynced', 'syncFailed'])
+
+/** A line of the sync's history (Rust's `Notice::is_log`): «Attività» shows it, the bell does not. */
+export const isHistory = (n: Notification) => HISTORY.has(n.notice.kind)
+
+/** What a game's saves moved, in words with no full stop, as «Attività» draws them. */
+function savesMovedText(uploaded: number, downloaded: number, t: Words['t']): string {
+  if (uploaded > 0 && downloaded > 0) {
+    return t('notifications.kind.savesSynced.both', { uploaded, downloaded })
+  }
+  if (uploaded > 0) return t('notifications.kind.savesSynced.uploaded', { n: uploaded }, uploaded)
+  return t('notifications.kind.savesSynced.downloaded', { n: downloaded }, downloaded)
+}
+
+function movedIcon(uploaded: number, downloaded: number): NoticeIcon {
+  if (uploaded > 0 && downloaded > 0) return 'sync'
+  return uploaded > 0 ? 'upload' : 'download'
 }
 
 /** `device`: the schema's; on a phone the no-audio notice says what its button does there (no
@@ -141,6 +166,36 @@ export function noticeView(
         tone: NoticeTone.Faint,
         action: null,
       }
+    case 'savesSynced': {
+      const moved = savesMovedText(notice.uploaded, notice.downloaded, t)
+      return {
+        title: moved,
+        game: notice.game,
+        gameTitle: notice.title,
+        text: moved,
+        icon: movedIcon(notice.uploaded, notice.downloaded),
+        tone: NoticeTone.Faint,
+        action: null,
+      }
+    }
+    case 'settingsSynced': {
+      const files = notice.uploaded + notice.downloaded
+      return {
+        ...none,
+        title: t('notifications.kind.settingsSynced.title'),
+        text: t('notifications.kind.settingsSynced.text', { n: files }, files),
+        icon: 'settings',
+        tone: NoticeTone.Faint,
+      }
+    }
+    case 'syncFailed':
+      return {
+        ...none,
+        title: t('notifications.kind.syncFailed.title'),
+        text: t(`notifications.kind.syncFailed.reason.${notice.reason}`),
+        icon: 'failed',
+        tone: NoticeTone.Warning,
+      }
     case 'updateReady':
       return {
         ...none,
@@ -201,6 +256,9 @@ export function isToDo(n: Notification): boolean {
     case 'syncDone':
     case 'news':
     case 'controllerConnected':
+    case 'savesSynced':
+    case 'settingsSynced':
+    case 'syncFailed':
       return false
   }
 }

@@ -5,6 +5,7 @@ import type { Component } from 'vue'
 import {
   AudioLines,
   BookOpen,
+  CircleX,
   CloudOff,
   Download,
   Gamepad2,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   Settings,
   Smartphone,
+  Upload,
 } from '@lucide/vue'
 import { BannerTone } from '@/design-system/components/banner'
 import { NoticeTone, type NoticeAction, type NoticeIcon } from './notifications'
@@ -33,6 +35,10 @@ export const NOTICE_ICON: Record<NoticeIcon, Component> = {
   video: MonitorX,
   controller: Gamepad2,
   data: HardDrive,
+  upload: Upload,
+  download: Download,
+  settings: Settings,
+  failed: CircleX,
 }
 
 export const NOTICE_ACTION_ICON: Record<NoticeAction, Component> = {
