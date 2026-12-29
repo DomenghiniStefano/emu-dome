@@ -2810,3 +2810,28 @@ async fn a_game_opening_while_its_saves_move_stops_the_run_before_it_goes_on() {
     assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"base");
     assert!(s.waiting(), "left for after the game");
 }
+
+#[tokio::test]
+async fn a_pending_push_leaves_a_game_that_is_opening_as_it_is() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("pending-opening");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    drive.offline_after(Some(0));
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    // Opening: not yet the open game the retry is told of.
+    *playing.lock() = Some(key());
+    retry(&s, None, prefs, later()).await;
+    s.push_pending(&prefs, &[game()], None).await.unwrap();
+    assert_eq!(s.status(ON).pending, vec![key()]);
+    assert!(on_drive(&drive, "game.sav").is_none());
+
+    *playing.lock() = None;
+    retry(&s, None, prefs, later() + MAX_DELAY).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+}

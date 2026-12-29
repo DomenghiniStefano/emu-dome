@@ -1717,14 +1717,16 @@ impl<D: DriveApi> CloudService<D> {
             }
             return Ok(Outcome::default());
         }
-        self.push_with(prefs, game, true).await
+        // Not asked whether the game is in use: this is its own exit's push, run while the
+        // session that ended may still hold its files.
+        self.push_with(prefs, game, true, false).await
     }
 
     /// «Riprova» on the bar of a push after exit that failed (#195): `game`'s push again,
     /// whatever the moment settings say (the user asked), told on `cloud://push`. Not for the
     /// open game (the app refuses it).
     pub async fn push_again(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
-        self.push_with(prefs, game, true).await
+        self.push_with(prefs, game, true, true).await
     }
 
     /// `game`'s «in use» marker of this device says its saves did not go up (the push after
@@ -1746,16 +1748,18 @@ impl<D: DriveApi> CloudService<D> {
     /// pending push at start, or after exit through [`CloudService::push_after_exit`]). Only a
     /// push that went through takes it off the pending list.
     pub async fn push_game(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
-        self.push_with(prefs, game, false).await
+        self.push_with(prefs, game, false, true).await
     }
 
     /// [`CloudService::push_game`]; `tell`: its start and end on `cloud://push` too (the end
-    /// before the status, so the interface tells a failure once, on its bar).
+    /// before the status, so the interface tells a failure once, on its bar). `closed_only`: a
+    /// pending push, which leaves a game that is opening or open as it is.
     async fn push_with(
         &self,
         prefs: &Prefs,
         game: &GameRef,
         tell: bool,
+        closed_only: bool,
     ) -> Result<Outcome, SyncError> {
         if !prefs.saves {
             // Nothing of it syncs: it waits for nothing either.
@@ -1775,7 +1779,7 @@ impl<D: DriveApi> CloudService<D> {
             self.tell_push(game, PushState::Started);
         }
         self.progress(Phase::Pushing, Some(&game.key), 0, 0);
-        let result = self.push_inner(prefs, game).await;
+        let result = self.push_inner(prefs, game, closed_only).await;
         self.progress(Phase::Done, Some(&game.key), 0, 0);
         // Before anyone is told: the status that follows lists the game as waiting.
         if let Err(e) = &result {
@@ -1783,14 +1787,18 @@ impl<D: DriveApi> CloudService<D> {
         }
         if tell {
             let state = match &result {
-                Ok(_) => PushState::Done,
-                Err(e) => PushState::Failed {
+                Ok(Some(_)) => Some(PushState::Done),
+                // Left alone, the game opening: the push after its exit tells.
+                Ok(None) => None,
+                Err(e) => Some(PushState::Failed {
                     error: ErrorCode::from(e.clone()),
-                },
+                }),
             };
-            self.tell_push(game, state);
+            if let Some(state) = state {
+                self.tell_push(game, state);
+            }
         }
-        self.finish(Some(&game.key), result)
+        self.finish(Some(&game.key), result.map(Option::unwrap_or_default))
     }
 
     fn tell_push(&self, game: &GameRef, state: PushState) {
@@ -1812,14 +1820,32 @@ impl<D: DriveApi> CloudService<D> {
         }));
     }
 
-    async fn push_inner(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
+    /// The push's work; `None`: nothing was done, the marker and the pending entry as they
+    /// were (`closed_only` and the game opening or open, or opened while it ran).
+    async fn push_inner(
+        &self,
+        prefs: &Prefs,
+        game: &GameRef,
+        closed_only: bool,
+    ) -> Result<Option<Outcome>, SyncError> {
         let waiting = std::time::Instant::now();
         // Another run on the same game (a heartbeat, a pull, a sync) delays the push's first
         // byte (the bar says «getting the files ready» meanwhile, #237); a run on another game
         // does not.
-        let Some(held) = self.lock_area(game.key.as_str(), "push", None).await else {
-            return Ok(Outcome::default());
+        // Held until what went is recorded: a game opening waits for that too.
+        let Some(_held) = self.lock_area(game.key.as_str(), "push", None).await else {
+            return Ok(None);
         };
+        let on = if closed_only {
+            let Some(on) = self.take_closed(&game.key) else {
+                return Ok(None);
+            };
+            Some(on)
+        } else {
+            None
+        };
+        // Set only for a pending push, by a game opening.
+        let stop = on.as_ref().map(|o| o.stop.clone()).unwrap_or_default();
         log::info!(
             "cloud: push of {} starts after {} ms waiting for its game",
             game.key,
@@ -1831,12 +1857,20 @@ impl<D: DriveApi> CloudService<D> {
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pushing, Some(&key), done, total);
         let titles = self.titles();
-        let out = Syncer::new(&self.drive, &self.index, device)
+        let drive = Stoppable::new(&self.drive, &stop);
+        let pushed = Syncer::new(&drive, &self.index, device)
             .with_titles(&titles)
             .with_progress(&progress)
             .push_after_exit(&area, now_ms())
-            .await?;
-        drop(held);
+            .await;
+        let out = match pushed {
+            Ok(out) if !stop.load(Ordering::SeqCst) => out,
+            Err(e) if !stop.load(Ordering::SeqCst) => return Err(e),
+            Ok(_) | Err(_) => {
+                log::info!("cloud: {} stays pending, it is opening", game.key);
+                return Ok(None);
+            }
+        };
         self.record_conflicts(game, out.conflicts.clone())?;
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);
@@ -1845,7 +1879,7 @@ impl<D: DriveApi> CloudService<D> {
                 d.last_sync = Some(now_ms());
             }
         })?;
-        Ok(out)
+        Ok(Some(out))
     }
 
     /// While `game` runs, at `moment` (Android going to the background once the session flushed
@@ -2139,9 +2173,11 @@ impl<D: DriveApi> CloudService<D> {
         self.learn_title(game);
         let _busy = self.begin();
         self.progress(Phase::Pushing, Some(&game.key), 0, 0);
-        let result = self.push_inner(prefs, game).await;
+        let result = self.push_inner(prefs, game, true).await;
         self.progress(Phase::Done, Some(&game.key), 0, 0);
-        result?;
+        if result?.is_none() {
+            return Ok(());
+        }
         let told = self.live.lock().told_failed.contains(&game.key);
         if told {
             self.tell_push(game, PushState::Done);
