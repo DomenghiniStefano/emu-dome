@@ -63,7 +63,7 @@ mod video;
 mod window;
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Instant, SystemTime};
 
@@ -133,8 +133,12 @@ struct AppState {
     hotkeys: Arc<hotkeys::HotkeyRunner>,
     data_dir: PathBuf,
     /// This device's saves' folder (`saves.savedir`): `<app data>/saves`, or the folder the user
-    /// moved them to (`saves_folder.rs`). Changed only by a move, while no game is open.
-    saves_root: Mutex<PathBuf>,
+    /// moved them to, as the start found it (`saves_folder.rs`). Changed only by a move or a
+    /// relocation, while no game is open.
+    saves: Mutex<emudome_core::saves_move::Located>,
+    /// A move of the saves is under way: no second one, no game opening, no save written, no
+    /// sync of them meanwhile ([`AppState::saves_ready`]).
+    saves_moving: AtomicBool,
     resource_dir: Option<PathBuf>,
     /// The close flow (Trello #86): the window's X, quitting, closing or switching the game
     /// wait for the exit writes off the event loop, with progress on `emu://closing`.
@@ -149,13 +153,27 @@ struct AppState {
 }
 
 impl AppState {
+    /// Where the saves are (even when they cannot be used now): for what only names the folder,
+    /// or reads it at start (the migration). What reads or writes a save asks
+    /// [`AppState::saves_ready`].
     fn save_dir(&self) -> PathBuf {
-        self.saves_root.lock().clone()
+        self.saves.lock().root.clone()
     }
 
-    /// The saves moved to `root` (`saves_folder.rs`).
-    fn set_save_dir(&self, root: PathBuf) {
-        *self.saves_root.lock() = root;
+    /// The saves' folder if the saves can be read and written now: not while they move
+    /// (`savesMoveRunning`), nor while the location file is unreadable or the folder chosen is
+    /// not there (looked at now: a disk plugged in again makes it ready). A custom folder is never
+    /// made here: only EmuDome's own is made by the writers that need it.
+    fn saves_ready(&self) -> Result<PathBuf, ErrorCode> {
+        if self.saves_moving.load(Ordering::SeqCst) {
+            return Err(ErrorCode::SavesMoveRunning);
+        }
+        self.saves.lock().ready()
+    }
+
+    /// The saves are in another folder now (`saves_folder.rs`).
+    fn set_saves(&self, located: emudome_core::saves_move::Located) {
+        *self.saves.lock() = located;
     }
 
     /// Lets go of every key (menu opened, focus lost): the open game's keyboard buttons, and the
@@ -415,7 +433,7 @@ pub fn run() {
                 health.set(health::Part::DataFolder, Some(problem));
             }
             // Where this device keeps its saves (`saves.savedir`), before anything reads them.
-            let saves_root = saves_folder::locate(app, &data_dir, &health)?;
+            let saves_located = saves_folder::locate(app, &data_dir, &health)?;
 
             let current: CurrentShared = Arc::default();
             // Android: the back button (as the controller's menu button / B), the launch
@@ -544,7 +562,8 @@ pub fn run() {
                 background: Mutex::default(),
                 hotkeys,
                 data_dir,
-                saves_root: Mutex::new(saves_root),
+                saves: Mutex::new(saves_located),
+                saves_moving: AtomicBool::new(false),
                 resource_dir: app.path().resource_dir().ok(),
                 closer: closing::Closer::default(),
                 opening: Mutex::new(()),
@@ -705,6 +724,7 @@ pub fn run() {
             saves_folder::saves_location,
             saves_folder::saves_pick_folder,
             saves_folder::saves_move,
+            saves_folder::saves_relocate,
             migration::saves_migration_status,
             first_run::first_run_show,
             first_run::first_run_done,

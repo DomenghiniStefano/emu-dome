@@ -27,9 +27,14 @@ pub struct CheatsDto {
     cheats: Vec<Cheat>,
 }
 
-fn files(app: &AppHandle, game: &GameKey) -> GameFiles {
+/// The game's files, where the saves are now: refused while they cannot be used (their folder
+/// not there, a move under way), so a chosen folder is never made by a cheat written into it.
+fn files(app: &AppHandle, game: &GameKey) -> Result<GameFiles, ErrorCode> {
     crate::migration::wait(app);
-    GameFiles::new(&app.state::<AppState>().save_dir(), game)
+    Ok(GameFiles::new(
+        &app.state::<AppState>().saves_ready()?,
+        game,
+    ))
 }
 
 /// The game's cheats; `cheatsReadFailed` when the file is there but unreadable.
@@ -80,7 +85,7 @@ fn ensure_supported(game: &GameKey) -> Result<(), ErrorCode> {
 pub async fn cheats_get(app: AppHandle, game: GameKey) -> Result<CheatsDto, ErrorCode> {
     crate::blocking(app, move |app| {
         let supported = cheats::supported(game.console());
-        let cheats = current(&files(app, &game))?;
+        let cheats = current(&files(app, &game)?)?;
         let formats = cheats::formats(game.console()).to_vec();
         Ok(CheatsDto {
             supported,
@@ -112,7 +117,7 @@ pub async fn cheats_set(
         if let Some(line) = cheats::malformed_line(game.console(), &list) {
             return Err(ErrorCode::CheatMalformed { line });
         }
-        let files = files(app, &game);
+        let files = files(app, &game)?;
         // Never over a file that does not read.
         current(&files)?;
         store(app, &game, &files, &list)?;
@@ -143,7 +148,7 @@ fn pick_failed(e: PickFileError) -> ErrorCode {
 pub async fn cheats_import(app: AppHandle, game: GameKey) -> Result<Option<Vec<Cheat>>, ErrorCode> {
     crate::blocking(app, move |app| {
         ensure_supported(&game)?;
-        let files = files(app, &game);
+        let files = files(app, &game)?;
         // Read first: an unreadable file is said before the picker opens.
         let mut list = current(&files)?;
         let picked = match emudome_platform::pick_cheats_file(app, cheats::MAX_IMPORT_BYTES) {

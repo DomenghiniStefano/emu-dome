@@ -5,23 +5,29 @@
 //! - At start ([`locate`]), before anything reads a save: the folder of the location file, or
 //!   `<app data>/saves`; a problem (the file unreadable, the folder not there) on `emu://health`
 //!   (`Part::SavesFolder`).
+//! - While the saves cannot be used (`AppState::saves_ready`: the location file unreadable, the
+//!   folder chosen not there, looked at each time, or a move under way) no game opens
+//!   (`game.rs`), no save is written, and the sync leaves them alone (`cloud.rs` hands the
+//!   service a closure over it). A chosen folder is never made: only EmuDome's own.
 //! - The move ([`saves_move`]), on a blocking thread, after the one-time migration: refused on
 //!   Android (`savesMoveUnavailable`: a folder picked there is a document tree, and the cores take
-//!   their save folder as a path), while a game opens, is open or closing (`savesMoveGameOpen`;
-//!   `AppState::opening` is held for the whole move, so no game opens meanwhile), and while a
-//!   Drive sync runs (`savesMoveSyncRunning`; the service's runs are held off for the whole move,
-//!   those that start meanwhile wait). Its progress on `saves://move-progress`, at most every
+//!   their save folder as a path), while another move runs (`savesMoveRunning`), after a game was
+//!   let go in this run (`savesMoveNeedsRestart`: its thread may still write), while a game
+//!   opens, is open or closing (`savesMoveGameOpen`; `AppState::opening` is held for the whole
+//!   move, so no game opens meanwhile), and while a Drive sync runs (`savesMoveSyncRunning`; the
+//!   service's runs are held off for the whole move, those that start meanwhile wait, then read
+//!   where the saves are by then). Its progress on `saves://move-progress`, at most every
 //!   [`PROGRESS_EVERY`] and at the last file. Once the copy is checked and the location written,
-//!   the app (`AppState::save_dir`), the sync and the health follow the new folder; then the old
-//!   copies go.
-//! - Blind spot: a sync service made for the first time while a move runs (no sync had run yet
-//!   in this run, and the user signs in meanwhile) takes the old folder; the next start reads the
-//!   new one.
+//!   the app (`AppState::saves`) and the health follow the new folder; then the old copies go.
+//! - The relocation ([`saves_relocate`]): the folder chosen is gone for good, or the location
+//!   file unreadable; the saves are looked for in a folder that holds them already, or in
+//!   EmuDome's own. Nothing is copied or removed.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use emudome_core::saves_move::{self, Move, Places, Progress};
+use emudome_core::saves_move::{self, Located, Move, Places, Progress};
 use emudome_core::{ErrorCode, IoCause};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -47,6 +53,9 @@ pub struct LocationDto {
     pub unfinished: Option<String>,
     /// Whether the saves can move on this system (not on Android).
     pub movable: bool,
+    /// Why the saves cannot be used now (`savesFolderMissing`, `savesLocationUnreadable`),
+    /// looked at now: «Scegli la cartella» then tells where they are ([`saves_relocate`]).
+    pub problem: Option<ErrorCode>,
 }
 
 /// How far the move is. TypeScript: `SavesMoveProgress` (generated).
@@ -82,8 +91,29 @@ pub struct MovedDto {
     pub custom: bool,
     /// The files moved.
     pub files: u64,
-    /// The files that stayed in the old folder (not equal to their copy, or not removable).
+    /// EmuDome's files that stayed in the old folder (not equal to their copy, or not removable).
     pub left: u64,
+    /// The entries of the old folder that are not EmuDome's: never moved nor removed.
+    pub others: u64,
+    /// What an earlier move had left in EmuDome's own folder was set aside, whole, in a
+    /// `saves-leftover-…` folder beside it before the saves came back.
+    pub set_aside: bool,
+}
+
+/// Held while the saves move or are relocated: a second one is refused, and
+/// `AppState::saves_ready` says `savesMoveRunning` meanwhile.
+struct Moving<'a>(&'a AtomicBool);
+
+impl<'a> Moving<'a> {
+    fn start(flag: &'a AtomicBool) -> Option<Self> {
+        (!flag.swap(true, Ordering::SeqCst)).then_some(Self(flag))
+    }
+}
+
+impl Drop for Moving<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 fn now_ms() -> u64 {
@@ -105,8 +135,20 @@ fn places<R: tauri::Runtime, M: Manager<R>>(app: &M) -> tauri::Result<Places> {
     })
 }
 
+/// The folder a command names (`None`: EmuDome's own), absolute only.
+fn target(places: &Places, to: Option<String>) -> Result<PathBuf, ErrorCode> {
+    let to = to.map_or_else(|| places.default_root.clone(), PathBuf::from);
+    if !to.is_absolute() {
+        log::warn!("saves folder: {} is not an absolute path", to.display());
+        return Err(ErrorCode::SavesMoveFailed {
+            cause: IoCause::NotFound,
+        });
+    }
+    Ok(to)
+}
+
 /// At start: this device's saves' folder (`data`: the app data folder), the problem on the health.
-pub fn locate(app: &tauri::App, data: &Path, health: &SharedHealth) -> tauri::Result<PathBuf> {
+pub fn locate(app: &tauri::App, data: &Path, health: &SharedHealth) -> tauri::Result<Located> {
     let places = Places {
         local: crate::dirs::local(app)?,
         default_root: data.join("saves"),
@@ -123,8 +165,8 @@ pub fn locate(app: &tauri::App, data: &Path, health: &SharedHealth) -> tauri::Re
             to.display()
         );
     }
-    health.set(Part::SavesFolder, located.problem);
-    Ok(located.root)
+    health.set(Part::SavesFolder, located.problem.clone());
+    Ok(located)
 }
 
 /// «Cartella dei salvataggi»: where the saves are now.
@@ -135,13 +177,18 @@ pub async fn saves_location(app: AppHandle) -> Result<LocationDto, ErrorCode> {
 
 fn location(app: &AppHandle) -> Result<LocationDto, ErrorCode> {
     let places = places(app).map_err(no_folder)?;
-    let root = app.state::<AppState>().save_dir();
+    let located = app.state::<AppState>().saves.lock().clone();
+    let problem = located.ready().err();
+    // Told on the health as well: a disk plugged in again clears it, one unplugged sets it.
+    app.state::<SharedHealth>()
+        .set(Part::SavesFolder, problem.clone());
     Ok(LocationDto {
-        folder: root.to_string_lossy().into_owned(),
-        custom: !saves_move::same_path(&root, &places.default_root),
-        unfinished: saves_move::unfinished(&places, &root)
+        folder: located.root.to_string_lossy().into_owned(),
+        custom: located.custom,
+        unfinished: saves_move::unfinished(&places, &located.root)
             .map(|to| to.to_string_lossy().into_owned()),
         movable: !emudome_platform::PHONE,
+        problem,
     })
 }
 
@@ -163,21 +210,33 @@ pub async fn saves_move(app: AppHandle, to: Option<String>) -> Result<MovedDto, 
     crate::blocking(app, move |app| move_saves(app, to)).await?
 }
 
+/// The saves are looked for in `to` (`None`: EmuDome's own folder) from now on, their chosen
+/// folder being gone or the location file unreadable. See the module comment.
+#[tauri::command]
+pub async fn saves_relocate(app: AppHandle, to: Option<String>) -> Result<LocationDto, ErrorCode> {
+    crate::blocking(app, move |app| {
+        relocate_saves(app, to)?;
+        location(app)
+    })
+    .await?
+}
+
 fn move_saves(app: &AppHandle, to: Option<String>) -> Result<MovedDto, ErrorCode> {
     if emudome_platform::PHONE {
         return Err(ErrorCode::SavesMoveUnavailable);
     }
+    let state = app.state::<AppState>();
+    let Some(_moving) = Moving::start(&state.saves_moving) else {
+        return Err(ErrorCode::SavesMoveRunning);
+    };
+    // A game let go this run may still write into the saves: they move after a restart.
+    if emudome_core::any_core_let_go() {
+        return Err(ErrorCode::SavesMoveNeedsRestart);
+    }
     // The one-time move of old save names writes into the saves' folder: it ends first.
     crate::migration::wait(app);
     let places = places(app).map_err(no_folder)?;
-    let to = to.map_or_else(|| places.default_root.clone(), PathBuf::from);
-    if !to.is_absolute() {
-        log::warn!("saves move: {} is not an absolute path", to.display());
-        return Err(ErrorCode::SavesMoveFailed {
-            cause: IoCause::NotFound,
-        });
-    }
-    let state = app.state::<AppState>();
+    let to = target(&places, to)?;
     // No game opens while the saves move (an open waits for this lock), and none is open or
     // closing now: its files are its core's.
     let Some(_opening) = state.opening.try_lock() else {
@@ -187,12 +246,15 @@ fn move_saves(app: &AppHandle, to: Option<String>) -> Result<MovedDto, ErrorCode
         return Err(ErrorCode::SavesMoveGameOpen);
     }
     // No sync runs on the saves meanwhile: one under way refuses the move, those that start wait.
-    let cloud = crate::cloud::made_service(app);
+    let cloud = crate::cloud::existing_service(app);
     let _runs = match &cloud {
         Some(service) => Some(service.hold_runs().ok_or(ErrorCode::SavesMoveSyncRunning)?),
         None => None,
     };
-    let from = state.save_dir();
+    // Saves that cannot be used do not move: an unreadable location file says nothing of where
+    // they are, and a chosen folder that is not there has nothing to copy (`saves_move` refuses
+    // that too).
+    let from = state.saves.lock().ready()?;
     let free_space = |dir: &Path| {
         emudome_platform::disk_space(dir)
             .map(|space| space.free)
@@ -220,17 +282,52 @@ fn move_saves(app: &AppHandle, to: Option<String>) -> Result<MovedDto, ErrorCode
     };
     let committed = saves_move::run(&request, &mut progress)?;
     // The saves are in the new folder now: everything that reads them follows before the old
-    // copies go.
-    state.set_save_dir(committed.to.clone());
-    if let Some(service) = &cloud {
-        service.set_saves_root(committed.to.clone());
-    }
+    // copies go (the sync asks the app at each run).
+    let custom = !places.is_default(&committed.to);
+    state.set_saves(Located {
+        root: committed.to.clone(),
+        custom,
+        unfinished: None,
+        problem: None,
+    });
     app.state::<SharedHealth>().set(Part::SavesFolder, None);
     let left = saves_move::finish(&places, &committed);
     Ok(MovedDto {
         folder: committed.to.to_string_lossy().into_owned(),
-        custom: !saves_move::same_path(&committed.to, &places.default_root),
+        custom,
         files: committed.files,
         left,
+        others: committed.others,
+        set_aside: committed.set_aside.is_some(),
     })
+}
+
+fn relocate_saves(app: &AppHandle, to: Option<String>) -> Result<(), ErrorCode> {
+    if emudome_platform::PHONE {
+        return Err(ErrorCode::SavesMoveUnavailable);
+    }
+    let state = app.state::<AppState>();
+    let Some(_moving) = Moving::start(&state.saves_moving) else {
+        return Err(ErrorCode::SavesMoveRunning);
+    };
+    let places = places(app).map_err(no_folder)?;
+    let to = target(&places, to)?;
+    let Some(_opening) = state.opening.try_lock() else {
+        return Err(ErrorCode::SavesMoveGameOpen);
+    };
+    if state.games.is_open() || state.games.held().is_some() {
+        return Err(ErrorCode::SavesMoveGameOpen);
+    }
+    let cloud = crate::cloud::existing_service(app);
+    let _runs = match &cloud {
+        Some(service) => Some(service.hold_runs().ok_or(ErrorCode::SavesMoveSyncRunning)?),
+        None => None,
+    };
+    let from = state.save_dir();
+    saves_move::relocate(&places, &from, &to, now_ms())?;
+    let located = saves_move::locate(&places);
+    app.state::<SharedHealth>()
+        .set(Part::SavesFolder, located.problem.clone());
+    state.set_saves(located);
+    Ok(())
 }

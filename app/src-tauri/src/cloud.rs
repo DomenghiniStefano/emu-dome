@@ -206,11 +206,11 @@ impl Drop for PushGuard {
     }
 }
 
-/// The sync service if this run made it already (none: no sync has run, none can run beside a
-/// move of the saves until it is made, and it is made with the saves' folder of that moment).
-pub fn made_service(app: &AppHandle) -> Option<Arc<Service>> {
-    app.try_state::<Cloud>()
-        .and_then(|c| c.service.lock().as_ref().cloned())
+/// The sync service if this run made it already, never made for the asking: a move of the saves
+/// holds its runs off (`saves_folder.rs`). One made during the move asks where the saves are at
+/// each run ([`AppState::saves_ready`]: none while they move), so it never works in the old folder.
+pub fn existing_service(app: &AppHandle) -> Option<Arc<Service>> {
+    app.try_state::<Cloud>().and_then(|c| c.existing())
 }
 
 /// Whether a push of a closed game is running now: quitting waits for it (`closing.rs`).
@@ -289,13 +289,17 @@ impl Cloud {
             }
         };
         let data = crate::dirs::data(app).map_err(folder)?;
-        // This device's saves' folder (`saves.savedir`), which a move changes afterwards
-        // (`Service::set_saves_root`, `saves_folder.rs`).
-        let saves_root = app
-            .try_state::<AppState>()
-            .map_or_else(|| data.join("saves"), |s| s.save_dir());
+        // This device's saves' folder (`saves.savedir`) is asked at each run, once it holds its
+        // area: a move changes it, and while the saves cannot be used (their folder not there,
+        // a move under way) no run touches them (`AppState::saves_ready`, `saves_folder.rs`).
+        let saves_app = app.clone();
+        let saves_root: emudome_sync::service::SavesRoot = Arc::new(move || {
+            saves_app
+                .try_state::<AppState>()
+                .and_then(|s| s.saves_ready().ok())
+        });
         let paths = Paths {
-            saves_root,
+            saves_root: data.join("saves"),
             settings: data.join("settings"),
             sync: data.join("sync"),
             games: games_dir(app).map_err(folder)?,
@@ -331,6 +335,7 @@ impl Cloud {
                 Arc::new(move |notice| notify(&notify_app, notice)),
             )
             .with_free_space(free_space)
+            .with_saves_root(saves_root)
             .with_in_play(in_play)
             .with_activity({
                 let app = app.clone();
