@@ -1493,13 +1493,13 @@
       },
       "ffmode": {
         "name": "Veloce con la tastiera",
-        "desc": "Come funziona il tasto Tab.",
+        "desc": "Con il tasto Tab.",
         "keys": {
           "controller": "Sul controller tieni premuti L3 e R2 insieme, oppure premi L3 e su insieme per attivarlo e disattivarlo."
         },
         "option": {
           "hold": "Tieni premuto",
-          "toggle": "Attiva e disattiva"
+          "toggle": "Premi una volta"
         }
       },
       "ffval": {

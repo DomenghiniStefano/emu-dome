@@ -1493,13 +1493,13 @@
       },
       "ffmode": {
         "name": "Fast on the keyboard",
-        "desc": "How the Tab key works.",
+        "desc": "With the Tab key.",
         "keys": {
           "controller": "On the controller, hold L3 and R2 together, or press L3 and up together to turn it on and off."
         },
         "option": {
           "hold": "Hold",
-          "toggle": "Toggle"
+          "toggle": "Press once"
         }
       },
       "ffval": {
