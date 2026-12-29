@@ -293,7 +293,7 @@
       "codePlaceholder": "Un codice per riga",
       "codeHelp": "Incolla il codice com’è, anche su più righe.",
       "format": "Formato",
-      "formatWhy": "EmuDome usa il formato per controllare il codice. L’emulatore lo riconosce da solo.",
+      "formatWhy": "EmuDome controlla il codice in questo formato.",
       "formats": {
         "auto": "Automatico",
         "gameShark": "GameShark",
