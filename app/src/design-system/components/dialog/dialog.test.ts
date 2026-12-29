@@ -372,6 +372,15 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(button('Annulla'))
   })
 
+  it('on its side a list sheet keeps its title and × out of the scroll', async () => {
+    phone(true)
+    await screen({ drag: true }, { default: () => [h('p', 'Corpo')] })
+    const body = document.querySelector('[data-slot="ed-dialog__body"]')!
+    expect(body.className).not.toContain('touch:overflow-visible')
+    const close = document.querySelector('[data-slot="ed-dialog__close"]')!
+    expect(close.className).toContain('touch:inline-flex')
+  })
+
   it('turning the phone while it is open switches between the sheet and the landscape window', async () => {
     const { turn, listening } = phone(false)
     const { open } = await screen({ drag: true, actions: [cancel(), remove()] })
