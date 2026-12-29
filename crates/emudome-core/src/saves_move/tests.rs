@@ -1071,3 +1071,23 @@ fn a_chosen_folder_is_marked_and_its_mark_goes_with_the_saves() {
     assert!(!p.default_root.join(MARKER).exists());
     assert!(!p.local.join(LOCATION_FILE).exists());
 }
+
+#[test]
+fn a_location_that_reads_again_after_the_start_can_still_be_chosen() {
+    let dir = TestDir::new("saves-move-reads-again");
+    let p = places(&dir);
+    let disk = dir.path("E/saves");
+    user_saves(&disk);
+    write_bytes(&p.local.join(LOCATION_FILE), b"garbage");
+    // What the start found: unreadable, so EmuDome's own folder with a problem.
+    let at_start = locate(&p);
+    assert!(at_start.ready().is_err());
+    // Then the file reads again (written by another start, a disk back).
+    write_location(&p, &disk).unwrap();
+
+    // EmuDome's own folder is not «the folder in use»: it was never usable.
+    assert_eq!(relocate(&p, &at_start, &p.default_root, 9), Ok(()));
+    assert_eq!(locate(&p).ready(), Ok(p.default_root.clone()));
+    assert_eq!(relocate(&p, &locate(&p), &disk, 10), Ok(()));
+    assert_eq!(locate(&p).ready(), Ok(disk));
+}

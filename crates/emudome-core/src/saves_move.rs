@@ -642,10 +642,12 @@ pub fn relocate(
     to: &Path,
     now_ms: u64,
 ) -> Result<(), ErrorCode> {
-    let read = read_location(places);
-    if read.is_ok() && same_path(&current.root, to) {
+    // The folder in use, while it can be used: one that cannot (a location unreadable at start
+    // that reads now, another disk at the chosen folder's path) may be chosen again.
+    if current.ready().is_ok() && same_path(&current.root, to) {
         return Err(ErrorCode::SavesMoveSameFolder);
     }
+    let read = read_location(places);
     let home = places.is_default(to);
     if !home && !to.is_dir() {
         return Err(ErrorCode::SavesFolderMissing {
