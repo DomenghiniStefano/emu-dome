@@ -122,19 +122,24 @@ describe('LibraryBanners', () => {
       }),
     )
   }
-  const hint = () => i18n.global.t('library.unreachable.hint')
-
-  it('asks to reconnect the drive for a folder that may be on one (#138)', async () => {
-    const w = mountBanners([folder('unreachable')])
+  it('says a disk that is not there is disconnected (#138)', async () => {
+    const w = mountBanners([folder('disconnected')])
     await settle()
-    expect(w.text()).toContain(hint())
+    expect(w.text()).toContain(i18n.global.t('library.disconnected.text', { path: 'disconnected' }))
   })
 
-  it('on the phone, asks to put the SD card back and open EmuDome again', async () => {
-    const w = mountBanners([folder('unreachable')], true)
+  it('on the phone, asks to put the SD card back', async () => {
+    const w = mountBanners([folder('disconnected')], true)
     await settle()
-    expect(w.text()).toContain(i18n.global.t('library.unreachable.hintPhone'))
-    expect(w.text()).not.toContain(hint())
+    expect(w.text()).toContain(
+      i18n.global.t('library.disconnected.textPhone', { path: 'disconnected' }),
+    )
+  })
+
+  it('claims no disk for a folder that is only gone', async () => {
+    const w = mountBanners([folder('unreachable')])
+    await settle()
+    expect(w.text()).toContain(i18n.global.t('library.unreachable.text', { path: 'unreachable' }))
   })
 
   it('«Gestisci cartelle» opens the page of the folders (#471)', async () => {
@@ -155,12 +160,6 @@ describe('LibraryBanners', () => {
       .find(b => b.text() === i18n.global.t('library.folders.manage'))
     await button?.trigger('click')
     expect(jump).toHaveBeenCalledExactlyOnceWith('manageFolders')
-  })
-
-  it('not for a folder whose permission was taken back', async () => {
-    const w = mountBanners([folder('permissionLost')])
-    await settle()
-    expect(w.text()).not.toContain(hint())
   })
 
   it('a folder’s × closes it for the run; the focus goes to the next Banner', async () => {

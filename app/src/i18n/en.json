@@ -151,11 +151,12 @@
     },
     "unreachable": {
       "title": "A games folder can’t be reached",
-      "text": "The folder {path} can’t be reached. Maybe the drive is disconnected. | The folder {path} can’t be reached. Maybe the drive is disconnected. The game it holds won’t start. | The folder {path} can’t be reached. Maybe the drive is disconnected. The {count} games it holds won’t start.",
-      "textPhone": "The folder {path} can’t be reached. Maybe the SD card was removed. | The folder {path} can’t be reached. Maybe the SD card was removed. The game it holds won’t start. | The folder {path} can’t be reached. Maybe the SD card was removed. The {count} games it holds won’t start.",
-      "choose": "Choose another folder…",
-      "hint": "When you reconnect the drive, EmuDome updates the Library.",
-      "hintPhone": "Put the SD card back in and open EmuDome again."
+      "text": "The folder {path} can’t be reached. Maybe you moved or deleted it.",
+      "choose": "Choose another folder…"
+    },
+    "disconnected": {
+      "text": "The folder {path} is on a disconnected drive. Reconnect the drive to play.",
+      "textPhone": "The folder {path} is on the SD card. Put the card back to play."
     },
     "permissionLost": {
       "text": "EmuDome no longer has permission to read the folder {path}. Choose it again. Your games and saves stay as they are.",
@@ -867,7 +868,7 @@
     "settingInvalidValue": "The value of “{name}” isn’t valid. EmuDome uses the default.",
     "settingsWriteFailed": "EmuDome didn’t save the settings. {cause}",
     "settingsReadFailed": "The settings file can’t be read. EmuDome didn’t save the change and left the file as it is. {cause}",
-    "libraryFolderUnreachable": "The folder {path} won’t open. You may have moved or deleted it, or it is on a card or drive that’s disconnected. Reconnect it or choose another folder.",
+    "libraryFolderUnreachable": "The folder {path} won’t open. You may have moved or deleted it. Choose another folder.",
     "libraryFolderPermissionLost": "EmuDome no longer has permission to read the folder {path}. Choose the folder again from the Library. Your games and saves stay as they are.",
     "libraryFolderBlocked": "Android no longer lets EmuDome read the folder {path}, so this game won’t start. Move the games into a subfolder and choose that, or choose the files one by one. Your saves and play time stay as they are.",
     "libraryGameUnknown": "This game is no longer in the Library. Search for games again from the Library.",
@@ -951,6 +952,7 @@
     "padMappingNothingCaptured": "No button has been pressed yet. Press a button on the controller, or cancel.",
     "padMappingRefused": "The system didn’t accept this controller setup, so EmuDome saved nothing. Start over, or restart EmuDome and try again.",
     "padMappingsWriteFailed": "EmuDome didn’t save the controller setup. It works only until EmuDome closes. {cause}",
+    "libraryFolderDisconnected": "The folder {path} is on a drive or card that isn’t connected. Reconnect the drive or put the card back to play.",
     "padMappingsReadFailed": "The saved controller setups can’t be read. EmuDome uses none of them and left the file as it is. {cause}"
   },
   "errorCauses": {
@@ -1992,6 +1994,7 @@
           "none": "No folder chosen",
           "noneText": "Add the folder where you keep your games.",
           "unreachable": "Can’t be reached",
+          "disconnected": "Drive disconnected",
           "permissionLost": "Permission to read it was removed",
           "blocked": "Android doesn’t let it be read"
         }

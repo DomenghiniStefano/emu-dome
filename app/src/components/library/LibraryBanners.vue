@@ -90,8 +90,9 @@ function folderText(f: UnreachableFolder) {
   const path = folderName(f)
   if (f.access === 'blocked') return t('library.blocked.text', { path })
   if (f.access === 'permissionLost') return t('library.permissionLost.text', { path })
-  const key = props.phone ? 'library.unreachable.textPhone' : 'library.unreachable.text'
-  return t(key, { path, count: f.count }, f.count)
+  if (f.access === 'disconnected')
+    return t(props.phone ? 'library.disconnected.textPhone' : 'library.disconnected.text', { path })
+  return t('library.unreachable.text', { path })
 }
 
 const root = useTemplateRef<{ $el: HTMLElement }>('root')
@@ -145,12 +146,7 @@ async function close(item: Item) {
           closable
           @close="close(item)"
         >
-          {{ folderText(item.folder)
-          }}<template v-if="item.folder.access === 'unreachable'"
-            ><br />{{
-              t(phone ? 'library.unreachable.hintPhone' : 'library.unreachable.hint')
-            }}</template
-          >
+          {{ folderText(item.folder) }}
           <template #actions>
             <Button
               v-if="item.folder.access === 'blocked'"

@@ -93,8 +93,10 @@ struct TreeSeen {
 pub(crate) enum FolderAccess {
     #[default]
     Reachable,
-    /// Missing, on a disconnected drive, or unreadable for a reason EmuDome cannot tell.
+    /// Moved, deleted, or unreadable for a reason EmuDome cannot tell.
     Unreachable,
+    /// Its disk or SD card is not there (`emudome_platform::volume_missing`).
+    Disconnected,
     /// A picked Android folder whose read permission the app no longer holds (Android takes
     /// it back when the app is uninstalled, even with its data kept): picking it again is
     /// enough, its games and saves are keyed by their content.
@@ -109,10 +111,11 @@ pub(crate) enum FolderAccess {
 impl FolderAccess {
     /// A picked tree after a scan: `listed` whether it could be listed, `permitted` whether
     /// the app still holds its read permission (`None` when the system cannot tell), `blocked`
-    /// whether Android refuses the folder to the picker.
-    fn of_tree(listed: bool, permitted: Option<bool>, blocked: bool) -> Self {
+    /// whether Android refuses the folder to the picker, `missing` whether its SD card is out.
+    fn of_tree(listed: bool, permitted: Option<bool>, blocked: bool, missing: bool) -> Self {
         match (listed, permitted, blocked) {
             (true, _, _) => Self::Reachable,
+            (false, Some(true) | None, _) if missing => Self::Disconnected,
             (false, Some(false) | None, true) => Self::Blocked,
             (false, Some(false), false) => Self::PermissionLost,
             (false, Some(true), _) | (false, None, false) => Self::Unreachable,
@@ -611,7 +614,11 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
                 emudome_platform::document_tree_permitted(tree)
             };
             let blocked = emudome_platform::document_tree_blocked(tree);
-            (tree, FolderAccess::of_tree(listed, permitted, blocked))
+            let missing = !listed && emudome_platform::volume_missing(tree);
+            (
+                tree,
+                FolderAccess::of_tree(listed, permitted, blocked, missing),
+            )
         })
         .collect();
     {
@@ -625,7 +632,9 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
                     "library scan: tree {tree}: read permission no longer held, and Android no \
                      longer lets the folder be picked"
                 ),
-                FolderAccess::Reachable | FolderAccess::Unreachable => {}
+                FolderAccess::Reachable
+                | FolderAccess::Unreachable
+                | FolderAccess::Disconnected => {}
             }
             seen.entry(tree.clone()).or_default().access = access;
         }
@@ -1418,6 +1427,8 @@ fn folder_dto(
         picked: false,
         access: if Path::new(&path).is_dir() {
             FolderAccess::Reachable
+        } else if emudome_platform::volume_missing(&path) {
+            FolderAccess::Disconnected
         } else {
             FolderAccess::Unreachable
         },
@@ -1666,6 +1677,11 @@ fn openable_folder(chosen: &[String], path: &str) -> Result<PathBuf, ErrorCode> 
     }
     let folder = PathBuf::from(path);
     if !folder.is_dir() {
+        if emudome_platform::volume_missing(path) {
+            return Err(ErrorCode::LibraryFolderDisconnected {
+                path: path.to_owned(),
+            });
+        }
         return Err(ErrorCode::LibraryFolderUnreachable {
             path: path.to_owned(),
         });
@@ -2108,37 +2124,48 @@ mod tests {
         for permitted in [Some(true), Some(false), None] {
             for blocked in [false, true] {
                 assert_eq!(
-                    FolderAccess::of_tree(true, permitted, blocked),
+                    FolderAccess::of_tree(true, permitted, blocked, true),
                     FolderAccess::Reachable
                 );
             }
         }
         // Not listed: the permission given back is told apart; anything else is unreachable.
         assert_eq!(
-            FolderAccess::of_tree(false, Some(false), false),
+            FolderAccess::of_tree(false, Some(false), false, false),
             FolderAccess::PermissionLost
         );
         assert_eq!(
-            FolderAccess::of_tree(false, Some(true), false),
+            FolderAccess::of_tree(false, Some(true), false, false),
             FolderAccess::Unreachable
         );
         assert_eq!(
-            FolderAccess::of_tree(false, None, false),
+            FolderAccess::of_tree(false, None, false, false),
             FolderAccess::Unreachable
         );
         // A folder Android no longer lets an app pick (Download): picking it again cannot work.
         assert_eq!(
-            FolderAccess::of_tree(false, Some(false), true),
+            FolderAccess::of_tree(false, Some(false), true, false),
             FolderAccess::Blocked
         );
         assert_eq!(
-            FolderAccess::of_tree(false, None, true),
+            FolderAccess::of_tree(false, None, true, false),
             FolderAccess::Blocked
         );
         // Still permitted yet not listed: something else, as for any folder.
         assert_eq!(
-            FolderAccess::of_tree(false, Some(true), true),
+            FolderAccess::of_tree(false, Some(true), true, false),
             FolderAccess::Unreachable
+        );
+        // An SD card taken out: said as such, whatever the picker would say of the folder.
+        for permitted in [Some(true), None] {
+            assert_eq!(
+                FolderAccess::of_tree(false, permitted, false, true),
+                FolderAccess::Disconnected
+            );
+        }
+        assert_eq!(
+            FolderAccess::of_tree(false, Some(false), false, true),
+            FolderAccess::PermissionLost
         );
     }
 

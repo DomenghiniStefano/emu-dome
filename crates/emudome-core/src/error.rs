@@ -467,6 +467,9 @@ pub enum ErrorCode {
     /// The saved controller mappings are there but could not be read: none is applied and the
     /// file is not written over, so no change is saved. Changes work again once it reads.
     PadMappingsReadFailed { cause: IoCause },
+    /// The disk or card a library folder is on is not there (unplugged, ejected): plugging it
+    /// back is enough. `path` is what the interface shows (the folder's name).
+    LibraryFolderDisconnected { path: String },
 }
 
 impl crate::StartError {

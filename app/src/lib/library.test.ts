@@ -439,6 +439,20 @@ describe('unavailableError', () => {
     })
   })
 
+  it('tells a disk that is not there apart from a folder that is gone', () => {
+    const usb: LibraryFolder = {
+      path: 'E:/Games',
+      name: 'E:/Games',
+      title: 'Games',
+      picked: false,
+      access: 'disconnected',
+    }
+    expect(unavailableError(at(usb.path), [usb], 'Chosen folder')).toEqual({
+      code: 'libraryFolderDisconnected',
+      params: { path: 'E:/Games' },
+    })
+  })
+
   it('says the permission was taken back, with the folder as shown (#138)', () => {
     expect(
       unavailableError(at('content://x/tree/primary%3AROMs'), folders, 'Chosen folder'),

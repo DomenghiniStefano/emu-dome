@@ -151,11 +151,12 @@
     },
     "unreachable": {
       "title": "Una cartella dei giochi non è raggiungibile",
-      "text": "La cartella {path} non è raggiungibile. Forse il disco è scollegato. | La cartella {path} non è raggiungibile. Forse il disco è scollegato. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile. Forse il disco è scollegato. I {count} giochi che contiene non si avviano.",
-      "textPhone": "La cartella {path} non è raggiungibile. Forse hai tolto la scheda SD. | La cartella {path} non è raggiungibile. Forse hai tolto la scheda SD. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile. Forse hai tolto la scheda SD. I {count} giochi che contiene non si avviano.",
-      "choose": "Scegli un’altra cartella…",
-      "hint": "Quando ricolleghi il disco, EmuDome aggiorna la Libreria.",
-      "hintPhone": "Rimetti la scheda SD e riapri EmuDome."
+      "text": "La cartella {path} non è raggiungibile. Forse l’hai spostata o cancellata.",
+      "choose": "Scegli un’altra cartella…"
+    },
+    "disconnected": {
+      "text": "La cartella {path} è su un disco scollegato. Ricollega il disco per giocare.",
+      "textPhone": "La cartella {path} è sulla scheda SD. Rimetti la scheda per giocare."
     },
     "permissionLost": {
       "text": "EmuDome non ha più il permesso di leggere la cartella {path}. Sceglila di nuovo. Giochi e salvataggi restano come sono.",
@@ -867,7 +868,7 @@
     "settingInvalidValue": "Il valore di «{name}» non è valido. EmuDome usa quello predefinito.",
     "settingsWriteFailed": "EmuDome non ha salvato le impostazioni. {cause}",
     "settingsReadFailed": "Il file delle impostazioni non si legge. EmuDome non ha salvato la modifica e ha lasciato il file com’era. {cause}",
-    "libraryFolderUnreachable": "La cartella {path} non si apre. Forse l’hai spostata o cancellata, oppure è su una scheda o un disco scollegato. Ricollegala o scegli un’altra cartella.",
+    "libraryFolderUnreachable": "La cartella {path} non si apre. Forse l’hai spostata o cancellata. Scegli un’altra cartella.",
     "libraryFolderPermissionLost": "EmuDome non ha più il permesso di leggere la cartella {path}. Scegli di nuovo la cartella dalla Libreria. Giochi e salvataggi restano come sono.",
     "libraryFolderBlocked": "Android non lascia più leggere a EmuDome la cartella {path}, quindi questo gioco non si avvia. Sposta i giochi in una sottocartella e sceglila, oppure scegli i file uno per uno. Salvataggi e tempo di gioco restano come sono.",
     "libraryGameUnknown": "Questo gioco non è più nella Libreria. Cerca di nuovo i giochi dalla Libreria.",
@@ -951,6 +952,7 @@
     "padMappingNothingCaptured": "Non hai ancora premuto nessun pulsante. Premine uno sul controller, oppure annulla.",
     "padMappingRefused": "Il sistema non ha accettato questa configurazione del controller, quindi EmuDome non ha salvato niente. Ricomincia, oppure riavvia EmuDome e riprova.",
     "padMappingsWriteFailed": "EmuDome non ha salvato la configurazione del controller. Funziona solo finché EmuDome resta aperto. {cause}",
+    "libraryFolderDisconnected": "La cartella {path} è su un disco o una scheda non collegati. Ricollega il disco o rimetti la scheda per giocare.",
     "padMappingsReadFailed": "Le configurazioni dei controller salvate non si leggono. EmuDome non ne usa nessuna e ha lasciato il file com’era. {cause}"
   },
   "errorCauses": {
@@ -1992,6 +1994,7 @@
           "none": "Nessuna cartella scelta",
           "noneText": "Aggiungi la cartella dove tieni i tuoi giochi.",
           "unreachable": "Non raggiungibile",
+          "disconnected": "Disco scollegato",
           "permissionLost": "Permesso di lettura tolto",
           "blocked": "Android non la fa leggere"
         }
