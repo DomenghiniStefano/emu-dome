@@ -318,7 +318,8 @@ const SCREENS = 'screens'
 const PRESETS_BEFORE = 'effect'
 const picks = computed(() => {
   const s = schema.value
-  if (!s || page.value !== SCREENS || searching.value) return null
+  // «Solo le modificate» shows the changed rows only (a11-027): no Preset block.
+  if (!s || page.value !== SCREENS || searching.value || onlyChanged.value) return null
   const console = 'console' in scope.value ? scope.value.console : null
   const entry = (k: SettingKey) => byKey.value.get(k)
   return screenPicks({
