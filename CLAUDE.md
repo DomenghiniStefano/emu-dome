@@ -90,7 +90,8 @@ the official one, made by `scripts/azahar-source.mjs`, #268); the 3DS rows shown
 desktop package), and the Google Drive sync (#20 backend; #31 wiring: pull before launch, heartbeat, push after exit,
 «Sincronizza ora», games on Drive, the `cloud_*` commands and `cloud://` events; Settings' Cloud page with its pages
 («Giochi su Google Drive», «Cosa sincronizzare», «Dispositivi», «Attività»), G03 / G04 / G05 / G14, the games on Drive
-listed there only (no shelf in the library), and EmuDome's Drive folder named by the user and found by its tag wherever
+listed there, those only on Drive in the library too (tiles in the computer's grid, «Solo su Google Drive» under the
+list, the empty library's list; «Scarica» on each; not on TV's shelves), and EmuDome's Drive folder named by the user and found by its tag wherever
 it is), and the search everywhere and the notification centre (the bell's panel in the desktop's top bar, the Notifiche
 root of the phone's bottom bar, none in TV; #32, X01–X03; #386: like a messaging app, filters Tutte / Da fare / Non
 lette with their counts, groups Oggi / Prima, each notice's action, «Segna tutte come lette» and «Elimina le lette» /

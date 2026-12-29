@@ -93,6 +93,7 @@ export const dsTexts = (): DsTexts => ({
   gameActions: t('ds.game.actions'),
   gameVersions: (n: number) => t('ds.game.versions', { n }, n),
   gameRemote: t('ds.game.remote', { size: '{size}' }),
+  gameRemoteBadge: t('ds.game.remoteBadge'),
   gameFolderMissing: t('ds.game.folderMissing'),
   gameFileMissing: t('ds.game.fileMissing'),
   continueOpen: t('ds.game.continueOpen', { name: '{name}' }),

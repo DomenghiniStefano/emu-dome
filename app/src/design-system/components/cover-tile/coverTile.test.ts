@@ -72,8 +72,9 @@ describe('CoverTile', () => {
     ])
     const metas = [...root.querySelectorAll('[data-slot="ed-tile__meta"]')]
     expect(metas[0]!.textContent).toBe('GBA · 3 versions · 14 h · today')
-    expect(metas[1]!.textContent).toBe('On Google Drive · 1.8 GB')
-    expect(metas[1]!.querySelector('svg')).not.toBeNull()
+    expect(metas[1]!.textContent).toBe('GBA · 1.8 GB')
+    expect(root.querySelector('[data-slot="ed-cover__badges"]')!.parentElement).not.toBeNull()
+    expect(root.textContent).toContain('On Google Drive')
     expect(root.querySelectorAll('[data-slot="ed-field__warning"]')).toHaveLength(0)
   })
 
@@ -137,6 +138,30 @@ describe('CoverTile', () => {
     open(root).focus()
     dispatchNav('more')
     expect(onPlay).toHaveBeenCalledTimes(2)
+  })
+
+  it('a Drive-only tile with «Download» offers it in place of «Play», and «Cancel» while moving', async () => {
+    const onDownload = vi.fn()
+    const onStop = vi.fn()
+    const download = { name: 'Download to this computer: Pocket Quest', words: 'Download' }
+    const root = await scope(() => [
+      h(CoverTile, { ...game, remote: '1.8 GB', download, onDownload }),
+      h(CoverTile, {
+        ...game,
+        remote: '1.8 GB',
+        download: { ...download, stop: { name: 'Cancel: Pocket Quest', words: 'Cancel' } },
+        onStop,
+      }),
+    ])
+    const [first, second] = [
+      ...root.querySelectorAll<HTMLElement>('[data-slot="ed-tile__actions"] button'),
+    ]
+    expect(first!.getAttribute('aria-label')).toBe(download.name)
+    first!.click()
+    second!.click()
+    expect(onDownload).toHaveBeenCalledOnce()
+    expect(onStop).toHaveBeenCalledOnce()
+    expect(root.textContent).not.toContain('Play')
   })
 
   it('X with nothing to do lets the right click through untouched', async () => {

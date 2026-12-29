@@ -48,6 +48,16 @@
     }
   },
   "library": {
+    "drive": {
+      "title": "Only on Google Drive",
+      "size": "{size} from Google Drive",
+      "download": "Download",
+      "emptyPhone": "No games on this phone",
+      "empty": "No games on this computer",
+      "emptyText": "You can download a game from Google Drive.",
+      "footPhone": "If you already have games on the phone, choose the folder they are in.",
+      "foot": "If you already have games on the computer, choose the folder they are in."
+    },
     "emptyTitle": "Add your games",
     "emptyLead": "EmuDome reads games from a folder. You can also drag the files here.",
     "emptyLeadTouch": "EmuDome reads games from a folder.",
@@ -3729,6 +3739,7 @@
       "actions": "Actions on the game",
       "versions": "No versions | {n} version | {n} versions",
       "remote": "On Google Drive · {size}",
+      "remoteBadge": "On Google Drive",
       "folderMissing": "Folder not reachable",
       "fileMissing": "The game file is no longer there. Reconnect the drive or add its folder again.",
       "continueOpen": "{name}: open the details",

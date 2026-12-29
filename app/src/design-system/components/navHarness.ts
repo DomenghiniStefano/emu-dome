@@ -119,6 +119,7 @@ export const TEST_TEXTS: DsTexts = {
   gameActions: 'Actions on the game',
   gameVersions: (n: number) => `${n} versions`,
   gameRemote: 'On Google Drive · {size}',
+  gameRemoteBadge: 'On Google Drive',
   gameFolderMissing: 'Folder not reachable',
   gameFileMissing: 'The game file is gone.',
   continueOpen: "{name}: open the game's details",

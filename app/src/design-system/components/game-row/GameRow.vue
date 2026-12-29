@@ -8,7 +8,9 @@
 //   the console, «3 versioni» from two, then the time («GBA · 3 versioni · 14 h · oggi»).
 //   `missing`: the cover dimmed, the name `ink-muted`, why under the line, «Gioca» unavailable and
 //   described by it. `remote` (the size on Google Drive): the cover dimmed, the cloud's neutral
-//   note as the line.
+//   note as the line. With `download` (package a02-004 / 012) «Scarica» takes «Gioca»'s place (an
+//   icon, or words at `downloadEmphasis` when `downloadWords`), «Annulla» while the file moves;
+//   `below` for its progress.
 // - `GameRowKind.Saves`: the whole row opens the game's saves (`open`): a thumbnail, the name on
 //   two lines, what is saved and its weight («Gioco + 3 rapidi · 2,4 MB», or the console in «Scegli
 //   il gioco»), «Messo da parte» (`setAside`); `current`, the open game, «where you are» (desktop
@@ -17,11 +19,11 @@
 //   of the mark.
 import type { HTMLAttributes } from 'vue'
 import { computed, useId } from 'vue'
-import { Check, ChevronRight, Cloud, Play } from '@lucide/vue'
+import { Check, ChevronRight, Cloud, CloudDownload, Play, X } from '@lucide/vue'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
-import { gameLine, named } from '@/design-system/components/game'
+import { gameLine, named, type RemoteDownload } from '@/design-system/components/game'
 import { CoverSize, GameCover, GameMissing } from '@/design-system/components/game-cover'
 import { ListItem } from '@/design-system/components/list'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -58,6 +60,9 @@ const props = withDefaults(
     resume?: boolean
     /** Only on Google Drive: its size («1,8 GB»). */
     remote?: string
+    download?: RemoteDownload
+    /** «Scarica» in words, at this emphasis (E02's list); else the icon alone, Low. */
+    downloadEmphasis?: ButtonEmphasis
     /** Saves: the game's save was moved aside. */
     setAside?: boolean
     /** Saves: the game open beside the list. */
@@ -68,7 +73,8 @@ const props = withDefaults(
   }>(),
   { kind: GameRowKind.Game },
 )
-const emit = defineEmits<{ open: []; play: [] }>()
+const emit = defineEmits<{ open: []; play: []; download: []; stop: [] }>()
+defineSlots<{ below?: () => unknown }>()
 const texts = useDsTexts()
 
 const id = useId()
@@ -117,8 +123,36 @@ const line = computed(() =>
     <FieldNote v-if="missing" :id="warning" :tone="NoteTone.Warning">{{
       missing === GameMissing.File ? texts.gameFileMissing : texts.gameFolderMissing
     }}</FieldNote>
+    <slot name="below" />
     <template #trail>
       <Button
+        v-if="download?.stop"
+        :emphasis="ButtonEmphasis.Low"
+        :icon="X"
+        :label="download.stop.name"
+        @click="emit('stop')"
+      />
+      <Button
+        v-else-if="download && downloadEmphasis"
+        :emphasis="downloadEmphasis"
+        :size="ButtonSize.Small"
+        :icon="CloudDownload"
+        :aria-label="download.name"
+        :busy="download.busy"
+        data-nav-initial
+        @click="emit('download')"
+        >{{ download.words }}</Button
+      >
+      <Button
+        v-else-if="download"
+        :emphasis="ButtonEmphasis.Low"
+        :icon="CloudDownload"
+        :label="download.name"
+        :busy="download.busy"
+        @click="emit('download')"
+      />
+      <Button
+        v-else
         :emphasis="ButtonEmphasis.Low"
         :icon="Play"
         :label="named(resume ? texts.gameResumeName : texts.gamePlayName, { name: title })"
