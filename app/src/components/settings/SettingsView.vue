@@ -1156,7 +1156,7 @@ watchEffect(() => {
                 <!-- a10-000: the Cloud page is #497's (the status card, four rows, «Come funziona»);
                      its settings' rows are on «Cosa sincronizzare». -->
                 <CloudSettingsPage
-                  v-else-if="page === CLOUD_PAGE && !searching"
+                  v-else-if="page === CLOUD_PAGE"
                   :shown="!subpage"
                   @open="openSubpage"
                 />
@@ -1264,7 +1264,6 @@ watchEffect(() => {
                           <SettingRowView
                             v-if="
                               e.key === cycleEditorAfter(sec) &&
-                              !searching &&
                               sec.entries.some(x => x.key === LAYOUT_CYCLE)
                             "
                             :entry="byKey.get(LAYOUT_CYCLE)!"
