@@ -86,3 +86,35 @@ describe('the quick menu and its outcomes', () => {
     expect(document.activeElement).toBe(resume)
   })
 })
+
+describe('the quick menu’s pages', () => {
+  it('draws the slots page with no duplicate key warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      track(
+        mount(
+          defineComponent({
+            setup() {
+              provideToasts(createToasts())
+              return () => h(QuickMenu, menuProps)
+            },
+          }),
+          {
+            global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+            attachTo: document.body,
+          },
+        ),
+      )
+      await flushPromises()
+      const row = [...document.querySelectorAll<HTMLElement>('button')].find(b =>
+        b.textContent?.includes(i18n.global.t('qm.allSlots')),
+      )
+      expect(row).toBeDefined()
+      row?.click()
+      await flushPromises()
+      expect(warn.mock.calls.flat().join(' ')).not.toContain('Duplicate keys')
+    } finally {
+      warn.mockRestore()
+    }
+  })
+})
