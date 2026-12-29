@@ -11,7 +11,17 @@ workspace = true
 
 [lib]
 name = "emudome_app"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# No staticlib (Tauri's template has one): only iOS links it, and iOS is excluded; Android loads the
+# cdylib (cargo-mobile2 looks for the .so), the desktop exe links the rlib.
+crate-type = ["cdylib", "rlib"]
+# No doc examples here: no rustdoc pass over the app in `cargo test`.
+doctest = false
+
+# main.rs holds no test: `cargo test` builds no test harness for it.
+[[bin]]
+name = "emudome"
+path = "src/main.rs"
+test = false
 
 [features]
 # Bench mode (`EMUDOME_BENCH`, `bench.rs`): measures a session, writes a report and exits. Off by
