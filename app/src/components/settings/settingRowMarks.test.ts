@@ -2,7 +2,7 @@
 // option on a settings page, the value still the option's id; the quick menu (`compact`) keeps
 // its segments. The steps go through Reka's own key handling (the controller's right is sent to
 // the thumb as ArrowRight by nav.ts).
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
@@ -10,7 +10,7 @@ import type { ConsoleId, SettingEntry, SettingsSchema, SettingValue } from '@/em
 import { i18n } from '@/i18n'
 import type { MessageKey } from '@/i18n/typed'
 import { dispatchNav, useNavScope } from '@/nav'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { Slider } from '@/design-system/components/slider'
 import SettingRow from './SettingRow.vue'
 
@@ -78,7 +78,7 @@ async function show(compact = false, start: SettingValue = '4', held: MessageKey
       { attachTo: document.body, global: { plugins: [i18n] } },
     ),
   )
-  await flushPromises()
+  await settle()
   return w
 }
 const thumb = () => document.querySelector<HTMLElement>('[role="slider"]')
@@ -99,7 +99,7 @@ describe('the speeds as a slider with marks', () => {
   it('a step sets the option it lands on, by its id', async () => {
     const w = await show()
     w.findComponent(Slider).vm.$emit('commit', 3)
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenCalledWith('max')
     expect(thumb()!.getAttribute('aria-valuetext')).toBe('Maximum')
     w.findComponent(Slider).vm.$emit('commit', 0)
@@ -111,13 +111,13 @@ describe('the speeds as a slider with marks', () => {
     const t = thumb()!
     t.focus()
     dispatchNav('right')
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenCalledOnce()
     expect(set).toHaveBeenCalledWith('max')
     expect(t.getAttribute('aria-valuenow')).toBe('3')
     expect(t.getAttribute('aria-valuetext')).toBe('Maximum')
     dispatchNav('right')
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenCalledOnce()
     expect(t.getAttribute('aria-valuenow')).toBe('3')
   })
@@ -129,13 +129,13 @@ describe('the speeds as a slider with marks', () => {
     const key = (k: string) =>
       t.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }))
     key('ArrowLeft')
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenLastCalledWith('3')
     expect(t.getAttribute('aria-valuenow')).toBe('1')
     key('ArrowRight')
-    await flushPromises()
+    await settle()
     key('ArrowRight')
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenLastCalledWith('max')
     expect(t.getAttribute('aria-valuenow')).toBe('3')
     expect(t.getAttribute('aria-valuetext')).toBe('Maximum')
@@ -152,11 +152,11 @@ describe('the speeds as a slider with marks', () => {
     const t = thumb()!
     t.focus()
     w.findComponent(Slider).vm.$emit('update:modelValue', 3)
-    await flushPromises()
+    await settle()
     // While it is dragged, the words follow the thumb.
     expect(t.getAttribute('aria-valuetext')).toBe('Maximum')
     w.findComponent(Slider).vm.$emit('commit', 3)
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenCalledWith('max')
     expect(t.getAttribute('aria-valuenow')).toBe('2')
     expect(t.getAttribute('aria-valuetext')).toBe('4×')

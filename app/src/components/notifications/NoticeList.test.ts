@@ -6,11 +6,11 @@
 // nothing in it its title alone; `focusNearest` (after the head's deletions) finds the nearest
 // control left.
 import { describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import type { Notification } from '@/emu'
-import { useNavHarness } from '@/design-system/components/navHarness'
+import { useNavHarness, settle } from '@/design-system/components/navHarness'
 import NoticeList from './NoticeList.vue'
 import { NoticeTone, type NoticeFilter } from './notifications'
 import type { useNoticeRows } from './useNoticeRows'
@@ -83,11 +83,6 @@ const removeOf = (w: ReturnType<typeof mount>, i: number) =>
   items(w)[i]?.find('[data-notice="del"]')
 const titleOfFocus = () =>
   document.activeElement?.closest('[data-slot="ed-item"]')?.textContent ?? null
-const settle = async () => {
-  await nextTick()
-  await nextTick()
-}
-
 describe('NoticeList', () => {
   it('after removing a row the focus goes to the row now at its place', async () => {
     const { w, list, remove } = mountList([1, 2, 3])

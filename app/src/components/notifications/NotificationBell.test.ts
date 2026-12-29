@@ -3,13 +3,13 @@
 // a Dialog over it. The panel stays open throughout; confirmed, the list empties and the focus goes
 // to the empty state; cancelled, nothing goes and the focus is back on «…».
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick, ref } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { computed, defineComponent, h, ref } from 'vue'
+import { mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import type { Notification } from '@/emu'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import { dispatchNav, useNavScope } from '@/nav'
-import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import NotificationBell from './NotificationBell.vue'
 import { NoticeTone, type NoticeFilter } from './notifications'
 
@@ -73,10 +73,6 @@ function fakeRows(ids: number[]) {
   return { clearAll }
 }
 
-const settle = async () => {
-  await flushPromises()
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const button = (name: string) =>
   [...document.querySelectorAll<HTMLElement>('button')].find(
     b => b.getAttribute('aria-label') === name || b.textContent?.trim() === name,
@@ -99,8 +95,6 @@ async function bellOpen(ids: number[]) {
     ),
   )
   await settle()
-  // Vue drops a click in the millisecond its handler was attached (popover.test.ts).
-  nextMillisecond()
   button('Notifications: 2 unread')!.focus()
   dispatchNav('confirm')
   await settle()

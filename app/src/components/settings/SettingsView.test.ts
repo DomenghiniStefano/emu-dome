@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
@@ -7,7 +7,7 @@ import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav, useNavScope } from '@/nav'
-import { useNavHarness } from '@/design-system/components/navHarness'
+import { useNavHarness, settle } from '@/design-system/components/navHarness'
 import { forgetResults, rememberResults, searchState } from '@/components/search/useSearch'
 import OpeningLayoutRow from './OpeningLayoutRow.vue'
 import ScreensPreview from './ScreensPreview.vue'
@@ -215,7 +215,7 @@ async function openTvCategory(page: string) {
   ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
     .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
     .click()
-  await flushPromises()
+  await settle()
   await nextTick()
 }
 
@@ -256,13 +256,13 @@ afterEach(() => {
 describe('SettingsView', () => {
   it('on the phone, a page picked from the list takes the focus (its way back)', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     const item = [...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')].find(el =>
       el.textContent?.includes(i18n.global.t('settings.pages.audio.name')),
     )!
     item.focus()
     item.click()
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-appbar__back')
     expect(document.activeElement?.getAttribute('aria-label')).toBe(i18n.global.t('ds.appbar.back'))
@@ -271,7 +271,7 @@ describe('SettingsView', () => {
 
   it('on the phone, back from a page the list is where it was, on that page’s row', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     // jsdom keeps no scroll: the phone's scrolling column remembers what it is given.
     const main = document.querySelector<HTMLElement>('main')!
     let top = 0
@@ -289,7 +289,7 @@ describe('SettingsView', () => {
         el.textContent?.includes(i18n.global.t('settings.pages.audio.name')),
       )
     audio()!.click()
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(top).toBe(0)
     // The page column leaves as the pop's `absolute` element: no position of its own beats it.
@@ -297,7 +297,7 @@ describe('SettingsView', () => {
     expect(column.querySelector('h2')).not.toBeNull()
     expect(column.classList.contains('relative')).toBe(false)
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(top).toBe(340)
     expect(document.activeElement).toBe(audio())
@@ -306,7 +306,7 @@ describe('SettingsView', () => {
 
   it('on the phone, Settings opens with no field focused: the list’s current row has it', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(document.activeElement?.tagName).not.toBe('INPUT')
     expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-item')
@@ -316,13 +316,13 @@ describe('SettingsView', () => {
 
   it('on the phone, Controls’ way back and B both return to the Settings list', async () => {
     const w = show({ inControls: true })
-    await flushPromises()
+    await settle()
     const back = document.getElementById('controls-back')!
     back.click()
     expect(w.findComponent(SettingsView).emitted('leaveControls')).toHaveLength(1)
     document.getElementById('hosted')!.focus()
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(w.findComponent(SettingsView).emitted('leaveControls')).toHaveLength(2)
     // The list is back: its rows, the pages' names.
@@ -335,7 +335,7 @@ describe('SettingsView', () => {
   it('desk: a category picked from Controls names its page, for Settings to open on it', async () => {
     layout.phone = false
     const w = show({ inControls: true })
-    await flushPromises()
+    await settle()
     ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
       .find(el => el.textContent?.includes(i18n.global.t('settings.pages.audio.name')))!
       .click()
@@ -343,7 +343,7 @@ describe('SettingsView', () => {
     w.unmount()
     // Mounted again on it (the shell's place changed), the page shown is that one.
     const again = show({ startPage: 'audio' })
-    await flushPromises()
+    await settle()
     expect(
       document.querySelector('[data-slot="ed-sidenav__item"][aria-current]')?.textContent,
     ).toContain(i18n.global.t('settings.pages.audio.name'))
@@ -355,7 +355,7 @@ describe('SettingsView', () => {
       layout.phone = false
       layout.tv = tv
       const w = show({ startPage: 'saves' })
-      await flushPromises()
+      await settle()
       await nextTick()
       const active = document.activeElement
       expect(active?.getAttribute('data-slot')).toBe('ed-sidenav__item')
@@ -368,7 +368,7 @@ describe('SettingsView', () => {
   it('desk and TV: Controls draws no way back of its own', async () => {
     layout.phone = false
     const w = show({ inControls: true })
-    await flushPromises()
+    await settle()
     expect(document.getElementById('hosted')).not.toBeNull()
     expect(document.getElementById('controls-back')).toBeNull()
     w.unmount()
@@ -376,12 +376,12 @@ describe('SettingsView', () => {
 
   it('a block the catalogue marks untitled draws no head; any other block draws its title', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     const open = async (page: string) => {
       ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
         .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
         .click()
-      await flushPromises()
+      await settle()
     }
     const head = () => document.querySelector('[data-slot="ed-block__head"]')
     for (const [page, section] of [
@@ -391,20 +391,20 @@ describe('SettingsView', () => {
       await open(page)
       expect(head()?.textContent).toContain(i18n.global.t(`settings.sections.${page}.${section}`))
       dispatchNav('back')
-      await flushPromises()
+      await settle()
     }
     for (const page of ['audio', 'speed', 'about']) {
       await open(page)
       expect(head()).toBeNull()
       dispatchNav('back')
-      await flushPromises()
+      await settle()
     }
     w.unmount()
   })
 
   it('a jump to a row this device does not show opens its page with the page’s first focus', async () => {
     const w = show({ row: 'audio.out' })
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(document.querySelector('h2')?.textContent).toContain(
       i18n.global.t('settings.pages.audio.name'),
@@ -415,7 +415,7 @@ describe('SettingsView', () => {
 
   it('a jump to a row with nothing to press focuses the row, named by it and by its Badge', async () => {
     const w = show({ row: 'saves.savedir' })
-    await flushPromises()
+    await settle()
     await nextTick()
     const row = document.querySelector<HTMLElement>('[data-setting-key="saves.savedir"]')!
     expect(document.activeElement).toBe(row)
@@ -431,15 +431,15 @@ describe('SettingsView', () => {
 
   it('«Solo le modificate» on every page but «Online e integrazioni»', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     const filter = async (page: string) => {
       ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
         .find(el => el.textContent?.includes(i18n.global.t(`settings.pages.${page}.name`)))!
         .click()
-      await flushPromises()
+      await settle()
       const there = !!document.querySelector('[data-slot="ed-scope__filter"]')
       dispatchNav('back')
-      await flushPromises()
+      await settle()
       return there
     }
     expect(await filter('video')).toBe(true)
@@ -449,22 +449,22 @@ describe('SettingsView', () => {
 
   it('«Informazioni»: one block with no title drawn; B from what a row opens goes back to it', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     const about = i18n.global.t('settings.pages.about.name')
     ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
       .find(el => el.textContent?.includes(about))!
       .click()
-    await flushPromises()
+    await settle()
     expect([...document.querySelectorAll('h2')].map(el => el.textContent?.trim())).toEqual([about])
     expect(document.querySelector('[data-slot="ed-block__head"]')).toBeNull()
     for (const key of ['about.lic', 'about.news']) {
       const button = () =>
         document.querySelector<HTMLElement>(`[data-setting-key="${key}"] button`)!
       button().click()
-      await flushPromises()
+      await settle()
       expect(document.querySelector('[data-setting-key]')).toBeNull()
       dispatchNav('back')
-      await flushPromises()
+      await settle()
       expect(document.activeElement).toBe(button())
     }
     w.unmount()
@@ -473,7 +473,7 @@ describe('SettingsView', () => {
   it('an untitled block keeps its title for a screen reader alone', async () => {
     layout.phone = false
     const w = show()
-    await flushPromises()
+    await settle()
     const blockTitles = () =>
       [...document.querySelectorAll('h2')].map(el => [
         el.textContent?.trim(),
@@ -483,7 +483,7 @@ describe('SettingsView', () => {
       ;[...document.querySelectorAll<HTMLElement>('button')]
         .find(el => el.textContent?.trim().startsWith(name))!
         .click()
-      await flushPromises()
+      await settle()
       await nextTick()
     }
     const audio = i18n.global.t('settings.pages.audio.name')
@@ -498,11 +498,11 @@ describe('SettingsView', () => {
     layout.phone = false
     layout.tv = true
     const w = show({ inControls: true })
-    await flushPromises()
+    await settle()
     const own = document.getElementById('hosted')!
     own.focus()
     dispatchNav('right')
-    await flushPromises()
+    await settle()
     expect(bridge.set).not.toHaveBeenCalled()
     w.unmount()
   })
@@ -511,12 +511,12 @@ describe('SettingsView', () => {
     layout.phone = false
     layout.tv = true
     const w = show()
-    await flushPromises()
+    await settle()
     await openTvCategory('video')
     const sw = document.querySelector<HTMLElement>('[data-setting-key] input')!
     sw.focus()
     dispatchNav('right')
-    await flushPromises()
+    await settle()
     expect(bridge.set).toHaveBeenCalledTimes(1)
     w.unmount()
   })
@@ -525,13 +525,13 @@ describe('SettingsView', () => {
     layout.phone = false
     layout.tv = true
     const w = show()
-    await flushPromises()
+    await settle()
     const video = [
       ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
     ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.video.name')))!
     video.focus()
     dispatchNav('start')
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(document.activeElement?.closest('[data-setting-key]')).not.toBeNull()
     w.unmount()
@@ -542,7 +542,7 @@ describe('SettingsView', () => {
     layout.tv = true
     document.documentElement.dataset.layout = 'tv'
     const w = show()
-    await flushPromises()
+    await settle()
     await openTvCategory('video')
     const at = async (el: HTMLElement) => {
       el.focus()
@@ -573,41 +573,40 @@ describe('SettingsView', () => {
     ]
     try {
       const w = show()
-      await flushPromises()
+      await settle()
       const advanced = i18n.global.t('settings.groups.advanced')
       const item = () =>
         [...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')].find(el =>
           el.textContent?.includes(advanced),
         )!
       item().click()
-      await flushPromises()
+      await settle()
       await nextTick()
       const row = document.querySelector<HTMLElement>('[data-settings-page="online"]')!
       expect(row.textContent).toContain(i18n.global.t('settings.pages.online.name'))
-      // Vue drops an event no later than its listener's attaching (same millisecond in a fast run).
-      await new Promise(r => setTimeout(r, 2))
+      await settle()
       row.click()
-      await flushPromises()
+      await settle()
       await nextTick()
       expect(document.querySelector('[data-settings-page="online"]')).toBeNull()
       expect(document.querySelector('[data-setting-key="online.wfc"]')).not.toBeNull()
       expect(item().getAttribute('aria-current')).not.toBeNull()
       document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
-      await flushPromises()
+      await settle()
       await nextTick()
       await nextTick()
       expect(document.activeElement).toBe(document.querySelector('[data-settings-page="online"]'))
       // Picked from the list, the focus goes into the page (its row is gone), not to <body>.
-      await new Promise(r => setTimeout(r, 2))
+      await settle()
       document.querySelector<HTMLElement>('[data-settings-page="online"]')!.click()
-      await flushPromises()
+      await settle()
       await nextTick()
       await nextTick()
       expect(document.activeElement).not.toBe(document.body)
       expect(document.querySelector('[data-setting-key="online.wfc"]')).not.toBeNull()
       // B (and Esc, the same step) on that page: back to «Avanzate», on its row.
       dispatchNav('back')
-      await flushPromises()
+      await settle()
       await nextTick()
       await nextTick()
       expect(document.activeElement).toBe(document.querySelector('[data-settings-page="online"]'))
@@ -623,13 +622,13 @@ describe('SettingsView', () => {
     const outside = document.createElement('button')
     outside.textContent = 'Shell search'
     const w = showInShell(outside)
-    await flushPromises()
+    await settle()
     await nextTick()
     const online = [
       ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
     ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
     online.click()
-    await flushPromises()
+    await settle()
     // The geometry of the real layout (the shell's search nearer than the page's rows) is the
     // headless walk's (`setwalk-online-d1280`); here the step lands in the page, the row's control.
     online.focus()
@@ -653,13 +652,13 @@ describe('SettingsView', () => {
   it('desk: ▶ from a low category enters the page at its first row', async () => {
     layout.phone = false
     const w = show()
-    await flushPromises()
+    await settle()
     await nextTick()
     const online = [
       ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
     ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
     online.click()
-    await flushPromises()
+    await settle()
     online.focus()
     // The category low on the left; the page's last row level with it, its first far up.
     online.getBoundingClientRect = () => rect(100, 700)
@@ -679,12 +678,12 @@ describe('SettingsView', () => {
   it('desk: ↓ at the end of a page stays on its last row', async () => {
     layout.phone = false
     const w = showInShell(document.createElement('div'))
-    await flushPromises()
+    await settle()
     await nextTick()
     ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
       .find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
       .click()
-    await flushPromises()
+    await settle()
     const control = document.querySelector<HTMLElement>('[data-setting-key="online.wfc"] input')!
     // Every element of the page above the last row's control, the SideNav's categories below it.
     for (const el of document.querySelectorAll<HTMLElement>('main *'))
@@ -702,12 +701,12 @@ describe('SettingsView', () => {
   it('desk: ↓ from the last row reaches a foot moved out of the page column', async () => {
     layout.phone = false
     const w = showInShell(document.createElement('div'))
-    await flushPromises()
+    await settle()
     await nextTick()
     ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
       .find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
       .click()
-    await flushPromises()
+    await settle()
     // What StorageDeleteBar teleports into the foot under the page («Elimina N»).
     const foot = document.querySelector('main')!.nextElementSibling as HTMLElement
     const action = document.createElement('button')
@@ -730,16 +729,16 @@ describe('SettingsView', () => {
     layout.phone = false
     // In the shell's scope, as in the app: the section is consulted before the grid there.
     const w = showInShell(document.createElement('div'))
-    await flushPromises()
+    await settle()
     await nextTick()
     ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
       .find(el => el.textContent?.includes(i18n.global.t('settings.pages.about.name')))!
       .click()
-    await flushPromises()
+    await settle()
     document
       .querySelector<HTMLElement>('[data-setting-key="about.lic"] :is(button, a, [role=link])')!
       .click()
-    await flushPromises()
+    await settle()
     await nextTick()
     const texts = [...document.querySelectorAll<HTMLElement>('main [tabindex="0"][data-ring]')]
     expect(texts.length).toBeGreaterThanOrEqual(3)
@@ -769,7 +768,7 @@ describe('SettingsView', () => {
     Object.assign(layout, density)
     if (density.tv) document.documentElement.dataset.layout = 'tv'
     const w = show({ row: 'library.folders' })
-    await flushPromises()
+    await settle()
     await nextTick()
     const row = (key: string) => document.querySelector<HTMLElement>(`[data-setting-key="${key}"]`)!
     return { w, folders: row('library.folders'), other: row('library.watch') }
@@ -789,7 +788,7 @@ describe('SettingsView', () => {
       el.focus()
       dispatchNav('more')
     }
-    await flushPromises()
+    await settle()
     expect(bridge.reset).not.toHaveBeenCalled()
     if (density.tv) {
       expect(tvSettingsKeys.value.reset).toBe(false)
@@ -806,10 +805,10 @@ describe('SettingsView', () => {
     const { w } = await showLibrary({ phone: false, tv: false })
     bridge.rows = [bridge.rows[0]!]
     bridge.changed.forEach(cb => cb({ key: 'library.watch' }))
-    await flushPromises()
+    await settle()
     const only = document.querySelector<HTMLElement>('[data-slot="ed-page"] input')!
     only.click()
-    await flushPromises()
+    await settle()
     expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(1)
     // «Gestisci cartelle», the summary row's button, holds the focus.
     const manage = document.querySelector<HTMLElement>(
@@ -822,7 +821,7 @@ describe('SettingsView', () => {
     document.addEventListener('focusin', log)
     bridge.rows = []
     bridge.changed.forEach(cb => cb({ key: 'library.folders' }))
-    await flushPromises()
+    await settle()
     document.removeEventListener('focusin', log)
     expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(0)
     expect(went).toEqual([only])
@@ -833,13 +832,13 @@ describe('SettingsView', () => {
   it('«Gestisci cartelle» opens «Cartelle dei giochi»; its way back returns to the button (#471)', async () => {
     const { w, folders } = await showLibrary({ phone: false, tv: false })
     folders.querySelector<HTMLElement>('button')!.click()
-    await flushPromises()
+    await settle()
     const title = i18n.global.t('library.folders.title')
     expect(document.querySelector('[data-slot="ed-appbar__title"]')?.textContent?.trim()).toBe(
       title,
     )
     document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
-    await flushPromises()
+    await settle()
     const back = document.querySelector('[data-setting-key="library.folders"] button')
     expect(document.activeElement).toBe(back)
     w.unmount()
@@ -849,7 +848,7 @@ describe('SettingsView', () => {
   it('phone: Back on a setting opened from the search opens its results again, once', async () => {
     rememberResults('volume')
     const w = show({ row: 'audio.out' })
-    await flushPromises()
+    await settle()
     await nextTick()
     document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
     expect(searchState.open).toBe(true)
@@ -857,7 +856,7 @@ describe('SettingsView', () => {
     // The page stays under the search; with the results taken, Back is the list again.
     searchState.open = false
     document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
-    await flushPromises()
+    await settle()
     expect(searchState.open).toBe(false)
     // The list is back: its rows, the pages' names.
     const rows = [...document.querySelectorAll('[data-slot="ed-item"]')].map(e => e.textContent)
@@ -868,12 +867,12 @@ describe('SettingsView', () => {
   it('phone: a page picked in Settings forgets the results', async () => {
     rememberResults('volume')
     const w = show()
-    await flushPromises()
+    await settle()
     const item = [...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')].find(el =>
       el.textContent?.includes(i18n.global.t('settings.pages.audio.name')),
     )!
     item.click()
-    await flushPromises()
+    await settle()
     document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
     expect(searchState.open).toBe(false)
     w.unmount()
@@ -884,7 +883,7 @@ describe('SettingsView, «Disposizione degli schermi»', () => {
   it('offers «Personalizzata» only with a custom layout saved at the level edited', async () => {
     const hasCustom = async () => {
       const w = show({ startPage: 'screens' })
-      await flushPromises()
+      await settle()
       await nextTick()
       const has = w.findComponent(OpeningLayoutRow).props('hasCustom')
       w.unmount()
@@ -899,7 +898,7 @@ describe('SettingsView, «Disposizione degli schermi»', () => {
     for (const phone of [false, true]) {
       layout.phone = phone
       const w = show({ startPage: 'screens' })
-      await flushPromises()
+      await settle()
       expect(w.findComponent(ScreensPreview).exists()).toBe(!phone)
       w.unmount()
     }
@@ -911,28 +910,28 @@ describe('SettingsView, the search’s results (a11-031 … a11-033)', () => {
   const result = () => document.querySelector<HTMLElement>('[data-result-key="library.watch"]')
   const type = async (q: string) => {
     settingsSearch.query = q
-    await flushPromises()
+    await settle()
     await nextTick()
   }
 
   it('a result opens its page on the row, and B goes back to the results', async () => {
     layout.phone = false
     const w = show()
-    await flushPromises()
+    await settle()
     await type(name())
     // A row to open, not the setting's control.
     expect(document.querySelector('[data-setting-key]')).toBeNull()
     expect(result()!.querySelector('mark')?.textContent).toBe(name())
-    await new Promise(r => setTimeout(r, 2))
+    await settle()
     result()!.click()
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(settingsSearch.query).toBe('')
     expect(
       document.activeElement?.closest('[data-setting-key]')?.getAttribute('data-setting-key'),
     ).toBe('library.watch')
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(settingsSearch.query).toBe(name())
     expect(document.activeElement).toBe(result())
@@ -941,13 +940,13 @@ describe('SettingsView, the search’s results (a11-031 … a11-033)', () => {
 
   it('on the phone the search is a screen of its own, closed by its way back', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     document.querySelector<HTMLElement>('input[type="search"]')!.click()
     await nextTick()
     expect(document.querySelector('[data-slot="ed-item"]')).toBeNull()
     expect(document.body.textContent).toContain(i18n.global.t('settingsUi.searchLead'))
     document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(document.querySelector('[data-slot="ed-appbar__back"]')).toBeNull()
     expect(document.querySelector('[data-slot="ed-item"]')).not.toBeNull()

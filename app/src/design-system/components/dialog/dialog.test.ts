@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { place, track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { mount } from '@vue/test-utils'
 import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import Dialog from './Dialog.vue'
@@ -16,9 +16,6 @@ import { DialogForm, DialogTone } from './variants'
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)]
 const button = (text: string) => all('button').find(b => b.textContent?.trim() === text)
 

@@ -1,9 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { ref } from 'vue'
 import { i18n } from '@/i18n'
 import { focusInitial } from '@/nav'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import { tvLibraryAt } from './tvLibraryAt'
 import TvLibrary from './TvLibrary.vue'
@@ -19,9 +19,6 @@ vi.mock('@/components/library/useResumePoints', () => ({
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const pocket = {
   id: 'pocket',
   console: 'gba',

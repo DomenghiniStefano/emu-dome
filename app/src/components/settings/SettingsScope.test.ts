@@ -7,6 +7,7 @@ import { DS_TEXTS } from '@/design-system/lib/texts'
 import SettingsScope from './SettingsScope.vue'
 import type { EditLevel } from './settingsPage'
 import type { useSettingsScope } from './useSettingsScope'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({ emu: {} }))
 
@@ -79,7 +80,7 @@ describe('SettingsScope, «Un gioco» and the pages with one level', () => {
       global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
       attachTo: document.body,
     })
-    await new Promise(r => setTimeout(r, 2))
+    await settle()
     await w.find('[data-scope="game"] input').trigger('click')
     const items = () => [
       ...document.querySelectorAll<HTMLElement>('[data-slot="ed-scope__menu"] button'),

@@ -1,10 +1,10 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
-import { nextMillisecond } from '@/design-system/components/navHarness'
+import { settle } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import DetailsFiles from './DetailsFiles.vue'
 
@@ -86,7 +86,7 @@ describe('DetailsFiles › the shown name', () => {
     expect(input.attributes('aria-busy')).toBe('true')
     expect(document.activeElement).toBe(input.element)
     answer()
-    await flushPromises()
+    await settle()
     expect(input.element.readOnly).toBe(false)
     expect(document.activeElement).toBe(input.element)
     w.unmount()
@@ -102,7 +102,7 @@ describe('DetailsFiles › the shown name', () => {
     expect(input.element.value).toBe('Dual Tales')
     expect(input.element.readOnly).toBe(false)
     answer({ code: 'libraryWriteFailed' })
-    await flushPromises()
+    await settle()
     expect(bridge.failWith).toHaveBeenCalledTimes(1)
     expect(input.element.value).toBe('Dual Tales')
     w.unmount()
@@ -114,7 +114,7 @@ describe('DetailsFiles › the shown name', () => {
     await input.setValue('My Quest')
     bridge.setName.mockRejectedValueOnce({ code: 'libraryWriteFailed' })
     await input.trigger('keydown', { key: 'Enter' })
-    await flushPromises()
+    await settle()
     expect(bridge.failWith).toHaveBeenCalledTimes(1)
     expect(input.element.value).toBe('Pocket Quest')
     w.unmount()
@@ -129,7 +129,7 @@ describe('DetailsFiles › the shown name', () => {
 
     const w = show(game('gba:a', 'My Quest', true))
     await restore(w)!.trigger('click')
-    await flushPromises()
+    await settle()
     expect(bridge.setName).toHaveBeenCalledWith('gba:a', '')
     expect(w.get<HTMLInputElement>('input').element.value).toBe('My Quest (ROM)')
     w.unmount()
@@ -146,7 +146,6 @@ describe('DetailsFiles › the grouping (the hero’s «…» is gone)', () => {
 
     const g = { ...game('gba:a', 'Pocket Quest'), separated: true } as LibraryGame
     const w = show(g)
-    nextMillisecond()
     await regroup(w)!.trigger('click')
     expect(bridge.separate).toHaveBeenCalledWith(g, false)
     w.unmount()
@@ -162,9 +161,8 @@ describe('DetailsFiles › the grouping (the hero’s «…» is gone)', () => {
     })
     const button = regroup(w)!
     button.element.focus()
-    nextMillisecond()
     await button.trigger('click')
-    await flushPromises()
+    await settle()
     expect(regroup(w)).toBeUndefined()
     expect(document.activeElement).toBe(w.get('[data-cover-choose]').element)
     w.unmount()

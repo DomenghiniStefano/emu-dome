@@ -1,13 +1,13 @@
 // A slot's row in a game's details: its «…», its details, and the tags beside its name (a03-029).
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h } from 'vue'
 import { config, mount } from '@vue/test-utils'
 import { dispatchNav } from '@/nav'
 import type { LibraryGame, QuickSave } from '@/emu'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { scope, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import SaveSlot from './SaveSlot.vue'
 
@@ -40,10 +40,6 @@ afterAll(() => {
   config.global.plugins = (config.global.plugins ?? []).filter(p => p !== i18n)
 })
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-  await new Promise(r => setTimeout(r, 0))
-}
 const game = { id: 'gba:aa', title: 'Pocket Quest', colour: '#123456' } as LibraryGame
 const quick = {
   slot: 2,

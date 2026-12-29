@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { Gamepad2, Settings } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import CommandPalette from './CommandPalette.vue'
 import {
   PaletteGroup,
@@ -36,9 +36,6 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const ITEMS: PaletteItem[] = [
   { id: 's', group: PaletteGroup.Settings, title: 'Impostazioni di Pocket Quest', icon: Settings },
   { id: 'g1', group: PaletteGroup.Games, title: 'Pocket Quest Advance', sub: 'Game Boy Advance' },

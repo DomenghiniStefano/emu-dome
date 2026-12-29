@@ -5,6 +5,7 @@ import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import type { QuickSlot, ResumePoint } from './closeAsk'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
@@ -28,7 +29,7 @@ async function bodyFor(resume: ResumePoint, quick: QuickSlot | null = null): Pro
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     attachTo: document.body,
   })
-  await new Promise(r => setTimeout(r, 0))
+  await settle()
   return (
     document
       .querySelector('[role="alertdialog"] [data-slot="ed-dialog__text"]')
@@ -120,7 +121,7 @@ describe('CloseUnsavedDialog', () => {
     document.activeElement?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
     )
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     expect(wrapper?.emitted('answer')).toEqual([['cancel']])
   })
 })

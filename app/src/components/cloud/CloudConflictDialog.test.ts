@@ -3,9 +3,8 @@
 // «Tieni questa» wait; the dialog keeps its × (no look changing mid-press) but does not close.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
 import { i18n } from '@/i18n'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import type { CloudGameConflict, CloudStatus } from '@/emu'
 import CloudConflictDialog from './CloudConflictDialog.vue'
 
@@ -26,9 +25,6 @@ const conflict = {
   remote: { modified: 1, playTime: null, size: 12, device: 'Pixel' },
 } as unknown as CloudGameConflict
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const buttons = () => [...document.querySelectorAll<HTMLButtonElement>('button')]
 const byText = (text: string) => buttons().find(b => b.textContent?.trim() === text)
 

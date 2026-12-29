@@ -1,13 +1,13 @@
 // A list on a settings row (Ridisegno 25g): on the phone its field opens the sheet of options
 // (SelectSheet), not the popup list; elsewhere, and in the quick menu (`compact`), the list.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import type { ConsoleId, SettingEntry, SettingsSchema, SettingValue } from '@/emu'
 import { i18n } from '@/i18n'
 import { dispatchNav, useNavScope } from '@/nav'
-import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import SettingRow from './SettingRow.vue'
 
 vi.mock('@/emu', () => ({ emu: { settings: { onChanged: () => Promise.resolve(() => {}) } } }))
@@ -89,8 +89,7 @@ async function show(
       { attachTo: document.body, global: { plugins: [i18n] } },
     ),
   )
-  await flushPromises()
-  nextMillisecond()
+  await settle()
   const field = document.querySelector<HTMLElement>(
     '[data-slot="ed-select"], [data-slot="ed-select-row"]',
   )!
@@ -107,7 +106,7 @@ describe('a list row on the phone', () => {
     const field = await show()
     expect(field.getAttribute('aria-haspopup')).toBe('dialog')
     dispatchNav('confirm')
-    await flushPromises()
+    await settle()
     expect(dialog()?.textContent).toContain(name())
     expect(document.activeElement).toBe(radio('ask'))
   })
@@ -115,11 +114,10 @@ describe('a list row on the phone', () => {
   it('a choice sets it, closes the sheet and gives the focus back to the row', async () => {
     const field = await show()
     dispatchNav('confirm')
-    await flushPromises()
-    nextMillisecond()
+    await settle()
     radio('always').focus()
     dispatchNav('confirm')
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenCalledWith('always')
     expect(dialog()).toBeNull()
     expect(document.activeElement).toBe(field)
@@ -128,9 +126,9 @@ describe('a list row on the phone', () => {
   it('B closes it and sets nothing', async () => {
     const field = await show()
     dispatchNav('confirm')
-    await flushPromises()
+    await settle()
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     expect(dialog()).toBeNull()
     expect(set).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(field)
@@ -159,16 +157,16 @@ describe('a list row on the phone', () => {
     const field = await show('phone', {}, false, 'always')
     const row = field.closest<HTMLElement>('[data-slot="ed-setting"]')!
     row.querySelector<HTMLElement>('[data-slot="ed-setting__title"]')!.click()
-    await flushPromises()
+    await settle()
     expect(dialog()).not.toBeNull()
     dispatchNav('back')
-    await flushPromises()
+    await settle()
     expect(dialog()).toBeNull()
     const resetButton = [...row.querySelectorAll('button')].find(b => b !== field)!
     // A browser does not send a press on a button inside a <label> to the label's control;
     // happy-dom does: that half is checked headless (Ridisegno 25g report).
     resetButton.click()
-    await flushPromises()
+    await settle()
     expect(reset).toHaveBeenCalledOnce()
   })
 
@@ -184,7 +182,7 @@ describe('a list row on the phone', () => {
     const field = await show('phone', { platform: 'desktop' } as Partial<SettingEntry>)
     field.click()
     field.closest<HTMLElement>('[data-slot="ed-setting"]')!.click()
-    await flushPromises()
+    await settle()
     expect(dialog()).toBeNull()
     expect(document.body.textContent).toContain(i18n.global.t('settingsUi.lockedDesktop'))
   })

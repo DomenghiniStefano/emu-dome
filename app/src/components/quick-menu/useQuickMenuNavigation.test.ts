@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { useQuickMenuNavigation } from './useQuickMenuNavigation'
 import { FocusMark, QuickMenuView, openerMark } from './view'
+import { settle } from '@/design-system/components/navHarness'
 
 // The first level as its own component, unmounted while a page shows (as the menu's body is), so
 // a control remembered as an element is detached by the time back runs.
@@ -70,11 +71,6 @@ function harness() {
 }
 
 const focused = () => document.activeElement?.id
-const settle = async () => {
-  await nextTick()
-  await nextTick()
-}
-
 let mounted: VueWrapper | null = null
 afterEach(() => {
   mounted?.unmount()

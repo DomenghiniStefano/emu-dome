@@ -1,11 +1,11 @@
 // The quick menu with the app's navigation: what it draws outside its panel is in its reach too.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
-import { place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { place, track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { i18n } from '@/i18n'
 import { dispatchNav } from '@/nav'
 import type { EmuEvent } from '@/emu'
@@ -63,12 +63,12 @@ describe('the quick menu and its outcomes', () => {
         },
       ),
     )
-    await flushPromises()
+    await settle()
     const buttons = () => [...document.querySelectorAll<HTMLButtonElement>('button')]
     const named = (word: RegExp) => buttons().find(b => word.test(b.textContent ?? ''))
     named(/^\s*Save/)?.click()
     bridge.emit({ type: 'stateSaved', slot: 1 } as EmuEvent)
-    await flushPromises()
+    await settle()
     const undo = document.querySelector<HTMLElement>('[data-slot^="ed-snackbar"] button')
     expect(undo).not.toBeNull()
     expect(undo?.closest('[data-qm-game-room]')).not.toBeNull()
@@ -105,13 +105,13 @@ describe('the quick menu’s pages', () => {
           },
         ),
       )
-      await flushPromises()
+      await settle()
       const row = [...document.querySelectorAll<HTMLElement>('button')].find(b =>
         b.textContent?.includes(i18n.global.t('qm.allSlots')),
       )
       expect(row).toBeDefined()
       row?.click()
-      await flushPromises()
+      await settle()
       // The page did open: else there is nothing to warn about.
       const page = document.querySelector('[role="dialog"]')?.getAttribute('aria-label')
       expect(page).toContain(i18n.global.t('qm.allSlots'))

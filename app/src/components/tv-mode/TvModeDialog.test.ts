@@ -3,7 +3,7 @@ import { h, nextTick } from 'vue'
 import { config } from '@vue/test-utils'
 import { dispatchNav } from '@/nav'
 import { i18n } from '@/i18n'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { scope, useNavHarness, settle } from '@/design-system/components/navHarness'
 import TvModeDialog from './TvModeDialog.vue'
 
 const { answerTvAsk, bridge } = vi.hoisted(() => ({
@@ -22,9 +22,6 @@ afterAll(() => {
   config.global.plugins = (config.global.plugins ?? []).filter(p => p !== i18n)
 })
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const button = (text: string) =>
   [...document.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.trim() === text)
 

@@ -10,6 +10,7 @@ import { flow } from './gameFlow'
 import GameHud from './GameHud.vue'
 import { NO_INSET } from './inset'
 import { slowConfirm } from './slowApply'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   emu: {
@@ -85,7 +86,6 @@ async function mountHud(banner: boolean) {
   await settle()
   return wrapper
 }
-const settle = () => new Promise(r => setTimeout(r, 0))
 const dialog = () => document.querySelector('[data-slot="ed-dialog"]')
 const focusedText = () => document.activeElement?.textContent?.trim()
 
@@ -95,7 +95,6 @@ describe('E12’s preset confirmation', () => {
     flow.slow = { fps: 40, target: 60 }
     await settle()
     toasts.list.value[0]!.action!.run()
-    await settle()
     await settle()
     expect(dialog()?.textContent).toContain('Maximum performance')
     expect(focusedText()).toBe('Apply')
@@ -110,7 +109,6 @@ describe('E12’s preset confirmation', () => {
     ;(action.element as HTMLElement).focus()
     await action.trigger('click')
     await settle()
-    await settle()
     expect(dialog()?.textContent).toContain('Maximum performance')
     expect(focusedText()).toBe('Apply')
     expect(overlays.value).toEqual([true])
@@ -118,7 +116,6 @@ describe('E12’s preset confirmation', () => {
       b => b.textContent?.trim() === 'Cancel',
     )!
     cancel.click()
-    await settle()
     await settle()
     expect(dialog()).toBeNull()
     expect(overlays.value).toEqual([true, false])
@@ -132,13 +129,10 @@ describe('E12’s preset confirmation', () => {
     ;(action.element as HTMLElement).focus()
     await action.trigger('click')
     await settle()
-    await settle()
     flow.slow = null
     await settle()
     expect(document.querySelector('[data-slot="ed-banner"]')).toBeNull()
     slowConfirm.value = false
-    await settle()
-    await settle()
     await settle()
     expect(dialog()).toBeNull()
     expect(focusedText()).toBe('Resume')
@@ -151,7 +145,6 @@ describe('E12’s preset confirmation', () => {
     await settle()
     expect(dialog()).not.toBeNull()
     menu.value = false
-    await settle()
     await settle()
     expect(dialog()).toBeNull()
     expect(slowConfirm.value).toBe(false)

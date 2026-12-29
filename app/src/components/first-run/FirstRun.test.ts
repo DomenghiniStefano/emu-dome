@@ -1,11 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick, reactive, ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { library } from '@/lib/library'
 import { dispatchNav } from '@/nav'
 import { WAKE_MS } from '@/design-system/brand/domiWake'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import FirstRun from './FirstRun.vue'
 
 const bridge = vi.hoisted(() => ({
@@ -59,9 +59,6 @@ const PAD = { id: 1, name: 'Pad', family: 'xbox', vendor: 0, product: 0, battery
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const title = () => document.querySelector('h1')?.textContent?.trim()
 const focused = () => document.activeElement?.textContent?.trim()
 const press = (words: string) =>

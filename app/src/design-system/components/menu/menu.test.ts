@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { Ellipsis, Image, Trash2 } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { place, track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { Dialog } from '@/design-system/components/dialog'
 import Menu from './Menu.vue'
@@ -14,9 +14,6 @@ import { MenuItemTone } from './variants'
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
 
 afterEach(() => {

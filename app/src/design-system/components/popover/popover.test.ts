@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { RotateCcw } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { place, track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import { Dialog, DialogTone } from '@/design-system/components/dialog'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
@@ -14,9 +14,6 @@ import PopoverPanel from './PopoverPanel.vue'
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const button = (text: string) =>
   [...document.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.trim() === text)
 
@@ -76,9 +73,6 @@ async function screen(body?: () => unknown, sheetEmphasis?: ButtonEmphasis) {
     ),
   )
   await settle()
-  // Vue drops the trigger's click when Button's capture guard runs first in the millisecond the
-  // trigger's handler was attached (`e._vts <= invoker.attached`): the panel then never opened.
-  nextMillisecond()
   const trigger = button('Ordina')!
   trigger.focus()
   return { open, reset, screenBack, trigger }

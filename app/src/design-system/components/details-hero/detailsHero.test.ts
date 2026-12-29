@@ -1,16 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick, ref } from 'vue'
+import { h, ref } from 'vue'
 import { dispatchNav, focusInitial } from '@/nav'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { scope, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { MenuItem } from '@/design-system/components/menu'
 import DetailsHero from './DetailsHero.vue'
 import { HeroForm } from './variants'
 
 useNavHarness()
-
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 
 const game = {
   title: 'Pocket Quest',

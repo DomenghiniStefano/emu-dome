@@ -1,9 +1,13 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { i18n } from '@/i18n'
 import { library } from '@/lib/library'
-import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
+import {
+  nextMillisecond,
+  track,
+  useNavHarness,
+  settle,
+} from '@/design-system/components/navHarness'
 import type { FoldersState } from './steps'
 import FoldersStep from './FoldersStep.vue'
 
@@ -22,10 +26,6 @@ vi.mock('@/emu', () => ({
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-  await new Promise(r => setTimeout(r, 0))
-}
 const folder = (path: string) => ({
   path,
   name: path,

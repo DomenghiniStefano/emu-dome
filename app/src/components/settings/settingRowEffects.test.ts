@@ -1,6 +1,6 @@
 // «Effetto schermo» on the Compatible method (a11-204): the row says why, with the way to Video,
 // and each card what it needs.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, type VNode } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
@@ -11,6 +11,7 @@ import { DS_TEXTS } from '@/design-system/lib/texts'
 import { nativeAvailable, videoMode } from '@/lib/videoMode'
 import SettingRow from './SettingRow.vue'
 import SettingsOverview from './SettingsOverview.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({ emu: { settings: { onChanged: () => Promise.resolve(() => {}) } } }))
 
@@ -55,7 +56,7 @@ async function compatible(render: () => VNode) {
       global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     },
   )
-  await flushPromises()
+  await settle()
   return w
 }
 const row = (more: Record<string, unknown>) =>

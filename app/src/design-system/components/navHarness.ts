@@ -3,8 +3,8 @@
 // doing what App.vue's does). Layout is stubbed: happy-dom computes none and nav.ts moves by
 // bounding rects, so each test places the elements it moves between. A test file calls
 // `useNavHarness()` once at its top.
-import { config, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeAll, beforeEach } from 'vitest'
+import { config, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { dispatchNav, keyToNav, useNavScope } from '@/nav'
 import { DS_TEXTS, type DsTexts } from '@/design-system/lib/texts'
@@ -216,13 +216,7 @@ export async function scope(render: () => ReturnType<typeof h>[]): Promise<HTMLE
     ),
   )
   await nextTick()
-  // Ridisegno 04: Vue skips a handler attached in the same millisecond as the event's first
-  // Vue listener ran (`e._vts <= invoker.attached`), so a click right after the mount could be
-  // dropped. Wait for the clock to tick once (under a millisecond): no click is in the mount's.
-  const mounted = Date.now()
-  while (Date.now() === mounted) {
-    // spin
-  }
+  nextMillisecond()
   return w.element as HTMLElement
 }
 
@@ -232,12 +226,27 @@ export const key = (code: string) =>
     new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }),
   )
 
-// Fix bindrow: the same wait as `scope`'s, for a part mounted again after the scope (a Banner
-// reopened): Vue drops a click in the millisecond its handler was attached, when another Vue
-// listener (Button's capture guard) ran first.
+/** Waits for the clock's next millisecond (under one, spinning). Vue drops an event whose
+ * timestamp is not later than the moment its handler was attached (`e._vts <= invoker.attached`),
+ * the timestamp being set by the first Vue listener that sees it (Button's capture guard): a click,
+ * key or input on a part rendered in the same millisecond is ignored without a word, so a test that
+ * presses right after a render fails now and then. A real press cannot be that fast. Gives up
+ * after 2 ms: a faked `Date` does not move. */
 export function nextMillisecond() {
   const now = Date.now()
-  while (Date.now() === now) {
+  const until = vi.getRealSystemTime() + 2
+  while (Date.now() === now && vi.getRealSystemTime() < until) {
     // spin
   }
+}
+
+/** What a test awaits before it presses something: the mocks' promises and the renders they cause,
+ * then `nextMillisecond`, so what has just appeared takes the press. */
+export async function settle() {
+  for (let round = 0; round < 3; round++) {
+    await flushPromises()
+    await nextTick()
+    await nextTick()
+  }
+  nextMillisecond()
 }
