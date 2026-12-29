@@ -3,7 +3,7 @@ import { h, nextTick, ref } from 'vue'
 import { config } from '@vue/test-utils'
 import { dispatchNav } from '@/nav'
 import { i18n } from '@/i18n'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { nextMillisecond, scope, useNavHarness } from '@/design-system/components/navHarness'
 import CheatsPanel from './CheatsPanel.vue'
 
 const bridge = vi.hoisted(() => ({
@@ -55,9 +55,15 @@ const two = {
 }
 const gba = ['auto', 'gameShark', 'actionReplay', 'codeBreaker']
 
+/** Lets the panel's reads and renders finish, then waits for the clock's next millisecond: Vue
+ * drops an event whose timestamp is not later than the moment its handler was attached
+ * (`e._vts <= invoker.attached`), and Button's capture guard stamps the click first, so a click,
+ * key or input on a part rendered in the same millisecond (the panel's buttons once the codes are
+ * read, the Dialog's fields once it opens) would be ignored now and then. */
 const settle = async () => {
   for (let i = 0; i < 6; i++) await nextTick()
   await new Promise(r => setTimeout(r, 0))
+  nextMillisecond()
 }
 /** False: the panel is taken away (the tab or the details closed). */
 const visible = ref(true)
