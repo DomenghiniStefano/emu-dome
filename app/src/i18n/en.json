@@ -1662,8 +1662,8 @@
         "name": "Shortcut button",
         "desc": "Hold it and press another button to save, load or change speed.",
         "option": {
-          "l3": "L3 (left stick click)",
-          "r3": "R3 (right stick click)",
+          "l3": "L3 (left stick)",
+          "r3": "R3 (right stick)",
           "select": "Select"
         }
       },
