@@ -54,8 +54,8 @@ const props = defineProps<{
   /** Opened on C02 (the shell's route, read on mount): L07 «Rimappa i pulsanti per questo gioco»
    * for its `game`, or Settings' controller / keyboard rows at «Tutti i giochi» (`keyboard`). */
   arrival: { game: GameFocus | null; keyboard?: boolean } | null
-  /** On the phone, C01 is an inner page of Settings with its way back; `leave` when used. There
-   * the pages sit in Settings' one scrolling column: they grow, no margins of their own. */
+  /** On the phone, C01 is an inner page of Settings with its way back; `leave` when used. In
+   * every density the pages grow in Settings' page column, which has the margins and scrolls. */
   settingsBack?: boolean
 }>()
 const emit = defineEmits<{ leave: [] }>()
@@ -178,7 +178,7 @@ useNavSection(root, { back })
         :width="SectionPageWidth.Wide"
         :title="pageTitle"
         :lead="pageLead"
-        :grow="props.settingsBack"
+        grow
         back
         @back="back"
       >
