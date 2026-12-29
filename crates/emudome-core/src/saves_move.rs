@@ -1095,7 +1095,9 @@ fn settle(modified: io::Result<SystemTime>, to: &Path) -> io::Result<()> {
     flushed
 }
 
-#[expect(
+// An `allow`, not an `expect`: the lint fires only on Unix targets (Linux, Android), where
+// clearing read-only makes the file world-writable; on Windows it is unfulfilled.
+#[allow(
     clippy::permissions_set_readonly_false,
     reason = "only for a copy EmuDome made or is about to write over: a read-only one is flushed, \
               copied over or removed"
