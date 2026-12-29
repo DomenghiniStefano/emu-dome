@@ -37,6 +37,7 @@ import { connectionText, familyOf, type Device, type DeviceId } from './devices'
 import { ControlsPage } from './pages'
 import { keyboardRememberLines } from './shortcutLines'
 import { useGlobalSettings } from './useGlobalSettings'
+import { KEYBOARD_ROWS, MENU_ROWS } from './rows'
 import { useOverviewBindings } from './useOverviewBindings'
 
 const props = defineProps<{
@@ -95,7 +96,7 @@ const sticksSub = computed(() =>
 )
 
 // ---- Settings' rows shown here, at «Tutti i giochi» (those the catalogue shows) ----
-function entries(keys: string[]): SettingEntry[] {
+function entries(keys: readonly string[]): SettingEntry[] {
   const s = props.schema
   if (!s) return []
   return keys
@@ -103,9 +104,9 @@ function entries(keys: string[]): SettingEntry[] {
     .filter((e): e is SettingEntry => !!e && isShown(e, s))
 }
 /** «Nei menu di EmuDome» (a controller): moved here from C04 «Menu». */
-const menuEntries = computed(() => entries(['pad.confirm', 'pad.repeat']))
+const menuEntries = computed(() => entries(MENU_ROWS))
 /** The keyboard: the key table's and the input display's switches. */
-const keyEntries = computed(() => entries(['pad.keytable', 'pad.inputdisp']))
+const keyEntries = computed(() => entries(KEYBOARD_ROWS))
 const keyLines = computed(() => keyboardRememberLines())
 </script>
 

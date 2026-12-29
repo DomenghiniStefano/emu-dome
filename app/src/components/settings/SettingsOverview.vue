@@ -36,6 +36,8 @@ const emit = defineEmits<{
   openRecent: [SettingRecent]
   set: [key: SettingKey, value: SettingValue]
   reset: [key: SettingKey]
+  /** A recent row's link to Video (SettingRow `openVideo`). */
+  openVideo: []
 }>()
 const { t } = useI18n()
 
@@ -137,8 +139,10 @@ function recentLine(r: SettingRecent): string {
           :level-name="levelName"
           :scoped="false"
           :sub="t(msg.page(rowOf(r)!.page))"
+          video-link
           @set="v => emit('set', r.key, v)"
           @reset="emit('reset', r.key)"
+          @open-video="emit('openVideo')"
         />
         <ListItem
           v-else

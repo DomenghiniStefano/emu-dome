@@ -3,7 +3,8 @@
 // the title; on the phone the shell's bar) with its lead under it, then the page's blocks. B and
 // «Indietro» emit `close`: the caller shows again what the page was opened from.
 // Controller / keyboard: the shell's nav scope; once `loaded`, the page's `data-nav-initial`
-// control (else its first one) takes the focus, once.
+// control (else its first one) takes the focus, once, unless a row inside has it already (a
+// search result's, ringed).
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { SectionPage } from '@/design-system/components/section-page'
 import { focusInitial, useNavSection } from '@/nav'
@@ -27,7 +28,7 @@ async function focusFirst() {
   await nextTick()
   if (focused || !root.value) return
   focused = true
-  focusInitial(root.value)
+  if (!root.value.contains(document.activeElement)) focusInitial(root.value)
 }
 onMounted(focusFirst)
 watch(() => props.loaded, focusFirst)
