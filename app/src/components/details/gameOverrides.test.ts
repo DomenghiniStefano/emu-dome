@@ -70,6 +70,7 @@ describe('settingValueText', () => {
       max: 150,
       step: 10,
       unit: 'percent',
+      values: [],
     })
     expect(settingValueText(e, 120, i18n)).toBe('settingsUi.unit.percent{"v":120}')
   })

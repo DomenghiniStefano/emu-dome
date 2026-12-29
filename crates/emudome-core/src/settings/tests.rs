@@ -3005,6 +3005,13 @@ fn a_date_and_time_is_a_real_minute_within_the_entry_years() {
     assert_eq!(range("saves.rtcdays"), (-364, 364));
     assert_eq!(range("saves.rtchours"), (-23, 23));
     assert_eq!(range("saves.rtcminutes"), (-59, 59));
+    // Only the days the core takes are offered; one saved between them is still read.
+    let days = entry("saves.rtcdays").unwrap();
+    assert!(matches!(
+        days.kind,
+        Kind::Slider { values, .. } if values == super::core_values::DAY_OFFSETS
+    ));
+    assert!(days.accepts_value(&Value::Int(45)));
 }
 
 #[test]

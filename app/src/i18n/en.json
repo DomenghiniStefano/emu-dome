@@ -1614,7 +1614,7 @@
       },
       "rtcdays": {
         "name": "Shift by days",
-        "desc": "The shift starts from this device’s date and time. Past 14 days the game uses the nearest of 30, 60, 90, 120, 150, 180 and 364."
+        "desc": "The shift starts from this device’s date and time. Past 14 days you can only choose 30, 60, 90, 120, 150, 180 or 364."
       },
       "rtchours": {
         "name": "Shift by hours",

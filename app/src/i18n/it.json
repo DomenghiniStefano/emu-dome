@@ -1614,7 +1614,7 @@
       },
       "rtcdays": {
         "name": "Sposta di giorni",
-        "desc": "Lo spostamento parte dalla data e dall’ora di questo dispositivo. Oltre i 14 giorni il gioco usa il valore più vicino tra 30, 60, 90, 120, 150, 180 e 364."
+        "desc": "Lo spostamento parte dalla data e dall’ora di questo dispositivo. Oltre i 14 giorni puoi scegliere solo 30, 60, 90, 120, 150, 180 o 364."
       },
       "rtchours": {
         "name": "Sposta di ore",
