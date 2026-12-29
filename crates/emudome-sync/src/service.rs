@@ -64,6 +64,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use ts_rs::TS;
 
+use crate::activity::{self, Activity};
 use crate::drive::stoppable::Stoppable;
 use crate::drive::{
     upload_target, DriveApi, GameSource, PendingUpload, Properties, Quota, RemoteFile, Resume,
@@ -911,6 +912,8 @@ pub struct CloudService<D> {
     free_space: Option<FreeSpace>,
     /// Which games are opening or open, as the app knows it.
     in_play: Option<InPlay>,
+    /// Where what «Attività» records goes (none: nothing is told).
+    activity: Option<activity::Record>,
     /// The games a run is at work on now.
     runs: Mutex<HashMap<GameKey, Arc<AtomicBool>>>,
 }
@@ -952,6 +955,7 @@ impl<D: DriveApi> CloudService<D> {
             devices: Mutex::new(Vec::new()),
             free_space: None,
             in_play: None,
+            activity: None,
             runs: Mutex::new(HashMap::new()),
         }
     }
@@ -960,6 +964,39 @@ impl<D: DriveApi> CloudService<D> {
     pub fn with_in_play(mut self, in_play: InPlay) -> Self {
         self.in_play = Some(in_play);
         self
+    }
+
+    /// What moved and whether the sync went through is told to `record` ([`Activity`]).
+    #[must_use]
+    pub fn with_activity(mut self, record: activity::Record) -> Self {
+        self.activity = Some(record);
+        self
+    }
+
+    fn log_activity(&self, activity: Activity) {
+        if let Some(record) = &self.activity {
+            record(activity);
+        }
+    }
+
+    /// `game`'s saves moved as `out` says; nothing when none did.
+    fn log_saves(&self, game: &GameKey, title: &str, out: &Outcome) {
+        if out.pushed.is_empty() && out.pulled.is_empty() {
+            return;
+        }
+        self.log_activity(Activity::Saves {
+            game: game.clone(),
+            title: title.to_owned(),
+            uploaded: count(out.pushed.len()),
+            downloaded: count(out.pulled.len()),
+        });
+    }
+
+    /// A sync did not go through with `e` (not one the user stopped).
+    fn log_failure(&self, e: &SyncError) {
+        if let Some(problem) = activity::problem_of(e) {
+            self.log_activity(Activity::Failed(problem));
+        }
     }
 
     /// `game`'s files for a run that holds its area, unless it is opening or open. Registered
@@ -1146,6 +1183,8 @@ impl<D: DriveApi> CloudService<D> {
                 let mut live = self.live.lock();
                 live.error = None;
                 live.retry.worked();
+                drop(live);
+                self.log_activity(Activity::Worked);
             }
             Err(SyncError::Cancelled) => {
                 log::info!("cloud: stopped by the user ({game:?})");
@@ -1611,6 +1650,9 @@ impl<D: DriveApi> CloudService<D> {
         };
         self.skips.lock().remove(&game.key);
         self.progress(Phase::Done, Some(&game.key), 0, 0);
+        if let Err(e) = &result {
+            self.log_failure(e);
+        }
         self.finish(Some(&game.key), result)
     }
 
@@ -1642,6 +1684,7 @@ impl<D: DriveApi> CloudService<D> {
             .pull_before_launch(&area)
             .await?;
         drop(held);
+        self.log_saves(&game.key, &game.title, &out);
         self.record_conflicts(game, out.conflicts.clone())?;
         Ok(out)
     }
@@ -1894,6 +1937,7 @@ impl<D: DriveApi> CloudService<D> {
                 return Ok(None);
             }
         };
+        self.log_saves(&game.key, &game.title, &out);
         self.record_conflicts(game, out.conflicts.clone())?;
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);
@@ -1925,6 +1969,9 @@ impl<D: DriveApi> CloudService<D> {
         self.progress(Phase::Pushing, Some(&game.key), 0, 0);
         let result = self.push_running_inner(prefs, game).await;
         self.progress(Phase::Done, Some(&game.key), 0, 0);
+        if let Err(e) = &result {
+            self.log_failure(e);
+        }
         self.finish(Some(&game.key), result)
     }
 
@@ -1948,6 +1995,7 @@ impl<D: DriveApi> CloudService<D> {
             .push_while_running(&area)
             .await?;
         drop(held);
+        self.log_saves(&game.key, &game.title, &out);
         self.record_conflicts(game, out.conflicts.clone())?;
         self.state.lock().change(|d| {
             d.pushed.insert(game.key.clone(), now_ms());
@@ -2047,10 +2095,11 @@ impl<D: DriveApi> CloudService<D> {
         }
     }
 
-    /// The sync at start could not begin (Drive not reached): the retry runs it.
-    pub fn owe_sync(&self, all_games: bool) {
+    /// The sync at start could not begin (`why`: Drive not reached): the retry runs it.
+    pub fn owe_sync(&self, all_games: bool, why: &SyncError) {
         let kind = if all_games { Owed::All } else { Owed::Light };
         self.set_owed(|owed| owed.max(Some(kind)));
+        self.log_failure(why);
     }
 
     /// The last failure says Drive cannot be reached.
@@ -2287,6 +2336,7 @@ impl<D: DriveApi> CloudService<D> {
         if let Err(e) = self.push_pending(prefs, &games, open).await {
             // The settings and the library list were not reached either.
             self.note_sync(Owed::Light, Some(&e), false);
+            self.log_failure(&e);
             return Err(e);
         }
         let result = self.sync_run(prefs, library, open, false).await;
@@ -2321,6 +2371,9 @@ impl<D: DriveApi> CloudService<D> {
         let error = result.as_ref().err().filter(|_| !notes.through);
         self.note_sync(kind, error, notes.left);
         let result = self.finish(None, result);
+        if let Err(e) = &result {
+            self.log_failure(e);
+        }
         if result.is_ok() {
             // The space bar and the account after what this sync moved. A failure is already
             // in the status and the activity (`finish`).
@@ -2364,6 +2417,12 @@ impl<D: DriveApi> CloudService<D> {
                 .await?;
             moved.add(&out);
             drop(held);
+            if !(out.pushed.is_empty() && out.pulled.is_empty()) {
+                self.log_activity(Activity::Settings {
+                    uploaded: count(out.pushed.len()),
+                    downloaded: count(out.pulled.len()),
+                });
+            }
         }
         if stopped() {
             return Err(SyncError::Cancelled);
@@ -2432,6 +2491,13 @@ impl<D: DriveApi> CloudService<D> {
                     Err(e) => return Err(e),
                 };
                 moved.add(&out);
+                // A game only on Drive is named by its folder there, not by its key.
+                let folder = format!("{}/{}", key.console().id(), key.hex());
+                let title = match (record, tree.files.get(&folder)) {
+                    (None, Some(dir)) => dir.name.as_str(),
+                    (Some(_) | None, _) => game.title.as_str(),
+                };
+                self.log_saves(&key, title, &out);
                 if !stopped() {
                     // Its saves went up after all: a marker of this device saying they did not
                     // goes, pending or not (#407). No call for a folder that held none.
@@ -3401,6 +3467,7 @@ impl<D: DriveApi> CloudService<D> {
         self.progress(Phase::Done, Some(&game.key), 0, 0);
         if let Err(e) = &result {
             self.keep_unsent(prefs, game, e).await;
+            self.log_failure(e);
         }
         self.finish(Some(&game.key), result)
     }
@@ -3457,6 +3524,7 @@ impl<D: DriveApi> CloudService<D> {
             }
             Err(e) => return Err(e),
         };
+        self.log_saves(&game.key, &game.title, &out);
         if !cancel.load(Ordering::SeqCst) {
             // Not open here (refused): a marker of this device saying its saves did not go up
             // goes with them.

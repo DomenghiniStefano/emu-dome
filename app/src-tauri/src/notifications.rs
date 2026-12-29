@@ -11,12 +11,13 @@
 //! («Novità», news.rs), a game's saves that did not go up and two versions of a game's saves
 //! (cloud.rs, each settled by `resolve` once the push goes through or the user chose), a game
 //! played on another device (library.rs, from the devices' lists), games a scan added
-//! (library.rs), and a part not working (health.rs, settled once it works). A controller
-//! connected is a toast only.
+//! (library.rs), a part not working (health.rs, settled once it works), and the lines of the
+//! Cloud's «Attività» (cloud.rs: what a sync moved; one that did not go through, once per outage).
+//! A controller connected is a toast only.
 
 use std::sync::Arc;
 
-use emudome_core::notifications::{Matter, Notice, Notification, ProblemPart, Store};
+use emudome_core::notifications::{Matter, Notice, Notification, ProblemPart, Store, SyncProblem};
 use emudome_core::ErrorCode;
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -218,6 +219,36 @@ pub fn report_problem(app: &AppHandle, part: ProblemPart) {
             Ok(true) => changed(&app, &state),
             Ok(false) => {}
             Err(e) => log::warn!("problem notice not recorded: {e:?}"),
+        }
+    });
+}
+
+/// A sync did not go through (`Notifications::report_sync_failure`: one line an outage), on the
+/// notifications' thread; the interface is told when the line was added.
+pub fn sync_failed(app: &AppHandle, problem: SyncProblem) {
+    let app = app.clone();
+    in_order(move || {
+        let Some(state) = app.try_state::<Notifications>().map(|s| s.inner().clone()) else {
+            return;
+        };
+        match state.with(false, |s| s.report_sync_failure(problem, now_ms())) {
+            Ok(true) => changed(&app, &state),
+            Ok(false) => {}
+            Err(e) => log::warn!("sync failure not recorded: {e:?}"),
+        }
+    });
+}
+
+/// A sync went through (`Notifications::sync_worked`): the next failure is news again. Nothing
+/// the interface shows changes.
+pub fn sync_worked(app: &AppHandle) {
+    let app = app.clone();
+    in_order(move || {
+        let Some(state) = app.try_state::<Notifications>().map(|s| s.inner().clone()) else {
+            return;
+        };
+        if let Err(e) = state.with(false, Store::sync_worked) {
+            log::warn!("end of the sync's outage not recorded: {e:?}");
         }
     });
 }

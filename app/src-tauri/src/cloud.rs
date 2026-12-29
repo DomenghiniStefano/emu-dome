@@ -68,6 +68,7 @@ use emudome_core::settings::keys::{self, Reader};
 use emudome_core::settings::{ConsoleId, Scope};
 use emudome_core::{ErrorCode, GameKey, SignInProblem, CLOSE_TIMEOUT};
 use emudome_platform::cloud as system;
+use emudome_sync::activity::Activity;
 use emudome_sync::auth::{
     Auth, SecretStore, SystemAuthorizer, GRANT_MARKER, REFRESH_TOKEN_ACCOUNT, SIGN_IN_TIMEOUT,
 };
@@ -318,7 +319,11 @@ impl Cloud {
                 Arc::new(move |notice| notify(&notify_app, notice)),
             )
             .with_free_space(free_space)
-            .with_in_play(in_play),
+            .with_in_play(in_play)
+            .with_activity({
+                let app = app.clone();
+                Arc::new(move |activity| record_activity(&app, activity))
+            }),
         );
         // Made twice at once: the first one stays (one index per run).
         let kept = self
@@ -472,6 +477,40 @@ fn record_notice(app: &AppHandle, notice: &Notice) {
         | Notice::Progress(_)
         | Notice::InUse(_)
         | Notice::OtherDevices(_) => {}
+    }
+}
+
+/// The notification centre's lines of «Attività»: what moved, and a sync that did not go through
+/// (one line an outage).
+fn record_activity(app: &AppHandle, activity: Activity) {
+    use emudome_core::notifications::Notice as Centre;
+    match activity {
+        Activity::Saves {
+            game,
+            title,
+            uploaded,
+            downloaded,
+        } => crate::notifications::record(
+            app,
+            Centre::SavesSynced {
+                game,
+                title,
+                uploaded,
+                downloaded,
+            },
+        ),
+        Activity::Settings {
+            uploaded,
+            downloaded,
+        } => crate::notifications::record(
+            app,
+            Centre::SettingsSynced {
+                uploaded,
+                downloaded,
+            },
+        ),
+        Activity::Failed(problem) => crate::notifications::sync_failed(app, problem),
+        Activity::Worked => crate::notifications::sync_worked(app),
     }
 }
 
@@ -657,10 +696,10 @@ fn start(app: &AppHandle, signed_in: bool) {
         if ask {
             return;
         }
-        if account.is_err() {
+        if let Err(e) = &account {
             // The retry runs the sync once Drive answers.
             if prefs(&app, None).allows(Moment::AtStart) {
-                service.owe_sync(signed_in);
+                service.owe_sync(signed_in, e);
             }
             return;
         }

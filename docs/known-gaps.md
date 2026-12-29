@@ -551,8 +551,8 @@ before working on any area listed here, and update it in the same commit as a ch
   not run on a device by the checks.
 - What the interface's design draws and the backend does not give yet: a cheat's «Formato» only drives EmuDome's
   check of the code and its label (the cores take the code alone: mGBA reads the whole list as GameShark or as
-  Action Replay after the first 8+8 code, whatever each cheat says); no notice or activity entry for a sync of one
-  file or a failed one. A disconnected disk is told apart only where the folder's spelling names a volume (a drive
+  Action Replay after the first 8+8 code, whatever each cheat says); «Attività» has no line for a conflict's answer
+  or a game file going up or down. A disconnected disk is told apart only where the folder's spelling names a volume (a drive
   letter, `/media`, `/run/media`, `/mnt`, `/Volumes`, an Android SD card's tree): a network share
   (`\\server\share`) reads as a folder out of reach.
 - The design draws and the interface does not yet: the previews on the screen preset and effect cards
