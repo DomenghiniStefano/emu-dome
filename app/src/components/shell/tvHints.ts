@@ -48,10 +48,18 @@ export function tvHints(
   at: LibraryAt = 'cover',
   keys: SettingsKeys = { inNav: false, change: true, reset: true, levels: true },
   onSlot = false,
+  onCheat = false,
 ): TvHint[] {
   // A quick save's row in a game's details (a03-027): «A Apri · Altre azioni · B Indietro», the
   // actions on X, the button that opens them.
   if (showingDetails && onSlot) return [OPEN, { actions: ['more'], label: 'tv.hint.more' }, BACK]
+  // A cheat's switch in the «Trucchi» tab (a03-107).
+  if (showingDetails && onCheat)
+    return [
+      { actions: ['confirm'], label: 'tv.hint.toggle' },
+      { actions: ['more'], label: 'tv.hint.more' },
+      BACK,
+    ]
   if (place === 'library') return showingDetails ? [CHOOSE, BACK] : LIBRARY[at]
   if (place !== 'settings') return [CHOOSE, BACK]
   if (keys.inNav) return [CHOOSE, { actions: ['back'], label: 'tv.hint.library' }, SEARCH]

@@ -3,3 +3,6 @@
 import { ref } from 'vue'
 
 export const tvSlotAt = ref(false)
+
+// The same for a cheat's switch in the «Trucchi» tab (a03-107). Written by CheatsPanel.
+export const tvCheatAt = ref(false)

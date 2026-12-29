@@ -61,7 +61,7 @@ import type { StartAt } from '@/components/game/useGameLaunch'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
-import { tvSlotAt } from '@/components/details/tvSlotAt'
+import { tvCheatAt, tvSlotAt } from '@/components/details/tvSlotAt'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
@@ -367,6 +367,7 @@ const hints = computed(() =>
         tvLibraryAt.value,
         tvSettingsKeys.value,
         tvSlotAt.value,
+        tvCheatAt.value,
       ),
 )
 </script>

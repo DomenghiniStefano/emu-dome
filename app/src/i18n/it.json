@@ -12,6 +12,7 @@
   "tv": {
     "hint": {
       "play": "Gioca",
+      "toggle": "Attiva o disattiva",
       "library": "Libreria",
       "details": "Dettagli del gioco",
       "search": "Cerca",
