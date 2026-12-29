@@ -59,6 +59,7 @@
 //! The HTTP client trusts the roots the system hands over (Android's own store) or, without
 //! them, the ones `emudome_sync::http::client` reads itself (the desktop).
 
+use std::any::Any;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -601,10 +602,14 @@ fn start_retrying(app: &AppHandle, service: Arc<Service>) {
             settings::outside_changed(&app);
             record_sync_done(&app, moved);
         };
+        // A retry's push counts as a closed game's: a quit waits for it (`PUSH_GRACE`).
+        let pushes = app.state::<Cloud>().pushes.clone();
+        let hold = || -> Box<dyn Any + Send> { Box::new(PushGuard::new(&pushes)) };
         let context = RetryContext {
             prefs: &settings_of,
             library: &records,
             open: &open,
+            hold: &hold,
         };
         service.keep_retrying(&active, &context, &done).await;
     });

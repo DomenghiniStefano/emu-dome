@@ -1,6 +1,7 @@
 //! [`super::CloudService`] on [`FakeDrive`]: the game flow, the pending pushes and the games on
 //! Drive, with the data surviving every interruption.
 
+use std::any::Any;
 use std::fs;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
@@ -2586,11 +2587,13 @@ async fn retry(
     let prefs_of = move |_: Option<ConsoleId>| prefs;
     let library = || vec![record(std::path::Path::new("my.gba"))];
     let open_of = move || open.clone();
+    let hold = || -> Box<dyn Any + Send> { Box::new(()) };
     s.retry_waiting(
         &RetryContext {
             prefs: &prefs_of,
             library: &library,
             open: &open_of,
+            hold: &hold,
         },
         at,
     )
@@ -2834,4 +2837,34 @@ async fn a_pending_push_leaves_a_game_that_is_opening_as_it_is() {
     retry(&s, None, prefs, later() + MAX_DELAY).await.unwrap();
     assert!(s.status(ON).pending.is_empty());
     assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+}
+
+#[tokio::test]
+async fn a_retried_push_holds_the_app_while_it_goes_up() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-held");
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    let prefs = Prefs::default();
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+
+    let held = Arc::new(AtomicUsize::new(0));
+    let prefs_of = move |_: Option<ConsoleId>| prefs;
+    let library = Vec::<GameRecord>::new;
+    let open = || None;
+    let counted = held.clone();
+    let hold = move || -> Box<dyn Any + Send> {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Box::new(())
+    };
+    let context = RetryContext {
+        prefs: &prefs_of,
+        library: &library,
+        open: &open,
+        hold: &hold,
+    };
+    s.retry_waiting(&context, later()).await.unwrap();
+    assert_eq!(held.load(Ordering::SeqCst), 1);
 }

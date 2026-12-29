@@ -48,6 +48,7 @@
 //! checked against Drive's MD5, then renamed); `sync/state.json` and the index are never
 //! written over while they cannot be read. One identity: every game is its [`GameKey`].
 
+use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -466,8 +467,10 @@ pub struct RetryContext<'a> {
     /// The settings a run follows, at a console's level (`None`: the global one).
     pub prefs: &'a (dyn Fn(Option<ConsoleId>) -> Prefs + Sync),
     pub library: &'a (dyn Fn() -> Vec<GameRecord> + Sync),
-    /// The game open now: its files are in use, and its own push follows its exit.
+    /// The game opening or open now: its files are in use, and its own push follows its exit.
     pub open: &'a (dyn Fn() -> Option<GameKey> + Sync),
+    /// Held while one pending push goes up: what a quit waits for.
+    pub hold: &'a (dyn Fn() -> Box<dyn Any + Send> + Sync),
 }
 
 // ---- What the app hands in ----
@@ -2117,6 +2120,7 @@ impl<D: DriveApi> CloudService<D> {
                 play_time: record.map(|g| g.play_time_secs),
                 key,
             };
+            let _held = (context.hold)();
             if let Err(e) = self.retry_push(&prefs, &game).await {
                 log::info!("cloud: {} still waits: {e}", game.key);
                 let wait = retry::wait_after(&e);
