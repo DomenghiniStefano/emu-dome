@@ -79,10 +79,31 @@ describe('settingValueText', () => {
     expect(settingValueText(e, 'x', i18n)).toBe('')
   })
 
-  it('joins folders', () => {
-    expect(settingValueText(entry('library.folders', { type: 'folders' }), ['a', 'b'], i18n)).toBe(
-      'a, b',
+  it('calls an empty binding list the default, not a custom one', () => {
+    const e = entry('pad.remap', { type: 'bindings', table: 'remap' })
+    const known = { ...i18n, te: () => true }
+    expect(settingValueText(e, [], known)).toBe('settings.pad.remap.value.default')
+    expect(settingValueText(e, ['xbox:a=east'], known)).toBe('settings.pad.remap.value.custom')
+  })
+
+  it('counts folders and names a file, never a path', () => {
+    const folders = entry('library.folders', { type: 'folders' })
+    expect(settingValueText(folders, ['D:/roms', 'content://tree/x'], i18n)).toBe(
+      'library.folders.count{"n":2}',
     )
+    const bios = entry('bios.bgba', { type: 'file' })
+    expect(settingValueText(bios, 'C:\\Users\\me\\gba_bios.bin', i18n)).toBe('gba_bios.bin')
+    const image = entry('video.surroundImg', { type: 'file' })
+    expect(settingValueText(image, '3fa9.png', i18n)).toBe(
+      'settings.video.surroundImg.value.chosen',
+    )
+  })
+
+  it('names a colour by its swatch', () => {
+    const e = entry('general.accent', { type: 'colour', swatches: ['#faa40f'] })
+    const known = { ...i18n, te: () => true }
+    expect(settingValueText(e, '#faa40f', known)).toBe('settings.general.accent.swatch.faa40f')
+    expect(settingValueText(e, '#123456', i18n)).toBe('#123456')
   })
 })
 

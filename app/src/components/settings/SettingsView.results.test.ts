@@ -339,6 +339,18 @@ describe('SettingsView, every setting the user can change', () => {
   })
 })
 
+describe('SettingsView, a result’s value', () => {
+  it('reads as the row’s: nothing remapped is the default', async () => {
+    const { w } = show()
+    await settle()
+    await search('pad.remap')
+    const text = resultOf('pad.remap')!.textContent
+    expect(text).toContain(i18n.global.t('settings.pad.remap.value.default'))
+    expect(text).not.toContain(i18n.global.t('settings.pad.remap.value.custom'))
+    w.unmount()
+  })
+})
+
 describe('SettingsView, a result on «Controller e tastiera»', () => {
   it.each([
     ['the hub', 'pad.confirm'],

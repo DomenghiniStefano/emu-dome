@@ -94,7 +94,8 @@ function where(e: SettingEntry, page: string): string {
 }
 function valueOf(e: SettingEntry, page: string): string | undefined {
   const v = props.values[page]?.[e.key]?.value ?? e.default
-  return v === null || v === '' ? undefined : settingValueText(e, v, { t, te })
+  const text = v === null || v === '' ? '' : settingValueText(e, v, { t, te })
+  return text || undefined
 }
 
 const groups = computed(() =>

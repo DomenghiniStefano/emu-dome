@@ -9,6 +9,8 @@ import type {
   SettingsSchema,
   SettingValue,
 } from '@/emu'
+import { chosenFileName, swatchKey } from '@/components/settings/settingRowModel'
+import { LOCALE } from '@/i18n'
 import { isShown, msg } from '@/lib/settingsModel'
 import { backendKey } from '@/i18n/typed'
 import type { Translator } from '@/i18n/message'
@@ -28,13 +30,22 @@ export interface OverrideRow {
   page: string
 }
 
-/** A value as the settings pages name it. */
+/** A value as the settings rows name it: never a path (a file by its name, folders by their
+ * number), whatever streamer mode says. */
 export function settingValueText(e: SettingEntry, v: SettingValue, { t, te }: Translator): string {
-  const option = (id: string) => (te(msg.option(e.key, id)) ? t(msg.option(e.key, id)) : id)
+  const option = (id: string) => {
+    const k = msg.option(e.key, id)
+    if (!te(k)) return id
+    // `{language}`: «Come il sistema (Italiano)», as on the row (useSettingRow).
+    return e.key === 'general.lang'
+      ? t(k, { language: t(`settings.general.lang.option.${LOCALE}`) })
+      : t(k)
+  }
   switch (e.kind.type) {
     case 'toggle':
       return t(v === true ? 'details.settings.on' : 'details.settings.off')
     case 'choice':
+    case 'apply':
       return typeof v === 'string' ? option(v) : String(v)
     case 'multi':
       return Array.isArray(v) ? v.map(option).join(', ') : String(v)
@@ -46,18 +57,30 @@ export function settingValueText(e: SettingEntry, v: SettingValue, { t, te }: Tr
     case 'screenLayout':
     case 'touchScreens':
     case 'touchLayout': {
-      const k = backendKey(`settings.${e.key}.value.custom`)
+      // An empty list is the default (no override at all), not a custom one.
+      const empty = Array.isArray(v) && v.length === 0
+      const k = backendKey(`settings.${e.key}.value.${empty ? 'default' : 'custom'}`)
       return te(k) ? t(k) : ''
     }
-    case 'folders':
-      return Array.isArray(v) ? v.join(', ') : String(v)
+    case 'folders': {
+      const n = Array.isArray(v) ? v.length : 0
+      return t('library.folders.count', { n })
+    }
     case 'file':
-    case 'colour':
-    case 'text':
+      // The background image's value is its copy's hash name: the row says one is chosen.
+      if (e.key === 'video.surroundImg')
+        return v ? t('settings.video.surroundImg.value.chosen') : ''
+      return chosenFileName(v)
+    case 'colour': {
+      const k = swatchKey(e.key, String(v))
+      return te(k) ? t(k) : String(v)
+    }
+    // Nothing a row shows in words.
     case 'keyTable':
     case 'action':
-    case 'apply':
-      return Array.isArray(v) ? v.join(', ') : String(v)
+      return ''
+    case 'text':
+      return String(v)
   }
 }
 
