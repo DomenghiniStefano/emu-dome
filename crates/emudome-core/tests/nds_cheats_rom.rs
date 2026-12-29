@@ -126,11 +126,13 @@ fn an_action_replay_code_moves_the_l_box_of_the_ds_test_rom() {
             name: "Sposta L".into(),
             code: "02000004 00000074".into(),
             enabled: true,
+            format: Default::default(),
         },
         Cheat {
             name: "Sposta L2".into(),
             code: "02000008 00000058".into(),
             enabled: true,
+            format: Default::default(),
         },
     ]);
     session.send(Command::SetCheats(codes));

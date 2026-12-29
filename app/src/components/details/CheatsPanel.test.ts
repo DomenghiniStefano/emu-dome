@@ -10,11 +10,14 @@ const bridge = vi.hoisted(() => ({
   get: vi.fn(),
   set: vi.fn(),
   importFile: vi.fn(),
+  check: vi.fn(),
   notify: vi.fn(),
   failWith: vi.fn(),
 }))
 vi.mock('@/emu', () => ({
-  emu: { cheats: { get: bridge.get, set: bridge.set, import: bridge.importFile } },
+  emu: {
+    cheats: { get: bridge.get, set: bridge.set, import: bridge.importFile, check: bridge.check },
+  },
 }))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({ notify: bridge.notify }),
@@ -43,8 +46,14 @@ afterAll(() => {
   config.global.plugins = (config.global.plugins ?? []).filter(p => p !== i18n)
 })
 
-const one = { name: 'Infinite lives', code: '02000000 00000063', enabled: true }
-const two = { name: 'Max money', code: '02000004 0000FFFF\n02000008 0000FFFF', enabled: false }
+const one = { name: 'Infinite lives', code: '02000000 00000063', enabled: true, format: 'auto' }
+const two = {
+  name: 'Max money',
+  code: '02000004 0000FFFF\n02000008 0000FFFF',
+  enabled: false,
+  format: 'auto',
+}
+const gba = ['auto', 'gameShark', 'actionReplay', 'codeBreaker']
 
 const settle = async () => {
   for (let i = 0; i < 6; i++) await nextTick()
@@ -85,7 +94,8 @@ beforeEach(() => {
   touch.value = false
   mode.tv = false
   i18n.global.locale.value = 'en'
-  bridge.get.mockResolvedValue({ supported: true, cheats: [one, two] })
+  bridge.get.mockResolvedValue({ supported: true, formats: gba, cheats: [one, two] })
+  bridge.check.mockResolvedValue([])
   bridge.set.mockImplementation(async (_id: string, list: unknown[]) => list)
 })
 
@@ -126,7 +136,7 @@ describe('CheatsPanel, the details’ tab', () => {
     expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [
       one,
       two,
-      { name: 'Coins', code: '1111\n2222', enabled: true },
+      { name: 'Coins', code: '1111\n2222', enabled: true, format: 'auto' },
     ])
     expect(bridge.notify).toHaveBeenLastCalledWith('Code added')
     expect(dialog()).toBeNull()
@@ -194,14 +204,14 @@ describe('CheatsPanel, the details’ tab', () => {
   })
 
   it('no code: the empty state with «Add a code»', async () => {
-    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    bridge.get.mockResolvedValue({ supported: true, formats: gba, cheats: [] })
     const root = await show()
     expect(root.querySelector('[data-slot="ed-empty"]')?.textContent).toContain('No cheat codes')
     expect(buttons(root, 'Add a code')).toHaveLength(1)
   })
 
   it('the first code added from the empty state: its switch takes the focus', async () => {
-    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    bridge.get.mockResolvedValue({ supported: true, formats: gba, cheats: [] })
     await show()
     buttons(document, 'Add a code')[0]!.click()
     await settle()
@@ -216,7 +226,7 @@ describe('CheatsPanel, the details’ tab', () => {
   })
 
   it('the first codes imported from the empty state: the first one takes the focus', async () => {
-    bridge.get.mockResolvedValue({ supported: true, cheats: [] })
+    bridge.get.mockResolvedValue({ supported: true, formats: gba, cheats: [] })
     bridge.importFile.mockResolvedValue([one, two])
     await show()
     const imp = buttons(document, 'Import a .cht file')[0]!
@@ -249,6 +259,71 @@ describe('CheatsPanel, the details’ tab', () => {
     }
     await show()
     expect(await foot()).toEqual([tv ? 'Add' : 'Cancel', tv ? 'Cancel' : 'Add'])
+  })
+})
+
+describe('CheatsPanel, the code’s «Formato»', () => {
+  async function add() {
+    await show()
+    buttons(document, 'Add a code')[0]!.click()
+    await settle()
+    return dialog()!
+  }
+  const format = (d: HTMLElement) => d.querySelector<HTMLElement>('[data-slot="ed-select"]')!
+
+  it.each([
+    [gba, ['Automatic', 'GameShark', 'Action Replay', 'CodeBreaker']],
+    [
+      ['auto', 'gameShark', 'gameGenie'],
+      ['Automatic', 'GameShark', 'Game Genie'],
+    ],
+    [['actionReplay'], ['Action Replay']],
+  ])('offers the console’s formats, the first chosen (%s)', async (formats, names) => {
+    bridge.get.mockResolvedValue({ supported: true, formats, cheats: [] })
+    const select = format(await add())
+    expect(select.textContent?.trim()).toBe(names[0])
+    select.focus()
+    dispatchNav('confirm')
+    await settle()
+    expect(
+      [...document.querySelectorAll('[data-slot="ed-option"]')].map(o => o.textContent?.trim()),
+    ).toEqual(names)
+  })
+
+  it('a malformed line is said and nothing is saved until it is fixed', async () => {
+    bridge.get.mockResolvedValue({ supported: true, formats: ['actionReplay'], cheats: [] })
+    bridge.check.mockResolvedValue([{ line: 3, reason: 'length' }])
+    const d = await add()
+    type(d.querySelector('textarea')!, '1111')
+    await settle()
+    buttons(d, 'Add')[0]!.click()
+    await settle()
+    expect(bridge.set).not.toHaveBeenCalled()
+    expect(bridge.check).toHaveBeenLastCalledWith('gba:abc', 'actionReplay', '1111')
+    expect(d.textContent).toContain(
+      'Line 3 isn’t an Action Replay code: check how many characters it has.',
+    )
+    expect(d.querySelector('textarea')!.getAttribute('aria-invalid')).toBe('true')
+
+    bridge.check.mockResolvedValue([])
+    type(d.querySelector('textarea')!, '02000000 00000063')
+    await settle()
+    expect(d.textContent).not.toContain('Line 3')
+    buttons(d, 'Add')[0]!.click()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [
+      { name: '', code: '02000000 00000063', enabled: true, format: 'actionReplay' },
+    ])
+  })
+
+  it('the list names a code’s format', async () => {
+    bridge.get.mockResolvedValue({
+      supported: true,
+      formats: gba,
+      cheats: [{ ...one, format: 'gameShark' }],
+    })
+    await show()
+    expect(rows()[0]!.textContent).toContain('GameShark · 1 line')
   })
 })
 

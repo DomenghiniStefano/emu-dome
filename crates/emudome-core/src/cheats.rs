@@ -14,8 +14,14 @@
 //! (shown disabled with the reason). No cheat database ships with EmuDome: the codes are the
 //! user's own, typed or imported.
 //!
+//! Each code carries the format the user chose ([`CheatFormat`], those of its console in
+//! [`formats`]). The format drives [`check`], the editor's pure validator, and what the list says;
+//! the cores get no hint, since `retro_cheat_set` takes the code alone: mGBA tells the shapes apart
+//! itself (on the GBA, GameShark from Action Replay by the first such code of the whole list).
+//!
 //! The core's form of a code ([`core_code`]): its lines trimmed, blank ones dropped, the words of
-//! a line separated by one space, the lines joined by `+` (RetroArch's form). mGBA splits on
+//! a line separated by one space, a GBA / DS code written without its space split in two (mGBA's
+//! libretro port cuts codes at fixed places), the lines joined by `+` (RetroArch's form). mGBA splits on
 //! whitespace and `+`; melonDS DS accepts 8-digit words separated by `+`, `-` and whitespace but
 //! refuses a code that ends in a separator, hence nothing trailing.
 //!
@@ -38,6 +44,40 @@ const SCHEMA: u32 = 1;
 /// The largest `.cht` file read for an import: RetroArch's biggest are well under this.
 pub const MAX_IMPORT_BYTES: u64 = 4 * 1024 * 1024;
 
+/// What a code is written as, the editor's «Formato».
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum CheatFormat {
+    /// Any shape the console's core recognises; what a file written before formats reads as, and
+    /// what an imported code gets.
+    #[default]
+    Auto,
+    GameShark,
+    ActionReplay,
+    CodeBreaker,
+    GameGenie,
+}
+
+/// Why a line of a code is not of its format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum CheatProblemReason {
+    /// A character the format does not use.
+    Characters,
+    /// The right characters in groups of the wrong length.
+    Length,
+    /// The first half of a code with no second one.
+    Incomplete,
+}
+
+/// One malformed line of a code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+pub struct CheatProblem {
+    /// Counted from 1, blank lines included, as the editor shows them.
+    pub line: u32,
+    pub reason: CheatProblemReason,
+}
+
 /// One cheat of a game.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct Cheat {
@@ -46,6 +86,8 @@ pub struct Cheat {
     /// The code as the user wrote it: one or more lines ([`core_code`] is what the core gets).
     pub code: String,
     pub enabled: bool,
+    #[serde(default)]
+    pub format: CheatFormat,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -62,6 +104,127 @@ pub fn supported(console: ConsoleId) -> bool {
         // Azahar's libretro core has no `retro_cheat_set` support.
         ConsoleId::N3ds => false,
     }
+}
+
+/// The formats the editor offers for `console`, the first one a new code starts with.
+pub fn formats(console: ConsoleId) -> &'static [CheatFormat] {
+    use CheatFormat::{ActionReplay, Auto, CodeBreaker, GameGenie, GameShark};
+    match console {
+        ConsoleId::Gb | ConsoleId::Gbc => &[Auto, GameShark, GameGenie],
+        ConsoleId::Gba => &[Auto, GameShark, ActionReplay, CodeBreaker],
+        ConsoleId::Nds => &[ActionReplay],
+        ConsoleId::N3ds => &[],
+    }
+}
+
+fn is_hex(word: &str) -> bool {
+    !word.is_empty() && word.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// The lines of `code` that are not `format` codes of `console`, one problem a line, in order. A
+/// code with nothing in it has none (it is refused as empty, [`cleaned`]).
+pub fn check(console: ConsoleId, format: CheatFormat, code: &str) -> Vec<CheatProblem> {
+    match console {
+        ConsoleId::Gb | ConsoleId::Gbc => check_words(format, code),
+        ConsoleId::Gba => {
+            // The digits of a code's second half, after its 8-digit address.
+            let second: &[usize] = match format {
+                CheatFormat::Auto => &[4, 8],
+                CheatFormat::GameShark | CheatFormat::ActionReplay => &[8],
+                CheatFormat::CodeBreaker => &[4],
+                CheatFormat::GameGenie => &[],
+            };
+            check_pairs(code, second, &['+'])
+        }
+        ConsoleId::Nds => check_pairs(code, &[8], &['+', '-']),
+        ConsoleId::N3ds => Vec::new(),
+    }
+}
+
+/// The words of a line: split at whitespace and at `separators`.
+fn words<'a>(line: &'a str, separators: &'a [char]) -> impl Iterator<Item = &'a str> {
+    line.split(move |c: char| c.is_whitespace() || separators.contains(&c))
+        .filter(|word| !word.is_empty())
+}
+
+/// GB / GBC: every word is a whole code.
+fn check_words(format: CheatFormat, code: &str) -> Vec<CheatProblem> {
+    let (shark, genie) = match format {
+        CheatFormat::Auto => (true, true),
+        CheatFormat::GameShark => (true, false),
+        CheatFormat::GameGenie => (false, true),
+        CheatFormat::ActionReplay | CheatFormat::CodeBreaker => (false, false),
+    };
+    let fits = |word: &str| {
+        let groups: Vec<&str> = word.split('-').collect();
+        (shark && word.len() == 8 && is_hex(word))
+            || (genie
+                && matches!(groups.len(), 2 | 3)
+                && groups.iter().all(|g| g.len() == 3 && is_hex(g)))
+    };
+    let mut problems = Vec::new();
+    for (line, text) in (1..).zip(code.lines()) {
+        if let Some(word) = words(text, &['+']).find(|word| !fits(word)) {
+            let known = word
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() || (genie && c == '-'));
+            let reason = if known {
+                CheatProblemReason::Length
+            } else {
+                CheatProblemReason::Characters
+            };
+            problems.push(CheatProblem { line, reason });
+        }
+    }
+    problems
+}
+
+/// GBA / NDS: a code is an 8-digit address and a value of one of the `second` lengths, in one word
+/// or in two. The two may be on different lines (a `.cht`'s `+` becomes a new line).
+fn check_pairs(code: &str, second: &[usize], separators: &[char]) -> Vec<CheatProblem> {
+    let mut problems = Vec::new();
+    // The line of an address still waiting for its value.
+    let mut open: Option<u32> = None;
+    for (line, text) in (1..).zip(code.lines()) {
+        for word in words(text, separators) {
+            let reason = if !is_hex(word) {
+                Some(CheatProblemReason::Characters)
+            } else if open.is_some() {
+                (!second.contains(&word.len())).then_some(CheatProblemReason::Length)
+            } else if word.len() == 8 || second.iter().any(|n| word.len() == 8 + n) {
+                None
+            } else {
+                Some(CheatProblemReason::Length)
+            };
+            if let Some(reason) = reason {
+                problems.push(CheatProblem { line, reason });
+                open = None;
+                break;
+            }
+            open = match open {
+                Some(_) => None,
+                None => (word.len() == 8).then_some(line),
+            };
+        }
+    }
+    if let Some(line) = open {
+        problems.push(CheatProblem {
+            line,
+            reason: CheatProblemReason::Incomplete,
+        });
+    }
+    problems.sort_by_key(|p| p.line);
+    problems
+}
+
+/// The first malformed line among the cheats that name a format. An `Auto` one is never refused
+/// here: imported and older codes must still be switched, removed and put back (the editor checks
+/// what the user types, [`check`]).
+pub fn malformed_line(console: ConsoleId, cheats: &[Cheat]) -> Option<u32> {
+    cheats
+        .iter()
+        .filter(|c| c.format != CheatFormat::Auto)
+        .find_map(|c| check(console, c.format, &c.code).first().map(|p| p.line))
 }
 
 /// What a game's `cheats.json` says.
@@ -120,10 +283,24 @@ pub fn write(files: &GameFiles, cheats: &[Cheat]) -> io::Result<()> {
 /// `code` in the form the cores take (see the module comment); empty when it has no words.
 pub fn core_code(code: &str) -> String {
     code.lines()
-        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+        .map(|line| {
+            line.split_whitespace()
+                .map(spaced)
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
         .filter(|line| !line.is_empty())
         .collect::<Vec<_>>()
         .join("+")
+}
+
+/// A GBA / DS code written as one word (16 or 12 hex digits) with its space; anything else as it
+/// is (no GB code has these lengths).
+fn spaced(word: &str) -> String {
+    match word.len() {
+        12 | 16 if is_hex(word) => format!("{} {}", &word[..8], &word[8..]),
+        _ => word.to_owned(),
+    }
 }
 
 /// The cheats as the user means them: name and code trimmed. `None` when one has no code.
@@ -136,6 +313,7 @@ pub fn cleaned(cheats: Vec<Cheat>) -> Option<Vec<Cheat>> {
                 name: c.name.trim().to_owned(),
                 code,
                 enabled: c.enabled,
+                format: c.format,
             })
         })
         .collect()
@@ -179,6 +357,7 @@ pub fn parse_cht(text: &str) -> Vec<Cheat> {
             name: String::new(),
             code: String::new(),
             enabled: false,
+            format: CheatFormat::Auto,
         });
         match field {
             "desc" => cheat.name = value.trim().to_owned(),
@@ -202,7 +381,8 @@ pub fn parse_cht(text: &str) -> Vec<Cheat> {
 #[cfg(test)]
 mod tests {
     use super::{
-        cleaned, core_code, enabled_codes, parse_cht, read, restore, supported, write, Cheat, Found,
+        check, cleaned, core_code, enabled_codes, formats, malformed_line, parse_cht, read,
+        restore, supported, write, Cheat, CheatFormat, CheatProblem, CheatProblemReason, Found,
     };
     use crate::console::ConsoleId;
     use crate::core::GameFiles;
@@ -218,7 +398,12 @@ mod tests {
             name: name.into(),
             code: code.into(),
             enabled,
+            format: CheatFormat::Auto,
         }
+    }
+
+    fn bad(line: u32, reason: CheatProblemReason) -> CheatProblem {
+        CheatProblem { line, reason }
     }
 
     #[test]
@@ -309,6 +494,106 @@ cheat1_value = 9
             ]
         );
         assert!(parse_cht("nothing here").is_empty());
+    }
+
+    #[test]
+    fn a_code_written_as_one_word_reaches_the_core_with_its_space() {
+        assert_eq!(
+            core_code("0200000000000063\n82005274FFFF"),
+            "02000000 00000063+82005274 FFFF"
+        );
+    }
+
+    #[test]
+    fn each_format_accepts_its_shape() {
+        use CheatFormat::{ActionReplay, Auto, CodeBreaker, GameGenie, GameShark};
+        use ConsoleId::{Gb, Gba, Gbc, Nds};
+        for (console, format, code) in [
+            (Gb, GameShark, "01FF39D3\n010138CD"),
+            (Gbc, GameGenie, "00A-17B\n00A-17B-C49"),
+            (Gb, Auto, "01FF39D3+00A-17B-C49"),
+            (Gba, GameShark, "02000000 00000063\n1200000400000001"),
+            (Gba, ActionReplay, "02000000+00000063"),
+            (Gba, CodeBreaker, "82005274 FFFF\n82005276FFFF"),
+            (Gba, Auto, "82005274\n1F00FFFF\n\n82005274 0063"),
+            (Nds, ActionReplay, "94000130 FFFB0000\n02000000-00000063"),
+            (Gba, CodeBreaker, " \n"),
+        ] {
+            assert!(
+                check(console, format, code).is_empty(),
+                "{format:?} {code:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_malformed_line_is_named_with_its_reason() {
+        use CheatFormat::{ActionReplay, CodeBreaker, GameGenie, GameShark};
+        use CheatProblemReason::{Characters, Incomplete, Length};
+        use ConsoleId::{Gb, Gba, Nds};
+        assert_eq!(
+            check(Gb, GameShark, "01FF39D3\n\n00A-17B\n01FF39"),
+            [bad(3, Characters), bad(4, Length)]
+        );
+        assert_eq!(
+            check(Gb, GameGenie, "00A-17\n00A:17B"),
+            [bad(1, Length), bad(2, Characters)]
+        );
+        assert_eq!(
+            check(Gba, GameShark, "0200000 00000063\n02000000 0063"),
+            [bad(1, Length), bad(2, Length)]
+        );
+        assert_eq!(
+            check(Gba, CodeBreaker, "82005274 G000"),
+            [bad(1, Characters)]
+        );
+        assert_eq!(
+            check(Gba, CodeBreaker, "82005274 FFFF\n82005274"),
+            [bad(2, Incomplete)]
+        );
+        assert_eq!(check(Nds, ActionReplay, "02000000"), [bad(1, Incomplete)]);
+    }
+
+    #[test]
+    fn only_a_cheat_that_names_a_format_is_refused_for_a_malformed_line() {
+        let odd = cheat("odd", "AAAA", true);
+        assert_eq!(
+            malformed_line(ConsoleId::Gba, std::slice::from_ref(&odd)),
+            None
+        );
+        let named = Cheat {
+            format: CheatFormat::CodeBreaker,
+            ..odd.clone()
+        };
+        assert_eq!(malformed_line(ConsoleId::Gba, &[odd, named]), Some(1));
+    }
+
+    #[test]
+    fn each_console_offers_its_formats() {
+        assert_eq!(formats(ConsoleId::Nds), [CheatFormat::ActionReplay]);
+        assert_eq!(formats(ConsoleId::Gba).len(), 4);
+        assert!(!formats(ConsoleId::Gbc).contains(&CheatFormat::CodeBreaker));
+        assert!(formats(ConsoleId::N3ds).is_empty());
+    }
+
+    #[test]
+    fn a_file_without_formats_reads_as_before_and_a_format_is_kept() {
+        let dir = TestDir::new("cheats-format");
+        let files = files(&dir);
+        dir.write(
+            "saves/gba/1a/cheats.json",
+            r#"{"$schema":1,"cheats":[{"name":"a","code":"AAAA","enabled":true}]}"#,
+        );
+        assert!(matches!(read(&files), Found::Cheats(c) if c == [cheat("a", "AAAA", true)]));
+        let kept = vec![Cheat {
+            format: CheatFormat::GameShark,
+            ..cheat("a", "AAAA", true)
+        }];
+        write(&files, &kept).unwrap();
+        assert!(dir
+            .read("saves/gba/1a/cheats.json")
+            .contains("\"format\": \"gameShark\""));
+        assert!(matches!(read(&files), Found::Cheats(c) if c == kept));
     }
 
     #[test]

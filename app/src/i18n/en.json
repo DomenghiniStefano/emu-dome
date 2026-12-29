@@ -290,8 +290,26 @@
       "codePlaceholder": "One code per line",
       "codeHelp": "Paste the code as it is, on several lines too.",
       "format": "Format",
-      "formatAuto": "Automatic",
-      "formatWhy": "EmuDome passes the code to the emulator as it is. The emulator recognises its format.",
+      "formatWhy": "EmuDome uses the format to check the code. The emulator recognises it by itself.",
+      "formats": {
+        "auto": "Automatic",
+        "gameShark": "GameShark",
+        "actionReplay": "Action Replay",
+        "codeBreaker": "CodeBreaker",
+        "gameGenie": "Game Genie"
+      },
+      "kinds": {
+        "auto": "a cheat code",
+        "gameShark": "a GameShark code",
+        "actionReplay": "an Action Replay code",
+        "codeBreaker": "a CodeBreaker code",
+        "gameGenie": "a Game Genie code"
+      },
+      "problems": {
+        "characters": "Line {line} isn’t {kind}: it has characters the code doesn’t use.",
+        "length": "Line {line} isn’t {kind}: check how many characters it has.",
+        "incomplete": "Line {line} isn’t {kind}: the second part is missing."
+      },
       "whyNoCode": "Write the code first.",
       "cancel": "Cancel",
       "add": "Add",
@@ -950,7 +968,8 @@
     "padMappingNothingCaptured": "No button has been pressed yet. Press a button on the controller, or cancel.",
     "padMappingRefused": "The system didn’t accept this controller setup, so EmuDome saved nothing. Start over, or restart EmuDome and try again.",
     "padMappingsWriteFailed": "EmuDome didn’t save the controller setup. It works only until EmuDome closes. {cause}",
-    "padMappingsReadFailed": "The saved controller setups can’t be read. EmuDome uses none of them and left the file as it is. {cause}"
+    "padMappingsReadFailed": "The saved controller setups can’t be read. EmuDome uses none of them and left the file as it is. {cause}",
+    "cheatMalformed": "Line {line} of a cheat code isn’t written right. Check the code."
   },
   "errorCauses": {
     "data": {

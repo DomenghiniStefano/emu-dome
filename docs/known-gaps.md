@@ -544,8 +544,9 @@ before working on any area listed here, and update it in the same commit as a ch
   not run on a device by the checks.
 - What the interface's design draws and the backend does not give yet: a library scan's events name no folder (the
   scene has no «Nella cartella» line); Home is not in `PadState`, so the first run's button test has no «Premi Home
-  per uscire»; a cheat is name, code and switch only (no format: the row and the quick menu give the line count, the
-  form's «Formato» stays «Automatico»); nothing says ahead that a slot may not load; a game's details know neither
+  per uscire»; a cheat's «Formato» only drives EmuDome's check of the code and its
+  label (the cores take the code alone: mGBA reads the whole list as GameShark or as Action Replay after the
+  first 8+8 code, whatever each cheat says); nothing says ahead that a slot may not load; a game's details know neither
   its quick slot outside a running session (no «Rapido» tag) nor tag the automatic save with its interval; no notice
   or activity entry for a sync of one file or a failed one.
 - The design draws and the interface does not yet: the previews of the screen effect presets (no frame to show

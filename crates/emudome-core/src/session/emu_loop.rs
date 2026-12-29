@@ -2360,6 +2360,7 @@ mod tests {
             let mut r = rig(name);
             let path = r.files.cheats();
             let cheats = vec![crate::cheats::Cheat {
+                format: crate::cheats::CheatFormat::Auto,
                 name: "Soldi".into(),
                 code: "02000000 00000063".into(),
                 enabled: true,
