@@ -311,6 +311,10 @@ const ranged = (sec: ShownSection) =>
     const console = 'console' in scope.value ? scope.value.console : null
     return !s || lockReason(e, s, effective.value, console) !== null
   })
+/** The row the cycle's editor goes under: «Disposizione libera», else (filtered out, «Mostra
+ * solo le modificate») the opening layout's own. */
+const cycleEditorAfter = (sec: ShownSection) =>
+  sec.entries.some(x => x.key === LAYOUT_CUSTOM) ? LAYOUT_CUSTOM : LAYOUT_CYCLE
 /** A custom layout (`screens.custom`) is saved at the level edited. */
 const hasCustomLayout = computed(() => {
   const e = byKey.value.get(LAYOUT_CUSTOM)
@@ -1078,7 +1082,7 @@ watchEffect(() => {
                                «Disposizione libera» (not in the frames, kept). -->
                           <SettingRowView
                             v-if="
-                              e.key === LAYOUT_CUSTOM &&
+                              e.key === cycleEditorAfter(sec) &&
                               !searching &&
                               sec.entries.some(x => x.key === LAYOUT_CYCLE)
                             "
