@@ -1050,7 +1050,7 @@ pub static ENTRIES: &[Entry] = &[
     .for_consoles(&[ConsoleId::Gb, ConsoleId::Gbc]),
     sel(
         "consoles.gbpal",
-        &["green", "pocket", "light", "gbc"],
+        &["green", "gray", "pocket", "light", "gbc"],
         "green",
         CG,
     )

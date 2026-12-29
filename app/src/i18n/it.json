@@ -2348,6 +2348,7 @@
         "desc": "La palette usata per i giochi in bianco e nero.",
         "option": {
           "green": "Verde originale",
+          "gray": "Grigio",
           "pocket": "Grigi del Game Boy Pocket",
           "light": "Game Boy Light",
           "gbc": "Colori automatici del Game Boy Color"

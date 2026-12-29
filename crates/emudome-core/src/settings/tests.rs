@@ -2650,6 +2650,24 @@ fn gbc_console_level_changes_reach_the_core_and_not_gb() {
 }
 
 #[test]
+fn the_grey_palette_is_mgbas_grayscale_without_a_hardware_preset() {
+    let dir = TestDir::new("gb-core-grey");
+    let mut s = settings(&dir);
+    let gb = Scope::Console {
+        console: ConsoleId::Gb,
+    };
+    s.set("consoles.gbpal", &gb, Value::Text("gray".into()))
+        .unwrap();
+    let out = gb_options(s, ConsoleId::Gb);
+    for pair in pairs(&[
+        ("mgba_gb_colors", "Grayscale"),
+        ("mgba_gb_colors_preset", "0"),
+    ]) {
+        assert!(out.contains(&pair), "{pair:?} missing from {out:?}");
+    }
+}
+
+#[test]
 fn every_gb_choice_maps_to_an_mgba_value() {
     // Every option id of the catalogue's GB entries has a core value: a new id without one
     // would silently leave the core on its default.
