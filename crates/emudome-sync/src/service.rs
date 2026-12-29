@@ -2398,7 +2398,8 @@ impl<D: DriveApi> CloudService<D> {
                     .with_titles(&titles)
                     .with_cancel(cancel)
                     .with_progress(&progress);
-                let out = match syncer.run(&area, Direction::Both).await {
+                let ran = syncer.run(&area, Direction::Both).await;
+                let out = match ran {
                     Ok(out) => out,
                     // The game opened meanwhile and cut the run.
                     Err(e) if on.stopped() => {
