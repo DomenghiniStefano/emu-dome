@@ -216,9 +216,23 @@ function setMark(i: number) {
   const o = options.value[i]
   if (o && o.id !== value.value) set(o.id)
 }
+/** A short choice the frames draw as a sheet on the phone (a11-214). */
+const SHEET_ON_PHONE: ReadonlySet<string> = new Set(['saves.autoq'])
+/** A list on the phone is the Kit's phone row (Select «Telefono», r11 «Proporzioni» -p): the name,
+ * the chosen option muted under it, the chevron at the right, a press anywhere on the row opens
+ * the sheet of its options; the description and the row's state stay where the row puts them. The
+ * quick menu keeps its list (its frames draw no sheet). */
+const sheet = computed(
+  () =>
+    props.schema.device === 'phone' &&
+    !props.compact &&
+    kind.value.type === 'choice' &&
+    (kind.value.style === 'list' || SHEET_ON_PHONE.has(key.value)),
+)
 /** A short choice: side by side, or one per line where the phone has no room (useSegmentsFit). */
 const segments = computed(
   () =>
+    !sheet.value &&
     kind.value.type === 'choice' &&
     (kind.value.style === 'segments' || (kind.value.style === 'marks' && !!props.compact)),
 )
@@ -229,17 +243,6 @@ const segmentsFit = useSegmentsFit(
   () => options.value.map(o => o.text).join('\n'),
 )
 
-/** A list on the phone is the Kit's phone row (Select «Telefono», r11 «Proporzioni» -p): the name,
- * the chosen option muted under it, the chevron at the right, a press anywhere on the row opens
- * the sheet of its options; the description and the row's state stay where the row puts them. The
- * quick menu keeps its list (its frames draw no sheet). */
-const sheet = computed(
-  () =>
-    props.schema.device === 'phone' &&
-    !props.compact &&
-    kind.value.type === 'choice' &&
-    kind.value.style === 'list',
-)
 /** The phone row's line under the name (a11-007, a11-037): the chosen option alone, the
  * description left out, «· vale dal prossimo avvio di un gioco» after it on a row read when a game
  * starts (`nextGame`). */
