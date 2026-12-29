@@ -194,9 +194,13 @@ const onlyDrive = computed(() => empty.value && drive.games.value.length > 0)
 const waiting = computed(() => (empty.value ? drive.pending.value : null))
 // The search's scene takes the place of the empty state's focused button, and goes when it ends.
 useFocusKept(root, [empty, onlyDrive, waiting, () => library.scanning])
-// r02 L01 `-p`: the phone's «Aggiungi giochi» in the shell's bar, the library having games.
+/** «Aggiungi giochi» in the head or the phone's bar: with games here, and in E02, whose own action
+ * is a folder only (a single file, where Android refuses a folder, has no other way in). L02 has
+ * both ways itself. */
+const canAdd = computed(() => library.loaded && (!empty.value || onlyDrive.value))
+// r02 L01 `-p`: the phone's «Aggiungi giochi» in the shell's bar.
 const addGamesMenu = { menu: markRaw(AddGamesMenu) }
-usePageAction(() => (phone.value && library.loaded && !empty.value ? addGamesMenu : null))
+usePageAction(() => (phone.value && canAdd.value ? addGamesMenu : null))
 
 // L11 seen: leaving the view closes it, as its close button does.
 onBeforeUnmount(() => (library.summary = null))
@@ -237,9 +241,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
     :class="side && PAGE_SIDE"
   >
     <!-- Not in TV: its frame (`-t`) has none. -->
-    <template v-if="library.loaded && !empty && !phone && !uiMode.tv" #actions
-      ><AddGamesMenu
-    /></template>
+    <template v-if="canAdd && !phone && !uiMode.tv" #actions><AddGamesMenu /></template>
     <LibraryBanners
       :folders="unreachable"
       :phone="phone"

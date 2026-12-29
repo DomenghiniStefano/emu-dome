@@ -11,9 +11,18 @@ import { i18n } from '@/i18n'
 import { library } from '@/lib/library'
 import LibraryDriveEmpty from './LibraryDriveEmpty.vue'
 import LibraryEmpty from './LibraryEmpty.vue'
+import AddGamesMenu from './AddGamesMenu.vue'
 import LibraryView from './LibraryView.vue'
 
 vi.mock('@/emu', () => ({ emu: {} }))
+const shell = vi.hoisted(() => ({ phone: false, action: (): unknown => null }))
+vi.mock('@/composables/useDeviceLayout', async () => {
+  const { computed } = await import('vue')
+  return { useDeviceLayout: () => ({ touchDensity: computed(() => shell.phone) }) }
+})
+vi.mock('@/components/shell/usePageAction', () => ({
+  usePageAction: (action: () => unknown) => (shell.action = action),
+}))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({ notify: vi.fn() }),
   useErrorSink: () => vi.fn(),
@@ -62,6 +71,7 @@ const states = (w: ReturnType<typeof show>) => ({
 
 enableAutoUnmount(afterEach)
 beforeEach(() => {
+  shell.phone = false
   library.loaded = true
   library.games = []
   cloud.status = null
@@ -95,5 +105,31 @@ describe('LibraryView with no game on this device', () => {
     cloud.gamesError = null
     await nextTick()
     expect(states(w)).toEqual({ reading: false, e02: false, l02: true })
+  })
+})
+
+describe('LibraryView in E02', () => {
+  const e02 = () => {
+    cloud.status = signedIn(true)
+    cloud.statusChecked = true
+    cloud.games = markRaw([drive])
+    cloud.gamesLoaded = true
+  }
+
+  it('keeps «Aggiungi giochi…» in the head, and its «+» in the phone’s bar', () => {
+    e02()
+    expect(show().findComponent(AddGamesMenu).exists()).toBe(true)
+    shell.phone = true
+    show()
+    expect(shell.action()).not.toBeNull()
+  })
+
+  it('leaves both ways to L02 itself with nothing on Drive', () => {
+    cloud.status = signedIn(false)
+    cloud.statusChecked = true
+    expect(show().findComponent(AddGamesMenu).exists()).toBe(false)
+    shell.phone = true
+    show()
+    expect(shell.action()).toBeNull()
   })
 })
