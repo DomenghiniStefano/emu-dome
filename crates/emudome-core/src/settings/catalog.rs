@@ -5,6 +5,9 @@
 //! plus «Se il controller si scollega» (`touch.tlost`, E14, Trello #29), plus the library's
 //! Lista / Griglia (`library.view`, #29), plus «Vibrazione» (`touch.tvib`, #114): 167.
 //!
+//! A row is here when something reads it, or when the design draws it and its feature is still to
+//! come (shown disabled, `not_wired`). A feature with neither has no row: it brings its own.
+//!
 //! Option ids are stable snake_case English ids derived from the design's Italian labels; the
 //! visible texts live in the interface's message files (`settings.<page>.<key>.option.<id>`).
 //!
@@ -19,7 +22,7 @@ use super::schema::{
 use super::ConsoleId;
 
 /// Phase the app is in: entries of later phases stay hidden. Phase 3 (3DS): the 3DS rows are on
-/// the pages.
+/// the pages. No entry is of a later one (`has_the_designs_entries_with_unique_keys_on_known_pages`).
 pub const CURRENT_PHASE: u8 = 3;
 
 /// The groups of the category list, in order, with their pages (text `settings.groups.<id>`):
@@ -555,12 +558,6 @@ pub static ENTRIES: &[Entry] = &[
     seg("screens.swap", &["toggle", "hold"], "toggle", G)
         .for_consoles(TWO_SCREENS)
         .phase(2),
-    sw("screens.second", false, G)
-        .device()
-        .pc()
-        .for_consoles(TWO_SCREENS)
-        .phase(5)
-        .not_wired(),
     // Stereoscopic 3D: the 3DS's top screen only.
     sel(
         "screens.stereo",
@@ -612,10 +609,6 @@ pub static ENTRIES: &[Entry] = &[
         .device()
         .pc(),
     sw("video.fps", false, G),
-    seg("video.portrait", &["center", "top"], "top", ALL)
-        .phone()
-        .phase(4)
-        .not_wired(),
     seg(
         "video.orient",
         &["auto", "portrait", "landscape"],
@@ -688,9 +681,6 @@ pub static ENTRIES: &[Entry] = &[
         },
     ]),
     slider("speed.rewlen", 30, (10, 120, 10), Unit::Seconds, ALL).device(),
-    sel("speed.runahead", &["off", "1", "2", "3"], "off", GM)
-        .phase(5)
-        .not_wired(),
     // ---- Salvataggi (saves) ----
     // The rows carried out elsewhere lead to where the feature lives (#112, the interface's
     // `ROW_JUMPS`): Saves › import, Controls › C02, the library's hidden games, Cloud › its games.
@@ -983,7 +973,6 @@ pub static ENTRIES: &[Entry] = &[
             consoles: &[],
             value: DefaultValue::Text("list"),
         }]),
-    sw("library.group", false, G).not_wired(),
     // One tile per game for its regional versions (Trello #102, `library::group`); in place of
     // `library.region` (owner, 2026-11-22: no region rule, the tile shows the version launched
     // last).
@@ -1083,8 +1072,8 @@ pub static ENTRIES: &[Entry] = &[
         CG,
     )
     .phase(3),
-    // ---- Motore di emulazione (engine, T14), under «Avanzate»: mGBA, Prestazioni, the other engines, Strumenti avanzati ----
-    // The keys keep their `perf.` / `cores.` / `adv.` prefix (files, i18n); the page is `engine`.
+    // ---- Motore di emulazione (engine, T14), under «Avanzate»: mGBA, Prestazioni, the other engines ----
+    // The keys keep their `perf.` / `cores.` prefix (files, i18n); the page is `engine`.
     seg(
         "perf.frameskip",
         &["auto", "never", "1", "2", "3", "4"],
@@ -1118,28 +1107,11 @@ pub static ENTRIES: &[Entry] = &[
         .phase(3)
         .on_page(ENGINE),
     link("cores.azall", CG).phase(3).on_page(ENGINE),
-    sw("adv.advon", false, G)
-        .phase(5)
-        .on_page(ENGINE)
-        .not_wired(),
-    sw("adv.framecnt", false, G)
-        .phase(5)
-        .on_page(ENGINE)
-        .not_wired(),
-    link("adv.movies", G).phase(5).on_page(ENGINE),
-    link("adv.cheatsearch", G).phase(5).on_page(ENGINE),
-    link("adv.devtools", G).pc().phase(5).on_page(ENGINE),
     // ---- Online e integrazioni (online), under «Avanzate» ----
     // Empty = none («Nessuno»).
     // No Wi-Fi Connection backend yet.
     e("online.wfc", Kind::Text, DefaultValue::Text(""), G)
         .phase(2)
-        .not_wired(),
-    act("online.ra", G).device().phase(5),
-    sw("online.discord", false, G)
-        .device()
-        .pc()
-        .phase(5)
         .not_wired(),
 ];
 
@@ -1181,7 +1153,6 @@ pub static SYNONYMS: &[(&str, &[&str])] = &[
         "perf.frameskip",
         &["lag", "scatti", "stutter", "lento", "slow"],
     ),
-    ("speed.runahead", &["input lag", "ritardo", "latency"]),
     ("perf.jit", &["dynarec", "recompiler"]),
     ("pad.mod", &["hotkey", "scorciatoie", "shortcuts"]),
     ("pad.dead", &["deadzone", "drift"]),
@@ -1254,7 +1225,6 @@ pub static SECTIONS: &[Section] = &[
             "screens.gap",
             "screens.rot",
             "screens.swap",
-            "screens.second",
             "screens.stereo",
         ],
         untitled: false,
@@ -1280,7 +1250,7 @@ pub static SECTIONS: &[Section] = &[
     Section {
         page: "video",
         id: "screen",
-        keys: &["video.fps", "video.portrait", "video.orient"],
+        keys: &["video.fps", "video.orient"],
         untitled: false,
     },
     Section {
@@ -1312,7 +1282,6 @@ pub static SECTIONS: &[Section] = &[
             "speed.ffmode",
             "speed.rew",
             "speed.rewlen",
-            "speed.runahead",
         ],
         untitled: true,
     },
@@ -1484,7 +1453,6 @@ pub static SECTIONS: &[Section] = &[
         keys: &[
             "library.sort",
             "library.view",
-            "library.group",
             "library.versions",
             "library.hidden",
             "library.covers",
@@ -1611,28 +1579,16 @@ pub static SECTIONS: &[Section] = &[
         untitled: false,
     },
     Section {
-        page: "engine",
-        id: "tools",
-        keys: &[
-            "adv.advon",
-            "adv.framecnt",
-            "adv.movies",
-            "adv.cheatsearch",
-            "adv.devtools",
-        ],
-        untitled: false,
-    },
-    Section {
         page: "online",
         id: "online",
-        keys: &["online.wfc", "online.ra", "online.discord"],
+        keys: &["online.wfc"],
         untitled: false,
     },
 ];
 
 #[cfg(test)]
 mod tests {
-    use super::{ENTRIES, PAGES};
+    use super::{CURRENT_PHASE, ENTRIES, PAGES};
     use crate::settings::schema::{DefaultValue, Kind, Platform};
 
     #[test]
@@ -1644,8 +1600,9 @@ mod tests {
         // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242), plus the
         // toolbar's `pad.toolbar`, `pad.tbedge` and `pad.tblock` and `pad.tbtools` (#245), plus
         // the touchpad's `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353), less the
-        // touchpad's two again (dropped by the redesign, settings layout 6).
-        assert_eq!(ENTRIES.len(), 185);
+        // touchpad's two again (dropped by the redesign, settings layout 6), less the ten rows of
+        // later phases that no frame draws and `library.group` (Trello #375).
+        assert_eq!(ENTRIES.len(), 174);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),
@@ -1653,7 +1610,12 @@ mod tests {
                 entry.key
             );
             assert!(PAGES.contains(&entry.page()), "unknown page {}", entry.key);
-            assert!((1..=5).contains(&entry.phase), "phase of {}", entry.key);
+            // None hidden as a later phase's.
+            assert!(
+                (1..=CURRENT_PHASE).contains(&entry.phase),
+                "phase of {}",
+                entry.key
+            );
         }
     }
 

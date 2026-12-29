@@ -4,7 +4,7 @@
 //! Every entry has a stable key `<prefix>.<key>` (e.g. `video.scale`), and its texts live in the
 //! interface under `settings.<key>.name|desc` and `settings.<key>.option.<id>`. The page it is
 //! shown on is its own field: usually the key's prefix, but not always (the «Avanzate» page holds
-//! the `perf.*`, `cores.*` and `adv.*` keys, which never change).
+//! the `perf.*` and `cores.*` keys, which never change).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;

@@ -1186,8 +1186,7 @@
         "mgba": "mGBA",
         "perf": "Performance",
         "melonds": "melonDS DS",
-        "azahar": "Azahar",
-        "tools": "Advanced tools"
+        "azahar": "Azahar"
       },
       "online": {
         "online": "Online"
@@ -1299,14 +1298,6 @@
           "3x": "3×",
           "4x": "4×",
           "free": "Free"
-        }
-      },
-      "portrait": {
-        "name": "Game position in portrait",
-        "desc": "Where to put the game when you hold the phone upright.",
-        "option": {
-          "center": "Centre",
-          "top": "Top, above the touch controls"
         }
       },
       "orient": {
@@ -1451,10 +1442,6 @@
           "hold": "Hold"
         }
       },
-      "second": {
-        "name": "Second screen on another monitor",
-        "desc": "Shows the bottom screen on a second connected monitor."
-      },
       "stereo": {
         "name": "Stereoscopic 3D",
         "desc": "The Nintendo 3DS 3D effect on a normal screen.",
@@ -1563,16 +1550,6 @@
       "rewlen": {
         "name": "How far you can rewind",
         "desc": "More seconds use more of the device’s memory."
-      },
-      "runahead": {
-        "name": "Reduce input delay (run-ahead)",
-        "desc": "Computes frames ahead for a quicker response. Uses more processor.",
-        "option": {
-          "1": "1 frame",
-          "2": "2 frames",
-          "3": "3 frames",
-          "off": "Off"
-        }
       }
     },
     "saves": {
@@ -2050,10 +2027,6 @@
           "list": "List",
           "grid": "Grid"
         }
-      },
-      "group": {
-        "name": "Group by console",
-        "desc": "Splits the library into sections by console."
       },
       "versions": {
         "name": "Group versions of the same game",
@@ -2557,40 +2530,6 @@
         "value": {
           "none": "None"
         }
-      },
-      "ra": {
-        "name": "RetroAchievements",
-        "desc": "Achievements for Game Boy, GBA and DS games.",
-        "button": "Sign in…"
-      },
-      "discord": {
-        "name": "Show on Discord what you are playing",
-        "desc": "The game’s name appears on your Discord profile."
-      }
-    },
-    "adv": {
-      "advon": {
-        "name": "Show advanced tools",
-        "desc": "Adds “Advanced tools” to the “Tools” row of the quick menu."
-      },
-      "framecnt": {
-        "name": "Show the frame counter",
-        "desc": "Current frame number and dropped frames."
-      },
-      "movies": {
-        "name": "Record and replay a run",
-        "desc": "Records the buttons pressed and replays the exact same run.",
-        "button": "Open"
-      },
-      "cheatsearch": {
-        "name": "Find a cheat",
-        "desc": "Find a value in memory (lives, money) and create a code.",
-        "button": "Open"
-      },
-      "devtools": {
-        "name": "Developer tools",
-        "desc": "Memory, graphics (tiles, palettes, sprites), disassembler.",
-        "button": "Open"
       }
     },
     "about": {
