@@ -1,4 +1,18 @@
 {
+  "0.1.0": {
+    "en": [
+      "A new look for the whole app, with Domì: the library, the game page, the pause menu, the first start.",
+      "Saves and Cloud now live in Settings; changes apply at once.",
+      "Cheats with a checked format, a preview of the chosen image, the colour-blind filter on every video path.",
+      "Saves waiting for Google Drive are sent when the network returns; on the computer the saves can move to another folder."
+    ],
+    "it": [
+      "Un aspetto nuovo per tutta l’app, con Domì: Libreria, scheda del gioco, menu di pausa, primo avvio.",
+      "Salvataggi e Cloud ora stanno nelle Impostazioni; le modifiche valgono subito.",
+      "Trucchi con il formato controllato, anteprima dell’immagine scelta, filtro per daltonici con ogni video.",
+      "I salvataggi in attesa per Google Drive partono quando torna la rete; sul computer i salvataggi si possono spostare in un’altra cartella."
+    ]
+  },
   "0.0.42": {
     "en": [
       "The pause menu and the pages move a little more slowly.",
