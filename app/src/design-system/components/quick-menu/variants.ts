@@ -64,15 +64,18 @@ export const QM_HANDLE =
 // The top (603-612): 12 between its parts, as tall as a large control; a line under it once the
 // body has scrolled.
 export const QM_TOP =
-  'relative flex min-h-(--d-ctl-lg) flex-none items-center gap-3 border-b border-transparent px-(--qm-pad) pt-(--qm-top-pt) pb-1 in-data-[qm=sheet]:pt-0 touch:in-data-[qm=drawer]:gap-2 data-scrolled:border-outline-variant'
-// On the phone on its side the name is 15 / 20 and the top's parts 8 apart (bundle.css 2913-2914).
+  'relative flex min-h-(--d-ctl-lg) flex-none items-center gap-3 border-b border-transparent px-(--qm-pad) pt-(--qm-top-pt) pb-1 in-data-[qm=sheet]:pt-0 touch:in-data-[qm=drawer]:gap-2 touch:in-data-[qm=drawer]:*:data-[slot=ed-btn]:px-2.5 data-scrolled:border-outline-variant'
+// On the phone on its side the name is 15 / 20, the top's parts 8 apart and its Button 10 at the
+// sides, so the name is not cut (bundle.css 2913-2917).
 export const QM_NAME =
   'm-0 min-w-0 flex-1 truncate text-heading font-semibold text-ink touch:in-data-[qm=drawer]:text-subhead touch:in-data-[qm=drawer]:font-semibold tv:text-(length:--d-heading-fs) tv:leading-(--d-heading-lh)'
 
 // The body (616-618): it scrolls, its blocks never shrink, `--qm-gap` between them. `end`: the
 // first level leans on the base (the frequent things near «Riprendi»).
 export const qmBodyVariants = cva(
-  'flex min-h-0 flex-1 flex-col gap-(--qm-gap) overscroll-contain px-(--qm-pad) pt-1 pb-2 *:flex-none',
+  // The phone on its side with the pages in a row: 8 between the blocks, 4 under them (bundle.css
+  // 2994, 3000), so the first level fits 360 of height (a06-006).
+  'flex min-h-0 flex-1 flex-col gap-(--qm-gap) overscroll-contain px-(--qm-pad) pt-1 pb-2 *:flex-none touch:in-data-[qm=drawer]:pb-1 touch:in-data-[qm=drawer]:qm-has-pages:gap-2',
   {
     variants: {
       // The sheet at rest: the body does not scroll; a drag on it grows the sheet (bundle.css 2937).
@@ -101,7 +104,7 @@ export const qmBaseVariants = cva(
     variants: {
       // The phone on its side: Carica · Salva · Riprendi on one row, what comes before over it.
       row: {
-        true: 'grid grid-cols-qm-base-row gap-x-1.5 gap-y-1 pt-2 pb-3 *:col-span-full qm-actions:contents *:data-qm-resume:col-span-1',
+        true: 'grid grid-cols-qm-base-row gap-x-1.5 gap-y-1 pt-1 pb-2 *:col-span-full qm-actions:contents *:data-qm-resume:col-span-1',
         false: '',
       },
     },
