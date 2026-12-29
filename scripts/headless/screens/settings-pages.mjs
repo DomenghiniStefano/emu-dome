@@ -28,12 +28,14 @@ export function fullCatalog() {
     "utf8",
   );
   const strings = (s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const groupsSrc = rs.split("pub static GROUPS")[1].split("pub static PAGES")[0];
   const groups = [
-    ...rs
-      .split("pub static GROUPS")[1]
-      .split("pub static PAGES")[0]
-      .matchAll(/id: "(\w+)",\s*pages: &\[([^\]]*)\]/g),
-  ].map((m) => ({ id: m[1], pages: strings(m[2]) }));
+    ...groupsSrc.matchAll(
+      /id: "(\w+)",\s*pages: &\[([^\]]*)\],\s*untitled: (true|false),\s*folded: (true|false)/g,
+    ),
+  ].map((m) => ({ id: m[1], pages: strings(m[2]), untitled: m[3] === "true", folded: m[4] === "true" }));
+  if (groups.length !== groupsSrc.split("PageGroup {").length - 1)
+    throw new Error("a group of catalog.rs was not read");
   const sections = [
     ...rs
       .split("pub static SECTIONS")[1]
