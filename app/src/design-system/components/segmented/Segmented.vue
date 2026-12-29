@@ -5,11 +5,12 @@
 // (single, no looping): the arrows (and the d-pad, which nav.ts hands to it) move the focus along
 // the options without choosing; A, Enter, Space or a press choose. Past the last option nav.ts
 // moves on. A value is always chosen: a press on the chosen option keeps it.
-// `block`: the whole width, the options sharing it.
+// `block`: the whole width, the options sharing it; with `fit`, on the phone, each option its words'
+// width and an equal part of the room left (variants.ts), for options with long words.
 import { ToggleGroupRoot } from 'reka-ui'
 import { SEGMENTED } from './variants'
 
-defineProps<{ label: string; block?: boolean }>()
+defineProps<{ label: string; block?: boolean; fit?: boolean }>()
 const model = defineModel<string>({ required: true })
 
 function choose(value: unknown) {
@@ -33,6 +34,7 @@ function choose(value: unknown) {
       role="radiogroup"
       :aria-label="label"
       :data-block="block ? '' : undefined"
+      :data-fit="block && fit ? '' : undefined"
       :class="SEGMENTED"
     >
       <slot />

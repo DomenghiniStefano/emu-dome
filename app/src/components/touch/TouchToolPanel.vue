@@ -140,6 +140,7 @@ function onBehaviour(v: string) {
           :label="title"
           :model-value="control.behaviour"
           block
+          fit
           data-nav-initial
           @update:model-value="onBehaviour"
         >

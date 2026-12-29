@@ -102,6 +102,14 @@ const v = reactive({
         </Segmented>
         <span :class="cap">A tutta larghezza, altezza 48</span>
       </div>
+      <div :class="ex" :style="w(328)">
+        <Segmented v-model="v.notices" label="Notifiche" block fit>
+          <SegmentedItem value="all" :count="12">Tutte</SegmentedItem>
+          <SegmentedItem value="todo" :count="0">Da fare</SegmentedItem>
+          <SegmentedItem value="unread" :count="0">Non lette</SegmentedItem>
+        </Segmented>
+        <span :class="cap">fit: ogni opzione larga quanto le parole, lo stesso spazio ai lati</span>
+      </div>
     </div>
   </section>
   <section v-if="is(KitDensity.Tv)" :class="block">
