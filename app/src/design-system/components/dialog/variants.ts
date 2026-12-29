@@ -145,6 +145,8 @@ export const DIALOG_FILE = `${DIALOG_TEXT} wrap-anywhere`
 export const DIALOG_THUMB = 'aspect-4/5 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
 /** The ×: desktop only, pulled into the padding's corner. */
 export const DIALOG_CLOSE = '-mr-1 touch:hidden tv:hidden'
+/** A list sheet in the phone's landscape window: it has no handle there, so the × stays. */
+export const DIALOG_CLOSE_SIDE = 'touch:inline-flex'
 /** The body scrolls; it keeps room for the focus ring of what is at its edges, at its sides that of
  * a choice row too, which hangs out of the column (`--d-dialog-room`, Ridisegno 25f). In the phone's
  * landscape window it grows to its content instead: the scroller around the head scrolls it. */

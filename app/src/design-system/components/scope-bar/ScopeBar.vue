@@ -290,7 +290,8 @@ defineExpose({ step })
             :class="
               cn(
                 BAR_NAME_TEXT,
-                k === ScopeKind.All && BAR_NAME_WHOLE,
+                (k === ScopeKind.All || (k === ScopeKind.Game && game === undefined)) &&
+                  BAR_NAME_WHOLE,
                 names(k).long !== names(k).short && (i === 0 ? SELECT_LONG : SELECT_SHORT),
               )
             "

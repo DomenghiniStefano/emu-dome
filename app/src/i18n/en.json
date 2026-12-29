@@ -293,7 +293,7 @@
       "codePlaceholder": "One code per line",
       "codeHelp": "Paste the code as it is, on several lines too.",
       "format": "Format",
-      "formatWhy": "EmuDome uses the format to check the code. The emulator recognises it by itself.",
+      "formatWhy": "EmuDome checks the code against this format.",
       "formats": {
         "auto": "Automatic",
         "gameShark": "GameShark",
@@ -2655,6 +2655,7 @@
   "settingsUi": {
     "openingLayout": "Screen layout",
     "title": "Settings",
+    "autoqSheet": "EmuDome uses a separate slot and never touches yours.",
     "allSaves": "All saves",
     "elsewhere": {
       "title": "Elsewhere",

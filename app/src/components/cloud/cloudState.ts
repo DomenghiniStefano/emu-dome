@@ -184,14 +184,15 @@ export function coverStatusError(): () => void {
   }
 }
 
-const onCard = (e: unknown) =>
-  cards > 0 &&
-  cloud.status?.signedIn === true &&
-  isErrorCode(e) &&
-  cloud.status.error?.code === e.code &&
-  // Not while the card says what is moving instead of the failure.
-  statusLine(cloud.status, cloud.progress).kind === 'error' &&
-  bannerError(cloud.status.error) !== null
+/** The failure the status card says now (offline, expired, full), null while it says none: also
+ * while it says what is moving instead of the failure. */
+export function cardError() {
+  const s = cloud.status
+  if (s?.signedIn !== true || statusLine(s, cloud.progress).kind !== 'error') return null
+  return bannerError(s.error) !== null ? s.error : null
+}
+
+const onCard = (e: unknown) => cards > 0 && isErrorCode(e) && cardError()?.code === e.code
 
 let told: string | null = null
 /** User actions running. */

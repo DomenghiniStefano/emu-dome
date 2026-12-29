@@ -54,6 +54,7 @@ onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
         :icon="FolderOpen"
         :busy="choosing"
         data-nav-initial
+        data-nav-still
         @click="emit('chooseFolder')"
         >{{ t('library.chooseFolder') }}</Button
       >

@@ -10,7 +10,9 @@
 //   described by it. `remote` (the size on Google Drive): the cover dimmed, the cloud's neutral
 //   note as the line. With `download` (package a02-004 / 012) «Scarica» takes «Gioca»'s place (an
 //   icon, or words at `downloadEmphasis` when `downloadWords`), «Annulla» while the file moves,
-//   the same button, so the focus stays on it; `below` for its progress.
+//   the same button, so the focus stays on it; `below` for its progress. «Scarica» in words takes
+//   the first focus without scrolling the page to it (`data-nav-still`: the empty library on a
+//   phone on its side opens at its top, the illustration whole).
 // - `GameRowKind.Saves`: the whole row opens the game's saves (`open`): a thumbnail, the name on
 //   two lines, what is saved and its weight («Gioco + 3 rapidi · 2,4 MB», or the console in «Scegli
 //   il gioco»), «Messo da parte» (`setAside`); `current`, the open game, «where you are» (desktop
@@ -40,6 +42,7 @@ import {
   GAMEROW_SUB,
   GAMEROW_SUB_ICON,
   GAMEROW_TITLE,
+  GAMEROW_WORDS,
   GameRowKind,
 } from './variants'
 
@@ -95,7 +98,7 @@ const line = computed(() =>
     v-if="kind === GameRowKind.Game"
     as="div"
     :data-gamerow="kind"
-    :class="[GAMEROW, props.class]"
+    :class="[GAMEROW, downloadEmphasis && GAMEROW_WORDS, props.class]"
   >
     <template #lead>
       <GameCover
@@ -115,9 +118,11 @@ const line = computed(() =>
       :class="GAMEROW_OPEN"
       @click="emit('open')"
     >
-      <span data-slot="ed-item__title" :class="GAMEROW_TITLE[missing ? 'missing' : 'plain']">{{
-        title
-      }}</span>
+      <span
+        data-slot="ed-item__title"
+        :class="GAMEROW_TITLE[missing ? 'missing' : downloadEmphasis ? 'saves' : 'plain']"
+        >{{ title }}</span
+      >
       <span data-slot="ed-item__sub" :class="GAMEROW_SUB"
         ><Cloud v-if="remote !== undefined" :class="GAMEROW_SUB_ICON" aria-hidden="true" /><span>{{
           line
@@ -136,7 +141,11 @@ const line = computed(() =>
         :size="downloadWords ? ButtonSize.Small : ButtonSize.Medium"
         :icon="download.stop ? X : CloudDownload"
         :label="download.stop?.name ?? (downloadWords ? undefined : download.name)"
-        v-bind="downloadWords ? { 'aria-label': download.name, 'data-nav-initial': '' } : {}"
+        v-bind="
+          downloadWords
+            ? { 'aria-label': download.name, 'data-nav-initial': '', 'data-nav-still': '' }
+            : {}
+        "
         :busy="!download.stop && download.busy"
         @click="download.stop ? emit('stop') : emit('download')"
         >{{ download.words }}</Button

@@ -453,6 +453,21 @@ function move(root: HTMLElement, dir: Direction) {
   const footBox = foot && to && foot.contains(to) ? scrollBox(foot, document.body) : null
   if (footBox) footBox.scrollTop = footBox.scrollHeight
   focus(entering(to, from))
+  if (dir === 'up') showTop(document.activeElement)
+}
+
+/**
+ * ↑ onto the first element of its scroll box brings the box to its top, when the element stays in
+ * it there: `scrollIntoView` alone leaves what is above it (a page's title) out of view.
+ */
+function showTop(el: Element | null) {
+  if (!(el instanceof HTMLElement)) return
+  const box = scrollBox(el, document.body)
+  if (!box || box.scrollTop === 0 || candidates(box)[0] !== el) return
+  const b = box.getBoundingClientRect()
+  // At a CSS zoom the rects are the screen's, the scroll the box's own (as `fitTall`).
+  const end = (el.getBoundingClientRect().bottom - b.top) * (box.clientHeight / b.height)
+  if (end + box.scrollTop <= box.clientHeight) box.scrollTop = 0
 }
 
 // ---- Grids that move by row and column

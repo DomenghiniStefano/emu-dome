@@ -114,6 +114,8 @@
 
 /* Ridisegno 10, same reason: `qm-actions:` the saves' actions right inside (TV's column, 1908). */
 @custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
+/* The quick menu's body with its page cards (the phone on its side). */
+@custom-variant qm-has-pages (&:has(> [data-slot='ed-qm__pages']));
 /* Ridisegno 2 · 10 (bundle.css 2798-2802): inside the side panel on the desktop, the choice cards
    are one column of rows, the preview small at their start. */
 @custom-variant qm-drawer-desk (&:where([data-qm='drawer']:not([data-density='touch'] *, [data-layout='tv'] *) *));

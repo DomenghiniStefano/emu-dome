@@ -267,6 +267,37 @@ describe('CheatItem and NoticeItem (Ridisegno 2 · 03)', () => {
     ])
   })
 
+  it('↓ from a left-aligned control reaches each cheat before the next left-aligned one', async () => {
+    const root = await scope(() => [
+      h('button', { id: 'tab' }, 'Trucchi'),
+      h(List, () => [
+        h(CheatItem, { title: 'Monete infinite', noMore: true }),
+        h(CheatItem, { title: 'Vite infinite', noMore: true }),
+      ]),
+      h('button', { id: 'add' }, 'Aggiungi un codice'),
+    ])
+    const tab = root.querySelector<HTMLElement>('#tab')!
+    const add = root.querySelector<HTMLElement>('#add')!
+    const [first, second] = [...root.querySelectorAll<HTMLElement>('input[role="switch"]')]
+    place(tab, 0, 0)
+    place(first!, 600, 60)
+    place(second!, 600, 120)
+    place(add, 0, 180)
+    tab.focus()
+    const steps = [
+      ['down', first],
+      ['down', second],
+      ['down', add],
+      ['up', second],
+      ['up', first],
+      ['up', tab],
+    ] as const
+    for (const [dir, next] of steps) {
+      dispatchNav(dir)
+      expect(document.activeElement).toBe(next)
+    }
+  })
+
   it('a cheat in game: no «…», the Switch the only stop', async () => {
     const root = await scope(() => [
       h(List, () => [h(CheatItem, { title: 'Monete infinite', noMore: true })]),

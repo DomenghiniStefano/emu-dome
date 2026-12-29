@@ -3,7 +3,8 @@
 // and lines under it («GameShark · 2 righe»), at its end the Switch named by the name (in its
 // `ed-item__switch`) and «…» («Altre azioni: {name}»). The row does nothing itself: its Switch and
 // «…» are the stops. `more` replaces «…» when the screen wraps it in its menu's trigger;
-// `noMore` draws the row without «…» (in game, DS.md «In gioco senza «…»»).
+// `noMore` draws the row without «…» (in game, DS.md «In gioco senza «…»»). The row is a `data-nav-row`:
+// ↓ from a left-aligned element (the «Trucchi» tab) reaches its Switch before the next left-aligned one.
 import { useId } from 'vue'
 import { Ellipsis } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -22,7 +23,7 @@ const label = () => texts.value.orderMore.replace('{name}', props.title)
 </script>
 
 <template>
-  <ListItem as="div" data-item="cheat" :sub="sub" :class="CHEAT_ROW">
+  <ListItem as="div" data-item="cheat" data-nav-row :sub="sub" :class="CHEAT_ROW">
     <template #title
       ><span :id="id" :class="CHEAT_TITLE">{{ title }}</span></template
     >

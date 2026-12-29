@@ -37,6 +37,7 @@ import {
   DIALOG_ACTION_SHEET,
   DIALOG_BODY_FULL,
   DIALOG_CLOSE,
+  DIALOG_CLOSE_SIDE,
   DIALOG_BASIC_ICONS,
   DIALOG_FOOT_BASIC,
   DIALOG_FOOT_BASIC_STACK,
@@ -115,6 +116,9 @@ const toneIcon = computed(() =>
 
 const root = useTemplateRef<HTMLElement>('root')
 const landscape = computed(() => props.size === DialogSize.Landscape)
+// UX 57 scrolls the head with the body; not in a list sheet (`drag`): its focused row would open
+// it with the title out of view. There the head stays, and keeps the × (no handle on its side).
+const together = computed(() => landscape.value && !props.drag)
 const phone = ref(false)
 onMounted(() => {
   phone.value = onPhone(root.value)
@@ -211,7 +215,10 @@ if (reka) useNavScope(root, { back: () => void (props.locked || exit()) })
     >
       <span :class="DIALOG_HANDLE_BAR" />
     </span>
-    <div data-slot="ed-dialog__scroll" :class="cn(dialogScrollVariants({ landscape, basic }))">
+    <div
+      data-slot="ed-dialog__scroll"
+      :class="cn(dialogScrollVariants({ landscape: together, basic }))"
+    >
       <div data-slot="ed-dialog__head" :class="fullscreen ? DIALOG_HEAD_FULL : DIALOG_HEAD">
         <!-- The full-screen Dialog's way out, first in its head: the × «Annulla». -->
         <Button
@@ -279,7 +286,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || exit()) })
           :icon="X"
           :label="texts.close"
           data-slot="ed-dialog__close"
-          :class="DIALOG_CLOSE"
+          :class="cn(DIALOG_CLOSE, landscape && drag && DIALOG_CLOSE_SIDE)"
           @click="exit"
         />
       </div>
@@ -287,7 +294,9 @@ if (reka) useNavScope(root, { back: () => void (props.locked || exit()) })
         v-if="$slots.default"
         :id="text || $slots.texts ? undefined : ids.text"
         data-slot="ed-dialog__body"
-        :class="cn(dialogBodyVariants({ landscape, basic }), fullscreen && DIALOG_BODY_FULL)"
+        :class="
+          cn(dialogBodyVariants({ landscape: together, basic }), fullscreen && DIALOG_BODY_FULL)
+        "
       >
         <slot />
       </div>
