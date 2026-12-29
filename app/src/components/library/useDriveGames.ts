@@ -25,6 +25,14 @@ export function useDriveGames() {
     cloud.status?.signedIn ? driveOnly(cloud.games, library.games) : [],
   )
 
+  /** Drive has not said yet what it holds: `unknown` while the sign-in is being read, `reading`
+   * while the first list is; null once it answered or failed. */
+  const pending = computed(() => {
+    if (cloud.status?.signedIn)
+      return !cloud.gamesLoaded && cloud.gamesError === null ? 'reading' : null
+    return cloud.statusChecked ? null : 'unknown'
+  })
+
   function download(g: CloudGame): RemoteDownload {
     const here = t(phone.value ? 'cloud.here.phone' : 'cloud.here.desk')
     const named = (action: string) => t('cloud.games.named', { action, title: g.title })
@@ -47,6 +55,7 @@ export function useDriveGames() {
 
   return {
     games,
+    pending,
     download,
     share,
     start: (g: CloudGame) => act(g.id, g.title, 'download'),

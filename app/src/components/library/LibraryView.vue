@@ -12,7 +12,8 @@
 // Games only on Google Drive (E02): tiles among the others in the computer's grid, else «Solo su
 // Google Drive» under them, each with «Scarica»; with none on this device, LibraryDriveEmpty. A
 // press opens the details, or «Giochi su Google Drive» for a game the library does not keep. TV's
-// shelves do not show them (no frame draws them there).
+// shelves do not show them (no frame draws them there). With no game here, neither empty state shows
+// before Drive has answered: the loading line while its list is read.
 //
 // A game opens its details (L04, #34); back from them, its cover takes the focus again
 // (`returnTo`, from the shell's route). A game that cannot start says why and offers the way back
@@ -33,6 +34,7 @@ import { Button, ButtonSize } from '@/design-system/components/button'
 import { EmptyState, EmptyStateShape, IlloScene } from '@/design-system/components/empty-state'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List } from '@/design-system/components/list'
+import { Progress } from '@/design-system/components/progress'
 import { SectionPage } from '@/design-system/components/section-page'
 import { cn } from '@/design-system/lib/cn'
 import TvLibrary from '@/components/library/tv/TvLibrary.vue'
@@ -188,8 +190,10 @@ const { busy, addFolder, addFiles } = useAddGames()
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
 const empty = computed(() => library.loaded && local.value.length === 0)
 const onlyDrive = computed(() => empty.value && drive.games.value.length > 0)
+/** No game here and Drive yet to answer: which empty state it is is not known. */
+const waiting = computed(() => (empty.value ? drive.pending.value : null))
 // The search's scene takes the place of the empty state's focused button, and goes when it ends.
-useFocusKept(root, [empty, onlyDrive, () => library.scanning])
+useFocusKept(root, [empty, onlyDrive, waiting, () => library.scanning])
 // r02 L01 `-p`: the phone's «Aggiungi giochi» in the shell's bar, the library having games.
 const addGamesMenu = { menu: markRaw(AddGamesMenu) }
 usePageAction(() => (phone.value && library.loaded && !empty.value ? addGamesMenu : null))
@@ -244,6 +248,9 @@ const side = computed(() => !empty.value && recent.value.length > 0)
     />
     <!-- a02-015 / a02-023: the search in an empty library is the scene, in place of L02. -->
     <LibraryScan v-if="empty && library.scanning" :phone="phone" />
+    <template v-else-if="waiting">
+      <Progress v-if="waiting === 'reading'" :label="t('cloud.games.loading')" />
+    </template>
     <LibraryDriveEmpty
       v-else-if="onlyDrive"
       :games="drive.games.value"
