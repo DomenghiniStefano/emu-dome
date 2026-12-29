@@ -415,6 +415,7 @@
     }
   },
   "cloud": {
+    "syncedAt": "sincronizzato {when}",
     "signedOut": {
       "title": "Collega Google Drive",
       "lead": "Gioca sul computer e continua sul telefono. EmuDome salva tutto in una cartella del tuo Google Drive.",

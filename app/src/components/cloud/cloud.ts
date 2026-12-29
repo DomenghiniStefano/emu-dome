@@ -167,6 +167,12 @@ export function cloudStateOf(s: CloudStatus | null, p: CloudProgress | null): Cl
   return CloudState.Ok
 }
 
+/** The time the bar's button names («sincronizzato oggi alle 11:06»): the last sync, only when
+ * the Cloud is up to date (nothing waiting to go up); null otherwise. */
+export function cloudBarDetail(state: CloudState | null, s: CloudStatus | null): number | null {
+  return state === CloudState.Ok && s?.pending.length === 0 ? s.lastSync : null
+}
+
 /**
  * What a screen reader is told when the Cloud's state changes (the shell's live region): a sync
  * starting, and how it ended; nothing for other changes, nor while there is no Cloud.

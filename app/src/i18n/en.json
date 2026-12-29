@@ -415,6 +415,7 @@
     }
   },
   "cloud": {
+    "syncedAt": "synced {when}",
     "signedOut": {
       "title": "Connect Google Drive",
       "lead": "Play on the computer and carry on on the phone. EmuDome keeps everything in a folder of your Google Drive.",
