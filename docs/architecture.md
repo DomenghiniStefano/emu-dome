@@ -305,8 +305,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          (`MARKER`), its id recorded in the location file: the folder at that path
                          without it (an empty mount point, another disk) is not ready; only EmuDome's
                          items move (`owned`: each game's folder `<console>/<hex of a key>`, its
-                         screenshots `screenshots/<console>/<hex>`, `cores.json`, `backups/`), anything
-                         else, a ROM in `gba/` too, is never moved nor removed, counted as `others`; the
+                         screenshots `screenshots/<console>/<hex>`, `cores.json`, the old layout's backup
+                         files in `backups/`), anything else, a ROM in `gba/` or the user's own `backups/`
+                         files too, is never moved nor removed, counted as `others`; the
                          move: `check` refuses
                          before any write (from a chosen folder not there, same folder, inside it or
                          holding it, a folder holding EmuDome saves that are not these (a stamp counts only
@@ -317,7 +318,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          size + MD5 (data_move's `fingerprint`; a copy a resumed move keeps gets its time
                          and an fsync too, a read-only one it writes over is made writable first), the new
                          folders fsync'd, links not followed, then the location
-                         written (the one moment the saves move), then `finish` removes only the old files
+                         written (the one moment the saves move) and the stamp removed at once, then
+                         `finish` removes only the old files
                          whose copy has the same size and time, never through two names of one folder, and
                          the old folder's marker; an
                          interrupted move leaves the old folder in use and goes on when the same folder
@@ -326,7 +328,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          copied or removed (the disk chosen before, after a while on EmuDome's own
                          folder; a folder a move refused as holding saves of its own), refuses one with
                          none (`savesRelocateNoSaves`) and a move's unfinished copy
-                         (`savesRelocateUnfinished`), an unreadable location file copied aside first and
+                         (`savesRelocateUnfinished`), the sync told to forget every game's base first (a
+                         callback, its failure refuses), an unreadable location file copied aside first and
                          then written over; unit-tested)
                          bios/ (the user's own BIOS / firmware, `bios.*`: mod.rs slots, check by size + MD5
                          / firmware header / DSi footer (identification only, never a source), assess,
@@ -464,7 +467,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          fake.rs `FakeDrive` in memory with failure injection and hanging calls), index.rs (the sync
                          index `<app data>/sync/index.json`: last synced md5 / Drive id per file, the
                          device id, EmuDome's folder (`root`: its id and name; another folder forgets
-                         the base in the same write); write_atomic, unreadable never written over;
+                         the base in the same write; `forget_games` forgets every game's entries in one
+                         write, for saves taken from another folder); write_atomic, unreadable never
+                         written over;
                          `SyncIndex` is a handle, its clones share the one copy in memory, each call
                          locks it only for itself and a change is written from that merged state, so
                          it is never held across a Drive call and two games' entries never overwrite
@@ -757,7 +762,10 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          way, even between two games of a sync: `CloudService::hold_runs` held for it;
                          progress on `saves://move-progress`; the copy and its checks are
                          `emudome_core::saves_move`'s), `saves_relocate` (the saves looked for in a folder
-                         that holds EmuDome saves, nothing copied, refused as `saves_move` says))
+                         that holds EmuDome saves, nothing copied, refused as `saves_move` says; the sync
+                         index forgets every game's base first, `cloud::forget_game_bases`: through the
+                         service, or the index file under the lock that makes the service, so a difference
+                         with Drive is a conflict, never a push))
                          library.rs (library commands, background scans, library://scan and library://changed,
                          play time (counted only while the core runs: `play_clock.rs`, a pure `Stopwatch`
                          fed by a `Sampler` thread from `Stats::paused`, which every pause source sets
