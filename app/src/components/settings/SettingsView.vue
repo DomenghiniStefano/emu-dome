@@ -968,6 +968,7 @@ watchEffect(() => {
                      its settings' rows are on «Cosa sincronizzare». -->
                 <CloudSettingsPage
                   v-else-if="page === CLOUD_PAGE && !searching"
+                  :shown="!subpage"
                   @open="openSubpage"
                 />
                 <!-- T14 «Avanzate»: a row per page, its summary under the name (a11-103, a11-104). -->

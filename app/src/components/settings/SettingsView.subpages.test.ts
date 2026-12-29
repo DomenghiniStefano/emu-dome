@@ -137,11 +137,12 @@ vi.mock('@/components/cloud/CloudSettingsPage.vue', async () => {
   return {
     default: defineComponent({
       name: 'CloudSettingsPage',
+      props: { shown: Boolean },
       emits: ['open'],
       setup:
-        (_, { emit }) =>
+        (props, { emit }) =>
         () =>
-          h('div', { 'data-stub': 'CloudSettingsPage' }, [
+          h('div', { 'data-stub': 'CloudSettingsPage', 'data-shown': String(props.shown) }, [
             // Two rows: the focus must come back to the one pressed, not to the page's first.
             h('button', { 'data-ev': 'cloud:games', onClick: () => emit('open', 'games') }, 'g'),
             h(
@@ -262,7 +263,11 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
     await press('cloud:devices')
     expect(shown('CloudDevicesPage')).toBe(true)
     expect(shown('CloudSettingsPage')).toBe(false)
+    // Told it is covered: its status card silences no failure there.
+    const page = document.querySelector('[data-stub="CloudSettingsPage"]')!
+    expect(page.getAttribute('data-shown')).toBe('false')
     await press('CloudDevicesPage:close')
+    expect(page.getAttribute('data-shown')).toBe('true')
     expect(shown('CloudSettingsPage')).toBe(true)
     expect(document.activeElement?.getAttribute('data-ev')).toBe('cloud:devices')
     expect(w.findComponent(SettingsView).emitted('leave')).toBeUndefined()

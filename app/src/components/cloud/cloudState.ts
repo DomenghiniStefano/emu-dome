@@ -29,7 +29,7 @@ import { isErrorCode } from '@/i18n/labels'
 import { reportError } from '@/lib/errors'
 import { latest } from '@/lib/latest'
 import { library } from '@/lib/library'
-import { bannerError, errorKey } from './cloud'
+import { bannerError, errorKey, statusLine } from './cloud'
 import { gamesStale } from './cloudGames'
 import { launchStep, POLL_FAILURES, POLL_MS, type WaitReason } from './launchWait'
 import { applyPushEvent, keptBars, retrying, type PushBar } from './pushBar'
@@ -169,14 +169,14 @@ export async function loadStatus() {
 // failure is told by its own rejection (`userAction`), and the status it sends meanwhile tells
 // nothing, so it is never told twice.
 
-// One message per state (a10-005, 020, 022): while the Cloud page's status card says offline,
-// expired or full, that failure is not also a toast. An action the user started keeps its toast
+// One message per state (a10-005, 020, 022): while the Cloud page's status card is on screen and
+// says offline, expired or full, that failure is not also a toast. An action the user started keeps its toast
 // when the card already said it before the press: nothing on screen would change.
 
-/** Status cards on screen. */
+/** Status cards the user can see: a card under a sub-page is not one. */
 let cards = 0
 
-/** The Cloud page shows its status card; call the answer when it leaves. */
+/** The Cloud page shows its status card; call the answer when it is covered or leaves. */
 export function coverStatusError(): () => void {
   cards++
   return () => {
@@ -189,6 +189,8 @@ const onCard = (e: unknown) =>
   cloud.status?.signedIn === true &&
   isErrorCode(e) &&
   cloud.status.error?.code === e.code &&
+  // Not while the card says what is moving instead of the failure.
+  statusLine(cloud.status, cloud.progress).kind === 'error' &&
   bannerError(cloud.status.error) !== null
 
 let told: string | null = null

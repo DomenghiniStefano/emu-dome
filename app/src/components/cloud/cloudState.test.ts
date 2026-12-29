@@ -194,6 +194,16 @@ describe('the status card on screen (one message per state)', () => {
     expect(bridge.report).toHaveBeenCalledTimes(1)
   })
 
+  it('a card saying what moves instead of the failure silences nothing', () => {
+    applyStatus(status({ error: offline, syncing: true }))
+    expect(bridge.report).toHaveBeenCalledExactlyOnceWith(offline)
+    bridge.report.mockClear()
+    failCloud({ code: 'cloudAccessExpired' })
+    applyStatus(status({ error: offline, syncing: false }))
+    failCloud(offline)
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+  })
+
   it('once the card is gone the failure is a toast again', () => {
     leave()
     applyStatus(status({ error: offline }))
