@@ -31,7 +31,7 @@ function kindOf(e: CatalogEntry) {
     case 'apply':
       return { type: e.kind, options }
     case 'slider':
-      return { type: e.kind, min: 0, max: 100, step: 1, unit: 'percent' }
+      return { type: e.kind, min: 0, max: 100, step: 1, unit: 'percent', values: [] }
     case 'action':
       return { type: e.kind, style: 'button' }
     case 'dateTime':
