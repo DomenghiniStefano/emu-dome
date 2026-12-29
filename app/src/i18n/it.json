@@ -20,7 +20,8 @@
       "open": "Apri",
       "change": "Cambia",
       "levels": "Livello",
-      "console": "Cambia console"
+      "console": "Cambia console",
+      "bind": "Cambia pulsante"
     },
     "ask": {
       "connect": {

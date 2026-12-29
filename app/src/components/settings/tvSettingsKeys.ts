@@ -18,6 +18,8 @@ export interface SettingsKeys {
   reset: boolean
   /** The scope bar has more than one level to step through. */
   levels: boolean
+  /** The focus is on a button's row of C02: A changes its key, X resets it when changed. */
+  atBind?: { changed: boolean }
   /** V01 «Tutti i salvataggi»: its hints are «A Apri · Y Cerca · B Indietro» (a08-021). */
   allSaves?: boolean
 }

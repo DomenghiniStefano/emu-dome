@@ -20,7 +20,8 @@
       "open": "Open",
       "change": "Change",
       "levels": "Level",
-      "console": "Change console"
+      "console": "Change console",
+      "bind": "Change button"
     },
     "ask": {
       "connect": {

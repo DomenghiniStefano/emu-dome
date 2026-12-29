@@ -71,6 +71,8 @@ const props = defineProps<{
   fixed?: string
   /** A line under the name: what else does it («Puoi usare anche il pulsante Home.»). */
   desc?: string
+  /** The page's first focus is this row's field (C02 in TV and on the desktop, a09-016). */
+  initial?: boolean
 }>()
 const emit = defineEmits<{
   capture: []
@@ -125,6 +127,13 @@ const describedby = computed(
 const resolveEl = ref<HTMLElement | null>(null)
 const field = ref<{ $el: HTMLElement } | null>(null)
 
+// X in TV (nav.ts's `contextmenu`) puts the default key back, as on a SettingRow.
+function more(e: MouseEvent) {
+  if (document.documentElement.dataset.layout !== 'tv' || !showReset.value || e.button === 2) return
+  e.preventDefault()
+  emit('reset')
+}
+
 function start() {
   if (!props.soon) emit('capture')
 }
@@ -154,6 +163,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
     data-slot="ed-bind"
     :data-soon="soon ? 'true' : undefined"
     :class="bindingVariants({ fixed: fixed !== undefined })"
+    @contextmenu="more"
   >
     <div data-slot="ed-setting" :class="BINDING_ROW">
       <div
@@ -203,6 +213,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
           v-else
           :id="ids.field"
           ref="field"
+          :data-nav-initial="initial ? '' : undefined"
           :class="BINDING_CAPTURE"
           :labelledby="`${ids.title} ${ids.field}`"
           :aria-describedby="describedby"
