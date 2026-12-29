@@ -302,6 +302,13 @@ impl Cloud {
                 .map_err(|e| log::warn!("cloud: disk space of {}: {e}", dir.display()))
                 .ok()
         });
+        // Which games are opening or open: their saves are not synced by a run beside them.
+        let games_app = app.clone();
+        let in_play: emudome_sync::service::InPlay = Arc::new(move |game: &GameKey| {
+            games_app
+                .try_state::<AppState>()
+                .is_some_and(|s| s.games.holds(game))
+        });
         let made = Arc::new(
             CloudService::new(
                 RestDrive::new(auth.http().clone(), upload_http, auth),
@@ -309,7 +316,8 @@ impl Cloud {
                 system::device_name(),
                 Arc::new(move |notice| notify(&notify_app, notice)),
             )
-            .with_free_space(free_space),
+            .with_free_space(free_space)
+            .with_in_play(in_play),
         );
         // Made twice at once: the first one stays (one index per run).
         let kept = self
@@ -588,7 +596,7 @@ fn start_retrying(app: &AppHandle, service: Arc<Service>) {
         let active = || app.state::<Cloud>().active();
         let settings_of = |console: Option<ConsoleId>| prefs(&app, console);
         let records = || library::records(&app);
-        let open = || open_game(&app);
+        let open = || app.try_state::<AppState>().and_then(|s| s.games.held());
         let done = |moved: Moved| {
             settings::outside_changed(&app);
             record_sync_done(&app, moved);
@@ -697,6 +705,10 @@ async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
 /// the status (`cloud://status`).
 pub fn before_launch(app: &AppHandle, game: &GameKey) {
     let cloud = app.state::<Cloud>();
+    // A sync at work on this game stops and ends before anything reads its saves.
+    if let Some(service) = cloud.existing() {
+        tauri::async_runtime::block_on(service.leave_game(game));
+    }
     if !cloud.active() {
         return;
     }

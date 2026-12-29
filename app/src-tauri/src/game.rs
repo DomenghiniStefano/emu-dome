@@ -650,6 +650,9 @@ fn open_path(
 
     // The content decides (a `.gb` file can be a Game Boy Color cartridge).
     let console_id = game.console();
+    // From here the game's files are the core's: no sync of them runs beside it, and one under
+    // way is stopped (`before_launch`). Dropped on return, the session holding them by then.
+    let _files = state.games.opening(&game);
     // Drive (#31): the game's newer saves come down first (G03), before anything reads them.
     cloud::before_launch(app, &game);
     let flow = settings::game_flow(app, core, console_id, &game);

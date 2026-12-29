@@ -425,6 +425,42 @@ pub enum Notice {
 /// The closure the notices go to.
 pub type Notify = Arc<dyn Fn(Notice) + Send + Sync>;
 
+/// Whether a game is being opened or is open: its files belong to the core, and no sync of
+/// them runs beside it ([`CloudService::leave_game`]).
+pub type InPlay = Arc<dyn Fn(&GameKey) -> bool + Send + Sync>;
+
+/// A run at work on one game's files; [`CloudService::leave_game`] sets its flag.
+struct OnGame<'a> {
+    runs: &'a Mutex<HashMap<GameKey, Arc<AtomicBool>>>,
+    key: GameKey,
+    stop: Arc<AtomicBool>,
+}
+
+impl OnGame<'_> {
+    fn stopped(&self) -> bool {
+        self.stop.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for OnGame<'_> {
+    fn drop(&mut self) {
+        let mut runs = self.runs.lock();
+        if runs
+            .get(&self.key)
+            .is_some_and(|f| Arc::ptr_eq(f, &self.stop))
+        {
+            runs.remove(&self.key);
+        }
+    }
+}
+
+/// What a sync run found besides what it moved.
+#[derive(Default)]
+struct RunNotes {
+    /// A game opening or open was left alone: the sync stays owed.
+    left: bool,
+}
+
 /// What the automatic retry needs from the app, asked at each try.
 pub struct RetryContext<'a> {
     /// The settings a run follows, at a console's level (`None`: the global one).
@@ -852,6 +888,10 @@ pub struct CloudService<D> {
     rows: Mutex<BTreeMap<GameKey, CloudGame>>,
     /// The room left on a disk, asked before a download begins (none: never checked).
     free_space: Option<FreeSpace>,
+    /// Which games are opening or open, as the app knows it.
+    in_play: Option<InPlay>,
+    /// The games a run is at work on now.
+    runs: Mutex<HashMap<GameKey, Arc<AtomicBool>>>,
 }
 
 /// The account flags only the app knows (build, system, credential store).
@@ -889,7 +929,42 @@ impl<D: DriveApi> CloudService<D> {
             cancels: Mutex::new(HashMap::new()),
             rows: Mutex::new(BTreeMap::new()),
             free_space: None,
+            in_play: None,
+            runs: Mutex::new(HashMap::new()),
         }
+    }
+
+    #[must_use]
+    pub fn with_in_play(mut self, in_play: InPlay) -> Self {
+        self.in_play = Some(in_play);
+        self
+    }
+
+    /// `game`'s files for a run that holds its area, unless it is opening or open. Registered
+    /// before that is asked, so a game opened meanwhile is seen either here or by
+    /// [`CloudService::leave_game`].
+    fn take_closed(&self, game: &GameKey) -> Option<OnGame<'_>> {
+        let stop = Arc::new(AtomicBool::new(false));
+        self.runs.lock().insert(game.clone(), stop.clone());
+        let on = OnGame {
+            runs: &self.runs,
+            key: game.clone(),
+            stop,
+        };
+        let in_play = self.in_play.as_ref().is_some_and(|f| f(game));
+        (!in_play).then_some(on)
+    }
+
+    /// `game` is opening (the app says so first, [`InPlay`]): a run at work on its saves
+    /// stops, a Drive call under way abandoned and a file being written finished, and this
+    /// returns once nothing of that run touches the game. At once when none is.
+    pub async fn leave_game(&self, game: &GameKey) {
+        let running = self.runs.lock().get(game).cloned();
+        let Some(stop) = running else {
+            return;
+        };
+        stop.store(true, Ordering::SeqCst);
+        drop(self.lock_area(game.as_str(), "open", None).await);
     }
 
     /// The service checks the disk's room with `free_space` before a game file comes down.
@@ -1886,9 +1961,11 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     /// How the whole sync `kind` ended: gone through, it is no longer owed (a light one does
-    /// not pay an owed full one); failed, it is owed; stopped by the user, nothing is.
-    fn note_sync(&self, kind: Owed, error: Option<&SyncError>) {
+    /// not pay an owed full one), unless it `left` a game that was opening or open; failed, it
+    /// is owed; stopped by the user, nothing is.
+    fn note_sync(&self, kind: Owed, error: Option<&SyncError>, left: bool) {
         match error {
+            None if left => self.set_owed(|owed| owed.max(Some(kind))),
             None => self.set_owed(|owed| owed.filter(|o| *o > kind)),
             Some(e) if retry::wait_after(e) == Wait::No => self.set_owed(|_| None),
             Some(_) => self.set_owed(|owed| owed.max(Some(kind))),
@@ -1961,9 +2038,13 @@ impl<D: DriveApi> CloudService<D> {
             })
             .filter(|(_, prefs)| prefs.saves && prefs.allows(Moment::AfterExit))
             .collect();
-        let owed = self.state.lock().data.owed.filter(|owed| match owed {
-            Owed::All => general.reach != Reach::Held,
-            Owed::Light => general.allows(Moment::AtStart),
+        // The owed sync waits for the open game to close: it is one of the games it syncs.
+        let owed = self.state.lock().data.owed.filter(|owed| {
+            open.is_none()
+                && match owed {
+                    Owed::All => general.reach != Reach::Held,
+                    Owed::Light => general.allows(Moment::AtStart),
+                }
         });
         if games.is_empty() && owed.is_none() && !self.unreachable_now() {
             return None;
@@ -2108,7 +2189,7 @@ impl<D: DriveApi> CloudService<D> {
         self.learn_titles(library);
         if let Err(e) = self.push_pending(prefs, &games, open).await {
             // The settings and the library list were not reached either.
-            self.note_sync(Owed::Light, Some(&e));
+            self.note_sync(Owed::Light, Some(&e), false);
             return Err(e);
         }
         let result = self.sync_run(prefs, library, open, false).await;
@@ -2132,13 +2213,14 @@ impl<D: DriveApi> CloudService<D> {
         let _busy = self.begin();
         let cancel = self.cancel_flag(None);
         self.progress(Phase::Syncing, None, 0, 0);
+        let mut notes = RunNotes::default();
         let result = self
-            .sync_all_inner(prefs, library, open, all_games, &cancel)
+            .sync_all_inner(prefs, library, open, all_games, &cancel, &mut notes)
             .await;
         self.drop_cancel(None, &cancel);
         self.progress(Phase::Done, None, 0, 0);
         let kind = if all_games { Owed::All } else { Owed::Light };
-        self.note_sync(kind, result.as_ref().err());
+        self.note_sync(kind, result.as_ref().err(), notes.left);
         let result = self.finish(None, result);
         if result.is_ok() {
             // The space bar and the account after what this sync moved. A failure is already
@@ -2160,6 +2242,7 @@ impl<D: DriveApi> CloudService<D> {
         open: Option<&GameKey>,
         all_games: bool,
         cancel: &AtomicBool,
+        notes: &mut RunNotes,
     ) -> Result<Moved, SyncError> {
         let stopped = || cancel.load(Ordering::SeqCst);
         let mut moved = Moved::default();
@@ -2215,15 +2298,30 @@ impl<D: DriveApi> CloudService<D> {
                 let progress = move |done: u64, total: u64| {
                     self.sync_progress(&shown, (n, steps), done, total);
                 };
-                let held = self
+                let _held = self
                     .lock_area(key.as_str(), "sync", Some(cancel))
                     .await
                     .ok_or(SyncError::Cancelled)?;
-                let mut syncer = Syncer::new(&self.drive, &self.index, device.clone())
+                // Asked for each game once its area is held: one can open at any time.
+                let Some(on) = self.take_closed(&key) else {
+                    notes.left = true;
+                    continue;
+                };
+                let drive = Stoppable::new(&self.drive, &on.stop);
+                let mut syncer = Syncer::new(&drive, &self.index, device.clone())
                     .with_titles(&titles)
                     .with_cancel(cancel)
                     .with_progress(&progress);
-                let out = syncer.run(&area, Direction::Both).await?;
+                let out = match syncer.run(&area, Direction::Both).await {
+                    Ok(out) => out,
+                    // The game opened meanwhile and cut the run.
+                    Err(e) if on.stopped() => {
+                        log::info!("cloud: {key} left, it is opening: {e}");
+                        notes.left = true;
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                };
                 moved.add(&out);
                 if !stopped() {
                     // Its saves went up after all: a marker of this device saying they did not
@@ -2233,10 +2331,10 @@ impl<D: DriveApi> CloudService<D> {
                     }
                 }
                 drop(syncer);
-                drop(held);
                 self.record_conflicts(&game, out.conflicts.clone())?;
+                notes.left |= on.stopped();
                 // Stopped halfway: some of its files may still be waiting.
-                if !stopped() {
+                if !stopped() && !on.stopped() {
                     self.state.lock().change(|d| {
                         d.pending.remove(&key);
                         d.pushed.insert(key.clone(), now_ms());
@@ -3180,21 +3278,32 @@ impl<D: DriveApi> CloudService<D> {
         game: &GameRef,
         cancel: &AtomicBool,
     ) -> Result<Outcome, SyncError> {
-        let held = self
+        let _held = self
             .lock_area(game.key.as_str(), "sync", Some(cancel))
             .await
             .ok_or(SyncError::Cancelled)?;
+        let Some(on) = self.take_closed(&game.key) else {
+            return Ok(Outcome::default());
+        };
         let device = self.device(&self.index)?;
         let area = self.game_area(game, prefs, game.play_time);
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Syncing, Some(&key), done, total);
         let titles = self.titles();
-        let mut syncer = Syncer::new(&self.drive, &self.index, device)
+        let drive = Stoppable::new(&self.drive, &on.stop);
+        let mut syncer = Syncer::new(&drive, &self.index, device)
             .with_titles(&titles)
             .with_cancel(cancel)
             .with_progress(&progress);
-        let out = syncer.run(&area, Direction::Both).await?;
+        let out = match syncer.run(&area, Direction::Both).await {
+            Ok(out) => out,
+            Err(e) if on.stopped() => {
+                log::info!("cloud: {} left, it is opening: {e}", game.key);
+                return Ok(Outcome::default());
+            }
+            Err(e) => return Err(e),
+        };
         if !cancel.load(Ordering::SeqCst) {
             // Not open here (refused): a marker of this device saying its saves did not go up
             // goes with them.
@@ -3203,11 +3312,13 @@ impl<D: DriveApi> CloudService<D> {
             }
         }
         drop(syncer);
-        drop(held);
         self.record_conflicts(game, out.conflicts.clone())?;
         // Stopped halfway: some of its files may still be waiting.
         if cancel.load(Ordering::SeqCst) {
             return Err(SyncError::Cancelled);
+        }
+        if on.stopped() {
+            return Ok(out);
         }
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);

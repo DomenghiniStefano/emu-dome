@@ -2597,6 +2597,17 @@ async fn retry(
     .await
 }
 
+/// Which game a test says is opening or open.
+type Playing = Arc<Mutex<Option<GameKey>>>;
+
+fn service_told(peer: &Peer, drive: &FakeDrive, playing: &Playing) -> CloudService<FakeDrive> {
+    let playing = playing.clone();
+    peer.service(drive, "PC")
+        .with_in_play(Arc::new(move |game: &GameKey| {
+            playing.lock().as_ref() == Some(game)
+        }))
+}
+
 /// A moment past every backoff the schedule can ask for.
 fn later() -> std::time::Instant {
     std::time::Instant::now() + MAX_DELAY * 2
@@ -2737,4 +2748,65 @@ async fn a_sync_that_could_not_reach_drive_is_run_again() {
     drive.offline_after(None);
     retry(&s, None, prefs, later()).await.unwrap();
     assert!(!s.waiting());
+}
+
+#[tokio::test]
+async fn a_sync_leaves_a_game_that_opened_and_syncs_it_after_it_closes() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("open-during-pc");
+    let deck = Peer::new("open-during-deck");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    pc.save("game.sav", b"base");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    s.push_game(&prefs, &game()).await.unwrap();
+    let d = deck.service(&drive, "Deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+    deck.save("game.sav", b"deck-new");
+    d.push_game(&prefs, &game()).await.unwrap();
+
+    // It opened after the sync took its list of games: the open game passed in is none.
+    *playing.lock() = Some(key());
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"base", "not touched");
+    assert!(s.waiting(), "the sync is still owed");
+    // Not while it is open.
+    assert!(retry(&s, Some(key()), prefs, later()).await.is_none());
+    assert_eq!(pc.read("game.sav").unwrap(), b"base");
+
+    *playing.lock() = None;
+    retry(&s, None, prefs, later() + MAX_DELAY).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"deck-new");
+    assert!(!s.waiting());
+}
+
+#[tokio::test]
+async fn a_game_opening_while_its_saves_move_stops_the_run_before_it_goes_on() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("open-mid-run");
+    let prefs = Prefs::default();
+    let library = [record(std::path::Path::new("my.gba"))];
+    pc.save("game.sav", b"base");
+    let playing = Playing::default();
+    let s = service_told(&pc, &drive, &playing);
+    s.sync_all(&prefs, &library, None).await.unwrap();
+    pc.save("game.sav", b"changed");
+
+    drive.hang_on(Some("update"));
+    let run = s.sync_all(&prefs, &library, None);
+    let open = async {
+        while drive.hung() == 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        drive.hang_on(None);
+        *playing.lock() = Some(key());
+        s.leave_game(&key()).await;
+    };
+    let (done, ()) = tokio::time::timeout(PATIENCE, async { tokio::join!(run, open) })
+        .await
+        .expect("the run stops and the open goes on");
+    done.unwrap();
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"base");
+    assert!(s.waiting(), "left for after the game");
 }
