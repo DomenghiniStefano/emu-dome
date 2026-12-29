@@ -2197,7 +2197,8 @@ impl<D: DriveApi> CloudService<D> {
     async fn room_for(&self, needed: u64) -> Result<bool, SyncError> {
         let quota = self.drive.quota().await?;
         self.live.lock().quota = Some(quota);
-        Ok(quota.fits(needed))
+        // A refusal that named no size still needs some room.
+        Ok(quota.fits(needed.max(1)))
     }
 
     /// One pending push of the retry: its progress shown, its failure left to the caller. One

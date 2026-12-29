@@ -159,9 +159,19 @@ impl Schedule {
         }
     }
 
-    /// Something went through: the connection and the sign-in work, nothing holds back.
+    /// Something went through: the connection and the sign-in work, nothing of theirs holds
+    /// back. A full Drive still waits for its room ([`Schedule::room_made`]): a call that went
+    /// through says nothing about the space.
     pub fn worked(&mut self) {
+        let room = match self.hold {
+            Some(Hold::Room(needed)) => Some((Hold::Room(needed), self.next)),
+            Some(Hold::SignIn) | None => None,
+        };
         *self = Schedule::default();
+        if let Some((hold, next)) = room {
+            self.hold = Some(hold);
+            self.next = next;
+        }
     }
 
     /// A try went through at `now`: what is still waiting rests a while, so it is never tried in
@@ -263,6 +273,16 @@ mod tests {
         assert_eq!(s.due(true, now + ROOM_CHECK), Due::Room(9));
         s.room_made();
         assert_eq!(s.due(true, now + ROOM_CHECK), Due::Try);
+    }
+
+    #[test]
+    fn a_call_that_goes_through_does_not_say_there_is_room() {
+        let now = Instant::now();
+        let mut s = Schedule::default();
+        s.failed(Wait::Room { needed: 9 }, now);
+        s.worked();
+        assert_eq!(s.due(true, now + ROOM_CHECK - SECOND), Due::No);
+        assert_eq!(s.due(true, now + ROOM_CHECK), Due::Room(9));
     }
 
     #[test]
