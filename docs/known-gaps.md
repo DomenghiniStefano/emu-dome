@@ -543,11 +543,10 @@ before working on any area listed here, and update it in the same commit as a ch
   not synced). There is no controller combo to show it. It is a webview element, so it is never in a screenshot;
   not run on a device by the checks.
 - What the interface's design draws and the backend does not give yet: a library scan's events name no folder (the
-  scene has no «Nella cartella» line); Home is not in `PadState`, so the first run's button test has no «Premi Home
-  per uscire»; a cheat is name, code and switch only (no format: the row and the quick menu give the line count, the
-  form's «Formato» stays «Automatico»); nothing says ahead that a slot may not load; a game's details know neither
-  its quick slot outside a running session (no «Rapido» tag) nor tag the automatic save with its interval; no notice
-  or activity entry for a sync of one file or a failed one.
+  scene has no «Nella cartella» line); a cheat is name, code and switch only (no format: the row and the quick menu
+  give the line count, the form's «Formato» stays «Automatico»); nothing says ahead that a slot may not load; a
+  game's details know neither its quick slot outside a running session (no «Rapido» tag) nor tag the automatic save
+  with its interval; no notice or activity entry for a sync of one file or a failed one.
 - The design draws and the interface does not yet: the previews of the screen effect presets (no frame to show
   outside a game); in-page search results on the desktop and TV in the page's blocks; the old page darkening under a
   page that comes in.

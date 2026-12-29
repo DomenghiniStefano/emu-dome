@@ -180,7 +180,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           :listening="capture.target.value === r.hotkey"
           :countdown="capture.left.value"
           controller
-          :cancel-key="device.kind === 'pad' ? posName(padFamily, device.back, false) : undefined"
+          :cancel-key="t('flow.hintHome')"
           :modified="r.pos !== r.default"
           :soon="r.status === 'later'"
           :nds-only="r.status === 'dualScreen' && dsAlone(r.hotkey)"

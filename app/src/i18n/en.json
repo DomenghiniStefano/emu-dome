@@ -2933,7 +2933,7 @@
       "touchSub": "Button positions, look, vibration"
     },
     "levelGame": "This game only",
-    "captureHintPad": "Press the button to use for “{button}”. Hold {back} for a second to cancel.",
+    "captureHintPad": "Press the button to use for “{button}”.",
     "captureHintKey": "Press the key to use for “{button}”. Hold {back} for a second to cancel.",
     "otherActions": "Other actions",
     "restoreDefaults": "Restore the default buttons",
@@ -3297,6 +3297,7 @@
       "gbAndColor": "GB and GBC"
     },
     "controller": {
+      "testExit": "Press {key} to leave",
       "waitTitle": "Do you have a controller?",
       "waitLead": "Connect the controller with its cable or over Bluetooth.",
       "waitTouch": "Without a controller you can play with the touch controls.",
@@ -3602,7 +3603,7 @@
       "listeningPad": "Press a button",
       "change": "Change",
       "cancelKeyboard": "Hold Esc to cancel",
-      "cancelController": "Hold {key} to cancel"
+      "cancelController": "{key} to cancel"
     },
     "banners": {
       "more": "No other notices | {n} more notice | {n} more notices"

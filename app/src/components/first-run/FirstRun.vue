@@ -281,7 +281,10 @@ onBeforeUnmount(() => {
           :ab="tester.ab.value"
           :held="tester.held.value"
           :last="tester.last.value"
+          :testing="tester.testing.value"
           @ab="tester.setAb"
+          @test-start="tester.startTest"
+          @test-stop="tester.stopTest"
         />
         <SavesStep
           v-else-if="step === Step.Saves"

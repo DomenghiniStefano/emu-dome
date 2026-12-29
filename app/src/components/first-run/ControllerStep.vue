@@ -4,7 +4,8 @@
 //   phone, the keyboard on a computer); the scene waits for it;
 // - connected: «Come vuoi A e B?» (`pad.ab`), two choice cards (the d-pad moves, A chooses; «A in
 //   basso» swaps A and B on the scene's controller, `js-basso`), and the button test: every key
-//   held lights up, the line under them names the last press and what it does in the game.
+//   held lights up, the line under them names the last press and what it does in the game. While
+//   the test's card has the focus every button is the test's: «Premi Home per uscire».
 import { computed } from 'vue'
 import { RadioGroupItem } from 'reka-ui'
 import { useI18n } from '@/i18n/typed'
@@ -24,8 +25,10 @@ const props = defineProps<{
   ab: AbLayout
   held: Pos[]
   last?: TesterPress
+  /** The test is on: the controller's buttons go to it. */
+  testing: boolean
 }>()
-const emit = defineEmits<{ ab: [id: AbLayout] }>()
+const emit = defineEmits<{ ab: [id: AbLayout]; testStart: []; testStop: [] }>()
 const { t } = useI18n()
 
 const keys = computed(() => (props.pad ? testerKeys(props.pad.family) : []))
@@ -63,6 +66,15 @@ const choose = (v: unknown) => emit('ab', v as AbLayout)
         />
       </RadioGroupItem>
     </ChoiceGroup>
-    <TesterCard :keys :held :last class="cs-tester" />
+    <TesterCard
+      :keys
+      :held
+      :last
+      :exit-key="testing ? t('flow.hintHome') : undefined"
+      :exit-words="t('firstRun.controller.testExit', { key: '{key}' })"
+      class="cs-tester"
+      @enter="emit('testStart')"
+      @leave="emit('testStop')"
+    />
   </template>
 </template>
