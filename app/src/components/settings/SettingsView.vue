@@ -113,6 +113,8 @@ import { AppBarBack, useInnerPage } from '@/design-system/components/app-shell'
 import { Text, TextTone } from '@/design-system/components/text'
 import SettingsOverview from './SettingsOverview.vue'
 import SettingsScope from './SettingsScope.vue'
+import ScreensPreview from './ScreensPreview.vue'
+import { screensPreview } from './previewModel'
 import { foldedParent, foldedRow, navGroups, PAD, SPACE, type NavPage } from './settingsNav'
 import { forgetResults, reopenResults } from '@/components/search/useSearch'
 import {
@@ -364,10 +366,9 @@ const hasCustomLayout = computed(() => {
  * says why. Shown before the effect's block, not in a search. */
 const SCREENS = 'screens'
 const PRESETS_BEFORE = 'effect'
-const picks = computed(() => {
+const screenCards = computed(() => {
   const s = schema.value
-  // «Solo le modificate» shows the changed rows only (a11-027): no Preset block.
-  if (!s || page.value !== SCREENS || searching.value || onlyChanged.value) return null
+  if (!s || page.value !== SCREENS) return null
   const console = 'console' in scope.value ? scope.value.console : null
   const entry = (k: SettingKey) => byKey.value.get(k)
   return screenPicks({
@@ -381,12 +382,37 @@ const picks = computed(() => {
     },
   })
 })
+// «Solo le modificate» shows the changed rows only (a11-027): no Preset block.
+const picks = computed(() => (searching.value || onlyChanged.value ? null : screenCards.value))
 /** «Hai regolato a mano…» under «Preset» (screenPicks.ts `setByHand`). */
 const byHand = computed(
   () =>
     !!picks.value &&
     setByHand(picks.value, k => values[byKey.value.get(k)?.page ?? '']?.[k]?.source),
 )
+/** «Anteprima» beside «Schermi e immagine», on the computer only (a11-010; the phone's and TV's
+ * frames draw none). */
+const previewBeside = computed(
+  () => page.value === SCREENS && !uiMode.tv && !layout.touchDensity.value,
+)
+const preview = computed(() => {
+  const s = schema.value
+  if (!s || !previewBeside.value || !screenCards.value) return null
+  const console = 'console' in scope.value ? scope.value.console : null
+  const fx = byKey.value.get('fx.fxpick')
+  const locked = fx && lockReason(fx, s, effective.value, console)
+  return screensPreview({
+    value: k => {
+      const e = byKey.value.get(k)
+      return e ? rowValue(e, values[e.page]?.[k]) : null
+    },
+    picks: screenCards.value,
+    compat: locked === 'qm.noNative' || locked === 'settingsUi.lockedNeedsNative',
+    level: effective.value,
+    console,
+    game: scopeBar.game.value?.title ?? null,
+  })
+})
 async function applyPick(id: ScreenPickId) {
   const value = (k: SettingKey) => {
     const e = byKey.value.get(k)
@@ -1063,120 +1089,126 @@ watchEffect(() => {
                   </ListItem>
                 </List>
                 <template v-else>
-                  <SettingsScope
-                    ref="scopeRef"
-                    v-model:only-changed="onlyChanged"
-                    :scope-bar="scopeBar"
-                    :level-notes="oneColumn"
-                    :filter="!NO_FILTER.has(page)"
-                    :page-note="noteKey ? t(noteKey) : undefined"
-                  />
-                  <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
-                  <Banner v-if="intro">{{ t(intro) }}</Banner>
-                  <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickInPage" />
-                  <!-- a11-037: «Tutti i salvataggi» and «Importa un salvataggio…» first. -->
-                  <SavesSettingsPage
-                    v-if="page === SAVES_PAGE"
-                    @open-all="openSubpage('allSaves')"
-                    @open-import="openSubpage('importSave')"
-                  />
-                  <template v-for="sec in sections" :key="`${sec.page}.${sec.id}`">
-                    <!-- «Schermi e immagine»: «Preset» before the effect, the quick menu's cards (a11-010). -->
-                    <LabelledBlock
-                      v-if="sec.page === SCREENS && sec.id === PRESETS_BEFORE && picks"
-                      :title="t('qm.picks.label')"
-                    >
-                      <FieldNote v-if="byHand">{{ t('settingsUi.presetByHand') }}</FieldNote>
-                      <ScreenPicks :picks="picks" no-title @pick="applyPick" />
-                    </LabelledBlock>
-                    <LabelledBlock
-                      :title="blockTitle(sec)"
-                      :aside="blockAside(sec)"
-                      :hide-title="ownBlock(sec)"
-                    >
-                      <List>
-                        <template v-for="e in sec.entries" :key="e.key">
-                          <SpeedRangeRow
-                            v-if="e.key === RANGE_FAST && ranged(sec)"
-                            :slow="byKey.get(RANGE_SLOW)!"
-                            :fast="e"
-                            :slow-row="values[sec.page]?.[RANGE_SLOW]"
-                            :fast-row="values[sec.page]?.[e.key]"
-                            :level="effective"
-                            :highlighted="lit === RANGE_SLOW || lit === RANGE_FAST"
-                            @set="store.set"
-                            @reset="store.reset"
-                          />
-                          <OpeningLayoutRow
-                            v-else-if="e.key === LAYOUT_CYCLE"
-                            :entry="e"
-                            :row="values[sec.page]?.[e.key]"
-                            :schema="schema"
-                            :level="effective"
-                            :level-name="levelName"
-                            :scoped="scopeBar.scoped.value"
-                            :console="'console' in scope ? scope.console : null"
-                            :highlighted="lit === e.key"
-                            :has-custom="hasCustomLayout"
-                            @set="v => store.set(e.key, v)"
-                            @reset="store.reset(e.key)"
-                          />
-                          <SettingRowView
-                            v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
-                            :entry="e"
-                            :row="values[sec.page]?.[e.key]"
-                            :image-row="
-                              e.key === 'video.surround'
-                                ? values[sec.page]?.['video.surroundImg']
-                                : undefined
-                            "
-                            :schema="schema"
-                            :level="effective"
-                            :level-name="levelName"
-                            :scoped="scopeBar.scoped.value"
-                            :console="'console' in scope ? scope.console : null"
-                            :highlighted="lit === e.key"
-                            @set="v => store.set(e.key, v)"
-                            @reset="store.reset(e.key)"
-                            @open="pick(PAD)"
-                            @open-cloud="pickPage(CLOUD_PAGE)"
-                            @open-video="pickInPage('video')"
-                            @choose="choose(e.key)"
-                            @edit="editScreens(e.key)"
-                          />
-                          <!-- Which layouts L3 + R3 steps through, and their order: under
-                               «Disposizione libera» (not in the frames, kept). -->
-                          <SettingRowView
-                            v-if="
-                              e.key === cycleEditorAfter(sec) &&
-                              !searching &&
-                              sec.entries.some(x => x.key === LAYOUT_CYCLE)
-                            "
-                            :entry="byKey.get(LAYOUT_CYCLE)!"
-                            :row="values[sec.page]?.[LAYOUT_CYCLE]"
-                            :schema="schema"
-                            :level="effective"
-                            :level-name="levelName"
-                            :scoped="scopeBar.scoped.value"
-                            :console="'console' in scope ? scope.console : null"
-                            @set="v => store.set(LAYOUT_CYCLE, v)"
-                            @reset="store.reset(LAYOUT_CYCLE)"
-                          />
-                        </template>
-                      </List>
-                    </LabelledBlock>
-                  </template>
+                  <component
+                    :is="previewBeside ? ScreensPreview : 'div'"
+                    :class="!previewBeside && 'contents'"
+                    v-bind="previewBeside ? { preview } : {}"
+                  >
+                    <SettingsScope
+                      ref="scopeRef"
+                      v-model:only-changed="onlyChanged"
+                      :scope-bar="scopeBar"
+                      :level-notes="oneColumn"
+                      :filter="!NO_FILTER.has(page)"
+                      :page-note="noteKey ? t(noteKey) : undefined"
+                    />
+                    <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
+                    <Banner v-if="intro">{{ t(intro) }}</Banner>
+                    <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickInPage" />
+                    <!-- a11-037: «Tutti i salvataggi» and «Importa un salvataggio…» first. -->
+                    <SavesSettingsPage
+                      v-if="page === SAVES_PAGE"
+                      @open-all="openSubpage('allSaves')"
+                      @open-import="openSubpage('importSave')"
+                    />
+                    <template v-for="sec in sections" :key="`${sec.page}.${sec.id}`">
+                      <!-- «Schermi e immagine»: «Preset» before the effect, the quick menu's cards (a11-010). -->
+                      <LabelledBlock
+                        v-if="sec.page === SCREENS && sec.id === PRESETS_BEFORE && picks"
+                        :title="t('qm.picks.label')"
+                      >
+                        <FieldNote v-if="byHand">{{ t('settingsUi.presetByHand') }}</FieldNote>
+                        <ScreenPicks :picks="picks" no-title @pick="applyPick" />
+                      </LabelledBlock>
+                      <LabelledBlock
+                        :title="blockTitle(sec)"
+                        :aside="blockAside(sec)"
+                        :hide-title="ownBlock(sec)"
+                      >
+                        <List>
+                          <template v-for="e in sec.entries" :key="e.key">
+                            <SpeedRangeRow
+                              v-if="e.key === RANGE_FAST && ranged(sec)"
+                              :slow="byKey.get(RANGE_SLOW)!"
+                              :fast="e"
+                              :slow-row="values[sec.page]?.[RANGE_SLOW]"
+                              :fast-row="values[sec.page]?.[e.key]"
+                              :level="effective"
+                              :highlighted="lit === RANGE_SLOW || lit === RANGE_FAST"
+                              @set="store.set"
+                              @reset="store.reset"
+                            />
+                            <OpeningLayoutRow
+                              v-else-if="e.key === LAYOUT_CYCLE"
+                              :entry="e"
+                              :row="values[sec.page]?.[e.key]"
+                              :schema="schema"
+                              :level="effective"
+                              :level-name="levelName"
+                              :scoped="scopeBar.scoped.value"
+                              :console="'console' in scope ? scope.console : null"
+                              :highlighted="lit === e.key"
+                              :has-custom="hasCustomLayout"
+                              @set="v => store.set(e.key, v)"
+                              @reset="store.reset(e.key)"
+                            />
+                            <SettingRowView
+                              v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
+                              :entry="e"
+                              :row="values[sec.page]?.[e.key]"
+                              :image-row="
+                                e.key === 'video.surround'
+                                  ? values[sec.page]?.['video.surroundImg']
+                                  : undefined
+                              "
+                              :schema="schema"
+                              :level="effective"
+                              :level-name="levelName"
+                              :scoped="scopeBar.scoped.value"
+                              :console="'console' in scope ? scope.console : null"
+                              :highlighted="lit === e.key"
+                              @set="v => store.set(e.key, v)"
+                              @reset="store.reset(e.key)"
+                              @open="pick(PAD)"
+                              @open-cloud="pickPage(CLOUD_PAGE)"
+                              @open-video="pickInPage('video')"
+                              @choose="choose(e.key)"
+                              @edit="editScreens(e.key)"
+                            />
+                            <!-- Which layouts L3 + R3 steps through, and their order: under
+                                 «Disposizione libera» (not in the frames, kept). -->
+                            <SettingRowView
+                              v-if="
+                                e.key === cycleEditorAfter(sec) &&
+                                !searching &&
+                                sec.entries.some(x => x.key === LAYOUT_CYCLE)
+                              "
+                              :entry="byKey.get(LAYOUT_CYCLE)!"
+                              :row="values[sec.page]?.[LAYOUT_CYCLE]"
+                              :schema="schema"
+                              :level="effective"
+                              :level-name="levelName"
+                              :scoped="scopeBar.scoped.value"
+                              :console="'console' in scope ? scope.console : null"
+                              @set="v => store.set(LAYOUT_CYCLE, v)"
+                              @reset="store.reset(LAYOUT_CYCLE)"
+                            />
+                          </template>
+                        </List>
+                      </LabelledBlock>
+                    </template>
 
-                  <ElsewhereBlock
-                    v-if="elsewhere && !elsewhere.top"
-                    :to="elsewhere"
-                    @pick="pickInPage"
-                  />
-                  <EmptyState
-                    v-if="onlyChanged && sections.length === 0"
-                    :shape="EmptyStateShape.Compact"
-                    :title="t('settingsUi.emptyOnly')"
-                  />
+                    <ElsewhereBlock
+                      v-if="elsewhere && !elsewhere.top"
+                      :to="elsewhere"
+                      @pick="pickInPage"
+                    />
+                    <EmptyState
+                      v-if="onlyChanged && sections.length === 0"
+                      :shape="EmptyStateShape.Compact"
+                      :title="t('settingsUi.emptyOnly')"
+                    />
+                  </component>
                 </template>
                 <!-- The keys' help line, under «Impostazioni più usate» too (r11 «Impostazioni» -d). -->
                 <FieldNote v-if="navHint">{{ t('settingsUi.hint') }}</FieldNote>

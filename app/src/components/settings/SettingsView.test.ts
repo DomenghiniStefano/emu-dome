@@ -10,6 +10,7 @@ import { dispatchNav, useNavScope } from '@/nav'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import { forgetResults, rememberResults, searchState } from '@/components/search/useSearch'
 import OpeningLayoutRow from './OpeningLayoutRow.vue'
+import ScreensPreview from './ScreensPreview.vue'
 import { settingsSearch } from './settingsSearch'
 import SettingsView from './SettingsView.vue'
 import { tvSettingsKeys } from './tvSettingsKeys'
@@ -876,6 +877,16 @@ describe('SettingsView, «Disposizione degli schermi»', () => {
     expect(await hasCustom()).toBe(false)
     bridge.screens = [{ key: 'screens.custom', value: ['top:0'], source: 'console', changed: true }]
     expect(await hasCustom()).toBe(true)
+  })
+
+  it('«Anteprima» stands beside «Schermi e immagine» on the computer only (a11-010)', async () => {
+    for (const phone of [false, true]) {
+      layout.phone = phone
+      const w = show({ startPage: 'screens' })
+      await flushPromises()
+      expect(w.findComponent(ScreensPreview).exists()).toBe(!phone)
+      w.unmount()
+    }
   })
 })
 
