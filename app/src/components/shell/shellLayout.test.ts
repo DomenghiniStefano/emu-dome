@@ -147,3 +147,28 @@ describe('hazeStyle', () => {
     expect(hazeStyle(null)).toEqual({})
   })
 })
+
+describe('tvHints on a button row of C02 (a09-016)', () => {
+  it('A changes the button, X resets a changed one, B goes back, L2 R2 the level', () => {
+    const at = (changed: boolean) =>
+      tvHints('settings', false, 'cover', {
+        inNav: false,
+        change: false,
+        reset: true,
+        levels: true,
+        atBind: { changed },
+      }).map(h => h.label)
+    expect(at(true)).toEqual(['tv.hint.bind', 'settingsUi.reset', 'tv.hint.back', 'tv.hint.levels'])
+    expect(at(false)).toEqual(['tv.hint.bind', 'tv.hint.back', 'tv.hint.levels'])
+  })
+})
+
+describe('tvHints on a slot row (a03-027)', () => {
+  it('A opens it, X its other actions, B goes back', () => {
+    expect(tvHints('library', true, 'cover', undefined, true).map(h => h.label)).toEqual([
+      'tv.hint.open',
+      'tv.hint.more',
+      'tv.hint.back',
+    ])
+  })
+})

@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
+import { compile } from 'tailwindcss'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
@@ -7,7 +11,7 @@ import QuickMenuBase from './QuickMenuBase.vue'
 import QuickMenuBody from './QuickMenuBody.vue'
 import QuickMenuTop from './QuickMenuTop.vue'
 import { scrollState } from './qmState'
-import { QuickMenuForm } from './variants'
+import { QM_ROWS, QuickMenuForm } from './variants'
 
 useNavHarness()
 
@@ -140,5 +144,19 @@ describe('the quick menu’s parts (Ridisegno 2 · 10)', () => {
     await body.trigger('pointerdown', { clientY: 300 })
     await body.trigger('pointerup', { clientY: 200 })
     expect(w.emitted('update:expanded')?.[0]).toEqual([true])
+  })
+})
+
+describe('the quick menu’s rows', () => {
+  // happy-dom has no layout: the rules that put a Segmented under its row's name, full width.
+  it('a row with a Segmented goes under its name, its options sharing the width', async () => {
+    const index = readFileSync(resolve(cwd(), 'src/design-system/index.css'), 'utf8')
+    const variants = index.match(/^@custom-variant [^{\n]+;$/gm) ?? []
+    const compiler = await compile(`${variants.join('\n')}\n@tailwind utilities;`)
+    const css = compiler.build(QM_ROWS.split(' '))
+    const rules = css.match(/[^{}]*:has\(\[data-slot='ed-seg'\]\)/g) ?? []
+    expect(rules.length).toBeGreaterThan(0)
+    expect(css).toContain('ed-setting__control')
+    expect(css).toContain('flex-direction: column')
   })
 })

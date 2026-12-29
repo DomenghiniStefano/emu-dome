@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The quick menu's button over the game (Ridisegno 2 · 10, `ed-menu-btn`, frames a05-013, a05-200):
-// on the computer «☰ Menu rapido Esc», a button that opens the menu as Esc does (`open`), always
+// on the computer «Menu rapido Esc» (menu icon), a button that opens the menu as Esc does (`open`), always
 // in the same place, near where the side panel opens. In TV (`tv`) not a button, the controller
 // being the game's: a label, the Home key's glyph in the `key` slot then «Menu rapido». None on
-// the phone: the touch controls have their ☰.
+// the phone: the touch controls have their menu icon.
 import { Menu } from '@lucide/vue'
 import { Kbd } from '@/design-system/components/kbd'
 import { useDsTexts } from '@/design-system/lib/texts'

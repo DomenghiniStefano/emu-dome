@@ -24,7 +24,7 @@ export const HUD_HINT = 'absolute inset-x-(--d-hud-edge) top-(--d-hud-edge) flex
 // Its keys, one after the other with «o» between them.
 export const HUD_KEYS = 'inline-flex items-center gap-(--d-hud-gap)'
 
-// Ridisegno 2 · 10 (`ed-menu-btn`, bundle.css 3110-3123): «☰ Menu rapido Esc» at the top right of
+// Ridisegno 2 · 10 (`ed-menu-btn`, bundle.css 3110-3123): «Menu rapido Esc» (menu icon) at the top right of
 // the window, 16 from its edges, glass as the HUD's indicators, a pill 32 tall; TV a label 48 tall,
 // 48 from the top and the safe margin from the right, «Home Menu rapido», taking no press.
 export const menuButtonVariants = cva(

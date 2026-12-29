@@ -1,4 +1,4 @@
-// A row's action (render r2-05 item 4): it sits in the text column, before the row's ✓ and ×, and
+// A row's action (render r2-05 item 4): it sits in the text column, before the row's check and ×, and
 // its whole words stay its name even when a narrow phone ends them in «…».
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -14,7 +14,7 @@ vi.mock('@/composables/useDeviceLayout', () => ({
 useNavHarness()
 
 describe('NoticeRow', () => {
-  it('a long action: in the text column, never in the ✓ × trail, named by its whole words', () => {
+  it('a long action: in the text column, never in the check × trail, named by its whole words', () => {
     const w = mount(NoticeRow, {
       props: {
         icon: Bell,

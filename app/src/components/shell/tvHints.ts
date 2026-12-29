@@ -47,7 +47,11 @@ export function tvHints(
   showingDetails = false,
   at: LibraryAt = 'cover',
   keys: SettingsKeys = { inNav: false, change: true, reset: true, levels: true },
+  onSlot = false,
 ): TvHint[] {
+  // A quick save's row in a game's details (a03-027): «A Apri · Altre azioni · B Indietro», the
+  // actions on X, the button that opens them.
+  if (showingDetails && onSlot) return [OPEN, { actions: ['more'], label: 'tv.hint.more' }, BACK]
   if (place === 'library') return showingDetails ? [CHOOSE, BACK] : LIBRARY[at]
   if (place !== 'settings') return [CHOOSE, BACK]
   if (keys.inNav) return [CHOOSE, SEARCH]
@@ -55,6 +59,13 @@ export function tvHints(
   // On the scope bar's console (r11 «Livelli delle impostazioni» -t): «A Cambia console · B
   // Indietro · L2 R2 Livello».
   if (keys.atConsole) return [{ actions: ['confirm'], label: 'tv.hint.console' }, BACK, levels]
+  // On a button's row of C02 (a09-016): «A Cambia pulsante · X Ripristina · B Indietro · L2 R2».
+  if (keys.atBind) {
+    const bind: TvHint = { actions: ['confirm'], label: 'tv.hint.bind' }
+    const reset: TvHint = { actions: ['more'], label: 'settingsUi.reset' }
+    const out = keys.atBind.changed ? [bind, reset, BACK] : [bind, BACK]
+    return keys.levels ? [...out, levels] : out
+  }
   // The frames' order (Kit ButtonBar: Confirm, actions, Back, then the navigation): «B Indietro ·
   // ◀▶ Cambia · L2 R2 Livello»; A and X are kept behaviours the frames do not draw.
   const out: TvHint[] = [keys.allSaves ? OPEN : CHOOSE]

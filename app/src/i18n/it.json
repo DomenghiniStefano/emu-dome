@@ -20,7 +20,9 @@
       "open": "Apri",
       "change": "Cambia",
       "levels": "Livello",
-      "console": "Cambia console"
+      "console": "Cambia console",
+      "bind": "Cambia pulsante",
+      "more": "Altre azioni"
     },
     "ask": {
       "connect": {
@@ -1660,8 +1662,8 @@
         "name": "Pulsante scorciatoie",
         "desc": "Tienilo premuto e premi un altro pulsante per salvare, caricare o cambiare velocità.",
         "option": {
-          "l3": "L3 (pressione dello stick sinistro)",
-          "r3": "R3 (pressione dello stick destro)",
+          "l3": "L3 (stick sinistro)",
+          "r3": "R3 (stick destro)",
           "select": "Select"
         }
       },
@@ -3341,7 +3343,7 @@
       "showLibrary": "Mostra",
       "readNews": "Leggi",
       "audioSettings": "Scegli l’uscita",
-      "audioLatency": "Apri le impostazioni audio",
+      "audioLatency": "Impostazioni audio",
       "videoSettings": "Impostazioni"
     },
     "kind": {

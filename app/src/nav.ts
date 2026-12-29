@@ -300,6 +300,9 @@ export function focusInitial(root: HTMLElement, { unlessMoved = false } = {}) {
   // transition is taking away, still in the DOM beside the one arriving.
   const all = [...root.querySelectorAll<HTMLElement>(INITIAL)].filter(el => !el.closest('[inert]'))
   const marked = all.find(el => el.getClientRects().length > 0) ?? all[0]
+  // `data-nav-still`: the page opens at its top, not scrolled to the element (E05 on the phone on
+  // its side, where the drawing would be cut).
+  if (marked?.hasAttribute('data-nav-still')) return marked.focus({ preventScroll: true })
   focus(marked && !marked.matches(':disabled') ? marked : focusables(root)[0])
 }
 

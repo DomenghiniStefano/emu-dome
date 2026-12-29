@@ -2,9 +2,9 @@
 // One notification of X03 (Ridisegno 2 · 14, frames a13-006, a13-008): the design system's
 // NoticeItem (`ed-item--notice`): the type's icon in its round head, the title, the text (the game
 // first when it is about one), the time; its action («Leggi», «Riprova», «Scegli»…, Medium small)
-// under the text; ✓ «Segna come letta» while unread, then × «Elimina». The phone: a drag to the
+// under the text; check «Segna come letta» while unread, then × «Elimina». The phone: a drag to the
 // left removes it too (swipe.ts; the row leaves sideways drags to it, `touch-pan-y`).
-// Controller: the action, ✓ and × are the list's stops (the row does nothing itself).
+// Controller: the action, check and × are the list's stops (the row does nothing itself).
 import { computed, ref } from 'vue'
 import type { Component } from 'vue'
 import { Button, ButtonSize } from '@/design-system/components/button'

@@ -31,6 +31,7 @@ import {
 import { Slider } from '@/design-system/components/slider'
 import { Switch } from '@/design-system/components/switch'
 import { Text } from '@/design-system/components/text'
+import TvDialogHints from '@/components/shell/TvDialogHints.vue'
 import { ACCENT_IDS, accentId } from '@/design-system/lib/accent'
 import { useDsTexts } from '@/design-system/lib/texts'
 import type {
@@ -158,6 +159,8 @@ function set(v: SettingValue) {
 /** A date and time being edited: written once, when the field is left (as before the Kit); shown
  * until the value read back replaces it. */
 const dateDraft = ref<string | null>(null)
+/** An ordered choice's Dialog is open. */
+const ordering = ref(false)
 watch(value, () => (dateDraft.value = null))
 function commitDate(v: string) {
   if (v !== String(value.value ?? '')) set(v)
@@ -454,15 +457,18 @@ function setSwatch(id: string) {
       :describedby="[p.labelledby, p.describedby].filter(Boolean).join(' ')"
       @choose="choose"
     />
-    <SettingOrder
-      v-else-if="kind.type === 'multi'"
-      :model-value="chosenList(value)"
-      :options="orderOptions"
-      :title="name"
-      :labelledby="p.labelledby"
-      :disabled="p.disabled"
-      @update:model-value="set"
-    />
+    <template v-else-if="kind.type === 'multi'">
+      <SettingOrder
+        :model-value="chosenList(value)"
+        :options="orderOptions"
+        :title="name"
+        :labelledby="p.labelledby"
+        :disabled="p.disabled"
+        @update:model-value="set"
+        @dialog="ordering = $event"
+      />
+      <TvDialogHints v-if="ordering" />
+    </template>
     <SettingCards
       v-else-if="(kind.type === 'choice' && kind.style === 'cards') || kind.type === 'apply'"
       :setting-key="key"

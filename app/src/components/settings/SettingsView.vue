@@ -786,10 +786,16 @@ const atNeverReset = ref(false)
 /** The focus is on a row whose value ◀ ▶ change in place (tvStep.ts `stepsInPlace`); elsewhere
  * (choice cards, a button, the scope bar) they only move, and the bar does not say «Cambia». */
 const atStepped = ref(false)
+/** The focus is on a button's row of C02, and whether that row is changed. */
+const atBind = ref<{ changed: boolean }>()
 function trackFocus(e: FocusEvent) {
   const el = e.target instanceof Element ? e.target : null
   inNav.value = !!el?.closest('[data-slot="ed-sidenav"]')
   atConsole.value = !!el?.closest('[data-slot="ed-scope__name"]')
+  const bind = el?.closest('[data-slot="ed-bind"]')
+  atBind.value = bind
+    ? { changed: !!bind.querySelector('[data-slot="ed-setting__mark"]') }
+    : undefined
   const key = el?.closest<HTMLElement>('[data-setting-key]')?.dataset.settingKey
   const entry = schema.value?.entries.find(e => e.key === key)
   atNeverReset.value = !!entry && neverReset(entry)
@@ -802,6 +808,7 @@ watchEffect(() => {
   tvSettingsKeys.value = {
     inNav: inNav.value,
     atConsole: atConsole.value,
+    atBind: atBind.value,
     allSaves: subpage.value === 'allSaves' && !searching.value,
     change: (rowsPage || overview) && atStepped.value,
     // «Impostazioni più usate»: its recent changes at «Tutti i giochi» are full rows, reset with X.

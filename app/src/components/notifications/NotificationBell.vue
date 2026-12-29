@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // X03 on the desktop (Ridisegno 2 · 14, frames a13-008, a13-015 … a13-017): the top bar's bell
 // with the unread count (a Low Small Button with its badge), lit while open. It opens the
-// notifications' Popover (`ed-popover--notices`, 400 wide) under it: «Notifiche», ✓✓ and «…» in
+// notifications' Popover (`ed-popover--notices`, 400 wide) under it: «Notifiche», check-check and «…» in
 // its head (NoticeActions), the list (NoticeList), no foot. A second press closes it; an action
 // that leads elsewhere («Mostra», «Leggi», the settings) closes it. The phone has its Notifiche
 // page instead, TV no notifications (the shell mounts the bell on the desktop only).

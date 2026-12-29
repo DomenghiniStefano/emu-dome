@@ -226,9 +226,11 @@ const prompt = computed(() => {
 
 // The first focus is row A (a09-016): the rows arrive after the page opened, which found no
 // control there and left the focus nowhere; taken only if the user has not moved it meanwhile.
+// Not on the phone: there the row is below the fold and the page would open scrolled.
 const stopFirst = watch(rows, async list => {
   if (list.length === 0) return
   stopFirst()
+  if (touchDensity.value) return
   await nextTick()
   if (table.value) focusInitial(table.value, { unlessMoved: true })
 })
@@ -274,12 +276,13 @@ onBeforeUnmount(() => (remapSteps.value = false))
           t('controls.noneChanged')
         }}</FieldNote>
         <!-- data-controls-first: the page's first focus is row A once the rows are there (a09-016). -->
-        <div v-else ref="table" data-controls-first>
+        <div v-else ref="table" :data-controls-first="touchDensity ? undefined : ''">
           <BindingGroup :label="t('controls.gameKeys')">
             <BindingHead :kind="keyboard ? BindingHeadKind.GameKeyboard : BindingHeadKind.Game" />
             <BindingRow
-              v-for="r in shown"
+              v-for="(r, i) in shown"
               :key="r.button"
+              :initial="i === 0 && !touchDensity"
               :title="buttonName(r.button)"
               :where="whereOf(r.source)"
               :listening="capture.target.value === r.button"

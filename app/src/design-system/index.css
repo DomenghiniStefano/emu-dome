@@ -95,6 +95,8 @@
 @custom-variant scope-top (& > [data-slot='ed-scope__top']);
 @custom-variant in-last-scope-voice ([data-slot='ed-scope__opt']:last-child &);
 @custom-variant has-setting-go-hover (&:has(> [data-slot='ed-setting__go']:hover));
+/* A row holding a Segmented (the quick menu's rows put it under the name). */
+@custom-variant has-data-seg (&:has([data-slot='ed-seg']));
 @custom-variant setting-text (& > [data-slot='ed-setting__text']);
 @custom-variant setting-control (& > [data-slot='ed-setting__control']);
 @custom-variant setting-origin-btn (& [data-slot='ed-setting__origin'] [data-slot='ed-btn']);

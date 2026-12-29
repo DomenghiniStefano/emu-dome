@@ -153,6 +153,14 @@ describe('List separators and contexts (#460)', () => {
     expect(indented).toEqual([false, true, false, false])
   })
 
+  // happy-dom has no layout: the rule that keeps a list from being squashed in a flex column.
+  it('never shrinks below its rows, whatever its parent', async () => {
+    const root = await scope(() => [h(List, () => [h(ListItem, { title: 'A' })])])
+    const list = root.querySelector('[data-slot="ed-list"]')!
+    const selectors = await selectorsFor(root, 'min-height: fit-content')
+    expect(selectors.some(s => list.matches(s))).toBe(true)
+  })
+
   it('in a Popover body the group goes edge to edge, elsewhere it keeps its ground', async () => {
     const root = await scope(() => [
       h('div', { 'data-slot': 'ed-popover__body' }, [h(List, () => [h(ListItem, { title: 'A' })])]),
@@ -215,7 +223,7 @@ describe('CheatItem and NoticeItem (Ridisegno 2 · 03)', () => {
     expect(more).toHaveBeenCalledTimes(1)
   })
 
-  it('an unread notice: the dot, «Unread ·» before the time, ✓ then × last, named by the notice', async () => {
+  it('an unread notice: the dot, «Unread ·» before the time, check then × last, named by the notice', async () => {
     const read = vi.fn()
     const remove = vi.fn()
     const root = await scope(() => [

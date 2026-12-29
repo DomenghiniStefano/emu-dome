@@ -61,7 +61,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** E12's preset confirmation opens (the game pauses, the interface takes the input) or goes. */
   overlay: [open: boolean]
-  /** «☰ Menu rapido Esc» pressed: open the quick menu, as Esc. */
+  /** «Menu rapido Esc» (menu icon) pressed: open the quick menu, as Esc. */
   menu: []
 }>()
 const { t, te, n } = useI18n()

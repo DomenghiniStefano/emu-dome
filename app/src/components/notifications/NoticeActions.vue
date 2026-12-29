@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// X03's head (Ridisegno 2 · 14, frames a13-006 … a13-016): ✓✓ «Segna tutte come lette» and «…»
+// X03's head (Ridisegno 2 · 14, frames a13-006 … a13-016): check-check «Segna tutte come lette» and «…»
 // «Altre azioni», on the phone at the end of the shell's bar, on the desktop in the Popover's head
 // (`ed-popover__acts`, `small`). None with no notification at all (a13-007, a13-017).
-// - ✓✓ marks every one read, then says so (Snackbar «2 notifiche segnate come lette», 4 s, no
+// - check-check marks every one read, then says so (Snackbar «2 notifiche segnate come lette», 4 s, no
 //   «Annulla», a13-011); unavailable with nothing unread, the reason tied to it.
 // - «…»: the phone's sheet titled «Notifiche», the desktop's Menu over the Popover (a13-013,
 //   a13-015): «Elimina le lette» at once (Snackbar «N notifiche eliminate»; unavailable with its
@@ -30,7 +30,7 @@ const size = computed(() => (props.small ? ButtonSize.Small : undefined))
 const counts = computed(() => props.rows.counts.value)
 const noneUnread = useId()
 
-/** The head's command running (✓✓ or «Elimina le lette»): its button turns, a second press of
+/** The head's command running (check-check or «Elimina le lette»): its button turns, a second press of
  * either is dropped, so one command and one Snackbar. */
 const working = ref<'mark' | 'clear' | null>(null)
 

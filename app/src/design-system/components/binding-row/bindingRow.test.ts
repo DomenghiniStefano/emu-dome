@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import {
@@ -224,5 +224,24 @@ describe('BindingHead', () => {
       ['In the game', 'On the keyboard'],
       ['Action', 'Key'],
     ])
+  })
+})
+
+describe('BindingRow in TV', () => {
+  it('`initial` takes the first focus on its field; X resets a changed row, TV only', async () => {
+    const reset = vi.fn()
+    const root = await scope(() => [
+      h(BindingRow, { title: 'A', modified: true, initial: true, onReset: reset }, () => 'B'),
+    ])
+    expect(document.activeElement).toBe(field(root))
+    dispatchNav('more')
+    expect(reset).not.toHaveBeenCalled()
+    document.documentElement.dataset.layout = 'tv'
+    try {
+      dispatchNav('more')
+      expect(reset).toHaveBeenCalledTimes(1)
+    } finally {
+      delete document.documentElement.dataset.layout
+    }
   })
 })

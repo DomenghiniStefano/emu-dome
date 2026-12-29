@@ -28,21 +28,29 @@ export function fullCatalog() {
     "utf8",
   );
   const strings = (s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const groupsSrc = rs.split("pub static GROUPS")[1].split("pub static PAGES")[0];
   const groups = [
-    ...rs
-      .split("pub static GROUPS")[1]
-      .split("pub static PAGES")[0]
-      .matchAll(/id: "(\w+)",\s*pages: &\[([^\]]*)\]/g),
-  ].map((m) => ({ id: m[1], pages: strings(m[2]) }));
+    ...groupsSrc.matchAll(
+      /id: "(\w+)",\s*pages: &\[([^\]]*)\],\s*untitled: (true|false),\s*folded: (true|false)/g,
+    ),
+  ].map((m) => ({ id: m[1], pages: strings(m[2]), untitled: m[3] === "true", folded: m[4] === "true" }));
+  if (groups.length !== groupsSrc.split("PageGroup {").length - 1)
+    throw new Error("a group of catalog.rs was not read");
   const sections = [
     ...rs
       .split("pub static SECTIONS")[1]
       .matchAll(/page: "(\w+)",\s*id: "(\w+)",\s*keys: &\[([^\]]*)\],(\s*untitled: true)?/g),
   ].map((m) => ({ page: m[1], id: m[2], keys: strings(m[3]), untitled: !!m[4] }));
-  // Ridisegno 25f: the choices drawn as cards (`cards(...)` in catalog.rs; the fixture has no style).
-  const cards = [...rs.matchAll(/\bcards\(\s*"([\w.]+)"/g)].map((m) => m[1]);
+  // Each choice's widget, by the helper that declares it in catalog.rs (the fixture has no style).
+  const STYLES = { seg: "segments", cards: "cards", marks: "marks", sel: "list", sel_more: "list" };
+  const styles = Object.fromEntries(
+    [...rs.matchAll(/\b(seg|cards|marks|sel|sel_more)\(\s*"([\w.]+)"/g)].map((m) => [m[2], STYLES[m[1]]]),
+  );
+  const unstyled = fixture.entries.filter((e) => e.kind === "choice" && !styles[e.key]);
+  if (unstyled.length)
+    throw new Error(`no style read from catalog.rs for ${unstyled.map((e) => e.key).join(", ")}`);
   return {
-    cards,
+    styles,
     entries: fixture.entries,
     pages: fixture.pages,
     groups,
