@@ -36,6 +36,12 @@ const entry = {
   consoles: ['gb', 'gbc', 'gba', 'nds', '3ds'],
   nextGame: true,
 } as unknown as SettingEntry
+// a11-214: the one segmented choice the phone draws as a sheet.
+const autoq = {
+  key: 'saves.autoq',
+  kind: { type: 'choice', style: 'segments', options: ['1min', '5min', 'never'] },
+  nextGame: false,
+} as unknown as Partial<SettingEntry>
 const schemaOf = (device: 'phone' | 'desktop') =>
   ({
     device,
@@ -190,5 +196,13 @@ describe('a list row on the phone', () => {
     const field = await show(device, {}, compact)
     expect(field.getAttribute('role')).toBe('combobox')
     expect(field.getAttribute('aria-haspopup')).not.toBe('dialog')
+  })
+})
+
+describe('the quick save interval on the phone', () => {
+  it('is a row that opens a sheet, not radios', async () => {
+    await show('phone', autoq, false, '5min')
+    expect(document.querySelector('[data-slot="ed-select-row"]')).not.toBeNull()
+    expect(document.querySelector('[role="radio"]')).toBeNull()
   })
 })

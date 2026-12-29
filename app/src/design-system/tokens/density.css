@@ -880,6 +880,9 @@
 }
 [data-layout='tv'] {
   --d-dialog-basic-w: calc(880px * var(--tv-scale));
+  /* Two or more actions with their icon (the app keeps them): the frame's 880 wraps the row, so 960
+     (name not in the package). */
+  --d-dialog-basic-w-icons: calc(960px * var(--tv-scale));
 }
 /* A Banner's × (`ed-banner__close`, bundle.css 2318-2326): 36 with its icon 20, the phone 44 and
    22, TV the control's size and the solo icon; centred on the title's line, pulled into the

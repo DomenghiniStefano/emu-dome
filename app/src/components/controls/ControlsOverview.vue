@@ -115,7 +115,7 @@ const keyLines = computed(() => keyboardRememberLines())
     :width="SectionPageWidth.Wide"
     :title="t('shell.controls')"
     :lead="lead"
-    :grow="back"
+    grow
     :back="back"
     @back="emit('back')"
   >

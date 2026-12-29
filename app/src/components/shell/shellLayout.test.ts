@@ -106,7 +106,6 @@ describe('tvHints', () => {
   it('names choose and back elsewhere', () => {
     const elsewhere = ['tv.hint.choose', 'tv.hint.back']
     expect(tvHints('notifications').map(h => h.label)).toEqual(elsewhere)
-    expect(tvHints('controls').map(h => h.label)).toEqual(elsewhere)
   })
 
   it('a game’s details: A and B, no Y search (package DS.md §4)', () => {

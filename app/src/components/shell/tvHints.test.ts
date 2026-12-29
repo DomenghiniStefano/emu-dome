@@ -22,4 +22,14 @@ describe('tvHints', () => {
       'search tv.hint.search',
     ])
   })
+
+  it('on «Controller e tastiera», a page of Settings: the button row’s keys (a09-016)', () => {
+    const at = { ...keys, atBind: { changed: true } }
+    expect(said('controls', false, 'cover', at)).toEqual([
+      'confirm tv.hint.bind',
+      'more settingsUi.reset',
+      'back tv.hint.back',
+      'prevLevel+nextLevel tv.hint.levels',
+    ])
+  })
 })

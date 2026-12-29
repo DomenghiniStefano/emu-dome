@@ -34,7 +34,7 @@ const jump = useShellJump()
     :width="SectionPageWidth.Wide"
     :title="t('shell.controls')"
     :lead="t('controls.lead.pad')"
-    :grow="back"
+    grow
     :back="back"
     @back="$emit('back')"
   >

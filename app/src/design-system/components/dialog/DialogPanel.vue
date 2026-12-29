@@ -37,6 +37,7 @@ import {
   DIALOG_ACTION_SHEET,
   DIALOG_BODY_FULL,
   DIALOG_CLOSE,
+  DIALOG_BASIC_ICONS,
   DIALOG_FOOT_BASIC,
   DIALOG_FOOT_BASIC_STACK,
   DIALOG_HEAD_ACTION,
@@ -131,6 +132,8 @@ watch(sheet, () => {
   })
 })
 const basic = computed(() => props.form === DialogForm.Basic)
+// A row of actions with icons needs more width in TV (DIALOG_BASIC_ICONS).
+const iconRow = computed(() => basic.value && props.actions.filter(a => a.icon).length > 1)
 const fullscreen = computed(() => props.form === DialogForm.Fullscreen)
 const ordered = computed(() =>
   basic.value
@@ -188,7 +191,14 @@ if (reka) useNavScope(root, { back: () => void (props.locked || exit()) })
     data-slot="ed-dialog"
     tabindex="-1"
     :data-surface="Surface.Overlay"
-    :class="cn(dialogVariants({ size, drag: draggable, form }), motion, props.class)"
+    :class="
+      cn(
+        dialogVariants({ size, drag: draggable, form }),
+        iconRow && DIALOG_BASIC_ICONS,
+        motion,
+        props.class,
+      )
+    "
     :style="sheetDrag.style.value"
     @animationend="played"
   >

@@ -15,6 +15,9 @@ import {
 export interface InnerPage {
   title: string
   back: () => void
+  /** The page draws its own top row (the phone's Settings search, a11-221): the shell keeps its
+   * bar empty and draws no Navigation. */
+  own?: boolean
 }
 type Entry = () => InnerPage | null
 interface InnerPages {

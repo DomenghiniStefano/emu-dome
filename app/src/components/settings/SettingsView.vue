@@ -87,7 +87,12 @@ import {
 import SettingRowView from './SettingRow.vue'
 import SpeedRangeRow from './SpeedRangeRow.vue'
 import ScreenPicks from '@/components/quick-menu/ScreenPicks.vue'
-import { pickChanges, screenPicks, type ScreenPickId } from '@/components/quick-menu/screenPicks'
+import {
+  pickChanges,
+  screenPicks,
+  setByHand,
+  type ScreenPickId,
+} from '@/components/quick-menu/screenPicks'
 import ElsewhereBlock from './ElsewhereBlock.vue'
 import {
   drawnByPage,
@@ -103,6 +108,9 @@ import { cloud, signInState } from '@/components/cloud/cloudState'
 import FoldersPage from './FoldersPage.vue'
 import OpeningLayoutRow from './OpeningLayoutRow.vue'
 import SettingsList from './SettingsList.vue'
+import SettingsResults from './SettingsResults.vue'
+import { AppBarBack, useInnerPage } from '@/design-system/components/app-shell'
+import { Text, TextTone } from '@/design-system/components/text'
 import SettingsOverview from './SettingsOverview.vue'
 import SettingsScope from './SettingsScope.vue'
 import { foldedParent, foldedRow, navGroups, PAD, SPACE, type NavPage } from './settingsNav'
@@ -279,7 +287,38 @@ const navHint = computed(() =>
   showNavKeys(layout.touchDensity.value, keyboardSeen.value, uiMode.pad !== null),
 )
 const listOpen = ref(!props.inControls && !props.startPage)
-const pane = computed(() => settingsPane(oneColumn.value, listOpen.value, searching.value))
+/** The phone's search has its own screen (a11-221): opened by its field over the list, closed by
+ * its way back. */
+const searchOpen = ref(false)
+const searchScreen = computed(() => oneColumn.value && (searchOpen.value || searching.value))
+const pane = computed(() => settingsPane(oneColumn.value, listOpen.value, searchScreen.value))
+useInnerPage(() => (searchScreen.value ? { title: '', back: closeSearch, own: true } : null))
+function closeSearch() {
+  searchOpen.value = false
+  query.value = ''
+  void nextTick(() => mainBox.value && focusInitial(mainBox.value))
+}
+/** The search a result was opened from: B on its page goes back to it. */
+let returnTo: { query: string; key: SettingKey } | null = null
+async function openResult(key: SettingKey) {
+  returnTo = { query: query.value, key }
+  forgetResults()
+  searchOpen.value = false
+  if (await lightRow(key)) return
+  if (!subpage.value && pageColumn.value) focusInitial(pageColumn.value)
+}
+function backToResults(): boolean {
+  if (!returnTo || searching.value) return false
+  const { query: q, key } = returnTo
+  returnTo = null
+  dropSubpage()
+  aside.value = null
+  lit.value = null
+  listOpen.value = true
+  query.value = q
+  void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-result-key="${key}"]`)?.focus())
+  return true
+}
 const titleId = useId()
 const footId = useId()
 provide(STORAGE_FOOT, footId)
@@ -327,7 +366,8 @@ const SCREENS = 'screens'
 const PRESETS_BEFORE = 'effect'
 const picks = computed(() => {
   const s = schema.value
-  if (!s || page.value !== SCREENS || searching.value) return null
+  // «Solo le modificate» shows the changed rows only (a11-027): no Preset block.
+  if (!s || page.value !== SCREENS || searching.value || onlyChanged.value) return null
   const console = 'console' in scope.value ? scope.value.console : null
   const entry = (k: SettingKey) => byKey.value.get(k)
   return screenPicks({
@@ -341,6 +381,12 @@ const picks = computed(() => {
     },
   })
 })
+/** «Hai regolato a mano…» under «Preset» (screenPicks.ts `setByHand`). */
+const byHand = computed(
+  () =>
+    !!picks.value &&
+    setByHand(picks.value, k => values[byKey.value.get(k)?.page ?? '']?.[k]?.source),
+)
 async function applyPick(id: ScreenPickId) {
   const value = (k: SettingKey) => {
     const e = byKey.value.get(k)
@@ -418,10 +464,8 @@ if (shellJump)
     const local = LOCAL_JUMPS[j]
     if (!local) return shellJump(j)
     const row = document.activeElement
-    // A row found by the search (on its own page too) or a page under the phone's list: the page
-    // first, the search closed.
-    if (page.value !== local.page || searching.value || pane.value === SettingsPane.List)
-      pickPage(local.page)
+    // From another page, or a page under the phone's list: that page first.
+    if (page.value !== local.page || pane.value === SettingsPane.List) pickPage(local.page)
     if (!opens(local.sub)) return
     void nextTick(() => {
       openSubpage(local.sub)
@@ -450,6 +494,7 @@ const ownBlock = (sec: ShownSection) =>
 /** A page the user picks (the SideNav, the overview, the phone's list): Back no longer leads to
  * the search's results a setting was opened from. */
 function pickPage(p: string) {
+  returnTo = null
   forgetResults()
   pick(p)
 }
@@ -484,7 +529,7 @@ function pickFromList(p: string) {
 /** The phone's way back from a page: to the search's results when the page was opened from them
  * (a13-001, useSearch.ts `reopenResults`), else to the list. */
 function backFromPage() {
-  if (reopenResults()) return
+  if (backToResults() || reopenResults()) return
   const up = parent.value
   if (!up) return showList()
   // A page of «Avanzate»: back to its list, on the page's row.
@@ -603,12 +648,11 @@ useNavSection(root, {
   level: dir => scopeRef.value?.step(dir) ?? false,
   own,
   back: () => {
-    // The phone on a page: back to the list; anywhere else the shell's back.
-    if (pane.value === SettingsPane.Page || pane.value === SettingsPane.Search) {
-      if (searching.value) query.value = ''
-      else backFromPage()
-      return
-    }
+    // A page opened from a search result: back to the results.
+    if (backToResults()) return
+    // The phone's search closes; on a page it goes back to the list; anywhere else the shell's.
+    if (pane.value === SettingsPane.Search) return closeSearch()
+    if (pane.value === SettingsPane.Page) return backFromPage()
     // The desk on a page of «Avanzate»: back to «Avanzate», as its way back (a11-104).
     if (!uiMode.tv && parent.value && !searching.value) {
       backFromPage()
@@ -714,8 +758,8 @@ const litRow = props.row ?? null
 const editRow = props.editRow ?? false
 /** False when the row is not drawn here (a computer's row on the phone): the page's first focus
  * then. */
-async function lightRow(): Promise<boolean> {
-  const e = litRow ? byKey.value.get(litRow) : undefined
+async function lightRow(key: SettingKey | null): Promise<boolean> {
+  const e = key ? byKey.value.get(key) : undefined
   if (!e) return false
   pick(e.page)
   // A Cloud row: the subpage that holds it (the page draws #497's, not the catalogue's rows).
@@ -770,7 +814,7 @@ onMounted(async () => {
   schema.value = await loadSchema()
   await scopeBar.findContextConsole()
   await store.loadAll()
-  const lighted = await lightRow()
+  const lighted = await lightRow(litRow)
   // E13's «Libera spazio» (#29) arrives as `saves.space` with `edit`: its page opens.
   if (litRow && editRow) {
     openedFromElsewhere = true
@@ -817,7 +861,7 @@ function trackFocus(e: FocusEvent) {
 }
 watchEffect(() => {
   const rowsPage =
-    (!aside.value || aside.value === 'folders') && (searching.value || schemaPage.value)
+    (!aside.value || aside.value === 'folders') && !searching.value && schemaPage.value
   const overview = !aside.value && !searching.value && page.value === OVERVIEW
   tvSettingsKeys.value = {
     inNav: inNav.value,
@@ -830,7 +874,7 @@ watchEffect(() => {
       !atNeverReset.value &&
       (rowsPage || (overview && store.recent.value.some(r => r.level === 'global'))),
     levels:
-      (rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1) ||
+      (rowsPage && scopeBar.scoped.value && scopeBar.levels.value.length > 1) ||
       // C02's own scope bar (a09-016 «L2 R2 Livello»).
       (page.value === PAD && !searching.value && remapSteps.value),
   }
@@ -885,13 +929,18 @@ watchEffect(() => {
         </SideNav>
         <!-- The phone's search, over the list and over its results: one field, so typing the first
            letter (the list becomes the results) keeps the focus and the keyboard. -->
-        <Input
-          v-if="oneColumn && listShown(pane)"
-          v-model="query"
-          :type="InputType.Search"
-          :placeholder="t('settingsUi.searchPlaceholder')"
-          :aria-label="t('settingsUi.searchPlaceholder')"
-        />
+        <!-- Its own screen once pressed or typed in (a11-221): the way back beside the field. -->
+        <div v-if="oneColumn && listShown(pane)" class="flex items-center gap-3">
+          <AppBarBack v-if="searchScreen" :label="t('ds.appbar.back')" @back="closeSearch" />
+          <Input
+            v-model="query"
+            class="min-w-0 flex-1"
+            :type="InputType.Search"
+            :placeholder="t('settingsUi.searchPlaceholder')"
+            :aria-label="t('settingsUi.searchPlaceholder')"
+            @click="searchOpen = true"
+          />
+        </div>
         <!-- The phone: a page comes in over the list and goes back the same way (package DS.md
              «Motion», shell/pageMotion.ts `innerSlide`); Spazio, Licenze, Novità and Cartelle
              over their page too. The page column takes no `relative`: leaving, it is the
@@ -907,6 +956,16 @@ watchEffect(() => {
             :cloud-line="cloudLine"
             @pick="pickFromList"
           />
+          <div v-else-if="pane === SettingsPane.Search" class="flex flex-col gap-(--d-block-gap)">
+            <SettingsResults
+              v-if="searching"
+              :sections="sections"
+              :values="values"
+              :query="query"
+              @open="openResult"
+            />
+            <Text v-else :tone="TextTone.Muted">{{ t('settingsUi.searchLead') }}</Text>
+          </div>
           <div
             v-else
             ref="pageColumn"
@@ -962,8 +1021,15 @@ watchEffect(() => {
                 :own-title="searching"
                 @back="backFromPage"
               >
+                <SettingsResults
+                  v-if="searching"
+                  :sections="sections"
+                  :values="values"
+                  :query="query"
+                  @open="openResult"
+                />
                 <SettingsOverview
-                  v-if="page === OVERVIEW && !searching"
+                  v-else-if="page === OVERVIEW"
                   :schema="schema"
                   :values="values"
                   :recent="store.recent.value"
@@ -981,7 +1047,7 @@ watchEffect(() => {
                   @open="openSubpage"
                 />
                 <!-- T14 «Avanzate»: a row per page, its summary under the name (a11-103, a11-104). -->
-                <List v-else-if="folded && !searching">
+                <List v-else-if="folded">
                   <ListItem
                     v-for="p in folded.pages"
                     :key="p.id"
@@ -997,31 +1063,30 @@ watchEffect(() => {
                   </ListItem>
                 </List>
                 <template v-else>
-                  <template v-if="!searching">
-                    <SettingsScope
-                      ref="scopeRef"
-                      v-model:only-changed="onlyChanged"
-                      :scope-bar="scopeBar"
-                      :level-notes="oneColumn"
-                      :filter="!NO_FILTER.has(page)"
-                      :page-note="noteKey ? t(noteKey) : undefined"
-                    />
-                    <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
-                    <Banner v-if="intro">{{ t(intro) }}</Banner>
-                    <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickInPage" />
-                    <!-- a11-037: «Tutti i salvataggi» and «Importa un salvataggio…» first. -->
-                    <SavesSettingsPage
-                      v-if="page === SAVES_PAGE"
-                      @open-all="openSubpage('allSaves')"
-                      @open-import="openSubpage('importSave')"
-                    />
-                  </template>
+                  <SettingsScope
+                    ref="scopeRef"
+                    v-model:only-changed="onlyChanged"
+                    :scope-bar="scopeBar"
+                    :level-notes="oneColumn"
+                    :filter="!NO_FILTER.has(page)"
+                    :page-note="noteKey ? t(noteKey) : undefined"
+                  />
+                  <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
+                  <Banner v-if="intro">{{ t(intro) }}</Banner>
+                  <ElsewhereBlock v-if="elsewhere?.top" :to="elsewhere" @pick="pickInPage" />
+                  <!-- a11-037: «Tutti i salvataggi» and «Importa un salvataggio…» first. -->
+                  <SavesSettingsPage
+                    v-if="page === SAVES_PAGE"
+                    @open-all="openSubpage('allSaves')"
+                    @open-import="openSubpage('importSave')"
+                  />
                   <template v-for="sec in sections" :key="`${sec.page}.${sec.id}`">
                     <!-- «Schermi e immagine»: «Preset» before the effect, the quick menu's cards (a11-010). -->
                     <LabelledBlock
                       v-if="sec.page === SCREENS && sec.id === PRESETS_BEFORE && picks"
                       :title="t('qm.picks.label')"
                     >
+                      <FieldNote v-if="byHand">{{ t('settingsUi.presetByHand') }}</FieldNote>
                       <ScreenPicks :picks="picks" no-title @pick="applyPick" />
                     </LabelledBlock>
                     <LabelledBlock
@@ -1043,7 +1108,7 @@ watchEffect(() => {
                             @reset="store.reset"
                           />
                           <OpeningLayoutRow
-                            v-else-if="e.key === LAYOUT_CYCLE && !searching"
+                            v-else-if="e.key === LAYOUT_CYCLE"
                             :entry="e"
                             :row="values[sec.page]?.[e.key]"
                             :schema="schema"
@@ -1075,6 +1140,7 @@ watchEffect(() => {
                             @reset="store.reset(e.key)"
                             @open="pick(PAD)"
                             @open-cloud="pickPage(CLOUD_PAGE)"
+                            @open-video="pickInPage('video')"
                             @choose="choose(e.key)"
                             @edit="editScreens(e.key)"
                           />
@@ -1102,18 +1168,12 @@ watchEffect(() => {
                   </template>
 
                   <ElsewhereBlock
-                    v-if="elsewhere && !elsewhere.top && !searching"
+                    v-if="elsewhere && !elsewhere.top"
                     :to="elsewhere"
                     @pick="pickInPage"
                   />
                   <EmptyState
-                    v-if="searching && sections.length === 0"
-                    :shape="EmptyStateShape.Compact"
-                    :title="t('settingsUi.noResults', { query: query.trim() })"
-                    :text="t('settingsUi.noResultsText')"
-                  />
-                  <EmptyState
-                    v-else-if="onlyChanged && sections.length === 0"
+                    v-if="onlyChanged && sections.length === 0"
                     :shape="EmptyStateShape.Compact"
                     :title="t('settingsUi.emptyOnly')"
                   />

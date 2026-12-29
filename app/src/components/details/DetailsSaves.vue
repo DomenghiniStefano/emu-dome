@@ -30,6 +30,7 @@ import { EmptyState, EmptyStateShape, IlloScene } from '@/design-system/componen
 import { BlockSub, LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
+import { Text } from '@/design-system/components/text'
 import { focusInitial } from '@/nav'
 import SaveSlot from '@/components/saves/SaveSlot.vue'
 import { gameScopeOf } from '@/lib/gameDetails'
@@ -232,7 +233,10 @@ watch(saves, async () => {
             </Button>
           </template>
         </ListItem>
-        <ListItem v-else as="div" :title="t('details.saves.noInGame')" />
+        <!-- Running text, not a title: it wraps at 360 (a03-001). -->
+        <ListItem v-else as="div">
+          <Text>{{ t('details.saves.noInGame') }}</Text>
+        </ListItem>
         <ListItem
           :title="t('saves.importOne')"
           :sub="t('details.saves.importSub')"

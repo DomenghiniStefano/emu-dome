@@ -194,6 +194,16 @@ function focusTab() {
   )
 }
 
+/** TV (a03-108): A on «Trucchi» with no code goes to «Aggiungi un codice», which takes the page
+ * past the hero (`onContentFocus`): the hero would leave only the empty state's picture in view. */
+function enterTab(e: KeyboardEvent, tab: DetailsTab) {
+  if (!uiMode.tv || tab !== 'cheats' || panel.value?.querySelector('[data-item="cheat"]')) return
+  const add = panel.value?.querySelector<HTMLElement>('[data-cheat-add]')
+  if (!add) return
+  e.preventDefault()
+  add.focus()
+}
+
 /** L1 / R1: the previous / next tab; the focus follows when it was on the tabs. */
 function step(dir: -1 | 1) {
   const onTabs = !!tabList()?.contains(document.activeElement)
@@ -318,7 +328,12 @@ onMounted(async () => {
               :aria-label="t('details.tabsLabel')"
               :overflow="TabsOverflow.Scroll"
             >
-              <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
+              <TabsTrigger
+                v-for="tab in DETAILS_TABS"
+                :key="tab"
+                :value="tab"
+                @keydown.enter="(e: KeyboardEvent) => enterTab(e, tab)"
+              >
                 {{ t(`details.tabs.${tab}`) }}
               </TabsTrigger>
             </TabsList>

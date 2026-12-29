@@ -81,6 +81,7 @@ const navInBar = computed(() => layout.value === ShellLayout.Tv)
 const inner = provideInnerPages()
 // The AppBar's row: the phone's inner page only.
 const appbar = computed(() => touchLayout.value && (!!props.back || inner.value !== null))
+const own = computed(() => appbar.value && !!inner.value?.own)
 const barTitle = computed(() => (appbar.value && inner.value ? inner.value.title : props.title))
 // A page told from inside goes before the shell's own `back` (a page within an inner page).
 function goBack() {
@@ -102,7 +103,10 @@ const frameClass = () =>
       !props.rail || hasNav() ? ShellNotch.None : railEnd.value ? ShellNotch.End : ShellNotch.Start,
   })
 const barClass = () =>
-  cn(shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value }))
+  cn(
+    shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value }),
+    own.value && 'touch:min-h-0 touch:p-0',
+  )
 const mainClass = () => shellMainVariants({ bare: !hasNav() })
 </script>
 
@@ -113,7 +117,8 @@ const mainClass = () => shellMainVariants({ bare: !hasNav() })
       <slot name="nav" />
     </div>
     <div data-slot="ed-shell__bar" :class="barClass()">
-      <template v-if="appbar">
+      <template v-if="own" />
+      <template v-else-if="appbar">
         <AppBarBack @back="goBack" />
         <h1 v-if="barTitle" data-slot="ed-appbar__title" :class="APPBAR_TITLE">{{ barTitle }}</h1>
         <div v-if="slots.bar" data-slot="ed-appbar__actions" :class="APPBAR_ACTIONS">
@@ -128,7 +133,7 @@ const mainClass = () => shellMainVariants({ bare: !hasNav() })
         <slot name="bar" :inner="appbar" />
       </template>
       <!-- TV: the Cloud's label, then the controller's name (one cell of the head). -->
-      <span v-if="slots.end || device" data-slot="ed-shell__end" :class="SHELL_END">
+      <span v-if="!own && (slots.end || device)" data-slot="ed-shell__end" :class="SHELL_END">
         <slot name="end" />
         <span v-if="device" data-slot="ed-shell__device" :class="SHELL_DEVICE">
           <Gamepad2 :class="SHELL_DEVICE_ICON" aria-hidden="true" />
