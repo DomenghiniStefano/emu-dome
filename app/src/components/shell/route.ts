@@ -170,6 +170,11 @@ export function arrivalFor<S extends Arrival['section']>(
 /** The Library section shows a game's details now. */
 export const showingDetails = (r: Route): boolean => r.section === 'library' && r.details !== null
 
+/** What the shell's page shows: a game's details, or a section («Controller e tastiera» is
+ * Settings' own page: the same mount, so its search stays). `visits` mounts it again. */
+export const shownKey = (r: Route, visits: number): string =>
+  `${showingDetails(r) ? r.details : sectionOf(r.section)}:${visits}`
+
 /** A section (or Settings' «Controller e tastiera»), as it is (the details the Library keeps
  * stay). */
 export const openSection = (r: Route, section: Place): Route => ({

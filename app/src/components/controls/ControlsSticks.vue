@@ -13,6 +13,7 @@ import type { CaptureDevice } from '@/lib/controls'
 import { List } from '@/design-system/components/list'
 import SettingRowView from '@/components/settings/SettingRow.vue'
 import LiveStick from './LiveStick.vue'
+import { STICK_ROWS } from './rows'
 import { axisUnit } from './stick'
 import { useErrorSink } from '@/composables/useToasts'
 import { useGlobalSettings } from './useGlobalSettings'
@@ -26,9 +27,8 @@ const props = defineProps<{
 const { t } = useI18n()
 const settings = useGlobalSettings(useErrorSink())
 
-const KEYS = ['pad.dead', 'pad.stickdpad', 'pad.trig', 'pad.rumble']
 const entries = computed(() =>
-  KEYS.map(k => props.schema.entries.find(e => e.key === k)).filter(
+  STICK_ROWS.map(k => props.schema.entries.find(e => e.key === k)).filter(
     (e): e is SettingEntry => !!e && isShown(e, props.schema),
   ),
 )

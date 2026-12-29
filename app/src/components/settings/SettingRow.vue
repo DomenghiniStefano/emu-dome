@@ -12,7 +12,7 @@
 // their own parts, and the game folders are a summary row (SettingFolders, #471)
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n, type MessageKey } from '@/i18n/typed'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
@@ -48,6 +48,7 @@ import SettingCards from './SettingCards.vue'
 import SettingFileAction from './SettingFileAction.vue'
 import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
+import { LIT_ROW } from './litRow'
 import { rowActionIcon } from './rowActionIcon'
 import { jumpPlace, opensCloud } from './rowJumps'
 import { msg } from '@/lib/settingsModel'
@@ -107,6 +108,8 @@ const emit = defineEmits<{
 
 const { t, te, locale } = useI18n()
 const texts = useDsTexts()
+/** The row a search result opened, on a view Settings hosts (litRow.ts). */
+const litRow = inject(LIT_ROW, null)
 const {
   key,
   value,
@@ -336,7 +339,7 @@ function setSwatch(id: string) {
     :locked="effectsOff ? undefined : locked"
     :soon="soon"
     :badge="badge"
-    :highlighted="highlighted"
+    :highlighted="highlighted || (!!litRow && litRow === entry.key)"
     :go="go"
     @reset="emit('reset')"
     @go="emit('go')"

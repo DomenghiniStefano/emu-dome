@@ -13,7 +13,9 @@
 //
 // From Game details › Controlli (L07, the arrival's `game` from the shell's route) it opens on C02
 // at «Un gioco» for that game; from Settings' `pad.dev1` / `pad.dev2` (#112) on C02 at «Tutti i
-// giochi», on the first controller or the keyboard.
+// giochi», on the first controller or the keyboard. A search result for one of the rows drawn
+// here (`find`, rows.ts) opens on the view that draws it; from a page opened so, B goes back to
+// the results (`results`) instead of the hub.
 //
 // Controller: the shell's nav scope; this section's own step (nav.ts `useNavSection`): back goes
 // from a page to the hub; on the hub back is left to the shell. The tester and the capture field
@@ -26,6 +28,7 @@
 // `onSaved`); `supported` false (Android) means no banner and no setup.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import type { SettingKey } from '@/emu'
 import type { GameFocus } from '@/lib/gameDetails'
 import { useErrorSink } from '@/composables/useToasts'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
@@ -48,6 +51,7 @@ import {
 } from './devices'
 import { isShown, lockReason } from '@/lib/settingsModel'
 import { ControlsPage, hasPage, pageAfter } from './pages'
+import { controlsPlace } from './rows'
 import { useControlsData } from './useControlsData'
 
 const props = defineProps<{
@@ -57,19 +61,29 @@ const props = defineProps<{
   /** On the phone, C01 is an inner page of Settings with its way back; `leave` when used. In
    * every density the pages grow in Settings' page column, which has the margins and scrolls. */
   settingsBack?: boolean
+  /** The setting a search result (or X01) opens here, read on mount. */
+  find?: SettingKey | null
+  /** `find` came from Settings' own results: its page's way back is to them. */
+  returns?: boolean
 }>()
-const emit = defineEmits<{ leave: [] }>()
+const emit = defineEmits<{ leave: []; results: [] }>()
 const { t } = useI18n()
 
 const arrival = props.arrival
 const gameFocus = arrival?.game ?? null
 
+// The devices are not read yet: the place is asked as if both were there, and the view shows
+// what the device in use has.
+const place = props.find ? controlsPlace(props.find, { pad: true, keyboard: true }) : null
+/** The page a search result opened. */
+const found = props.returns ? (place?.page ?? null) : null
+
 /** The page open one step below the hub; null = the hub. */
-const page = ref<ControlsPage | null>(arrival ? ControlsPage.Remap : null)
+const page = ref<ControlsPage | null>(arrival ? ControlsPage.Remap : (place?.page ?? null))
 const root = ref<HTMLElement | null>(null)
 
 /** The chosen device; null = the first controller. */
-const chosen = ref<DeviceId | null>(arrival?.keyboard ? 'keyboard' : null)
+const chosen = ref<DeviceId | null>(arrival?.keyboard || place?.keyboard ? 'keyboard' : null)
 const { schema, globalRows, pads, states } = useControlsData({
   onError: useErrorSink(),
   onPadGone: id => {
@@ -133,9 +147,14 @@ function open(to: ControlsPage) {
   page.value = to
   void focusView()
 }
-/** Back from a page to the hub; false when already there (the shell then goes on). */
+/** Back from a page to the hub (from the page a search result opened, to the results); false
+ * when already on the hub (the shell then goes on). */
 function back(): boolean {
   if (shown.value === null) return false
+  if (shown.value === found) {
+    emit('results')
+    return true
+  }
   page.value = null
   void focusView()
   return true

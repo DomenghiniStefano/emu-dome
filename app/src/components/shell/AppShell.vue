@@ -95,6 +95,7 @@ import {
   CLOUD_PAGE,
   SAVES_PAGE,
   settingRowFor,
+  shownKey,
   moved,
   settingsFor,
   showingDetails,
@@ -239,8 +240,10 @@ function goBack() {
   // A setting opened from the search: Back is the results again (a13-001).
   if (reopenResults()) return
   const to = back(route.value)
-  if (to) route.value = to
-  else if (touch.value)
+  if (to) {
+    remountFor(to)
+    route.value = to
+  } else if (touch.value)
     ignore(emu.leaveToBackground(), 'back at the shell root: the app stays in front')
   else focusCurrent()
 }
@@ -257,7 +260,9 @@ function toLibrary() {
 function backToOpener() {
   forgetResults()
   const to = back(route.value)
-  if (to) route.value = to
+  if (!to) return
+  remountFor(to)
+  route.value = to
 }
 useNavScope(root, { autofocus: true, back: goBack, tab: stepSection, search: openSearch })
 // Esc is B (DS.md §3): the same step, so the deepest part that takes it (a page's own level, a
@@ -300,10 +305,14 @@ const title = computed(() => {
  * results a setting was opened from (the search remembers them after its own move). */
 function go(to: Route) {
   forgetResults()
-  // Settings reads its arrival when it mounts: one arriving while it shows mounts it again.
-  if (to.section === 'settings' && to.arrival && route.value.section === 'settings')
-    settingsVisit.value++
+  remountFor(to)
   route.value = moved(route.value, to)
+}
+/** Settings reads its arrival when it mounts: one arriving while it shows (on «Controller e
+ * tastiera» too) mounts it again. */
+function remountFor(to: Route) {
+  if (to.section === 'settings' && to.arrival && sectionOf(route.value.section) === 'settings')
+    settingsVisit.value++
 }
 /** The bar's «‹ Impostazioni»: a back to the section, not a move (route.ts `upTo`). */
 function up(section: Section) {
@@ -324,7 +333,7 @@ function pick(id: string) {
   const s = SECTIONS.find(x => x === id)
   if (!s) return
   forgetResults()
-  if (s === section.value && details.value === null) visits.value++
+  if (s === sectionOf(section.value) && details.value === null) visits.value++
   // A root: the history starts again there, nothing goes onto the trail.
   route.value = pickSection(route.value, s)
 }
@@ -476,7 +485,7 @@ const hints = computed(() =>
         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
           <Transition v-bind="pageClasses" @before-leave="releaseLeaving">
             <main
-              :key="`${details ?? section}:${visits}`"
+              :key="shownKey(route, visits)"
               class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden *:flex-1"
             >
               <GameDetails

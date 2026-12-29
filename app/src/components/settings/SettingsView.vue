@@ -13,6 +13,8 @@
 // Controls section's page (components/controls, the shell's place `controls`); «Spazio» is
 // storage/StoragePage. The level edited is useSettingsScope's, the values useSettingsValues', the
 // choice of rows settingsPage.ts's, the categories settingsNav.ts's.
+// «Controller e tastiera» is this same mount (the shell keys it with Settings), so a search, its
+// results and the way back to them go across it.
 // Controller: the shell's nav scope; L2 / R2 change level (this section's `level`; L1 / R1 stay
 // the shell's, TV's sections). In TV the first
 // page opens on «Impostazioni più usate» too (a11-003), B from the page goes back to its category, and ◀ ▶ change
@@ -24,6 +26,7 @@ import {
   onMounted,
   provide,
   ref,
+  shallowRef,
   useId,
   watch,
   toRef,
@@ -108,6 +111,7 @@ import { cloud, signInState } from '@/components/cloud/cloudState'
 import FoldersPage from './FoldersPage.vue'
 import OpeningLayoutRow from './OpeningLayoutRow.vue'
 import SettingsList from './SettingsList.vue'
+import { LIT_ROW } from './litRow'
 import SettingsResults from './SettingsResults.vue'
 import { AppBarBack, useInnerPage } from '@/design-system/components/app-shell'
 import { Text, TextTone } from '@/design-system/components/text'
@@ -298,22 +302,34 @@ function closeSearch() {
   query.value = ''
   void nextTick(() => mainBox.value && focusInitial(mainBox.value))
 }
-/** The search a result was opened from: B on its page goes back to it. */
-let returnTo: { query: string; key: SettingKey } | null = null
+/** The search a result was opened from: B on its page goes back to it. `from`: the page it ran
+ * over; `sub`: the page under Cloud the result opened, whose way back is to the results too. */
+const returnTo = shallowRef<{
+  query: string
+  key: SettingKey
+  from: string
+  sub?: Subpage
+} | null>(null)
 async function openResult(key: SettingKey) {
-  returnTo = { query: query.value, key }
+  returnTo.value = { query: query.value, key, from: page.value }
   forgetResults()
   searchOpen.value = false
   if (await lightRow(key)) return
   if (!subpage.value && pageColumn.value) focusInitial(pageColumn.value)
 }
 function backToResults(): boolean {
-  if (!returnTo || searching.value) return false
-  const { query: q, key } = returnTo
-  returnTo = null
+  if (!returnTo.value || searching.value) return false
+  const { query: q, key, from } = returnTo.value
+  returnTo.value = null
+  stopWaiting?.()
   dropSubpage()
   aside.value = null
   lit.value = null
+  findRow.value = null
+  // The page the search ran over, and the shell's place with it.
+  page.value = from
+  if (from === PAD && !props.inControls) emit('openControls')
+  else if (from !== PAD && props.inControls) emit('leaveControls', null)
   listOpen.value = true
   query.value = q
   void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-result-key="${key}"]`)?.focus())
@@ -426,6 +442,8 @@ function openSubpage(s: Subpage) {
   subpage.value = s
 }
 async function closeSubpage() {
+  const fromResult = returnTo.value?.sub
+  if (fromResult && fromResult === subpage.value && backToResults()) return
   saveGame.value = null
   if (subUnder) {
     subpage.value = subUnder
@@ -494,11 +512,13 @@ const ownBlock = (sec: ShownSection) =>
 /** A page the user picks (the SideNav, the overview, the phone's list): Back no longer leads to
  * the search's results a setting was opened from. */
 function pickPage(p: string) {
-  returnTo = null
+  returnTo.value = null
   forgetResults()
   pick(p)
 }
 function pick(p: string) {
+  stopWaiting?.()
+  findRow.value = null
   page.value = p
   dropSubpage()
   query.value = ''
@@ -569,7 +589,12 @@ const controlsVisit = ref(0)
 watch(
   () => props.controlsArrival,
   a => {
-    if (a) controlsVisit.value++
+    if (!a) return
+    controlsVisit.value++
+    // A jump from a result of this mount: the search is left behind.
+    returnTo.value = null
+    findRow.value = null
+    query.value = ''
   },
 )
 watch(
@@ -580,7 +605,14 @@ watch(
     } else if (page.value === PAD) {
       if (oneColumn.value) showList()
       else pick(OVERVIEW)
-    }
+    } else return
+    if (props.controlsArrival) return
+    // The shell moved and kept this mount: a focus gone with the part left goes to its category.
+    void nextTick(() => {
+      if (document.activeElement !== document.body || !root.value) return
+      if (oneColumn.value) focusInitial(root.value)
+      else focusCategory()
+    })
   },
 )
 
@@ -751,22 +783,56 @@ function leaveOnClose(): boolean {
 // X01: the row the search opened this section for, ringed (SettingRow `highlighted`) and focused,
 // on its page; the ring goes when the focus leaves the row.
 const lit = ref<SettingKey | null>(null)
+provide(LIT_ROW, lit)
+/** The row «Controller e tastiera» is opened for (its `find`). */
+const findRow = ref<SettingKey | null>(null)
+/** Gives up `whenDrawn`'s wait. */
+let stopWaiting: (() => void) | null = null
+onBeforeUnmount(() => stopWaiting?.())
+/** The element once it is drawn («Controller e tastiera»'s rows and «Cosa sincronizzare»'s come
+ * after their own reads); null when another page is picked first. */
+function whenDrawn(selector: string): Promise<HTMLElement | null> {
+  stopWaiting?.()
+  return new Promise(resolve => {
+    const box = root.value
+    if (!box) return resolve(null)
+    const done = (el: HTMLElement | null) => {
+      seen.disconnect()
+      stopWaiting = null
+      resolve(el)
+    }
+    const seen = new MutationObserver(() => {
+      const el = box.querySelector<HTMLElement>(selector)
+      if (el) done(el)
+    })
+    stopWaiting = () => done(null)
+    seen.observe(box, { subtree: true, childList: true, attributeFilter: ['data-setting-key'] })
+    const now = box.querySelector<HTMLElement>(selector)
+    if (now) done(now)
+  })
+}
 /** A setting's row: its own, or a row that draws it with another (the speed range,
  * `data-setting-keys`). */
 const rowOf = (key: SettingKey) => `[data-setting-key="${key}"], [data-setting-keys~="${key}"]`
 const litRow = props.row ?? null
 const editRow = props.editRow ?? false
-/** False when the row is not drawn here (a computer's row on the phone): the page's first focus
- * then. */
+/** False when the row is not drawn here yet, or not here at all (a computer's row on the phone):
+ * the page's first focus then. */
 async function lightRow(key: SettingKey | null): Promise<boolean> {
   const e = key ? byKey.value.get(key) : undefined
   if (!e) return false
   pick(e.page)
+  if (e.page === PAD) findRow.value = e.key
+  const ringWhenDrawn = () => void whenDrawn(rowOf(e.key)).then(el => el && ring(e.key, el))
   // A Cloud row: the subpage that holds it (the page draws #497's, not the catalogue's rows).
   if (e.page === CLOUD_PAGE) {
     await nextTick()
     const sub = subpageForRow(e.key)
-    if (sub && opens(sub)) subpage.value = sub
+    if (sub && opens(sub)) {
+      subpage.value = sub
+      if (returnTo.value) returnTo.value = { ...returnTo.value, sub }
+      ringWhenDrawn()
+    }
     return false
   }
   // A row of «Cartelle dei giochi» (#471): that page, over Libreria.
@@ -776,8 +842,12 @@ async function lightRow(key: SettingKey | null): Promise<boolean> {
   }
   await nextTick()
   const el = root.value?.querySelector<HTMLElement>(rowOf(e.key))
-  if (!el) return false
-  lit.value = e.key
+  if (el) ring(e.key, el)
+  else if (e.page === PAD) ringWhenDrawn()
+  return !!el
+}
+function ring(key: SettingKey, el: HTMLElement) {
+  lit.value = key
   // 48 under the bar (the column's scroll padding, `--d-page-scroll-t`), a11-202 / a11-203.
   el.scrollIntoView({ block: 'start' })
   const control = el.matches('button')
@@ -785,7 +855,6 @@ async function lightRow(key: SettingKey | null): Promise<boolean> {
     : el.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')
   if (control) control.focus({ preventScroll: true })
   else focusOwnRow(el)
-  return true
 }
 /** A row with nothing to press («Prossimamente» alone) takes the focus itself, named by its title
  * and described by the rest of its text (the Badge, the description). */
@@ -986,7 +1055,10 @@ watchEffect(() => {
                 :key="controlsVisit"
                 :arrival="controlsArrival ?? null"
                 :settings-back="oneColumn"
-                @leave="emit('leaveControls', null)"
+                :find="findRow"
+                :returns="!!returnTo"
+                @results="backToResults"
+                @leave="backToResults() || emit('leaveControls', null)"
               />
               <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
               <NewsPage v-else-if="aside === 'news'" @close="closeAside" />

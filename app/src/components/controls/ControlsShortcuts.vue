@@ -37,6 +37,7 @@ import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List } from '@/design-system/components/list'
 import SettingRowView from '@/components/settings/SettingRow.vue'
 import ShortcutKeys from './ShortcutKeys.vue'
+import { COMBOS_ROW, SHORTCUT_ROWS } from './rows'
 import { ShortcutGroup, shortcutGroups } from './shortcutGroups'
 import { posKey } from './testerKeys'
 import { useBindingConflict } from './useBindingConflict'
@@ -79,9 +80,9 @@ const GROUP_TITLES = {
 
 /** `pad.mod`, and `pad.lid` where the catalogue shows it (two-screen consoles, its phase). */
 const entries = computed(() =>
-  ['pad.mod', 'pad.lid']
-    .map(k => props.schema.entries.find(e => e.key === k))
-    .filter((e): e is SettingEntry => !!e && isShown(e, props.schema)),
+  SHORTCUT_ROWS.map(k => props.schema.entries.find(e => e.key === k)).filter(
+    (e): e is SettingEntry => !!e && isShown(e, props.schema),
+  ),
 )
 
 // ---- Capture and conflicts ----
@@ -170,37 +171,44 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
       </List>
     </div>
 
-    <LabelledBlock v-for="g in groups" :key="g.group" :title="t(GROUP_TITLES[g.group])">
-      <BindingGroup :label="t(GROUP_TITLES[g.group])" :under="touchDensity">
-        <BindingRow
-          v-for="r in g.rows"
-          :key="r.hotkey"
-          :title="hotkeyName(r.hotkey)"
-          :desc="r.hotkey === 'menu' ? t('controls.menuAlso') : undefined"
-          :listening="capture.target.value === r.hotkey"
-          :countdown="capture.left.value"
-          controller
-          :cancel-key="device.kind === 'pad' ? posName(padFamily, device.back, false) : undefined"
-          :modified="r.pos !== r.default"
-          :soon="r.status === 'later'"
-          :nds-only="r.status === 'dualScreen' && dsAlone(r.hotkey)"
-          :warning="refused === r.hotkey ? refusedText : undefined"
-          :resolve="conflict && conflict.id === r.hotkey ? resolveText : undefined"
-          @capture="change(r.hotkey)"
-          @reset="resetRow(r)"
-          @move="move"
-          @swap="swap"
-          @cancel="conflict = null"
-        >
-          <ShortcutKeys v-if="r.pos" :keys="comboKeys(r.pos)" />
-          <span v-else>{{ t('controls.none') }}</span>
-        </BindingRow>
-        <BindingRow
-          v-if="g.group === ShortcutGroup.Screen && keyboardKeys && !uiMode.tv"
-          :title="t('controls.keys.fullscreen')"
-          :fixed="fullscreenKey"
-        />
-      </BindingGroup>
-    </LabelledBlock>
+    <!-- `pad.combos`: the list a search result for it opens. -->
+    <div
+      v-if="groups.length"
+      :data-setting-key="COMBOS_ROW"
+      class="flex flex-col gap-(--d-block-gap)"
+    >
+      <LabelledBlock v-for="g in groups" :key="g.group" :title="t(GROUP_TITLES[g.group])">
+        <BindingGroup :label="t(GROUP_TITLES[g.group])" :under="touchDensity">
+          <BindingRow
+            v-for="r in g.rows"
+            :key="r.hotkey"
+            :title="hotkeyName(r.hotkey)"
+            :desc="r.hotkey === 'menu' ? t('controls.menuAlso') : undefined"
+            :listening="capture.target.value === r.hotkey"
+            :countdown="capture.left.value"
+            controller
+            :cancel-key="device.kind === 'pad' ? posName(padFamily, device.back, false) : undefined"
+            :modified="r.pos !== r.default"
+            :soon="r.status === 'later'"
+            :nds-only="r.status === 'dualScreen' && dsAlone(r.hotkey)"
+            :warning="refused === r.hotkey ? refusedText : undefined"
+            :resolve="conflict && conflict.id === r.hotkey ? resolveText : undefined"
+            @capture="change(r.hotkey)"
+            @reset="resetRow(r)"
+            @move="move"
+            @swap="swap"
+            @cancel="conflict = null"
+          >
+            <ShortcutKeys v-if="r.pos" :keys="comboKeys(r.pos)" />
+            <span v-else>{{ t('controls.none') }}</span>
+          </BindingRow>
+          <BindingRow
+            v-if="g.group === ShortcutGroup.Screen && keyboardKeys && !uiMode.tv"
+            :title="t('controls.keys.fullscreen')"
+            :fixed="fullscreenKey"
+          />
+        </BindingGroup>
+      </LabelledBlock>
+    </div>
   </div>
 </template>

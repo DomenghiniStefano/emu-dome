@@ -14,7 +14,7 @@
 // Values: `pad.remap` (overrides per controller type, `crates/emudome-core/src/bindings.rs`),
 // resolved with the defaults by `emu.controls.bindings`; the voice and its table are
 // controls/useRemapLevel.ts's, the capture's conflicts controls/useBindingConflict.ts's.
-import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import {
   type Button as GameButton,
@@ -48,7 +48,9 @@ import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { SettingRow as SettingRowView } from '@/design-system/components/setting-row'
 import { TesterCard } from '@/design-system/components/tester-card'
 import RemapActions from './RemapActions.vue'
+import { LIT_ROW } from '@/components/settings/litRow'
 import { isUsedTwice, shownRows, sourceUses } from './remapTable'
+import { AB_ROW, REMAP_ROW } from './rows'
 import { buttonsUsing } from './tester'
 import { keyboardTesterKeys, sourceKey, testerKeys } from './testerKeys'
 import { useBindingConflict } from './useBindingConflict'
@@ -203,6 +205,9 @@ async function restoreDefaults() {
   await remap.restoreDefaults()
 }
 
+/** The row a search result opened (Settings): «Pulsanti A e B» takes its ring. */
+const lit = inject(LIT_ROW, null)
+
 // ---- A/B layout (`pad.ab`, «Tutti i giochi») ----
 const settings = useGlobalSettings(failWith)
 const ab = computed({
@@ -262,7 +267,11 @@ onBeforeUnmount(() => (remapSteps.value = false))
         </template>
       </ScopeBar>
       <List v-if="!keyboard">
-        <SettingRowView :title="t('firstRun.controller.layouts')">
+        <SettingRowView
+          :data-setting-key="AB_ROW"
+          :title="t('firstRun.controller.layouts')"
+          :highlighted="lit === AB_ROW"
+        >
           <Segmented v-model="ab" :label="t('firstRun.controller.layouts')">
             <SegmentedItem v-for="id in AB_LAYOUTS" :key="id" :value="id">
               {{ t(`firstRun.controller.option.${id}`) }}
@@ -276,7 +285,12 @@ onBeforeUnmount(() => (remapSteps.value = false))
           t('controls.noneChanged')
         }}</FieldNote>
         <!-- data-controls-first: the page's first focus is row A once the rows are there (a09-016). -->
-        <div v-else ref="table" :data-controls-first="touchDensity ? undefined : ''">
+        <div
+          v-else
+          ref="table"
+          :data-controls-first="touchDensity ? undefined : ''"
+          :data-setting-key="rows.length ? REMAP_ROW : undefined"
+        >
           <BindingGroup :label="t('controls.gameKeys')">
             <BindingHead :kind="keyboard ? BindingHeadKind.GameKeyboard : BindingHeadKind.Game" />
             <BindingRow

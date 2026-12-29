@@ -18,6 +18,7 @@ import {
   settingRowFor,
   settingsFor,
   showingDetails,
+  shownKey,
   upTo,
   upToSettingsPage,
   type Route,
@@ -287,5 +288,15 @@ describe('the shell route', () => {
       expect(back(lit)?.arrival).toBeNull()
       expect(back({ ...lit, trail: [] })).toMatchObject({ section: 'library', arrival: null })
     })
+  })
+})
+
+describe('what the shell’s page shows', () => {
+  it('keeps one mount between Settings and «Controller e tastiera», so a search survives', () => {
+    const settings = openSection(START, 'settings')
+    expect(shownKey(openSection(settings, 'controls'), 0)).toBe(shownKey(settings, 0))
+    expect(shownKey(settings, 1)).not.toBe(shownKey(settings, 0))
+    expect(shownKey(openSection(settings, 'library'), 0)).not.toBe(shownKey(settings, 0))
+    expect(shownKey(openDetails(START, 'gba:01'), 0)).toBe('gba:01:0')
   })
 })
