@@ -12,6 +12,7 @@
   "tv": {
     "hint": {
       "play": "Play",
+      "library": "Library",
       "details": "Game details",
       "search": "Search",
       "back": "Back",

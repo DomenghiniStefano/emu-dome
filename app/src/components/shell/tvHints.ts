@@ -36,8 +36,8 @@ const LIBRARY: Record<LibraryAt, TvHint[]> = {
 
 /**
  * The hints of `place`: the library's games, following the focus (`at`; no B: the Library is the
- * root); the settings (`keys`, settings/tvSettingsKeys.ts: in the categories A chooses and Y
- * searches, r11 «Impostazioni» -t; on the page ◀ ▶ change a value in place and X resets one where
+ * root); the settings (`keys`, settings/tvSettingsKeys.ts: in the categories A chooses, B goes to
+ * the Library and Y searches, a11-003; on the page ◀ ▶ change a value in place and X resets one where
  * rows are shown, the level keys where the scope bar has levels; «Spazio» only chooses and goes
  * back); a game's details («A Scegli · B Indietro»: no search there in any form, package DS.md §4,
  * which drops r03 L04's «Y Cerca»); or choosing elsewhere.
@@ -54,7 +54,7 @@ export function tvHints(
   if (showingDetails && onSlot) return [OPEN, { actions: ['more'], label: 'tv.hint.more' }, BACK]
   if (place === 'library') return showingDetails ? [CHOOSE, BACK] : LIBRARY[at]
   if (place !== 'settings') return [CHOOSE, BACK]
-  if (keys.inNav) return [CHOOSE, SEARCH]
+  if (keys.inNav) return [CHOOSE, { actions: ['back'], label: 'tv.hint.library' }, SEARCH]
   const levels: TvHint = { actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' }
   // On the scope bar's console (r11 «Livelli delle impostazioni» -t): «A Cambia console · B
   // Indietro · L2 R2 Livello».
