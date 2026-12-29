@@ -2691,8 +2691,9 @@
     "coreVersion": "version {v}",
     "emptyOnly": "No settings changed here. Every value is inherited.",
     "noResults": "No settings for “{query}”",
-    "noResultsText": "Check the name or clear the search.",
+    "noResultsText": "Try another word.",
     "resultsTitle": "Results for “{query}”",
+    "searchLead": "Type a word, for example “smoothing” or “slot”.",
     "hint": "With keyboard and controller, use the arrows or D-pad to move, A to confirm and B to go back. On a controller, L2 and R2 change level.",
     "intro": {
       "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility."

@@ -2691,8 +2691,9 @@
     "coreVersion": "versione {v}",
     "emptyOnly": "Nessuna impostazione modificata qui. Tutti i valori sono ereditati.",
     "noResults": "Nessuna impostazione per «{query}»",
-    "noResultsText": "Controlla il nome o cancella la ricerca.",
+    "noResultsText": "Prova con un’altra parola.",
     "resultsTitle": "Risultati per «{query}»",
+    "searchLead": "Scrivi una parola, per esempio «smussatura» o «slot».",
     "hint": "Con tastiera e controller, usa le frecce o la croce per spostarti, A per confermare e B per tornare indietro. Con il controller, L2 e R2 cambiano livello.",
     "intro": {
       "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità."

@@ -9,6 +9,7 @@ import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav, useNavScope } from '@/nav'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import { forgetResults, rememberResults, searchState } from '@/components/search/useSearch'
+import { settingsSearch } from './settingsSearch'
 import SettingsView from './SettingsView.vue'
 import { tvSettingsKeys } from './tvSettingsKeys'
 
@@ -840,6 +841,55 @@ describe('SettingsView', () => {
     await flushPromises()
     document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
     expect(searchState.open).toBe(false)
+    w.unmount()
+  })
+})
+
+describe('SettingsView, the search’s results (a11-031 … a11-033)', () => {
+  const name = () => i18n.global.t('settings.library.watch.name')
+  const result = () => document.querySelector<HTMLElement>('[data-result-key="library.watch"]')
+  const type = async (q: string) => {
+    settingsSearch.query = q
+    await flushPromises()
+    await nextTick()
+  }
+
+  it('a result opens its page on the row, and B goes back to the results', async () => {
+    layout.phone = false
+    const w = show()
+    await flushPromises()
+    await type(name())
+    // A row to open, not the setting's control.
+    expect(document.querySelector('[data-setting-key]')).toBeNull()
+    expect(result()!.querySelector('mark')?.textContent).toBe(name())
+    await new Promise(r => setTimeout(r, 2))
+    result()!.click()
+    await flushPromises()
+    await nextTick()
+    expect(settingsSearch.query).toBe('')
+    expect(
+      document.activeElement?.closest('[data-setting-key]')?.getAttribute('data-setting-key'),
+    ).toBe('library.watch')
+    dispatchNav('back')
+    await flushPromises()
+    await nextTick()
+    expect(settingsSearch.query).toBe(name())
+    expect(document.activeElement).toBe(result())
+    w.unmount()
+  })
+
+  it('on the phone the search is a screen of its own, closed by its way back', async () => {
+    const w = show()
+    await flushPromises()
+    document.querySelector<HTMLElement>('input[type="search"]')!.click()
+    await nextTick()
+    expect(document.querySelector('[data-slot="ed-item"]')).toBeNull()
+    expect(document.body.textContent).toContain(i18n.global.t('settingsUi.searchLead'))
+    document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
+    await flushPromises()
+    await nextTick()
+    expect(document.querySelector('[data-slot="ed-appbar__back"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-item"]')).not.toBeNull()
     w.unmount()
   })
 })

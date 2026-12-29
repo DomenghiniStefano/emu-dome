@@ -217,20 +217,19 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
     w.unmount()
   })
 
-  it('a found row that opens a page under the page already shown opens it, the search closed', async () => {
+  it('a result of the page already shown opens it, the search closed', async () => {
     const w = show({ startPage: 'saves' })
     await flushPromises()
     // The computer's search: the top bar's field (the shell's), its words in settingsSearch.
     settingsSearch.query = 'other emulators'
     await flushPromises()
     await nextTick()
-    const row = document.querySelector<HTMLElement>('[data-setting-key="saves.import"]')!
     await new Promise(r => setTimeout(r, 2))
-    ;(row.matches('button') ? row : row.querySelector<HTMLElement>('button')!).click()
+    document.querySelector<HTMLElement>('[data-result-key="saves.import"]')!.click()
     await flushPromises()
     await nextTick()
     expect(settingsSearch.query).toBe('')
-    expect(shown('ImportSavePage')).toBe(true)
+    expect(shown('SavesSettingsPage')).toBe(true)
     expect(jumps).toEqual([])
     w.unmount()
   })
@@ -336,7 +335,7 @@ describe('SettingsView, the computer’s one search field (a11-033)', () => {
     await nextTick()
     // The results in the page's place: the page's own top is gone.
     expect(shown('SavesSettingsPage')).toBe(false)
-    expect(document.querySelector('[data-setting-key="saves.autoexit"]')).not.toBeNull()
+    expect(document.querySelector('[data-result-key="saves.autoexit"]')).not.toBeNull()
     w.unmount()
     expect(settingsSearch.query).toBe('')
   })
