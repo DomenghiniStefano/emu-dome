@@ -21,6 +21,15 @@ describe('the families index', () => {
     expect(versionCount(index, id('f'))).toBe(0)
   })
 
+  it('keeps a tile for a family whose shown version is not among the games', () => {
+    const index = familyIndex([family('a', 'b', 'c')])
+    const played = (n: string, lastPlayed: number | null) =>
+      ({ id: id(n), lastPlayed }) as LibraryGame
+    const tile = (...games: LibraryGame[]) => oneTilePerFamily(games, index).map(g => g.id)
+    expect(tile(played('c', null), played('b', null))).toEqual([id('b')])
+    expect(tile(played('b', 1), played('c', 2))).toEqual([id('c')])
+  })
+
   it('leaves the list as it is with no family (grouping off)', () => {
     const games = ['a', 'b'].map(game)
     expect(oneTilePerFamily(games, familyIndex([]))).toBe(games)
