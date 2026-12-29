@@ -115,13 +115,7 @@ const {
   options,
   thumb,
 } = useSettingRow(props)
-/** Choices drawn as a list though the catalogue asks for segments: their words do not fit side by
- * side beside the name (a09-012 draws a Select for the shortcut button). */
-const AS_LIST: ReadonlySet<string> = new Set(['pad.mod'])
-const kind = computed(() => {
-  const k = props.entry.kind
-  return k.type === 'choice' && AS_LIST.has(props.entry.key) ? { ...k, style: 'list' as const } : k
-})
+const kind = computed(() => props.entry.kind)
 /** The icon on the row's own button (rowActionIcon.ts, #104). */
 const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
 /** r11 «Informazioni»: the version stands in the control's place, not under the name. */
