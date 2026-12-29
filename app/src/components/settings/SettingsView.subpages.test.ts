@@ -230,7 +230,8 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
     await flushPromises()
     await nextTick()
     expect(settingsSearch.query).toBe('')
-    expect(shown('SavesSettingsPage')).toBe(true)
+    // The page was there already: what shows the result was followed is its row's focus.
+    expect(document.activeElement?.getAttribute('data-setting-key')).toBe('saves.import')
     expect(jumps).toEqual([])
     w.unmount()
   })
