@@ -603,10 +603,19 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          video.rs (wgpu; `GpuService`, one per app, opened on `video.api`'s backend at
                          startup (`GraphicsApi`; none there: wgpu's choice and `graphicsApiUnavailable`;
                          `api_in_use`, the backend its device runs on, answered by `video_graphics_api` for
-                         the row's «Automatica (Vulkan)»), owns instance / adapter / device for
-                         the whole run: surfaces attach and detach on it, a 3DS game leases the device
+                         the row's «Automatica (Vulkan)»), owns instance / adapter / device:
+                         surfaces attach and detach on it, a 3DS game leases the device
                          (`VulkanLease`) and the device is never remade under it; every submit and present
-                         holds its queue lock), gpu_interop.rs (the one module under wgpu: wgpu-hal / ash,
+                         holds its queue lock; `video.api` changed: opened again when a game starts, after
+                         the previous one closed and before the new one leases the device
+                         (`game::graphics_api_for_next_game`, `api_change` pure; `Renderer::reopen`: the
+                         video thread drops its surface and painter, `GpuService::reopen` makes a new
+                         instance, the surface is made again from its `SurfaceOrigin`, Tauri's window on the
+                         main thread or Android's surface; refused (`Reopened::Busy`) while a game let go
+                         still holds a lease, before anything is torn down; a surface the new API cannot use
+                         falls back to wgpu's choice with `graphicsApiUnavailable`, as at startup, a main
+                         thread too slow does not; a surface not made again is tried again at the next
+                         game's start, `Msg::Source`; the open waits for the video thread 30 s at most)), gpu_interop.rs (the one module under wgpu: wgpu-hal / ash,
                          the device opened with what a 3DS core uses (`open_device_for_cores`), the core's
                          image as a texture, raw barriers), hw_render.rs (a Vulkan core's frames: GPU copy
                          of the core's image into a game texture, readback into `Shared::frame`;
@@ -1361,7 +1370,8 @@ before changing it, and keep it current in the same commit.
   `emu://health` (the whole list of `ErrorCode`s of what is not working, see below), `updates://changed` (an
   `UpdateStatus`, #44).
 - Health (Trello #79, `app/src-tauri/src/health.rs`): backend failures that change what the user gets are one
-  `ErrorCode` per part (`video.api`'s backend missing `graphicsApiUnavailable`, native video fallen back
+  `ErrorCode` per part (`video.api`'s backend missing, or its surface not usable after a change at a game's start,
+  `graphicsApiUnavailable`, native video fallen back
   `nativeVideoFallback`, surface `videoSurfaceFailed`, audio output
   `audioUnavailable`, controllers `controllersUnavailable`, a thread that panicked `threadStopped`, a 3DS session that
   wrote into Azahar's own folder `coreSavedOutsideGame`, kept until restart), set and cleared

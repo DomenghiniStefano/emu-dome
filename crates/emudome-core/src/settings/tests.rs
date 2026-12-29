@@ -1737,8 +1737,9 @@ fn the_rows_read_at_a_games_start_say_so() {
         .filter(|e| e.next_game)
         .map(|e| e.key)
         .collect();
-    // `video.api` is read once per run (the next start of EmuDome), not at a game's start.
-    assert_eq!(next, ["speed.spstart", "saves.resume"]);
+    // `video.api`: the GPU is opened again on a changed API when a game starts (frames a11-004,
+    // a11-007).
+    assert_eq!(next, ["video.api", "speed.spstart", "saves.resume"]);
     let json = serde_json::to_value(super::schema(Device::Desktop)).expect("schema serializes");
     let rows = json["entries"].as_array().expect("entries");
     let flag = |key: &str| {
@@ -1747,7 +1748,7 @@ fn the_rows_read_at_a_games_start_say_so() {
             .map(|r| r.get("nextGame").cloned())
     };
     assert_eq!(flag("speed.spstart"), Some(Some(json!(true))));
-    assert_eq!(flag("video.api"), Some(None));
+    assert_eq!(flag("video.api"), Some(Some(json!(true))));
     assert_eq!(flag("video.fps"), Some(None));
 }
 

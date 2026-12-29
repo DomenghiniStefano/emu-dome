@@ -2,12 +2,13 @@
 //! settings and handed to the `GameSession` (`game_session.rs`), `close_game` / `abandon_game`.
 
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::RecvTimeoutError;
 
 use emudome_core::core_profile::{state_load_block, CoreId, Renderer, SaveModel, StateLoadBlock};
 use emudome_core::n3ds::fallback::FallbackWatch;
 use emudome_core::save_path::{PathLimits, PathUnit};
 use emudome_core::saves::SlotKind;
-use emudome_core::settings::ConsoleId;
+use emudome_core::settings::{keys, ConsoleId, Scope};
 use emudome_core::vfs::ReadAt;
 use emudome_core::{
     Command, ErrorCode, Event, ExitSave, GameKey, GameReader, IoCause, Resume, Session,
@@ -21,6 +22,7 @@ use ts_rs::TS;
 use crate::game_session::{AfterEnd, Opened};
 use crate::health::{Part, SharedHealth};
 use crate::pads::PadsState;
+use crate::video::{ApiChange, GraphicsApi, Reopened};
 use crate::{bios, closing, cloud, library, migration, saves, settings, AppState};
 
 #[derive(Serialize, TS)]
@@ -588,6 +590,38 @@ fn game_video(app: &tauri::AppHandle, state: &AppState, core: CoreId) -> (Render
     }
 }
 
+/// `video.api` (frames a11-004, a11-007, a11-008: «Vale dal prossimo avvio di un gioco»): before
+/// a game starts, the GPU is opened again on the API the setting names when it was opened for
+/// another one. Only between games: the previous one has closed, so no core renders on the device
+/// (a game let go while it hung still may: the GPU then stays, and the next start tries again).
+/// The outcome goes to `emu://health` as at startup (`graphicsApiUnavailable`).
+fn graphics_api_for_next_game(app: &tauri::AppHandle, state: &AppState) {
+    let global = keys::Reader::new(settings::resolver(app, &Scope::Global));
+    let wanted = GraphicsApi::from_id(&global.text(keys::VIDEO_API));
+    if state.gpu.api_change(wanted) != ApiChange::Reopen {
+        return;
+    }
+    // Through the renderer when there is one: its surface and painter are made on the GPU.
+    let reopened = match state.renderer.as_ref().map(|r| r.reopen(wanted)) {
+        None => state.gpu.reopen(wanted),
+        Some(Ok(reopened)) => reopened,
+        // Its thread gone: nothing holds the GPU any more, the service is opened again directly.
+        Some(Err(RecvTimeoutError::Disconnected)) => state.gpu.reopen(wanted),
+        // Stuck (in the driver): it may still hold the surface, so the GPU is left to it (it
+        // opens the GPU again when it gets there) and the game opens meanwhile.
+        Some(Err(RecvTimeoutError::Timeout)) => {
+            log::warn!(
+                "video.api {}: the video thread did not answer in time",
+                wanted.id()
+            );
+            return;
+        }
+    };
+    if let Reopened::Done(problem) = reopened {
+        app.state::<SharedHealth>().set(Part::GraphicsApi, problem);
+    }
+}
+
 /// Closes the open game, then opens `file` as the game `game` (its console, saves and
 /// settings). `title` comes from the library or the ROM (else the file name); `library`: a
 /// library game, whose play time counts; `slot`: the quick save to start from ([`start_load`]).
@@ -647,6 +681,8 @@ fn open_path(
     // progress on `emu://closing`, the user's choice if it takes too long).
     let _opening = state.opening.lock();
     closing::close_game(app, state, ExitSave::Setting)?;
+    // `video.api` changed since the GPU was opened: opened again now, between the two games.
+    graphics_api_for_next_game(app, state);
 
     // The content decides (a `.gb` file can be a Game Boy Color cartridge).
     let console_id = game.console();

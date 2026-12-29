@@ -348,10 +348,7 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
 /// A surface the renderer cannot use is reported by the renderer (`videoSurfaceFailed`).
 fn attach_surface(ui: &tauri::Webview, renderer: video::Renderer) {
     emudome_platform::attach_external_surface(ui, move |event| match event {
-        emudome_platform::SurfaceEvent::Ready(surface) => {
-            let (width, height) = surface.size();
-            renderer.attach(wgpu::SurfaceTarget::from(surface), width, height);
-        }
+        emudome_platform::SurfaceEvent::Ready(surface) => renderer.attach(surface),
         emudome_platform::SurfaceEvent::Resized { width, height } => renderer.resize(width, height),
         emudome_platform::SurfaceEvent::Lost => renderer.detach(),
     });
@@ -429,7 +426,8 @@ pub fn run() {
                 &tuning.video,
                 global.bool(emudome_core::settings::keys::VIDEO_VSYNC),
             );
-            // `video.api`: read once, the GPU is the run's (a change applies at the next start).
+            // `video.api` at startup; a change applies when the next game starts (the GPU opened
+            // again then, `game::graphics_api_for_next_game`).
             let api = global.text(emudome_core::settings::keys::VIDEO_API);
             let (gpu, api_problem) = video::GpuService::with_api(video::GraphicsApi::from_id(&api));
             health.set(health::Part::GraphicsApi, api_problem);

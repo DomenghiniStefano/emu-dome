@@ -5,11 +5,18 @@
 //! and may take back (Android's `SurfaceView`): [`Renderer::attach`] / [`Renderer::detach`].
 //!
 //! The GPU outlives the surfaces ([`GpuService`]): instance, adapter, device and queue are made
-//! with the first surface and kept for the whole run, so a detach (Android going to the
+//! with the first surface and kept until `video.api` changes, so a detach (Android going to the
 //! background) or a new surface never destroys the device a running core may render with
 //! (hardware rendering, `docs/feasibility-hw-render.md`). Only a surface the current GPU cannot
 //! present to makes a new device. The painter (pipelines, game texture, effect chain) is kept
 //! too while the surface format stays the same.
+//!
+//! `video.api` changed ([`Renderer::reopen`], [`GpuService::reopen`]): before a game starts, never
+//! while one runs, the GPU is opened again on the new graphics API. The video thread lets go of
+//! the surface and the painter, the service makes a new instance (the old device goes with its
+//! last clone), and the surface is made again from where it came from ([`SurfaceOrigin`]: Tauri's
+//! window on the main thread, or the system's surface); the effect, the layout, the smoothing and
+//! the colour-blind filter are the video thread's and stay.
 //!
 //! Screens ([`Renderer::set_layout`], Trello #28): the core's frame holds one screen or two
 //! (`emudome_core::screens::Split`); each is drawn into its own rectangle as
@@ -185,8 +192,10 @@ pub type EffectListener = Box<dyn Fn(&Path, String) + Send>;
 enum Msg {
     Resize(u32, u32),
     Source(Option<Arc<Shared>>),
-    Attach(wgpu::SurfaceTarget<'static>, u32, u32),
+    Attach(emudome_platform::ExternalSurface),
     Detach(Sender<()>),
+    /// `video.api` changed: the GPU opened again on this API ([`Renderer::reopen`]).
+    Reopen(GraphicsApi, Sender<Reopened>),
     /// Share of the surface's height, at the bottom, the game keeps clear of (G09's bar).
     Inset(Inset),
     Effect(Option<EffectSpec>),
@@ -228,12 +237,16 @@ impl Renderer {
         let gpu = Gpu::new(
             &service,
             &mut painter,
-            window.into(),
+            window.clone().into(),
             width,
             height,
             settings,
         )?;
-        Self::start(service, Some(gpu), painter, settings, health)
+        let attached = Some(Attached {
+            origin: SurfaceOrigin::Window(window),
+            size: (width, height),
+        });
+        Self::start(service, Some(gpu), painter, attached, settings, health)
     }
 
     /// Starts with no surface: it arrives with [`Self::attach`].
@@ -242,13 +255,14 @@ impl Renderer {
         settings: SurfaceSettings,
         health: SharedHealth,
     ) -> Result<Self> {
-        Self::start(service, None, None, settings, health)
+        Self::start(service, None, None, None, settings, health)
     }
 
     fn start(
         service: Arc<GpuService>,
         gpu: Option<Gpu>,
         painter: Option<Painter>,
+        attached: Option<Attached>,
         settings: SurfaceSettings,
         health: SharedHealth,
     ) -> Result<Self> {
@@ -256,7 +270,7 @@ impl Renderer {
         metrics.lock().gpu = gpu.as_ref().map(|g| g.info.clone());
         let (tx, rx) = mpsc::channel();
         let wake = Arc::new(Wake::default());
-        let video = Video::new(
+        let mut video = Video::new(
             service,
             gpu,
             painter,
@@ -265,6 +279,7 @@ impl Renderer {
             wake.clone(),
             health.clone(),
         );
+        video.attached = attached;
         std::thread::Builder::new()
             .name("emudome-video".into())
             .spawn(move || health.guard(Part::NativeVideo, || video.run(rx)))?;
@@ -295,9 +310,21 @@ impl Renderer {
         self.send(Msg::Source(shared));
     }
 
-    /// A new surface to draw on (it replaces the current one, if any).
-    pub fn attach(&self, target: wgpu::SurfaceTarget<'static>, width: u32, height: u32) {
-        self.send(Msg::Attach(target, width, height));
+    /// A new surface from the system to draw on (it replaces the current one, if any). Kept
+    /// until [`Self::detach`], so a GPU opened again ([`Self::reopen`]) can draw on it too.
+    pub fn attach(&self, surface: emudome_platform::ExternalSurface) {
+        self.send(Msg::Attach(surface));
+    }
+
+    /// `video.api` changed, between games: the GPU is opened again on `api` and the surface made
+    /// again on it ([`GpuService::reopen`]); returns once that is done, waiting at most
+    /// [`REOPEN_WAIT`]. `Disconnected`: the video thread is gone, the caller opens the service
+    /// again itself (no surface holds it then). `Timeout`: the video thread is stuck (in the
+    /// driver); it may still hold the surface, so the caller leaves the GPU alone.
+    pub fn reopen(&self, api: GraphicsApi) -> Result<Reopened, mpsc::RecvTimeoutError> {
+        let (done_tx, done_rx) = mpsc::channel();
+        self.send(Msg::Reopen(api, done_tx));
+        done_rx.recv_timeout(REOPEN_WAIT)
     }
 
     /// Keeps the edges of `inset` clear: the game shrinks into the rest (the quick menu's bar,
@@ -377,11 +404,86 @@ const RETRY_WAIT: Duration = Duration::from_millis(8);
 /// How often the video thread logs the frame rates (to measure FPS from the logs too).
 const FPS_LOG_EVERY: Duration = Duration::from_secs(10);
 
+/// How long the video thread waits for the main thread to make a window's surface
+/// ([`surface_on_main_thread`]): the main thread only runs the event loop, so a longer wait means
+/// it is stuck, and the surface is reported as not usable instead of the video thread hanging.
+const MAIN_THREAD_WAIT: Duration = Duration::from_secs(10);
+
+/// How long a game's start waits for the video thread to open the GPU again
+/// ([`Renderer::reopen`]): its GPU wait (5 s) and two surfaces from the main thread
+/// ([`MAIN_THREAD_WAIT`] each) with some room. Longer, the open goes on without it.
+const REOPEN_WAIT: Duration = Duration::from_secs(30);
+
+/// Where the surface drawn on came from, to make it again on a GPU opened anew (`video.api`).
+enum SurfaceOrigin {
+    /// Tauri's window (desktop): its surface is made on the main thread, the only one its
+    /// handle is available on.
+    Window(tauri::Window),
+    /// The system's surface (Android's `SurfaceView`), held until it is taken back.
+    External(emudome_platform::ExternalSurface),
+}
+
+/// The surface the video thread was given, and its size now.
+struct Attached {
+    origin: SurfaceOrigin,
+    size: (u32, u32),
+}
+
+/// What came of opening the GPU again for `video.api` ([`GpuService::reopen`]).
+#[derive(Debug)]
+pub enum Reopened {
+    /// Opened on the API asked for, or on wgpu's own choice with the reason for `emu://health`
+    /// (`graphicsApiUnavailable`), as at startup.
+    Done(Option<ErrorCode>),
+    /// Not opened again: a game still renders on the device (one let go while it hung). The GPU
+    /// stays as it is; the next game's start tries again.
+    Busy,
+}
+
+/// The main thread did not make a window's surface ([`surface_on_main_thread`]): not the
+/// graphics API's fault, so a reopen does not give the API up for it ([`Video::reopen`]).
+#[derive(Debug)]
+struct MainThreadBusy;
+
+impl std::fmt::Display for MainThreadBusy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the main thread did not make the window's surface in time")
+    }
+}
+
+impl std::error::Error for MainThreadBusy {}
+
+/// A surface for `window`, made on the main thread on the service's current instance (from
+/// another thread Tauri's window handle blocks). Waits at most [`MAIN_THREAD_WAIT`]; a main
+/// thread that does not answer is [`MainThreadBusy`].
+fn surface_on_main_thread(
+    window: &tauri::Window,
+    service: &Arc<GpuService>,
+) -> Result<wgpu::Surface<'static>> {
+    let (made_tx, made_rx) = mpsc::channel();
+    let (target, service) = (window.clone(), service.clone());
+    window
+        .run_on_main_thread(move || {
+            // Nobody waits any more after `MAIN_THREAD_WAIT`: the surface is then dropped.
+            let _ = made_tx.send(service.create_surface(target.into()));
+        })
+        .map_err(|e| {
+            log::warn!("native video: the main thread did not take the surface's making: {e}");
+            MainThreadBusy
+        })?;
+    made_rx
+        .recv_timeout(MAIN_THREAD_WAIT)
+        .map_err(|_| MainThreadBusy)?
+}
+
 /// The video thread: the GPU, the surface (while there is one) and the game it shows.
 struct Video {
     service: Arc<GpuService>,
     /// The surface drawn on; `None` while detached.
     gpu: Option<Gpu>,
+    /// Where the surface came from and its size, to make it again ([`Video::reopen`]); `None`
+    /// while detached.
+    attached: Option<Attached>,
     /// Draws the game; kept across surfaces of the same format.
     painter: Option<Painter>,
     settings: SurfaceSettings,
@@ -423,6 +525,7 @@ impl Video {
         Self {
             service,
             gpu,
+            attached: None,
             painter,
             settings,
             metrics,
@@ -487,6 +590,9 @@ impl Video {
         self.dirty |= !matches!(m, Msg::EffectListener(_));
         match m {
             Msg::Resize(w, h) => {
+                if let Some(attached) = &mut self.attached {
+                    attached.size = (w, h);
+                }
                 if let Some(gpu) = &mut self.gpu {
                     gpu.resize(&self.service, w, h);
                 }
@@ -503,48 +609,35 @@ impl Video {
                 if let Some(painter) = &mut self.painter {
                     painter.reset_game();
                 }
+                // A surface that could not be made again (after `video.api` changed, or with the
+                // main thread too slow) is tried again when a game comes: on the desktop nothing
+                // else would make it.
+                if self.source.is_some() && self.gpu.is_none() && self.attached.is_some() {
+                    let made = self.make_surface();
+                    self.report_surface(made);
+                }
             }
-            Msg::Attach(target, w, h) => {
+            Msg::Attach(surface) => {
                 // The old surface goes first; the GPU and the painter stay.
                 self.gpu = None;
-                match Gpu::new(
-                    &self.service,
-                    &mut self.painter,
-                    target,
-                    w,
-                    h,
-                    self.settings,
-                ) {
-                    Ok(gpu) => {
-                        {
-                            let mut m = self.metrics.lock();
-                            m.gpu = Some(gpu.info.clone());
-                            m.surface_error = None;
-                        }
-                        self.gpu = Some(gpu);
-                        self.health.set(Part::Surface, None);
-                    }
-                    Err(e) => {
-                        log::error!("native video: surface not usable: {e:#}");
-                        self.metrics.lock().surface_error = Some(format!("{e:#}"));
-                        self.health
-                            .set(Part::Surface, Some(ErrorCode::VideoSurfaceFailed));
-                    }
-                }
+                self.attached = Some(Attached {
+                    size: surface.size(),
+                    origin: SurfaceOrigin::External(surface),
+                });
+                let made = self.make_surface();
+                self.report_surface(made);
             }
             Msg::Detach(ack) => {
                 // Only the surface: the device lives on for the next one. The GPU finishes
-                // what it was given first (a present in flight), then the surface goes.
-                if let Some(d) = self.service.device() {
-                    if let Err(e) = d.device.poll(wgpu::PollType::Wait {
-                        submission_index: None,
-                        timeout: Some(Duration::from_secs(5)),
-                    }) {
-                        log::warn!("native video: the GPU did not finish before the detach: {e}");
-                    }
-                }
+                // what it was given first (a present in flight), then the surface goes, and the
+                // system's surface with it (the system destroys it once this is acknowledged).
+                self.finish_gpu_work("the detach");
                 self.gpu = None;
+                self.attached = None;
                 let _ = ack.send(());
+            }
+            Msg::Reopen(api, done) => {
+                let _ = done.send(self.reopen(api));
             }
             Msg::Inset(inset) => self.inset = inset,
             Msg::Effect(effect) => self.effect = effect,
@@ -566,6 +659,118 @@ impl Video {
                     }
                 }
             }
+        }
+    }
+
+    /// Makes a surface from [`Video::attached`] on the service's GPU, with a painter for it when
+    /// there is none of its format, and draws on it from now on. Nothing to make while detached.
+    /// Reports nothing to `emu://health`: the callers do ([`Video::report_surface`]).
+    fn make_surface(&mut self) -> Result<()> {
+        let Some(attached) = &self.attached else {
+            return Ok(());
+        };
+        let (width, height) = attached.size;
+        let surface = match &attached.origin {
+            SurfaceOrigin::Window(window) => surface_on_main_thread(window, &self.service),
+            SurfaceOrigin::External(surface) => {
+                let target = wgpu::SurfaceTarget::from(surface.clone());
+                self.service.create_surface(target)
+            }
+        }?;
+        let gpu = Gpu::on_surface(
+            &self.service,
+            &mut self.painter,
+            surface,
+            width,
+            height,
+            self.settings,
+        )?;
+        {
+            let mut m = self.metrics.lock();
+            m.gpu = Some(gpu.info.clone());
+            m.surface_error = None;
+        }
+        self.gpu = Some(gpu);
+        Ok(())
+    }
+
+    /// Whether the surface just made can be drawn on, for `emu://health` (`videoSurfaceFailed`).
+    fn report_surface(&self, made: Result<()>) {
+        match made {
+            Ok(()) => self.health.set(Part::Surface, None),
+            Err(e) => {
+                log::error!("native video: surface not usable: {e:#}");
+                self.metrics.lock().surface_error = Some(format!("{e:#}"));
+                self.health
+                    .set(Part::Surface, Some(ErrorCode::VideoSurfaceFailed));
+            }
+        }
+    }
+
+    /// Waits until the GPU finished what it was given (a present in flight), at most 5 s, before
+    /// a surface or the device goes.
+    fn finish_gpu_work(&self, before: &str) {
+        if let Some(d) = self.service.device() {
+            if let Err(e) = d.device.poll(wgpu::PollType::Wait {
+                submission_index: None,
+                timeout: Some(Duration::from_secs(5)),
+            }) {
+                log::warn!("native video: the GPU did not finish before {before}: {e}");
+            }
+        }
+    }
+
+    /// `video.api` changed, between games: lets go of the surface and of the painter (with the
+    /// effect chain: every clone of the device they hold), opens the service again on `api` and
+    /// makes the surface again on it. A surface the new API cannot draw on gives the API up for
+    /// wgpu's own choice, as an API with no GPU does at startup (`graphicsApiUnavailable`).
+    fn reopen(&mut self, api: GraphicsApi) -> Reopened {
+        // A game let go while it hung still renders on the device: nothing is touched, so the
+        // picture stays as it is (`GpuService::reopen` refuses the same way, under its lock).
+        if self.service.busy() {
+            log::warn!(
+                "video.api {}: a game still renders on the GPU, it stays as it is",
+                api.id()
+            );
+            return Reopened::Busy;
+        }
+        self.finish_gpu_work("opening it again");
+        self.gpu = None;
+        self.painter = None;
+        self.dirty = true;
+        let reopened = self.service.reopen(api);
+        if self.attached.is_none() {
+            // Detached (Android in the background): the next surface comes on the new GPU.
+            return reopened;
+        }
+        let made = self.make_surface();
+        // Opened on the API asked for (not already given up for wgpu's choice, not refused).
+        let on_new_api = api != GraphicsApi::Auto && matches!(reopened, Reopened::Done(None));
+        // A main thread too slow to make the window's surface is not the API's fault: the API
+        // stays, and the next game's start makes the surface again (`Msg::Source`).
+        let main_thread = made
+            .as_ref()
+            .err()
+            .is_some_and(|e| e.is::<MainThreadBusy>());
+        if !on_new_api || made.is_ok() || main_thread {
+            self.report_surface(made);
+            return reopened;
+        }
+        if let Err(e) = &made {
+            log::warn!(
+                "video.api {}: the surface is not usable on it ({e:#}), wgpu chooses",
+                api.id()
+            );
+        }
+        let given_up = self.service.reopen_as(GraphicsApi::Auto, api);
+        let made = self.make_surface();
+        self.report_surface(made);
+        let problem = ErrorCode::GraphicsApiUnavailable {
+            api: api.id().to_owned(),
+        };
+        match given_up {
+            Reopened::Done(_) => Reopened::Done(Some(problem)),
+            Reopened::Busy => Reopened::Busy,
         }
     }
 
@@ -842,9 +1047,10 @@ struct GameTexture {
     bind_group: wgpu::BindGroup,
 }
 
-/// `video.api`: the graphics API the GPU is opened on (a restart row: read when the app starts).
-/// A 3DS game renders on the GPU only on Vulkan: on another API it runs in software, as on a
-/// system with no Vulkan (`GpuService::vulkan_lease`, `hwRenderFallback`).
+/// `video.api`: the graphics API the GPU is opened on (read when the app starts and again when a
+/// game starts, `GpuService::api_change`). A 3DS game renders on the GPU only on Vulkan: on
+/// another API it runs in software, as on a system with no Vulkan (`GpuService::vulkan_lease`,
+/// `hwRenderFallback`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, ts_rs::TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export_to = "app/")]
@@ -898,13 +1104,85 @@ impl GraphicsApi {
     }
 }
 
+/// What a game's start does with the GPU for `video.api` ([`api_change`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApiChange {
+    /// The setting names the API the GPU was opened for: nothing to do.
+    Keep,
+    /// The setting changed but `WGPU_BACKEND` decides the backend: only noted, nothing reopened.
+    Note,
+    /// The GPU is opened again on the setting's API ([`Renderer::reopen`], [`GpuService::reopen`]).
+    Reopen,
+}
+
+/// What a game's start does for `video.api`: `opened_for` is the API the GPU was opened for (the
+/// setting's value then, even when it had no GPU and wgpu chose), `wanted` the setting's value
+/// now, `forced` whether the developer knob `WGPU_BACKEND` decides the backend (it wins over the
+/// setting, as at startup). Pure: the caller checks that no game renders on the device.
+pub fn api_change(opened_for: GraphicsApi, wanted: GraphicsApi, forced: bool) -> ApiChange {
+    if wanted == opened_for {
+        ApiChange::Keep
+    } else if forced {
+        ApiChange::Note
+    } else {
+        ApiChange::Reopen
+    }
+}
+
+/// Whether the developer knob `WGPU_BACKEND` picks the backend (the setting is then ignored).
+fn backend_forced() -> bool {
+    std::env::var_os("WGPU_BACKEND").is_some()
+}
+
+/// A wgpu instance on the backend `api` asks for. A backend with no adapter on this system is
+/// given up for wgpu's own choice, and the second value is the error for `emu://health`
+/// (`graphicsApiUnavailable`). `WGPU_BACKEND` wins over `api`.
+fn instance_for(api: GraphicsApi) -> (wgpu::Instance, Option<ErrorCode>) {
+    // No display handle: Windows and Android do not need it, and on Linux Tauri's
+    // one does not match the surface's (MismatchingDisplayHandle).
+    // The environment (WGPU_BACKEND, WGPU_DX12_PRESENTATION_SYSTEM...) picks the backend.
+    let from_env = wgpu::InstanceDescriptor::new_without_display_handle_from_env;
+    match api.backends().filter(|_| !backend_forced()) {
+        None => (wgpu::Instance::new(from_env()), None),
+        Some(backends) => {
+            let mut desc = from_env();
+            desc.backends = backends;
+            let instance = wgpu::Instance::new(desc);
+            let adapters = pollster::block_on(instance.enumerate_adapters(backends));
+            if adapters.is_empty() {
+                log::warn!("video.api {}: no GPU on it, wgpu chooses", api.id());
+                let problem = ErrorCode::GraphicsApiUnavailable {
+                    api: api.id().to_owned(),
+                };
+                (wgpu::Instance::new(from_env()), Some(problem))
+            } else {
+                log::info!("video.api {}: {} GPU(s)", api.id(), adapters.len());
+                (instance, None)
+            }
+        }
+    }
+}
+
+/// The service's instance and the `video.api` value it was opened for.
+struct Opened {
+    instance: wgpu::Instance,
+    /// The setting's value when the instance was made (also when that API had no GPU and wgpu
+    /// chose): what [`api_change`] compares the setting with.
+    api: GraphicsApi,
+}
+
 /// The GPU for the whole run: one per app ([`GpuService::new`]), shared by the native renderer
 /// and the games that render on the GPU (3DS, [`crate::hw_render`]). Its device is made with the
 /// first surface (an adapter that can present to it), or by the first game that needs it when
 /// there is no surface (the webview path, Android before its surface), and kept when surfaces
 /// come and go. The one owner of the device; the painter and the games hold clones.
+///
+/// Opened again on another graphics API only between games ([`GpuService::reopen`]), never
+/// while a game holds a [`VulkanLease`]: a 3DS core's Vulkan objects live on the device.
 pub struct GpuService {
-    instance: wgpu::Instance,
+    /// Replaced only by [`GpuService::reopen`]. Locked after `device` when both are, and held
+    /// only to read or replace it (never across a wgpu call).
+    opened: Mutex<Opened>,
     device: Mutex<Option<ServiceDevice>>,
     /// Taken around every submit and present on the device's queue: a hardware-rendering core
     /// submits on the same `VkQueue` from its own threads.
@@ -946,43 +1224,76 @@ impl GpuService {
         Self::with_api(GraphicsApi::Auto).0
     }
 
-    /// The GPU on the backend `api` asks for (`video.api`, read once at startup). A backend
-    /// with no adapter on this system is given up for wgpu's own choice, and the second value
-    /// is the error for `emu://health` (`graphicsApiUnavailable`). The developer knob
-    /// `WGPU_BACKEND` wins over the setting.
+    /// The GPU on the backend `api` asks for (`video.api` at startup; a game's start may open it
+    /// again, [`Self::reopen`]). A backend with no adapter on this system is given up for wgpu's
+    /// own choice, and the second value is the error for `emu://health`
+    /// (`graphicsApiUnavailable`). The developer knob `WGPU_BACKEND` wins over the setting.
     pub fn with_api(api: GraphicsApi) -> (Arc<Self>, Option<ErrorCode>) {
-        // No display handle: Windows and Android do not need it, and on Linux Tauri's
-        // one does not match the surface's (MismatchingDisplayHandle).
-        // The environment (WGPU_BACKEND, WGPU_DX12_PRESENTATION_SYSTEM...) picks the backend.
-        let from_env = wgpu::InstanceDescriptor::new_without_display_handle_from_env;
-        let forced = std::env::var_os("WGPU_BACKEND").is_some();
-        let mut problem = None;
-        let instance = match api.backends().filter(|_| !forced) {
-            None => wgpu::Instance::new(from_env()),
-            Some(backends) => {
-                let mut desc = from_env();
-                desc.backends = backends;
-                let instance = wgpu::Instance::new(desc);
-                let adapters = pollster::block_on(instance.enumerate_adapters(backends));
-                if adapters.is_empty() {
-                    log::warn!("video.api {}: no GPU on it, wgpu chooses", api.id());
-                    problem = Some(ErrorCode::GraphicsApiUnavailable {
-                        api: api.id().to_owned(),
-                    });
-                    wgpu::Instance::new(from_env())
-                } else {
-                    log::info!("video.api {}: {} GPU(s)", api.id(), adapters.len());
-                    instance
-                }
-            }
-        };
+        let (instance, problem) = instance_for(api);
         let service = Arc::new(Self {
-            instance,
+            opened: Mutex::new(Opened { instance, api }),
             device: Mutex::new(None),
             queue_lock: Arc::default(),
             games: AtomicUsize::new(0),
         });
         (service, problem)
+    }
+
+    /// The instance surfaces and adapters are made on now (a clone: the lock is not held).
+    fn instance(&self) -> wgpu::Instance {
+        self.opened.lock().instance.clone()
+    }
+
+    /// What a game's start does for `video.api` set to `wanted` ([`api_change`]); a change only
+    /// noted (`WGPU_BACKEND` decides) is recorded here, so it is not looked at again.
+    pub fn api_change(&self, wanted: GraphicsApi) -> ApiChange {
+        let mut opened = self.opened.lock();
+        let change = api_change(opened.api, wanted, backend_forced());
+        if change == ApiChange::Note {
+            log::info!(
+                "video.api {}: WGPU_BACKEND decides the backend, the GPU stays",
+                wanted.id()
+            );
+            opened.api = wanted;
+        }
+        change
+    }
+
+    /// Opens the GPU again on `api` (`video.api` changed, before a game starts): a new instance,
+    /// on `api`'s backend or, when it has no GPU here, on wgpu's own choice with the reason, as
+    /// at startup ([`Self::with_api`]). The device goes now (it is made again with the next
+    /// surface or game). The caller has let go of everything made on the old one (the renderer's
+    /// surface and painter, [`Renderer::reopen`]). Refused while a game renders on the device.
+    pub fn reopen(&self, api: GraphicsApi) -> Reopened {
+        self.reopen_as(api, api)
+    }
+
+    /// Whether a game renders on the device now ([`VulkanLease`]): the GPU is not opened again
+    /// meanwhile.
+    fn busy(&self) -> bool {
+        self.games.load(Ordering::Acquire) > 0
+    }
+
+    /// [`Self::reopen`] on `backend`'s instance, recorded as opened for `api`: the renderer gives
+    /// an API whose surface it cannot use up for wgpu's own choice (`backend` automatic) without
+    /// trying it again at every game's start.
+    fn reopen_as(&self, backend: GraphicsApi, api: GraphicsApi) -> Reopened {
+        let mut slot = self.device.lock();
+        // Under the device's lock, as `vulkan_lease` counts the games: none can start meanwhile.
+        if self.games.load(Ordering::Acquire) > 0 {
+            log::warn!(
+                "video.api {}: a game still renders on the GPU, it stays as it is",
+                api.id()
+            );
+            return Reopened::Busy;
+        }
+        // Its last clones go with it (the renderer's were dropped first): the old device, its
+        // queue and, on Vulkan, the raw device a 3DS core rendered on.
+        *slot = None;
+        let (instance, problem) = instance_for(backend);
+        *self.opened.lock() = Opened { instance, api };
+        log::info!("video.api {}: the GPU is opened again", api.id());
+        Reopened::Done(problem)
     }
 
     /// The graphics API the GPU device runs on; `None` before a device is made (the webview
@@ -1026,20 +1337,25 @@ impl GpuService {
         })
     }
 
-    /// A surface for `target`, and whether the device was (re)made for it: on the first
-    /// surface, or when the GPU in use cannot present to this one and no game renders on it.
-    fn surface(
+    /// A surface for `target` on the current instance. Tauri's window only on the main thread
+    /// (from another one its handle blocks); the system's surface anywhere.
+    fn create_surface(
         &self,
         target: wgpu::SurfaceTarget<'static>,
-    ) -> Result<(wgpu::Surface<'static>, bool)> {
-        let surface = self
-            .instance
+    ) -> Result<wgpu::Surface<'static>> {
+        self.instance()
             .create_surface(target)
-            .map_err(|e| anyhow::anyhow!("wgpu surface not created: {e:?}"))?;
+            .map_err(|e| anyhow::anyhow!("wgpu surface not created: {e:?}"))
+    }
+
+    /// Whether the device was (re)made for `surface` (made on the current instance): on the
+    /// first surface, or when the GPU in use cannot present to this one and no game renders on
+    /// it.
+    fn device_for(&self, surface: &wgpu::Surface<'static>) -> Result<bool> {
         let mut slot = self.device.lock();
         if let Some(d) = slot.as_ref() {
-            if d.adapter.is_surface_supported(&surface) {
-                return Ok((surface, false));
+            if d.adapter.is_surface_supported(surface) {
+                return Ok(false);
             }
             log::warn!("native video: the GPU in use cannot present to the new surface");
             anyhow::ensure!(
@@ -1047,16 +1363,17 @@ impl GpuService {
                 "the GPU a running game renders on cannot present to this surface"
             );
         }
-        let adapter =
-            pollster::block_on(self.instance.request_adapter(&wgpu::RequestAdapterOptions {
+        let adapter = pollster::block_on(self.instance().request_adapter(
+            &wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
-                compatible_surface: Some(&surface),
+                compatible_surface: Some(surface),
                 force_fallback_adapter: false,
                 apply_limit_buckets: false,
-            }))
-            .context("no compatible GPU")?;
+            },
+        ))
+        .context("no compatible GPU")?;
         *slot = Some(Self::make_device(adapter)?);
-        Ok((surface, true))
+        Ok(true)
     }
 
     fn device(&self) -> Option<ServiceDevice> {
@@ -1070,14 +1387,15 @@ impl GpuService {
     pub fn vulkan_lease(self: &Arc<Self>) -> Result<VulkanLease> {
         let mut slot = self.device.lock();
         if slot.is_none() {
-            let adapter =
-                pollster::block_on(self.instance.request_adapter(&wgpu::RequestAdapterOptions {
+            let adapter = pollster::block_on(self.instance().request_adapter(
+                &wgpu::RequestAdapterOptions {
                     power_preference: wgpu::PowerPreference::HighPerformance,
                     compatible_surface: None,
                     force_fallback_adapter: false,
                     apply_limit_buckets: false,
-                }))
-                .context("no GPU")?;
+                },
+            ))
+            .context("no GPU")?;
             *slot = Some(Self::make_device(adapter)?);
         }
         let d = slot.as_ref().context("no GPU device")?;
@@ -1160,7 +1478,21 @@ impl Gpu {
         height: u32,
         settings: SurfaceSettings,
     ) -> Result<Self> {
-        let (surface, remade) = service.surface(target)?;
+        let surface = service.create_surface(target)?;
+        Self::on_surface(service, painter, surface, width, height, settings)
+    }
+
+    /// [`Self::new`] on a surface already made on the service's current instance (a window's,
+    /// made on the main thread).
+    fn on_surface(
+        service: &GpuService,
+        painter: &mut Option<Painter>,
+        surface: wgpu::Surface<'static>,
+        width: u32,
+        height: u32,
+        settings: SurfaceSettings,
+    ) -> Result<Self> {
+        let remade = service.device_for(&surface)?;
         if remade {
             *painter = None;
         }
@@ -1196,7 +1528,14 @@ impl Gpu {
             color_space: wgpu::SurfaceColorSpace::Auto,
             view_formats: vec![],
         };
+        // A swapchain the driver refuses (a window another API just presented to) is a wgpu
+        // validation error, a panic on a device with no handler yet (a new one): caught here and
+        // returned, so the caller can fall back (`Video::reopen`, `videoSurfaceFailed`).
+        let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
         surface.configure(device, &config);
+        if let Some(e) = pollster::block_on(scope.pop()) {
+            anyhow::bail!("the surface cannot be configured on this GPU: {e}");
+        }
         if painter.as_ref().map(|p| p.format) != Some(format) {
             *painter = Some(Painter::new(
                 device.clone(),
@@ -1904,6 +2243,23 @@ mod tests {
         ] {
             assert_eq!(GraphicsApi::of_backend(backend), api, "{backend:?}");
         }
+    }
+
+    #[test]
+    fn a_games_start_opens_the_gpu_again_only_when_the_api_changed() {
+        use super::{api_change, ApiChange};
+        use GraphicsApi::{Auto, D3d12, OpenGl, Vulkan};
+        // The setting names the API the GPU was opened for (also one that had no GPU, wgpu
+        // choosing): nothing to do, so a missing API is not tried again at every game.
+        assert_eq!(api_change(Vulkan, Vulkan, false), ApiChange::Keep);
+        assert_eq!(api_change(Auto, Auto, false), ApiChange::Keep);
+        // Another API, automatic included: opened again.
+        assert_eq!(api_change(Auto, D3d12, false), ApiChange::Reopen);
+        assert_eq!(api_change(Vulkan, Auto, false), ApiChange::Reopen);
+        assert_eq!(api_change(D3d12, OpenGl, false), ApiChange::Reopen);
+        // `WGPU_BACKEND` decides the backend: the change is only noted.
+        assert_eq!(api_change(Auto, Vulkan, true), ApiChange::Note);
+        assert_eq!(api_change(Vulkan, Vulkan, true), ApiChange::Keep);
     }
     use emudome_core::screens::{
         compose, Area, Arrangement, Inset, Layout, Rect, Rotation, Scale, ScreenId, Split,
