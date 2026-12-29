@@ -243,7 +243,7 @@ impl Renderer {
             settings,
         )?;
         let attached = Some(Attached {
-            origin: SurfaceOrigin::Window(window),
+            origin: SurfaceOrigin::Window(Box::new(window)),
             size: (width, height),
         });
         Self::start(service, Some(gpu), painter, attached, settings, health)
@@ -418,7 +418,7 @@ const REOPEN_WAIT: Duration = Duration::from_secs(30);
 enum SurfaceOrigin {
     /// Tauri's window (desktop): its surface is made on the main thread, the only one its
     /// handle is available on.
-    Window(tauri::Window),
+    Window(Box<tauri::Window>),
     /// The system's surface (Android's `SurfaceView`), held until it is taken back.
     External(emudome_platform::ExternalSurface),
 }
