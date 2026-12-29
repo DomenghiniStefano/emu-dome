@@ -2006,13 +2006,13 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     /// Changes which whole sync is owed; written only when it changes.
-    fn set_owed(&self, f: impl FnOnce(Option<Owed>) -> Option<Owed>) {
+    fn set_owed(&self, f: impl Fn(Option<Owed>) -> Option<Owed>) {
         let mut state = self.state.lock();
-        let next = f(state.data.owed);
-        if next == state.data.owed {
+        if state.unreadable.is_none() && f(state.data.owed) == state.data.owed {
             return;
         }
-        if let Err(e) = state.change(|d| d.owed = next) {
+        // Worked out inside: a file that could not be read is read again first.
+        if let Err(e) = state.change(|d| d.owed = f(d.owed)) {
             log::warn!("cloud: the sync to run again not kept: {e}");
         }
     }
