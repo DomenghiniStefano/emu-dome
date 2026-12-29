@@ -76,6 +76,7 @@ import { SectionPage } from '@/design-system/components/section-page'
 import { SideNav, type SideNavGroup } from '@/design-system/components/sidenav'
 import { useDsTexts } from '@/design-system/lib/texts'
 import type { GameFocus } from '@/lib/gameDetails'
+import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { keyboardSeen, showNavKeys } from '@/lib/inputMode'
 import { keyWords, loadSchema, lockReason, msg, notYetWired } from '@/lib/settingsModel'
 import { focusInitial, focusToward, ownsArrow, useNavSection } from '@/nav'
@@ -110,6 +111,7 @@ import { settingsSearch } from './settingsSearch'
 import { cloud, signInState } from '@/components/cloud/cloudState'
 import FoldersPage from './FoldersPage.vue'
 import OpeningLayoutRow from './OpeningLayoutRow.vue'
+import { drawnOnPage } from './drawnOnPage'
 import SettingsList from './SettingsList.vue'
 import { LIT_ROW } from './litRow'
 import SettingsResults from './SettingsResults.vue'
@@ -253,6 +255,27 @@ const schemaPage = computed(
     !folded.value,
 )
 
+// ---- The search's results: a row drawn on no page is its own, changed there (drawnOnPage.ts)
+const keyboardKeys = useKeyboardKeys()
+const inline = (e: SettingEntry) =>
+  !drawnOnPage(e, {
+    pad: uiMode.pad !== null,
+    keyboard: keyboardKeys.value,
+    signedIn: signInState(cloud.status, cloud.statusChecked) === 'in',
+  })
+/** What the results need to draw those rows, at the level edited. */
+const resultRows = computed(
+  () =>
+    schema.value && {
+      inline,
+      schema: schema.value,
+      level: effective.value,
+      levelName,
+      scoped: scopeBar.scoped.value,
+      console: 'console' in scope.value ? scope.value.console : null,
+    },
+)
+
 // ---- The categories
 const changedOn = (p: string): number => {
   const s = schema.value
@@ -303,13 +326,18 @@ function closeSearch() {
   void nextTick(() => mainBox.value && focusInitial(mainBox.value))
 }
 /** The search a result was opened from: B on its page goes back to it. `from`: the page it ran
- * over; `sub`: the page under Cloud the result opened, whose way back is to the results too. */
+ * over; `over`: the page the result opened over its own (under Cloud, or «Cartelle dei
+ * giochi»), whose way back is to the results too. */
 const returnTo = shallowRef<{
   query: string
   key: SettingKey
   from: string
-  sub?: Subpage
+  over?: Subpage | 'folders'
 } | null>(null)
+/** The result opened `over`. */
+function openedOver(over: Subpage | 'folders') {
+  if (returnTo.value) returnTo.value = { ...returnTo.value, over }
+}
 async function openResult(key: SettingKey) {
   returnTo.value = { query: query.value, key, from: page.value }
   forgetResults()
@@ -442,8 +470,7 @@ function openSubpage(s: Subpage) {
   subpage.value = s
 }
 async function closeSubpage() {
-  const fromResult = returnTo.value?.sub
-  if (fromResult && fromResult === subpage.value && backToResults()) return
+  if (subpage.value && returnTo.value?.over === subpage.value && backToResults()) return
   saveGame.value = null
   if (subUnder) {
     subpage.value = subUnder
@@ -756,6 +783,7 @@ function choose(key: SettingKey) {
   aside.value = to
 }
 function closeAside() {
+  if (returnTo.value?.over === 'folders' && aside.value === 'folders' && backToResults()) return
   aside.value = null
   if (leaveOnClose()) return
   void nextTick(() =>
@@ -830,7 +858,7 @@ async function lightRow(key: SettingKey | null): Promise<boolean> {
     const sub = subpageForRow(e.key)
     if (sub && opens(sub)) {
       subpage.value = sub
-      if (returnTo.value) returnTo.value = { ...returnTo.value, sub }
+      openedOver(sub)
       ringWhenDrawn()
     }
     return false
@@ -839,6 +867,7 @@ async function lightRow(key: SettingKey | null): Promise<boolean> {
   if (schema.value?.sections.some(s => onFoldersPage(s) && s.keys.includes(e.key))) {
     asideRow = 'library.folders'
     aside.value = 'folders'
+    openedOver('folders')
   }
   await nextTick()
   const el = root.value?.querySelector<HTMLElement>(rowOf(e.key))
@@ -910,6 +939,8 @@ const inNav = ref(false)
 const atConsole = ref(false)
 /** The focus is on a row X does not reset (the game folders): the bar does not name X there. */
 const atNeverReset = ref(false)
+/** The focus is on a setting's row (the search's results mix them with rows that open a page). */
+const atRow = ref(false)
 /** The focus is on a row whose value ◀ ▶ change in place (tvStep.ts `stepsInPlace`); elsewhere
  * (choice cards, a button, the scope bar) they only move, and the bar does not say «Cambia». */
 const atStepped = ref(false)
@@ -924,13 +955,15 @@ function trackFocus(e: FocusEvent) {
     ? { changed: !!bind.querySelector('[data-slot="ed-setting__mark"]') }
     : undefined
   const key = el?.closest<HTMLElement>('[data-setting-key]')?.dataset.settingKey
+  atRow.value = !!key
   const entry = schema.value?.entries.find(e => e.key === key)
   atNeverReset.value = !!entry && neverReset(entry)
   atStepped.value = !!entry && stepsInPlace(entry)
 }
 watchEffect(() => {
   const rowsPage =
-    (!aside.value || aside.value === 'folders') && !searching.value && schemaPage.value
+    (!aside.value || aside.value === 'folders') &&
+    (searching.value ? atRow.value : schemaPage.value)
   const overview = !aside.value && !searching.value && page.value === OVERVIEW
   tvSettingsKeys.value = {
     inNav: inNav.value,
@@ -943,7 +976,7 @@ watchEffect(() => {
       !atNeverReset.value &&
       (rowsPage || (overview && store.recent.value.some(r => r.level === 'global'))),
     levels:
-      (rowsPage && scopeBar.scoped.value && scopeBar.levels.value.length > 1) ||
+      (rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1) ||
       // C02's own scope bar (a09-016 «L2 R2 Livello»).
       (page.value === PAD && !searching.value && remapSteps.value),
   }
@@ -1027,11 +1060,14 @@ watchEffect(() => {
           />
           <div v-else-if="pane === SettingsPane.Search" class="flex flex-col gap-(--d-block-gap)">
             <SettingsResults
-              v-if="searching"
+              v-if="searching && resultRows"
+              v-bind="resultRows"
               :sections="sections"
               :values="values"
               :query="query"
               @open="openResult"
+              @set="store.set"
+              @reset="store.reset"
             />
             <Text v-else :tone="TextTone.Muted">{{ t('settingsUi.searchLead') }}</Text>
           </div>
@@ -1094,11 +1130,14 @@ watchEffect(() => {
                 @back="backFromPage"
               >
                 <SettingsResults
-                  v-if="searching"
+                  v-if="searching && resultRows"
+                  v-bind="resultRows"
                   :sections="sections"
                   :values="values"
                   :query="query"
                   @open="openResult"
+                  @set="store.set"
+                  @reset="store.reset"
                 />
                 <SettingsOverview
                   v-else-if="page === OVERVIEW"

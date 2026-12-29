@@ -185,7 +185,7 @@ vi.mock('@/components/cloud/CloudSettingsPage.vue', () => ({
 }))
 
 /** As the shell holds it: one nav scope, and «Controller e tastiera» the same mount. */
-function show(startInControls = false) {
+function show(startInControls = false, props: Record<string, unknown> = {}) {
   const inControls = ref(startInControls)
   const w = mount(
     defineComponent(() => {
@@ -199,6 +199,7 @@ function show(startInControls = false) {
             inControls: inControls.value,
             onOpenControls: () => (inControls.value = true),
             onLeaveControls: () => (inControls.value = false),
+            ...props,
           }),
         ])
     }),
@@ -251,6 +252,91 @@ beforeEach(() => {
   } as unknown as typeof cloud.status
   cloud.statusChecked = true
   document.body.innerHTML = ''
+})
+
+/** What the user can change: an action is a button, a placement is written by dragging. */
+const CHANGEABLE = catalog.entries.filter(
+  e => !['action', 'touchScreens', 'keyTable'].includes(e.kind),
+)
+const drawn = (key: string) =>
+  document.querySelector(`[data-setting-key="${key}"], [data-setting-keys~="${key}"]`)
+const resultRow = (w: VueWrapper, key: string) =>
+  w.findAllComponents(SettingRow).find(r => (r.element as HTMLElement).dataset.settingKey === key)
+
+describe('SettingsView, every setting the user can change', () => {
+  it.each([
+    ['a controller, signed in', true, true],
+    ['no controller, signed out', false, false],
+  ])(
+    'is on the page its result opens, or changeable in the results (%s)',
+    async (_, pad, signedIn) => {
+      device.pad = pad
+      cloud.status = { ...cloud.status!, signedIn }
+      const { w } = show()
+      await settle()
+      const inResults: string[] = []
+      const lost: string[] = []
+      for (const e of CHANGEABLE) {
+        // Controller shortcuts are captured on a controller: nothing to change them with.
+        if (!pad && e.key === 'pad.combos') continue
+        await search(e.key)
+        const own = resultRow(w, e.key)
+        if (own) {
+          inResults.push(e.key)
+          // Its own row, open at «Tutti i giochi» where the setting has that level.
+          if (e.levels.includes('global') && own.props('locked') !== undefined) lost.push(e.key)
+          continue
+        }
+        await open(e.key)
+        if (!drawn(e.key)) lost.push(e.key)
+        await back()
+        expect(settingsSearch.query, `Back from ${e.key}`).toBe(e.key)
+      }
+      expect(lost).toEqual([])
+      // The rows no page draws.
+      expect(inResults.filter(k => pad || k.startsWith('pad.'))).toEqual(
+        expect.arrayContaining(['pad.toolbar', 'pad.gyro']),
+      )
+      w.unmount()
+    },
+    60_000,
+  )
+
+  it('lists what only the results can change', async () => {
+    const { w } = show()
+    await settle()
+    const inResults: string[] = []
+    for (const e of CHANGEABLE) {
+      await search(e.key)
+      if (resultRow(w, e.key)) inResults.push(e.key)
+    }
+    expect(inResults).toEqual([
+      'pad.toolbar',
+      'pad.tbedge',
+      'pad.tblock',
+      'pad.tbtools',
+      'pad.gyro',
+      'pad.pointer',
+    ])
+    w.unmount()
+  }, 60_000)
+
+  it('a setting with no «Tutti i giochi» level is set from a game’s page', async () => {
+    // `pad.gyro` is a console's or a game's: the level of the page the search runs over.
+    const game = { scope: { level: 'game', console: 'nds', game: 'nds:01' }, title: 'Game' }
+    const { w } = show(false, { game, startPage: 'screens' })
+    await settle()
+    await search('pad.gyro')
+    const row = resultRow(w, 'pad.gyro')!
+    expect(row.props('locked')).toBeUndefined()
+    await new Promise(r => setTimeout(r, 2))
+    ;(row.element as HTMLElement)
+      .querySelector<HTMLElement>('[role="radio"]:not([aria-checked="true"])')!
+      .click()
+    await settle()
+    expect(stored.set).toHaveBeenCalledWith('pad.gyro', game.scope, expect.any(String))
+    w.unmount()
+  })
 })
 
 describe('SettingsView, a result on «Controller e tastiera»', () => {
