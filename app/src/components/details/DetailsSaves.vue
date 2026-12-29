@@ -16,7 +16,7 @@
 // A deleted slot gives the focus to the row now in its place once the saves are loaded again.
 //
 // Controller / keyboard: the shell's nav scope; the slots' Menu and Dialogs open their own.
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore, Upload } from '@lucide/vue'
 import { emu, type GameSaves, type LibraryGame } from '@/emu'
@@ -33,6 +33,7 @@ import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import { focusInitial } from '@/nav'
 import SaveSlot from '@/components/saves/SaveSlot.vue'
 import { loadGameSaves, newestQuick } from './gameSaves'
+import { tvSlotAt } from './tvSlotAt'
 import GameCloudRow from './GameCloudRow.vue'
 
 const props = defineProps<{ game: LibraryGame }>()
@@ -111,6 +112,13 @@ async function restore(name: string) {
   emit('changed')
 }
 
+// ---- TV's keys' bar on a slot's row ----
+function trackFocus(e: FocusEvent) {
+  const el = e.target instanceof Element ? e.target : null
+  tvSlotAt.value = !!el?.closest('[data-slot="ed-slotrow__hit"]')
+}
+onBeforeUnmount(() => (tvSlotAt.value = false))
+
 // ---- The focus after a delete ----
 const root = ref<HTMLElement | null>(null)
 // The deleted slot's place in the list and its game: another game's saves arriving later must not
@@ -138,7 +146,12 @@ watch(saves, async () => {
 </script>
 
 <template>
-  <div ref="root" class="grid grid-cols-(--d-details-saves-cols) items-start gap-(--d-block-gap)">
+  <div
+    ref="root"
+    class="grid grid-cols-(--d-details-saves-cols) items-start gap-(--d-block-gap)"
+    @focusin="trackFocus"
+    @focusout="tvSlotAt = false"
+  >
     <GameCloudRow class="col-span-full" :game="game" @cloud="emit('cloud')" />
 
     <LabelledBlock

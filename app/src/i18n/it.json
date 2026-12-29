@@ -21,7 +21,8 @@
       "change": "Cambia",
       "levels": "Livello",
       "console": "Cambia console",
-      "bind": "Cambia pulsante"
+      "bind": "Cambia pulsante",
+      "more": "Altre azioni"
     },
     "ask": {
       "connect": {

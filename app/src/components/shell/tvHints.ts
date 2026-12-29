@@ -47,7 +47,11 @@ export function tvHints(
   showingDetails = false,
   at: LibraryAt = 'cover',
   keys: SettingsKeys = { inNav: false, change: true, reset: true, levels: true },
+  onSlot = false,
 ): TvHint[] {
+  // A quick save's row in a game's details (a03-027): «A Apri · Altre azioni · B Indietro», the
+  // actions on X, the button that opens them.
+  if (showingDetails && onSlot) return [OPEN, { actions: ['more'], label: 'tv.hint.more' }, BACK]
   if (place === 'library') return showingDetails ? [CHOOSE, BACK] : LIBRARY[at]
   if (place !== 'settings') return [CHOOSE, BACK]
   if (keys.inNav) return [CHOOSE, SEARCH]

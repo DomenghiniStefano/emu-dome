@@ -21,7 +21,8 @@
       "change": "Change",
       "levels": "Level",
       "console": "Change console",
-      "bind": "Change button"
+      "bind": "Change button",
+      "more": "More actions"
     },
     "ask": {
       "connect": {

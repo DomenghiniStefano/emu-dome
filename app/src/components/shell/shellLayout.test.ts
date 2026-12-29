@@ -162,3 +162,13 @@ describe('tvHints on a button row of C02 (a09-016)', () => {
     expect(at(false)).toEqual(['tv.hint.bind', 'tv.hint.back', 'tv.hint.levels'])
   })
 })
+
+describe('tvHints on a slot row (a03-027)', () => {
+  it('A opens it, X its other actions, B goes back', () => {
+    expect(tvHints('library', true, 'cover', undefined, true).map(h => h.label)).toEqual([
+      'tv.hint.open',
+      'tv.hint.more',
+      'tv.hint.back',
+    ])
+  })
+})

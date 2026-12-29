@@ -61,6 +61,7 @@ import type { StartAt } from '@/components/game/useGameLaunch'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
+import { tvSlotAt } from '@/components/details/tvSlotAt'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
@@ -360,7 +361,13 @@ provideShellJump(j => {
 const hints = computed(() =>
   uiMode.ask
     ? tvAskHints(uiMode.ask)
-    : tvHints(section.value, details.value !== null, tvLibraryAt.value, tvSettingsKeys.value),
+    : tvHints(
+        section.value,
+        details.value !== null,
+        tvLibraryAt.value,
+        tvSettingsKeys.value,
+        tvSlotAt.value,
+      ),
 )
 </script>
 
