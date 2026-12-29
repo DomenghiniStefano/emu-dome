@@ -299,16 +299,25 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          saves_move.rs (the saves' folder of this device, «Cartella dei salvataggi»,
                          `saves.savedir`, #511: `<app local data>/saves-location.json` (none: EmuDome's
                          own `<app data>/saves`), per device, never synced; `locate` at start (an
-                         unreadable file: EmuDome's own folder and `savesLocationUnreadable`, never
-                         written over; a chosen folder not there: `savesFolderMissing`); the move:
-                         `check` refuses before any write (same folder, inside it or holding it, a
-                         folder with files of its own, a 3DS game's files too long under it, no room),
-                         the journal `saves-move.json` first, the folder chosen stamped, each file
-                         copied with its modification time, fsync'd and checked by size + MD5 (data_move's
-                         `fingerprint`), links not followed, then the location written (the one
-                         moment the saves move), then `finish` removes only the old files whose copy
-                         has the same size and time; an interrupted move leaves the old folder in use
-                         and goes on when the same folder is chosen again; unit-tested)
+                         unreadable file: `savesLocationUnreadable`, never written over; a chosen folder
+                         not there: `savesFolderMissing`; `Located::ready` says whether the saves can be
+                         used now, looked at each time); only EmuDome's entries move (the console folders,
+                         `cores.json`, `screenshots/`, `backups/`: `is_emudome_entry`), anything else in a
+                         folder is never moved nor removed, counted as `others`; the move: `check` refuses
+                         before any write (from a chosen folder not there, same folder, inside it or
+                         holding it, a folder holding EmuDome saves that are not these (a stamp counts only
+                         with its journal), a 3DS game's files too long under it, no room), the journal
+                         `saves-move.json` first, on the way back what an earlier move left in EmuDome's
+                         folder set aside whole as `saves-leftover-<ms>` beside it, the folder chosen
+                         stamped, each file copied with its modification time, fsync'd and checked by
+                         size + MD5 (data_move's `fingerprint`; a copy a resumed move keeps gets its time
+                         and an fsync too), the new folders fsync'd, links not followed, then the location
+                         written (the one moment the saves move), then `finish` removes only the old files
+                         whose copy has the same size and time, never through two names of one folder; an
+                         interrupted move leaves the old folder in use and goes on when the same folder
+                         is chosen again; a start keeps the journal while it cannot finish; `relocate`
+                         points the saves at a folder that holds them when the chosen one is gone, an
+                         unreadable location file set aside first; unit-tested)
                          bios/ (the user's own BIOS / firmware, `bios.*`: mod.rs slots, check by size + MD5
                          / firmware header / DSi footer (identification only, never a source), assess,
                          status, plan; one table per core in bios/<core>.rs with its policy (melonDS DS:
@@ -725,13 +734,19 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          dirs.rs (the data folders: Tauri's, EMUDOME_DATA_DIR, or the old identifier's for a
                          run whose copy did not finish), data_move.rs (that copy, first thing in setup)
                          saves_folder.rs («Cartella dei salvataggi», #511: `locate` at setup gives
-                         `AppState::save_dir` (the one place the saves' folder is read, a `Mutex` a move
-                         changes), its problem on the health (`Part::SavesFolder`); `saves_location`,
-                         `saves_pick_folder`, `saves_move` (desktop only; refused while a game opens, is
-                         open or closing: `AppState::opening` held for the whole move; refused while a
-                         Drive run is under way: `CloudService::hold_runs` held for it, then
-                         `set_saves_root`; progress on `saves://move-progress`; the copy and its checks
-                         are `emudome_core::saves_move`'s))
+                         `AppState::saves` (a `Located` a move or a relocation changes), its problem on
+                         the health (`Part::SavesFolder`); `AppState::saves_ready` is what reads and
+                         writes the saves ask (game open, saves, cheats, storage deletes, the sync's
+                         `SavesRoot` closure): refused while a move runs (`savesMoveRunning`), the location
+                         file is unreadable or the chosen folder not there, a chosen folder never made;
+                         `saves_location` (with the live `problem`), `saves_pick_folder`, `saves_move`
+                         (desktop only; refused while another runs, after a game was let go
+                         (`savesMoveNeedsRestart`), while a game opens, is open or closing:
+                         `AppState::opening` held for the whole move; refused while a Drive run is under
+                         way, even between two games of a sync: `CloudService::hold_runs` held for it;
+                         progress on `saves://move-progress`; the copy and its checks are
+                         `emudome_core::saves_move`'s), `saves_relocate` (the saves looked for in a folder
+                         that holds them, nothing copied))
                          library.rs (library commands, background scans, library://scan and library://changed,
                          play time (counted only while the core runs: `play_clock.rs`, a pure `Stopwatch`
                          fed by a `Sampler` thread from `Stats::paused`, which every pause source sets
@@ -814,8 +829,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (useScanSnackbar) says it in the library; «Cartella dei salvataggi», #511:
                          SavesFolderRow, the row SettingRow draws for `saves.savedir` (the folder as its sub,
                          locked on the phone), SavesFolderDialog (where the saves are, the confirmation, the
-                         move with its Progress, a refusal in its note), useSavesFolder (the bridge's
-                         `saves.location / pickFolder / move / onMoveProgress`), savesFolder.ts pure,
+                         move with its Progress, a refusal in its note; when their folder is gone, «Scegli dove
+                         sono…» / «Usa la cartella di EmuDome», nothing copied), useSavesFolder (the bridge's
+                         `saves.location / pickFolder / move / relocate / onMoveProgress`), savesFolder.ts pure,
                          tested), controls,
                          quick-menu (Ridisegno 2 · 10, package «06 · Menu rapido»: the phone upright a sheet at 66 % with its
                          handle (a drag up grows it, down closes the menu) and «Tira su per vedere tutto»; elsewhere a side panel
