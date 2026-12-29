@@ -19,6 +19,8 @@ withDefaults(
     /** The cover's picture the pixels are cut from; none: the game's colour. */
     src?: string
     label?: string
+    /** «1 di 2», on the bar's right. */
+    detail?: string
     value?: number | null
     outcome?: ProgressOutcome
   }>(),
@@ -26,6 +28,7 @@ withDefaults(
     colour: null,
     src: undefined,
     label: undefined,
+    detail: undefined,
     value: null,
     outcome: ProgressOutcome.Running,
   },
@@ -44,7 +47,7 @@ const titleId = useId()
     <GameClose :state :src />
     <h1 :id="titleId" data-slot="ed-hero__title" :class="heroTitleVariants()">{{ title }}</h1>
     <div :class="SCENE_COLUMN">
-      <Progress v-if="label" :label :value :outcome :class="SCENE_BAR" />
+      <Progress v-if="label" :label :detail :value :outcome :class="SCENE_BAR" />
     </div>
   </section>
 </template>

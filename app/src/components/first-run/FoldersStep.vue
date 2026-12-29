@@ -53,6 +53,11 @@ const folders = computed(() =>
 )
 /** The folder the search or the empty result is about: the last one added. */
 const lastFolder = computed(() => folders.value.at(-1)?.name)
+/** The one the search is in now (its events name it), else the last one added. */
+const searchedFolder = computed(() => {
+  const name = library.progress?.folder
+  return name ? streamer.folder(name) : lastFolder.value
+})
 const found = computed(() => library.progress?.found ?? 0)
 const tiles = computed(() => stepTiles(library.games))
 const games = computed(() => library.games.length)
@@ -89,12 +94,12 @@ const addSize = computed(() => (props.touch ? ButtonSize.Medium : ButtonSize.Sma
   <OnbHead :title-id="titleId" :title="title" :console="t('firstRun.stepOf', { n: 1, total: 3 })">
     <!-- The folder picked is named once the library lists it (the search starts before). -->
     <i18n-t
-      v-if="state === 'search' && lastFolder"
+      v-if="state === 'search' && searchedFolder"
       keypath="firstRun.games.searchIn"
       scope="global"
     >
       <template #folder>
-        <b>{{ lastFolder }}</b>
+        <b>{{ searchedFolder }}</b>
       </template>
     </i18n-t>
     <template v-else-if="state === 'found'">{{ t('firstRun.games.foundLead') }}</template>

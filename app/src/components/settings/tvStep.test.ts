@@ -50,7 +50,11 @@ describe('tvStep', () => {
     }
     expect(tvStep(entry(segments), 'a', 1)).toBeNull()
     expect(
-      tvStep(entry({ type: 'slider', min: 0, max: 10, step: 1, unit: 'percent' }), 5, 1),
+      tvStep(
+        entry({ type: 'slider', min: 0, max: 10, step: 1, unit: 'percent', values: [] }),
+        5,
+        1,
+      ),
     ).toBeNull()
   })
   it("skips an option the console's games cannot use, as the list disables it", () => {
@@ -100,7 +104,9 @@ describe('stepsInPlace', () => {
   it('a switch, a slider, the colours, segments and a short list change with ◀ ▶', () => {
     expect(stepsInPlace(entry({ type: 'toggle' }))).toBe(true)
     expect(
-      stepsInPlace(entry({ type: 'slider', min: 0, max: 100, step: 5, unit: 'percent' })),
+      stepsInPlace(
+        entry({ type: 'slider', min: 0, max: 100, step: 5, unit: 'percent', values: [] }),
+      ),
     ).toBe(true)
     expect(stepsInPlace(entry({ type: 'colour', swatches: ['#fff'] }))).toBe(true)
     expect(stepsInPlace(entry(styled('segments')))).toBe(true)

@@ -12,6 +12,7 @@ import {
   progressOf,
   spaceBar,
   statusLine,
+  cloudBarDetail,
   cloudStateOf,
   cloudToSay,
   transferKey,
@@ -223,6 +224,12 @@ describe('transfers', () => {
     expect(cloudStateOf(status({ chooseFolder: true }), null)).toBe(CloudState.Attention)
     // Games not on Drive yet go up at the next sync: nothing to do.
     expect(cloudStateOf(status({ pending: [id('a')] }), null)).toBe(CloudState.Ok)
+  })
+
+  it('names when it last synced only while up to date', () => {
+    expect(cloudBarDetail(CloudState.Ok, status({ lastSync: 5 }))).toBe(5)
+    expect(cloudBarDetail(CloudState.Sync, status({ lastSync: 5 }))).toBeNull()
+    expect(cloudBarDetail(CloudState.Ok, status({ lastSync: 5, pending: [id('a')] }))).toBeNull()
   })
 
   it('a screen reader hears a sync start and how it ended, nothing else', () => {

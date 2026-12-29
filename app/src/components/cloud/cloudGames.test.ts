@@ -8,6 +8,7 @@ import {
   filterGames,
   gamePlace,
   gamesStale,
+  deviceUpdated,
   otherDevices,
   rowAction,
   rowMenu,
@@ -171,5 +172,20 @@ describe('gamesStale', () => {
     expect(gamesStale(1000, 1000 + GAMES_MAX_AGE_MS)).toBe(true)
     // A clock set back: read again rather than trust a time in the future.
     expect(gamesStale(5000, 1000)).toBe(true)
+  })
+})
+
+describe('deviceUpdated', () => {
+  const devices = [
+    { name: 'PC', updated: 5, thisDevice: true },
+    { name: 'Phone', updated: 7, thisDevice: false },
+    { name: 'Phone', updated: 9, thisDevice: false },
+    { name: 'Deck', updated: null, thisDevice: false },
+  ]
+
+  it('gives this device its own date and a name the newest of its lists', () => {
+    expect(deviceUpdated(devices, { thisDevice: true })).toBe(5)
+    expect(deviceUpdated(devices, { name: 'Phone' })).toBe(9)
+    expect(deviceUpdated(devices, { name: 'Deck' })).toBeNull()
   })
 })

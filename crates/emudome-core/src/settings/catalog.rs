@@ -11,6 +11,7 @@
 //! Slider ranges and steps, the chips' defaults and the per-option platforms are the design's
 //! (design review of 2026-11-17, Trello #26).
 
+use super::core_values::DAY_OFFSETS;
 use super::schema::{
     ActionStyle, BindingTable, ChoiceStyle, DefaultRule, DefaultValue, Device, Entry, Kind, Levels,
     PageGroup, Platform, Section, ShowIf, Unit,
@@ -215,6 +216,7 @@ const fn slider(
             max,
             step,
             unit,
+            values: &[],
         },
         DefaultValue::Int(default),
         levels,
@@ -704,7 +706,20 @@ pub static ENTRIES: &[Entry] = &[
     // Azahar declare no clock option (`CoreProfile::unsupported_settings`). «Shifted» is an
     // offset from the device's clock, «Fixed» a date and time; the core reads both at start.
     seg("saves.rtc", &["real", "offset", "fixed"], "real", GM),
-    slider("saves.rtcdays", 0, (-364, 364, 1), Unit::Days, GM).show_if("saves.rtc", &["offset"]),
+    // Only the offsets the DS clock takes are offered (a11-015); the core rounds any other.
+    e(
+        "saves.rtcdays",
+        Kind::Slider {
+            min: -364,
+            max: 364,
+            step: 1,
+            unit: Unit::Days,
+            values: DAY_OFFSETS,
+        },
+        DefaultValue::Int(0),
+        GM,
+    )
+    .show_if("saves.rtc", &["offset"]),
     slider("saves.rtchours", 0, (-23, 23, 1), Unit::Hours, GM).show_if("saves.rtc", &["offset"]),
     slider("saves.rtcminutes", 0, (-59, 59, 1), Unit::Minutes, GM)
         .show_if("saves.rtc", &["offset"]),
@@ -1035,7 +1050,7 @@ pub static ENTRIES: &[Entry] = &[
     .for_consoles(&[ConsoleId::Gb, ConsoleId::Gbc]),
     sel(
         "consoles.gbpal",
-        &["green", "pocket", "light", "gbc"],
+        &["green", "gray", "pocket", "light", "gbc"],
         "green",
         CG,
     )

@@ -139,6 +139,7 @@
     "scan": {
       "title": "Ricerca dei giochi in corso",
       "scene": "Ricerca in corso",
+      "in": "Nella cartella {folder}",
       "found": "Ancora nessun gioco trovato | 1 gioco trovato | {found} giochi trovati"
     },
     "added": {
@@ -151,11 +152,12 @@
     },
     "unreachable": {
       "title": "Una cartella dei giochi non è raggiungibile",
-      "text": "La cartella {path} non è raggiungibile. Forse il disco è scollegato. | La cartella {path} non è raggiungibile. Forse il disco è scollegato. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile. Forse il disco è scollegato. I {count} giochi che contiene non si avviano.",
-      "textPhone": "La cartella {path} non è raggiungibile. Forse hai tolto la scheda SD. | La cartella {path} non è raggiungibile. Forse hai tolto la scheda SD. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile. Forse hai tolto la scheda SD. I {count} giochi che contiene non si avviano.",
-      "choose": "Scegli un’altra cartella…",
-      "hint": "Quando ricolleghi il disco, EmuDome aggiorna la Libreria.",
-      "hintPhone": "Rimetti la scheda SD e riapri EmuDome."
+      "text": "La cartella {path} non è raggiungibile. Forse l’hai spostata o cancellata.",
+      "choose": "Scegli un’altra cartella…"
+    },
+    "disconnected": {
+      "text": "La cartella {path} è su un disco scollegato. Ricollega il disco per giocare.",
+      "textPhone": "La cartella {path} è sulla scheda SD. Rimetti la scheda per giocare."
     },
     "permissionLost": {
       "text": "EmuDome non ha più il permesso di leggere la cartella {path}. Sceglila di nuovo. Giochi e salvataggi restano come sono.",
@@ -432,6 +434,7 @@
     }
   },
   "cloud": {
+    "syncedAt": "sincronizzato {when}",
     "signedOut": {
       "title": "Collega Google Drive",
       "lead": "Gioca sul computer e continua sul telefono. EmuDome salva tutto in una cartella del tuo Google Drive.",
@@ -595,7 +598,12 @@
       "desk": "Questo computer",
       "phone": "Questo telefono",
       "tv": "Questa TV",
-      "games": "{n} gioco | {n} giochi"
+      "games": "{n} gioco | {n} giochi",
+      "updated": {
+        "today": "aggiornato oggi",
+        "yesterday": "aggiornato ieri",
+        "on": "aggiornato il {date}"
+      }
     },
     "activity": {
       "about": "{title}: {what}",
@@ -885,7 +893,7 @@
     "settingInvalidValue": "Il valore di «{name}» non è valido. EmuDome usa quello predefinito.",
     "settingsWriteFailed": "EmuDome non ha salvato le impostazioni. {cause}",
     "settingsReadFailed": "Il file delle impostazioni non si legge. EmuDome non ha salvato la modifica e ha lasciato il file com’era. {cause}",
-    "libraryFolderUnreachable": "La cartella {path} non si apre. Forse l’hai spostata o cancellata, oppure è su una scheda o un disco scollegato. Ricollegala o scegli un’altra cartella.",
+    "libraryFolderUnreachable": "La cartella {path} non si apre. Forse l’hai spostata o cancellata. Scegli un’altra cartella.",
     "libraryFolderPermissionLost": "EmuDome non ha più il permesso di leggere la cartella {path}. Scegli di nuovo la cartella dalla Libreria. Giochi e salvataggi restano come sono.",
     "libraryFolderBlocked": "Android non lascia più leggere a EmuDome la cartella {path}, quindi questo gioco non si avvia. Sposta i giochi in una sottocartella e sceglila, oppure scegli i file uno per uno. Salvataggi e tempo di gioco restano come sono.",
     "libraryGameUnknown": "Questo gioco non è più nella Libreria. Cerca di nuovo i giochi dalla Libreria.",
@@ -970,7 +978,8 @@
     "padMappingRefused": "Il sistema non ha accettato questa configurazione del controller, quindi EmuDome non ha salvato niente. Ricomincia, oppure riavvia EmuDome e riprova.",
     "padMappingsWriteFailed": "EmuDome non ha salvato la configurazione del controller. Funziona solo finché EmuDome resta aperto. {cause}",
     "padMappingsReadFailed": "Le configurazioni dei controller salvate non si leggono. EmuDome non ne usa nessuna e ha lasciato il file com’era. {cause}",
-    "cheatMalformed": "La riga {line} di un codice trucco non è scritta bene. Controlla il codice."
+    "cheatMalformed": "La riga {line} di un codice trucco non è scritta bene. Controlla il codice.",
+    "libraryFolderDisconnected": "La cartella {path} è su un disco o una scheda non collegati. Ricollega il disco o rimetti la scheda per giocare."
   },
   "errorCauses": {
     "data": {
@@ -1626,7 +1635,7 @@
       },
       "rtcdays": {
         "name": "Sposta di giorni",
-        "desc": "Lo spostamento parte dalla data e dall’ora di questo dispositivo. Oltre i 14 giorni il gioco usa il valore più vicino tra 30, 60, 90, 120, 150, 180 e 364."
+        "desc": "Lo spostamento parte dalla data e dall’ora di questo dispositivo. Oltre i 14 giorni puoi scegliere solo 30, 60, 90, 120, 150, 180 o 364."
       },
       "rtchours": {
         "name": "Sposta di ore",
@@ -2011,6 +2020,7 @@
           "none": "Nessuna cartella scelta",
           "noneText": "Aggiungi la cartella dove tieni i tuoi giochi.",
           "unreachable": "Non raggiungibile",
+          "disconnected": "Disco scollegato",
           "permissionLost": "Permesso di lettura tolto",
           "blocked": "Android non la fa leggere"
         }
@@ -2359,6 +2369,7 @@
         "desc": "La palette usata per i giochi in bianco e nero.",
         "option": {
           "green": "Verde originale",
+          "gray": "Grigio",
           "pocket": "Grigi del Game Boy Pocket",
           "light": "Game Boy Light",
           "gbc": "Colori automatici del Game Boy Color"
@@ -2791,6 +2802,7 @@
     "stepAuto": "Slot automatico",
     "stepQuick": "Slot rapido",
     "stepInGame": "Salvataggio del gioco",
+    "stepCount": "{n} di {total}",
     "resumeTitle": "Riprendere da dove eri?",
     "resumeMeta": "{title} · {console}",
     "resumeWhenAuto": "Il salvataggio automatico è {when}.",

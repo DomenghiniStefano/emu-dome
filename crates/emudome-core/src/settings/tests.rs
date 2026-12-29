@@ -2650,6 +2650,24 @@ fn gbc_console_level_changes_reach_the_core_and_not_gb() {
 }
 
 #[test]
+fn the_grey_palette_is_mgbas_grayscale_without_a_hardware_preset() {
+    let dir = TestDir::new("gb-core-grey");
+    let mut s = settings(&dir);
+    let gb = Scope::Console {
+        console: ConsoleId::Gb,
+    };
+    s.set("consoles.gbpal", &gb, Value::Text("gray".into()))
+        .unwrap();
+    let out = gb_options(s, ConsoleId::Gb);
+    for pair in pairs(&[
+        ("mgba_gb_colors", "Grayscale"),
+        ("mgba_gb_colors_preset", "0"),
+    ]) {
+        assert!(out.contains(&pair), "{pair:?} missing from {out:?}");
+    }
+}
+
+#[test]
 fn every_gb_choice_maps_to_an_mgba_value() {
     // Every option id of the catalogue's GB entries has a core value: a new id without one
     // would silently leave the core on its default.
@@ -3005,6 +3023,13 @@ fn a_date_and_time_is_a_real_minute_within_the_entry_years() {
     assert_eq!(range("saves.rtcdays"), (-364, 364));
     assert_eq!(range("saves.rtchours"), (-23, 23));
     assert_eq!(range("saves.rtcminutes"), (-59, 59));
+    // Only the days the core takes are offered; one saved between them is still read.
+    let days = entry("saves.rtcdays").unwrap();
+    assert!(matches!(
+        days.kind,
+        Kind::Slider { values, .. } if values == super::core_values::DAY_OFFSETS
+    ));
+    assert!(days.accepts_value(&Value::Int(45)));
 }
 
 #[test]

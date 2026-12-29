@@ -6,8 +6,8 @@
 // stopped (E12, slower than normal, is the HUD's badge and Snackbar, not a Dialog). State in gameFlow.ts;
 // App.vue reacts to the emitted choices.
 import { computed, ref, watch } from 'vue'
-import { useI18n } from '@/i18n/typed'
-import type { GameInfo, LibraryGame } from '@/emu'
+import { useI18n, type MessageKey } from '@/i18n/typed'
+import type { ClosingStep, GameInfo, LibraryGame } from '@/emu'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { CloseState, GameOpen, OpenState } from '@/design-system/components/game-open'
 import { Progress, ProgressOutcome } from '@/design-system/components/progress'
@@ -97,13 +97,25 @@ const closing = computed(() => {
   const l = flow.launching
   return l ? { title: l.title, saved: null, game: l.game } : null
 })
-// What the close writes (`savedOnClose`), as the frame's bar names its step; Rust tells no step
-// while it runs, so the bar names them all.
+const STEP_NAMES: Record<ClosingStep, MessageKey> = {
+  gameSave: 'flow.stepInGame',
+  autoSave: 'flow.stepAuto',
+  quickSlot: 'flow.stepQuick',
+}
+// The frame's bar names the write running and counts it («Slot automatico», «1 di 2»): the writes
+// `emu://closing` names, out of the ones the close makes (`savedOnClose`). Before the first is
+// named, the bar names them all, uncounted.
 const closeSteps = computed(() => {
   const saved = closing.value?.saved ?? null
-  const first =
+  const state =
     saved === 'auto' ? [t('flow.stepAuto')] : saved === 'quick' ? [t('flow.stepQuick')] : []
-  return [...first, t('flow.stepInGame')].join(' · ')
+  const running = flow.closeSteps.at(-1)
+  if (!running) return { label: [...state, t('flow.stepInGame')].join(' · '), detail: undefined }
+  const total = state.length + 1
+  return {
+    label: t(STEP_NAMES[running]),
+    detail: total > 1 ? t('flow.stepCount', { n: flow.closeSteps.length, total }) : undefined,
+  }
 })
 const closeScene = computed(() => {
   const c = closing.value
@@ -117,7 +129,8 @@ const closeScene = computed(() => {
     state: nothing ? CloseState.Step2 : closeStateOf(flow.closePhase, slot),
     colour: c.game?.colour ?? null,
     src: c.game ? coverOf(c.game).src : undefined,
-    label: nothing ? undefined : saved ? t('closing.saved') : closeSteps.value,
+    label: nothing ? undefined : saved ? t('closing.saved') : closeSteps.value.label,
+    detail: nothing || saved ? undefined : closeSteps.value.detail,
     value: saved ? 100 : null,
     outcome: saved ? ProgressOutcome.Done : ProgressOutcome.Running,
   }
@@ -125,7 +138,9 @@ const closeScene = computed(() => {
 // The scenes' live region (item 45: always in the page, so the first message is read).
 const sceneStatus = computed(() =>
   closeScene.value
-    ? [closeScene.value.title, closeScene.value.label].filter(Boolean).join(' · ')
+    ? [closeScene.value.title, closeScene.value.label, closeScene.value.detail]
+        .filter(Boolean)
+        .join(' · ')
     : flow.launching
       ? `${flow.launching.title} · ${t(flow.launching.ready ? 'flow.ready' : 'flow.starting')}`
       : '',
@@ -162,8 +177,7 @@ const sceneStatus = computed(() =>
     @answer="a => emit('closeAnswer', a)"
   />
 
-  <!-- G14: the scene follows the close flow's phases; the bar names what the close writes (Rust
-       tells no step, only the phases). It stays behind ClosingAsk (slow or failed save) as
+  <!-- G14: the scene follows the close flow's phases; the bar names the write running. It stays behind ClosingAsk (slow or failed save) as
        a04-016 / -017 draw it, and replaces the desktop's «Salvataggio in corso» Snackbar
        (a04-018). -->
   <GameScene v-if="closeScene" v-bind="closeScene" />

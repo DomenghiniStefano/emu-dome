@@ -159,9 +159,9 @@ describe('a scan (L11)', () => {
     bridge.get.mockResolvedValue(answer([game('a')]))
     await startLibrary()
     scan({ phase: 'started' } as LibraryScanEvent)
-    scan({ phase: 'progress', checked: 3, found: 2 } as LibraryScanEvent)
+    scan({ phase: 'progress', checked: 3, found: 2, folder: 'Giochi' } as LibraryScanEvent)
     expect(library.scanning).toBe(true)
-    expect(library.progress).toEqual({ checked: 3, found: 2 })
+    expect(library.progress).toEqual({ checked: 3, found: 2, folder: 'Giochi' })
     bridge.get.mockResolvedValue(answer([game('a'), game('b'), game('c', 'nds'), game('d', 'nds')]))
     scan(done(3))
     await flush()
@@ -436,6 +436,20 @@ describe('unavailableError', () => {
     expect(unavailableError(at('D:/Old'), folders, 'Chosen folder')).toEqual({
       code: 'libraryFolderUnreachable',
       params: { path: 'D:/Old' },
+    })
+  })
+
+  it('tells a disk that is not there apart from a folder that is gone', () => {
+    const usb: LibraryFolder = {
+      path: 'E:/Games',
+      name: 'E:/Games',
+      title: 'Games',
+      picked: false,
+      access: 'disconnected',
+    }
+    expect(unavailableError(at(usb.path), [usb], 'Chosen folder')).toEqual({
+      code: 'libraryFolderDisconnected',
+      params: { path: 'E:/Games' },
     })
   })
 

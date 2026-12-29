@@ -251,6 +251,18 @@ pub struct CloudGame {
     pub devices: Vec<String>,
 }
 
+/// One device of «Dispositivi», from its library list on Drive. TypeScript: `CloudDevice`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/", rename = "CloudDevice")]
+pub struct CloudDevice {
+    pub name: String,
+    /// When it last wrote its list (Unix ms); `None`: the list does not say, or this device has
+    /// none on Drive yet.
+    pub updated: Option<u64>,
+    pub this_device: bool,
+}
+
 /// What an action did to a game's file, so its row is answered without reading Drive again
 /// ([`CloudService::game_row`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -819,6 +831,8 @@ pub struct CloudService<D> {
     /// The rows of the last list of the games on Drive, each changed by the actions since: an
     /// action answers its row from here, never by reading Drive again (#187).
     rows: Mutex<BTreeMap<GameKey, CloudGame>>,
+    /// The devices of the last list of the games on Drive.
+    devices: Mutex<Vec<CloudDevice>>,
     /// The room left on a disk, asked before a download begins (none: never checked).
     free_space: Option<FreeSpace>,
 }
@@ -857,6 +871,7 @@ impl<D: DriveApi> CloudService<D> {
             shown: Mutex::new(BTreeMap::new()),
             cancels: Mutex::new(HashMap::new()),
             rows: Mutex::new(BTreeMap::new()),
+            devices: Mutex::new(Vec::new()),
             free_space: None,
         }
     }
@@ -2012,6 +2027,7 @@ impl<D: DriveApi> CloudService<D> {
         self.live.lock().emudome_bytes = Some(tree.bytes());
         let lists = self.device_lists(&tree).await;
         (self.notify)(Notice::OtherDevices(other_devices(&tree, &lists, &my_id)));
+        *self.devices.lock() = devices_of(&lists, &my_id, &self.device_name);
         let conflicts: BTreeSet<GameKey> =
             self.state.lock().data.conflicts.keys().cloned().collect();
         let roms = tree.game_files();
@@ -2059,6 +2075,12 @@ impl<D: DriveApi> CloudService<D> {
         *self.rows.lock() = rows.iter().map(|r| (r.id.clone(), r.clone())).collect();
         (self.notify)(Notice::Status);
         Ok(rows)
+    }
+
+    /// «Dispositivi»: this device and the others as the last [`CloudService::games`] read their
+    /// lists, with no call to Drive.
+    pub fn devices(&self) -> Vec<CloudDevice> {
+        self.devices.lock().clone()
     }
 
     /// The row of `game` after an action (`change`), from the last list and the library, with no
@@ -2534,6 +2556,33 @@ struct DeviceList {
     device_name: String,
     #[serde(default)]
     games: Vec<LibraryGame>,
+    #[serde(default)]
+    updated: Option<u64>,
+}
+
+/// This device (`my_id`, its date from its own list when Drive has it), then every other one.
+fn devices_of(
+    lists: &BTreeMap<String, DeviceList>,
+    my_id: &str,
+    my_name: &str,
+) -> Vec<CloudDevice> {
+    let mine = CloudDevice {
+        name: my_name.to_owned(),
+        updated: lists.get(my_id).and_then(|list| list.updated),
+        this_device: true,
+    };
+    std::iter::once(mine)
+        .chain(
+            lists
+                .values()
+                .filter(|list| list.device_id != my_id)
+                .map(|list| CloudDevice {
+                    name: list.device_name.clone(),
+                    updated: list.updated,
+                    this_device: false,
+                }),
+        )
+        .collect()
 }
 
 /// The other devices' lists as the library takes them (#185): every list on Drive but this

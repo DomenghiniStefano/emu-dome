@@ -469,6 +469,9 @@ pub enum ErrorCode {
     PadMappingsReadFailed { cause: IoCause },
     /// A cheat that names its format has a line that is not of it (`line`, from 1).
     CheatMalformed { line: u32 },
+    /// The disk or card a library folder is on is not there (unplugged, ejected): plugging it
+    /// back is enough. `path` is what the interface shows (the folder's name).
+    LibraryFolderDisconnected { path: String },
 }
 
 impl crate::StartError {

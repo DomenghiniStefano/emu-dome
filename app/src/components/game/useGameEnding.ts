@@ -117,6 +117,7 @@ export function useGameEnding(state: GameState) {
       game: state.playingGame.value,
     }
     flow.closePhase = null
+    flow.closeSteps = []
     flow.savedAt = null
     menuOpen.value = false
     closingNow = true

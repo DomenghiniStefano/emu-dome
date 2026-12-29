@@ -88,7 +88,7 @@ export function unreachableFolders(
 
 /**
  * Why a game cannot start, as the Kit's covers and cards say it (Kit «Non disponibile»): its
- * folder out of reach (`unreachable`, `permissionLost`, `blocked`), or its file gone; none when it
+ * folder out of reach (`unreachable`, `disconnected`, `permissionLost`, `blocked`), or its file gone; none when it
  * can start.
  */
 export function missingOf(

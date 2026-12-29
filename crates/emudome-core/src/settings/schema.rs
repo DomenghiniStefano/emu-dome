@@ -196,6 +196,10 @@ pub enum Kind {
         max: i64,
         step: i64,
         unit: Unit,
+        /// The only values the interface offers, ascending from `min` to `max` (a core that
+        /// takes only some, `saves.rtcdays`); empty: every step. A stored value between them
+        /// stays valid and is kept as it is.
+        values: &'static [i64],
     },
     /// A file path, empty for none. Value: text.
     File,

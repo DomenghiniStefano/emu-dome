@@ -48,10 +48,10 @@ import { Input, InputTrigger, InputType } from '@/design-system/components/input
 import { settingsSearch } from '@/components/settings/settingsSearch'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
 import { Navigation, NavigationEdge } from '@/design-system/components/navigation'
-import { gamepadName } from '@/i18n/labels'
+import { gamepadName, saveWhenLabel } from '@/i18n/labels'
 import { padGlyph } from '@/lib/padGlyphs'
 import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
-import { cloudStateOf, cloudToSay } from '@/components/cloud/cloud'
+import { cloudBarDetail, cloudStateOf, cloudToSay } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
 import { useNotifications } from '@/components/notifications/useNotifications'
 import { CloudStatus } from '@/design-system/components/cloud-status'
@@ -165,6 +165,12 @@ const insets = computed(() =>
 )
 // The Cloud's state (absent without a connected Cloud); a press opens the Cloud page.
 const cloudState = computed(() => cloudStateOf(cloud.status, cloud.progress))
+// «sincronizzato oggi alle 11:06» in the button's name, when it is up to date and the backend
+// says since when.
+const cloudDetail = computed(() => {
+  const at = cloudBarDetail(cloudState.value, cloud.status)
+  return at === null ? undefined : t('cloud.syncedAt', { when: saveWhenLabel(at) })
+})
 // A screen reader hears a sync start and how it ended (the old top-bar sign's `role="status"`), in
 // the Cloud button's own words; only on a change, never at mount.
 const cloudSaid = ref('')
@@ -467,7 +473,12 @@ const hints = computed(() =>
            page, then the bell; the phone's Library bar last on the right, no bell (Notifiche is
            a section); TV a label beside the controller's name, no bell (DS.md §4 «AppShell»). -->
       <template v-if="endShown" #end>
-        <CloudStatus v-if="cloudState" :state="cloudState" @click="openCloud" />
+        <CloudStatus
+          v-if="cloudState"
+          :state="cloudState"
+          :detail="cloudDetail"
+          @click="openCloud"
+        />
         <NotificationBell v-if="!touch && !uiMode.tv" />
       </template>
 

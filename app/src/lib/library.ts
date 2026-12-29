@@ -54,7 +54,7 @@ export const library = reactive({
   families: markRaw([]) as GameFamily[],
   scanning: false,
   /** Latest `progress` of the running scan. */
-  progress: null as { checked: number; found: number } | null,
+  progress: null as { checked: number; found: number; folder: string | null } | null,
   summary: null as ScanSummary | null,
   /** How many scans have started (their `started`): a `done` that finds a newer one running
    * leaves `scanning` alone. */
@@ -95,11 +95,15 @@ export function focusAfterRemoval(removed: number, left: number): number {
  * Why a game that is not available does not start, and the folder it concerns: a picked Android
  * folder Android no longer lets EmuDome read nor pick again (`blocked`: Download), one whose read
  * permission Android took back (`permissionLost`, #138: picking it again is enough), a folder that
- * cannot be reached (`unreachable`: moved, a disk unplugged), or the file itself gone (`missing`:
+ * cannot be reached (`unreachable`: moved or deleted), one on a disk or card that is not there
+ * (`disconnected`), or the file itself gone (`missing`:
  * from a reachable folder, or a file added on its own).
  */
 export type UnavailableReason =
-  | { kind: 'blocked' | 'permissionLost' | 'unreachable'; folder: LibraryFolder }
+  | {
+      kind: 'blocked' | 'permissionLost' | 'unreachable' | 'disconnected'
+      folder: LibraryFolder
+    }
   | { kind: 'missing'; folder: null }
 
 export function unavailableReason(
@@ -111,6 +115,7 @@ export function unavailableReason(
     case 'blocked':
     case 'permissionLost':
     case 'unreachable':
+    case 'disconnected':
       return { kind: folder.access, folder }
     case 'reachable':
     case undefined:
@@ -139,6 +144,11 @@ export function unavailableError(
     case 'unreachable':
       return {
         code: 'libraryFolderUnreachable',
+        params: { path: folderLabel(folders, reason.folder.path, unnamed) },
+      }
+    case 'disconnected':
+      return {
+        code: 'libraryFolderDisconnected',
         params: { path: folderLabel(folders, reason.folder.path, unnamed) },
       }
     case 'missing':
@@ -225,7 +235,7 @@ export async function startLibrary(): Promise<() => void> {
           return
         case 'progress':
           library.scanning = true
-          library.progress = { checked: e.checked, found: e.found }
+          library.progress = { checked: e.checked, found: e.found, folder: e.folder }
           return
         case 'done':
           void scanDone(e.added, {

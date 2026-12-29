@@ -50,6 +50,7 @@ import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
 import { LIT_ROW } from './litRow'
 import { rowActionIcon } from './rowActionIcon'
+import { nearestStop } from './sliderStops'
 import { jumpPlace, opensCloud } from './rowJumps'
 import { msg } from '@/lib/settingsModel'
 import { chosenList, onlyHere, swatchKey } from './settingRowModel'
@@ -236,6 +237,19 @@ function setMark(i: number) {
   const o = options.value[i]
   if (o && o.id !== value.value) set(o.id)
 }
+/** A slider that offers only some values (the DS clock's days): it moves over their positions. */
+const stops = computed(() =>
+  kind.value.type === 'slider' && kind.value.values.length ? kind.value.values : null,
+)
+const stopDraft = ref<number | null>(null)
+const stopAt = computed(
+  () => stopDraft.value ?? nearestStop(stops.value ?? [], Number(value.value ?? 0)),
+)
+function setStop(i: number) {
+  stopDraft.value = null
+  const v = stops.value?.[i]
+  if (v !== undefined && v !== value.value) set(v)
+}
 /** A short choice the frames draw as a sheet on the phone (a11-214). */
 const SHEET_ON_PHONE: ReadonlySet<string> = new Set(['saves.autoq'])
 /** A list on the phone is the Kit's phone row (Select «Telefono», r11 «Proporzioni» -p): the name,
@@ -417,6 +431,18 @@ function setSwatch(id: string) {
         :aria-describedby="p.describedby"
         :disabled="p.disabled"
         @update:model-value="set"
+      />
+      <Slider
+        v-else-if="kind.type === 'slider' && stops"
+        :model-value="stopAt"
+        :min="0"
+        :max="stops.length - 1"
+        :step="1"
+        :value-text="t(`settingsUi.unit.${kind.unit}`, { v: stops[stopAt] ?? 0 })"
+        :labelledby="p.labelledby"
+        :disabled="p.disabled"
+        @update:model-value="(i: number) => (stopDraft = i)"
+        @commit="setStop"
       />
       <Slider
         v-else-if="kind.type === 'slider'"

@@ -717,6 +717,7 @@ pub fn run() {
             about::about_export_log,
             cloud::cloud_sync_now,
             cloud::cloud_games,
+            cloud::cloud_devices,
             cloud::cloud_game_upload,
             cloud::cloud_game_download,
             cloud::cloud_game_remove,

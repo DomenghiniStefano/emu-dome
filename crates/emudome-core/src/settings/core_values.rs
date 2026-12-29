@@ -43,6 +43,8 @@ mod azahar;
 mod melondsds;
 mod mgba;
 
+pub(crate) use melondsds::DAY_OFFSETS;
+
 use super::{ConsoleId, DateTime, Value};
 use crate::core_profile::CoreId;
 

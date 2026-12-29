@@ -74,9 +74,9 @@ use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
-    game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Connection, Flags, FoldersDto,
-    GameConflict, GameRef, GameSaves as CloudSaves, Moment, Moved, Notice, Paths, Prefs, PushEvent,
-    PushState, Reach, RowChange,
+    game_saves_row, Choice, CloudDevice, CloudGame, CloudService, CloudStatus, Connection, Flags,
+    FoldersDto, GameConflict, GameRef, GameSaves as CloudSaves, Moment, Moved, Notice, Paths,
+    Prefs, PushEvent, PushState, Reach, RowChange,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -985,6 +985,15 @@ pub fn cloud_cancel(app: AppHandle, id: Option<GameKey>) -> bool {
 pub async fn cloud_games(app: AppHandle) -> Result<Vec<CloudGame>, ErrorCode> {
     let service = app.state::<Cloud>().signed_service(&app)?;
     Ok(service.games(&library::records(&app)).await?)
+}
+
+/// «Dispositivi»: the devices of the last list of the games on Drive, with no call to Drive.
+#[tauri::command]
+pub fn cloud_devices(app: AppHandle) -> Vec<CloudDevice> {
+    app.state::<Cloud>()
+        .existing()
+        .map(|s| s.devices())
+        .unwrap_or_default()
 }
 
 /// «Carica»: the game file goes to Drive (streamed; E09 `cloudQuotaFull` first when it does not
