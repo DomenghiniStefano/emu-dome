@@ -11,7 +11,10 @@ import { applyStatus, userAction } from './cloudState'
 const bridge = vi.hoisted(() => ({ report: vi.fn(), status: vi.fn() }))
 vi.mock('@/emu', () => ({ emu: { cloud: { status: bridge.status } } }))
 vi.mock('@/lib/errors', () => ({ reportError: bridge.report }))
-vi.mock('@/composables/useToasts', () => ({ useErrorSink: () => vi.fn() }))
+vi.mock('@/composables/useToasts', () => ({
+  useErrorSink: () => vi.fn(),
+  useToasts: () => ({ withdraw: vi.fn() }),
+}))
 vi.mock('./useCloudAccount', () => ({
   useCloudAccount: () => ({ signingIn: ref(false), signingOut: ref(false) }),
 }))

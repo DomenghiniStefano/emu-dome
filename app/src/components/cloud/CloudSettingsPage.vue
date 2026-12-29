@@ -14,7 +14,8 @@ export type CloudPage = 'games' | 'sync' | 'devices' | 'activity'
 // the page opens; the games list is the shared one (cloudState.ts).
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { useErrorSink } from '@/composables/useToasts'
+import { useErrorSink, useToasts } from '@/composables/useToasts'
+import { errorText } from '@/i18n/labels'
 import { uiMode } from '@/composables/useUiMode'
 import { library } from '@/lib/library'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
@@ -25,6 +26,7 @@ import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusBanner from './CloudStatusBanner.vue'
 import { gamePlace, otherDevices, withLibrary } from './cloudGames'
 import {
+  cardError,
   cloud,
   coverStatusError,
   doubtSignedOut,
@@ -104,13 +106,17 @@ const groups = computed(() =>
 )
 
 // While the page is seen, its card says offline / expired / full, not a toast. From before the
-// status is read; not under one of its pages, where a failure is a toast again.
+// status is read; not under one of its pages, where a failure is a toast again. A toast raised
+// before the card came on screen (at startup) goes: the card says the same over it.
+const toasts = useToasts()
 let uncover: (() => void) | undefined
 watch(
   () => props.shown,
   shown => {
     uncover?.()
     uncover = shown ? coverStatusError() : undefined
+    const said = shown ? cardError() : null
+    if (said) toasts.withdraw(errorText(said))
   },
   { immediate: true },
 )
