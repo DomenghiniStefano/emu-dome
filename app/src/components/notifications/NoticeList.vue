@@ -119,6 +119,7 @@ function remove(n: Notification) {
   <div v-if="rows.counts.value.all > 0" ref="filters" :class="NOTICE_FILTERS">
     <Segmented
       block
+      fit
       :model-value="rows.filter.value"
       :label="t('notifications.filters')"
       @update:model-value="f => rows.setFilter(f as NoticeFilter)"
