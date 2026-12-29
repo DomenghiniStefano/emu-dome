@@ -156,9 +156,10 @@ export const NOTICE_TEXT =
   'm-0 line-clamp-2 text-body text-ink-muted text-pretty in-popover-body:text-caption-touch group-data-unread/item:text-ink'
 export const NOTICE_TIME =
   'm-0 text-caption-touch text-ink-muted tabular-nums in-popover-body:text-caption'
-// `ed-notice__actions`: «Leggi» and the like under the time.
+// `ed-notice__actions`: «Leggi» and the like under the time. On the phone the row runs under the
+// trail (48 at least, above it): «Impostazioni audio» stays whole on a 360 screen.
 export const NOTICE_ACTIONS =
-  'mt-2 flex flex-wrap items-center gap-2 in-popover-body:mt-1 empty:hidden'
+  'mt-2 flex flex-wrap items-center gap-2 touch:-me-12 in-popover-body:mt-1 in-popover-body:me-0 empty:hidden'
 // `ed-notice__trail`: check «Segna come letta» (in `ink`) then × «Elimina», always last, at the top
 // right; 48 on the phone, 28 on the computer.
 export const NOTICE_TRAIL =
