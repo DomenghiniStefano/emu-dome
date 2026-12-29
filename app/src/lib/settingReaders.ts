@@ -39,5 +39,4 @@ export const INTERFACE_READS = [
   'a11y.textsize',
   'a11y.motion',
   'a11y.transp',
-  'a11y.cblind',
 ] as const satisfies readonly SettingKey[]

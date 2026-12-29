@@ -272,13 +272,10 @@ export const ROW_ACTIONS: Partial<Record<string, () => Promise<Message | null>>>
 
 /**
  * Rows whose control has no backend yet: shown, disabled, with «Prossimamente». Which entries nothing reads is the catalogue's `wired` (Rust, its list held by a
- * test); the rest is what only the interface knows: the pickers it has and the video path.
+ * test); the rest is what only the interface knows: the pickers it has.
  */
 export function notYetWired(entry: SettingEntry): boolean {
   if (!entry.wired) return true
-  // The colour-blind filter is drawn on the webview's canvas; the native video has no filter
-  // pass yet (it belongs in video.rs).
-  if (entry.key === 'a11y.cblind') return videoMode.value === 'native'
   switch (entry.kind.type) {
     // File rows with a backend: their own picker (FILE_PICKERS), or the background image,
     // whose picker the page opens at its scope (`settings_choose_background`).

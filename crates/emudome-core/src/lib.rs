@@ -17,6 +17,7 @@ pub mod bindings;
 pub mod bios;
 pub mod cheats;
 pub mod close_flow;
+pub mod colour_blind;
 pub mod console;
 pub mod contract;
 pub mod core_profile;

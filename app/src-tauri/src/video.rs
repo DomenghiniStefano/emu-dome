@@ -22,6 +22,9 @@
 //! mixes it over the plain image (`fx.fxint`) and brightens it (`fx.fxbright`) on the surface.
 //! One chain for the whole frame keeps the presets that remember past frames working; a curved
 //! CRT bends the frame as the core stacks it, not each screen apart.
+//!
+//! The colour-blind filter ([`Renderer::set_colour_blind`]) is one matrix on the colour just
+//! before it goes to the surface, after the smoothing and the effect (`emudome_core::colour_blind`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -32,6 +35,7 @@ use std::time::{Duration, Instant};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context, Result};
+use emudome_core::colour_blind::{self, ColourBlind, Matrix};
 use emudome_core::effects::Smoothing;
 use emudome_core::hw_render::vulkan::QueueLock;
 use emudome_core::screens::{Area, Inset, Layout, Placement, Rotation, Split};
@@ -193,6 +197,8 @@ enum Msg {
     View(Layout, Inset),
     /// `video.filter`: how the plain image is smoothed.
     Smoothing(Smoothing),
+    /// `a11y.cblind`.
+    ColourBlind(Option<ColourBlind>),
     /// `video.vsync`.
     Vsync(bool),
 }
@@ -329,6 +335,12 @@ impl Renderer {
         self.send(Msg::Smoothing(smoothing));
     }
 
+    /// The colour-blind filter the game is drawn with (`a11y.cblind`; `None`: its own colours).
+    /// Kept across games and surfaces, over the plain image and the effect alike.
+    pub fn set_colour_blind(&self, filter: Option<ColourBlind>) {
+        self.send(Msg::ColourBlind(filter));
+    }
+
     /// `video.vsync`: the surface presents on the display's refresh or as soon as a frame is
     /// ready ([`vsync_mode`]), applied at once. Ignored while `EMUDOME_PRESENT_MODE` forces a mode.
     pub fn set_vsync(&self, on: bool) {
@@ -386,6 +398,8 @@ struct Video {
     layout: Layout,
     /// See [`Renderer::set_smoothing`]; kept across surfaces.
     smoothing: Smoothing,
+    /// See [`Renderer::set_colour_blind`]; kept across surfaces.
+    colour_blind: Option<ColourBlind>,
     /// Woken by the messages and by the game's new frames.
     wake: Arc<Wake>,
     /// Something changed since the last present (size, surface, game, inset, effect).
@@ -420,6 +434,7 @@ impl Video {
             effect_listener: None,
             layout: Layout::default(),
             smoothing: Smoothing::Light,
+            colour_blind: None,
             wake,
             dirty: true,
             unchanged: 0,
@@ -540,6 +555,7 @@ impl Video {
                 self.inset = inset;
             }
             Msg::Smoothing(smoothing) => self.smoothing = smoothing,
+            Msg::ColourBlind(filter) => self.colour_blind = filter,
             Msg::Vsync(on) => {
                 let mode = vsync_mode(on);
                 if self.settings.follows_vsync && self.settings.present_mode != mode {
@@ -568,6 +584,7 @@ impl Video {
         }
         painter.upload_frame(self.source.as_deref());
         painter.smoothing = self.smoothing;
+        painter.colour = colour_blind::matrix(self.colour_blind);
         gpu.draw(&self.service, painter, self.inset, &self.layout)?;
         self.dirty = false;
         self.presented += 1;
@@ -624,14 +641,16 @@ struct Out { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32> };
 
 // The screen this draw shows: its part of the frame (0..1), how its picture is turned in the
 // viewport (0 none, 1 left, 2 right, 3 upside down; `screens::Rotation`), how it is smoothed
-// (0 none, 1 light, 2 soft; `effects::Smoothing`) and its scale along the frame's axes (viewport
-// pixels per frame pixel).
+// (0 none, 1 light, 2 soft; `effects::Smoothing`), its scale along the frame's axes (viewport
+// pixels per frame pixel) and the matrix of the colour-blind filter (the identity without one;
+// `colour_blind`).
 struct Screen {
     origin: vec2<f32>,
     size: vec2<f32>,
     rotation: u32,
     smoothing: u32,
     scale: vec2<f32>,
+    colour: mat3x3<f32>,
 };
 @group(0) @binding(4) var<uniform> screen: Screen;
 
@@ -658,7 +677,9 @@ fn vs_main(@builtin(vertex_index) i: u32) -> Out {
 @group(0) @binding(0) var tex: texture_2d<f32>;
 @group(0) @binding(1) var samp: sampler;
 
-fn to_surface(c: vec3<f32>) -> vec4<f32> {
+// The colour as drawn, sRGB-encoded: the colour-blind matrix last, then what the surface needs.
+fn to_surface(rgb: vec3<f32>) -> vec4<f32> {
+    let c = clamp(screen.colour * rgb, vec3<f32>(0.0), vec3<f32>(1.0));
     if (!DECODE) {
         return vec4<f32>(c, 1.0);
     }
@@ -721,15 +742,16 @@ const RAW_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Screens drawn at most (a frame holds one or two); one `Screen` uniform each.
 const SCREEN_SLOTS: usize = 4;
 /// The `Screen` uniform's size, and the distance between two (wgpu's dynamic offset alignment).
-const SCREEN_SIZE: u64 = 32;
+const SCREEN_SIZE: u64 = 80;
 const SCREEN_STRIDE: u64 = 256;
 
 /// The `Screen` uniform of the shader for `p` in a frame of `frame` size, smoothed as
-/// `smoothing` says.
+/// `smoothing` says, its colours through `colour`.
 fn screen_uniform(
     p: &Placement,
     frame: (u32, u32),
     smoothing: Smoothing,
+    colour: &Matrix,
 ) -> [u8; SCREEN_SIZE as usize] {
     let (fw, fh) = (frame.0.max(1) as f32, frame.1.max(1) as f32);
     let rotation: u32 = match p.rotation {
@@ -754,6 +776,12 @@ fn screen_uniform(
     put(20, smoothing.to_ne_bytes());
     put(24, sx.to_ne_bytes());
     put(28, sy.to_ne_bytes());
+    // WGSL's `mat3x3` is by columns, each on 16 bytes; `Matrix` is by rows.
+    for (row, values) in colour.iter().enumerate() {
+        for (column, value) in values.iter().enumerate() {
+            put(32 + column * 16 + row * 4, (*value as f32).to_ne_bytes());
+        }
+    }
     out
 }
 
@@ -1102,6 +1130,8 @@ struct Painter {
     sampler: wgpu::Sampler,
     /// `video.filter`, written into each screen's uniform.
     smoothing: Smoothing,
+    /// The colour-blind filter's matrix, written into each screen's uniform.
+    colour: Matrix,
     game: Option<GameTexture>,
     /// How the frame in `game` holds its screens.
     split: Split,
@@ -1468,6 +1498,7 @@ impl Painter {
             screen_uniform,
             sampler,
             smoothing: Smoothing::Light,
+            colour: colour_blind::IDENTITY,
             game: None,
             split: Split::Whole,
             last_seq: u64::MAX,
@@ -1609,7 +1640,7 @@ impl Painter {
             self.queue.write_buffer(
                 &self.screen_uniform,
                 i as u64 * SCREEN_STRIDE,
-                &screen_uniform(p, (game.width, game.height), self.smoothing),
+                &screen_uniform(p, (game.width, game.height), self.smoothing, &self.colour),
             );
         }
         placements
@@ -1846,7 +1877,9 @@ impl Painter {
 #[cfg(test)]
 mod tests {
     use super::{axis_scale, largest_scale, screen_uniform, screen_viewport, GraphicsApi};
+    use emudome_core::colour_blind::{self, ColourBlind, IDENTITY};
     use emudome_core::effects::Smoothing;
+    use emudome_core::settings::Value;
 
     #[test]
     fn the_graphics_api_options_map_to_wgpu_backends() {
@@ -1899,7 +1932,7 @@ mod tests {
             screen_viewport(p[0].dst, (1440, 900)),
             Some([120.0, 50.0, 1200.0, 800.0])
         );
-        let u = screen_uniform(&p[0], (240, 160), Smoothing::Light);
+        let u = screen_uniform(&p[0], (240, 160), Smoothing::Light, &IDENTITY);
         let f = |i: usize| f32::from_ne_bytes([u[i], u[i + 1], u[i + 2], u[i + 3]]);
         let n = |i: usize| u32::from_ne_bytes([u[i], u[i + 1], u[i + 2], u[i + 3]]);
         assert_eq!((f(0), f(4), f(8), f(12)), (0.0, 0.0, 1.0, 1.0));
@@ -1956,7 +1989,7 @@ mod tests {
             (Smoothing::Light, 1),
             (Smoothing::Soft, 2),
         ] {
-            let u = screen_uniform(&p[0], (240, 160), smoothing);
+            let u = screen_uniform(&p[0], (240, 160), smoothing, &IDENTITY);
             assert_eq!(u32::from_ne_bytes([u[20], u[21], u[22], u[23]]), id);
         }
         assert_eq!(axis_scale(&p[0]), (1.5, 1.5));
@@ -1980,10 +2013,46 @@ mod tests {
             ..Layout::default()
         });
         let bottom = p.iter().find(|p| p.id == ScreenId::Bottom).unwrap();
-        let u = screen_uniform(bottom, (256, 384), Smoothing::None);
+        let u = screen_uniform(bottom, (256, 384), Smoothing::None, &IDENTITY);
         let f = |i: usize| f32::from_ne_bytes([u[i], u[i + 1], u[i + 2], u[i + 3]]);
         assert_eq!((f(0), f(4), f(8), f(12)), (0.0, 0.5, 1.0, 0.5));
         assert_eq!(u32::from_ne_bytes([u[16], u[17], u[18], u[19]]), 2);
+    }
+
+    #[test]
+    fn the_colour_blind_setting_reaches_the_shader_by_columns() {
+        let p = ds(&Layout::default());
+        let uniform = |value: &str| {
+            let filter = ColourBlind::from_settings(|_| Some(Value::Text(value.into())));
+            screen_uniform(
+                &p[0],
+                (256, 384),
+                Smoothing::None,
+                &colour_blind::matrix(filter),
+            )
+        };
+        // The `mat3x3` back by rows.
+        let read = |u: &[u8], row: usize, column: usize| {
+            let i = 32 + column * 16 + row * 4;
+            f32::from_ne_bytes([u[i], u[i + 1], u[i + 2], u[i + 3]])
+        };
+        for (value, matrix) in [
+            ("none", IDENTITY),
+            ("protan", ColourBlind::Protan.correction()),
+            ("deutan", ColourBlind::Deutan.correction()),
+            ("tritan", ColourBlind::Tritan.correction()),
+        ] {
+            let u = uniform(value);
+            for (row, values) in matrix.iter().enumerate() {
+                for (column, expected) in values.iter().enumerate() {
+                    assert_eq!(
+                        read(&u, row, column),
+                        *expected as f32,
+                        "{value} [{row}][{column}]"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -2021,6 +2090,7 @@ mod tests {
 #[cfg(test)]
 mod gpu_tests {
     use super::{EffectSpec, Painter};
+    use emudome_core::colour_blind::{ColourBlind, IDENTITY};
     use emudome_core::effects::{Smoothing, BUILTIN};
     use emudome_core::screens::{Arrangement, Inset, Layout, Rotation, Scale, Split};
     use emudome_core::Frame;
@@ -2314,6 +2384,54 @@ mod gpu_tests {
                 }
             }
         }
+    }
+
+    /// The colour-blind filter changes the drawn colour as its matrix says, on the plain image
+    /// and over an effect; off, the picture is as before.
+    #[test]
+    #[ignore = "needs a GPU: cargo test -p emudome --lib gpu_tests -- --ignored"]
+    fn the_colour_blind_filter_draws_as_its_matrix() {
+        let colour = [200u8, 90, 40];
+        let frame: Vec<u8> = (0..GAME.0 * GAME.1)
+            .flat_map(|_| [colour[0], colour[1], colour[2], 255])
+            .collect();
+        let mut painter = painter();
+        painter.upload(GAME.0, GAME.1, &frame);
+        let centre = ((TARGET.1 / 2 * TARGET.0 + TARGET.0 / 2) * 4) as usize;
+        let plain = paint(&mut painter);
+        for filter in ColourBlind::ALL {
+            painter.colour = filter.correction();
+            let out = paint(&mut painter);
+            for (channel, row) in filter.correction().iter().enumerate() {
+                let expected: f64 = row
+                    .iter()
+                    .zip(colour)
+                    .map(|(m, c)| m * f64::from(c))
+                    .sum::<f64>()
+                    .clamp(0.0, 255.0);
+                let got = f64::from(out[centre + channel]);
+                assert!(
+                    (got - expected).abs() <= 2.0,
+                    "{filter:?} channel {channel}: {got} for {expected}"
+                );
+            }
+        }
+        painter.colour = IDENTITY;
+        assert_eq!(paint(&mut painter), plain);
+        // Over an effect too.
+        let base = std::env::temp_dir().join(format!("emudome-cblind-gpu-{}", std::process::id()));
+        let dir = crate::effects::write_builtins(&base).expect("presets written");
+        painter.sync_effect(Some(&EffectSpec {
+            preset: dir.join("lcd.slangp"),
+            intensity: 1.0,
+            brightness: 1.0,
+        }));
+        paint(&mut painter);
+        let effect = paint(&mut painter);
+        painter.colour = ColourBlind::Deutan.correction();
+        assert_ne!(paint(&mut painter), effect);
+        assert!(painter.effect.is_some(), "{:?}", painter.effect_error);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     /// The two DS screens drawn where `compose` puts them, swapped and turned, with and without

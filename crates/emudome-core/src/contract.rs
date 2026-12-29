@@ -13,6 +13,8 @@
 //!   `code`, `action`, `status`), which the interface lists (C01, C03, G12).
 //! - `console-buttons.json`: the game buttons each console uses ([`crate::bindings::console_buttons`]),
 //!   which the key table lists (G12).
+//! - `colour-blind.json`: the correction matrix of each `a11y.cblind` option
+//!   ([`crate::colour_blind`]), which the webview canvas draws (the native renderer reads Rust's).
 //! - `save-slots.json`: the automatic saves' slots and the user's last slot.
 //! - `close-flow.json`: `savedPartyMs`, how long «Saved» stays before the app exits
 //!   ([`crate::close_flow::SAVED_PARTY`]), the closing scene's party length in the design system.
@@ -578,6 +580,12 @@ mod tests {
             })
             .collect();
         g.file("console-buttons.json", pretty(&Json::Object(buttons)));
+        // The colour-blind filter's matrices (`a11y.cblind`), for the webview canvas.
+        let matrices: serde_json::Map<String, Json> = crate::colour_blind::ColourBlind::ALL
+            .into_iter()
+            .map(|f| (f.id().to_owned(), json!(f.correction())))
+            .collect();
+        g.file("colour-blind.json", pretty(&Json::Object(matrices)));
         // The automatic saves' slots and the user's last slot (#197): the interface asks, never
         // types them.
         g.file(

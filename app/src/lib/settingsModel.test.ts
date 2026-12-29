@@ -153,6 +153,25 @@ describe('levelsReason', () => {
   })
 })
 
+describe('the colour-blind filter’s row', () => {
+  it.each(['native', 'webview'] as const)('can be set on the %s video', async mode => {
+    const { lockReason, notYetWired } = await import('./settingsModel')
+    const { videoMode } = await import('./videoMode')
+    videoMode.value = mode
+    const row = catalog.entries.find(e => e.key === 'a11y.cblind')
+    const entry = {
+      ...row,
+      kind: { type: row?.kind },
+      platform: 'all',
+      wired: true,
+      unsupportedConsoles: [],
+      needsNativeVideo: false,
+    } as never
+    expect(notYetWired(entry)).toBe(false)
+    expect(lockReason(entry, { device: 'desktop' } as never, 'global')).toBe(null)
+  })
+})
+
 describe('isShown', () => {
   it('hides the touch screens entry, edited with the touch.tedit row', async () => {
     const { isShown } = await import('./settingsModel')
