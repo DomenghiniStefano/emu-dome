@@ -36,7 +36,7 @@ export const POPOVER_BODY = 'flex max-h-popover-body flex-col gap-1 overflow-aut
 /** `stretch` (the screens editor): no height of its own, the rest of the panel's, scrolling. */
 export const POPOVER_BODY_STRETCH = 'max-h-none min-h-0 flex-1'
 /** Ridisegno 2 · 02 (bundle.css 3550-3556, DS.md §4 «Popover»): the notifications' head, 12 · 8 · 8 ·
- * 16, its actions (`ed-popover__acts`: ✓✓ «Segna tutte come lette» and «…») 4 apart; its body takes
+ * 16, its actions (`ed-popover__acts`: check-check «Segna tutte come lette» and «…») 4 apart; its body takes
  * the rest of the panel, 8 between parts, 16 at the end, fading out over its last 24; no foot. */
 export const POPOVER_HEAD_NOTICES = 'pt-3 pr-2 pb-2 pl-4'
 export const POPOVER_ACTS = 'flex items-center gap-1'

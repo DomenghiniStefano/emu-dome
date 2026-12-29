@@ -8,7 +8,7 @@ import { cn } from '@/design-system/lib/cn'
  * swipe.ts), a vertical one scrolls the list. */
 export const NOTICE_ROW = 'touch-pan-y'
 /** A row's action words: the Button (`shrink`) never wider than the text column, so a long one
- * («Apri le impostazioni audio» on a 360 phone) ends in «…» before the row's ✓ and ×, never under
+ * («Apri le impostazioni audio» on a 360 phone) ends in «…» before the row's check and ×, never under
  * them; the whole words stay its name. */
 export const NOTICE_ACTION_LABEL = 'truncate'
 /** The filters at the head of the body (bundle.css `.ed-popover--notices .ed-popover__body >
@@ -23,9 +23,9 @@ export const NOTICE_EMPTY = 'in-popover-body:pt-6'
 export const NOTICE_EMPTY_ALL = 'mt-16 in-popover-body:mt-0 in-popover-body:pt-6'
 /** The phone's Notifiche page (`.ed-notices`): one column, 8 apart. */
 export const NOTICE_PAGE = 'flex flex-col gap-2'
-/** The head's ✓✓ and «…» side by side (`.ed-popover__acts`, the phone's bar). */
+/** The head's check-check and «…» side by side (`.ed-popover__acts`, the phone's bar). */
 export const NOTICE_ACTS = 'flex items-center gap-1'
-/** ✓✓'s reason while nothing is unread, for a screen reader (a13-011 `ed-sr`). */
+/** check-check's reason while nothing is unread, for a screen reader (a13-011 `ed-sr`). */
 export const NOTICE_SR = 'sr-only'
 
 /** An arriving one's foot: «ora», then the bar counting its time down; the whole foot line wide

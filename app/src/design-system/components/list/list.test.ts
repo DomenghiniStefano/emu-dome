@@ -223,7 +223,7 @@ describe('CheatItem and NoticeItem (Ridisegno 2 · 03)', () => {
     expect(more).toHaveBeenCalledTimes(1)
   })
 
-  it('an unread notice: the dot, «Unread ·» before the time, ✓ then × last, named by the notice', async () => {
+  it('an unread notice: the dot, «Unread ·» before the time, check then × last, named by the notice', async () => {
     const read = vi.fn()
     const remove = vi.fn()
     const root = await scope(() => [

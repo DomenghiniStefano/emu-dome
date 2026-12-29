@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // X03 on the phone (Ridisegno 2 · 14, package SCHERMATE.md «13», frames a13-006, a13-007,
 // a13-011 … a13-014): a root of the Navigation, its title in the shell's bar, no way back (Back
-// goes to the Library). ✓✓ «Segna tutte come lette» and «…» at the bar's end (NoticeActions,
+// goes to the Library). check-check «Segna tutte come lette» and «…» at the bar's end (NoticeActions,
 // handed to the shell as the page's action: the shell draws the component it is given), never at
 // the end of the list. Its body is the list (`ed-notices`, NoticeList).
 import { defineComponent, h, markRaw, useTemplateRef } from 'vue'

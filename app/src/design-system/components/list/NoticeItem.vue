@@ -3,7 +3,7 @@
 // page `ed-notices` and the computer's Popover, smaller there): the type's icon in a round head
 // (`icon`), the title up to two lines, the text up to two, the time on its own line. Unread
 // (`unread`, `is-unread`): the accent's dot on the head, the title at 600, «Da leggere ·» before the
-// time for a screen reader, and ✓ «Segna come letta» before × «Elimina», which is always last. Its
+// time for a screen reader, and check «Segna come letta» before × «Elimina», which is always last. Its
 // actions («Leggi», Medium small) go in the default slot (`ed-notice__actions`). The row does
 // nothing itself: its buttons are the stops.
 import type { Component } from 'vue'

@@ -4,7 +4,7 @@
 // whole width, `ed-seg__count`), then the groups «Oggi» and «Prima», each its label naming its
 // rows (NoticeRow). The body of the bell's Popover (its direct children) and of the phone's page
 // (`ed-notices`). Nothing at all: the illustrated empty state, no filters (a13-007, a13-017); a
-// filter with nothing in it: its title alone (a13-012). The actions on the whole list (✓✓, «…»)
+// filter with nothing in it: its title alone (a13-012). The actions on the whole list (check-check, «…»)
 // are the head's (NoticeActions).
 // Controller: the Popover's / the page's nav scope; the chosen filter is the first focus.
 import { useTemplateRef, watch } from 'vue'

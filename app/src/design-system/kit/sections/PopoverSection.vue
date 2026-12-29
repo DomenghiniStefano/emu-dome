@@ -304,9 +304,9 @@ function openFrom(e: MouseEvent) {
         </div>
       </div>
       <span :class="cap"
-        >ed-popover--notices: 400, alto fino a 600; ed-popover__acts ✓✓ e «…» nella testa; niente
-        piede; il corpo sfuma negli ultimi 24. Le righe ed-item--notice e il Segmented arrivano con
-        R2-03 / R2-05. Confronta a13-008</span
+        >ed-popover--notices: 400, alto fino a 600; ed-popover__acts check-check e «…» nella testa;
+        niente piede; il corpo sfuma negli ultimi 24. Le righe ed-item--notice e il Segmented
+        arrivano con R2-03 / R2-05. Confronta a13-008</span
       >
     </div>
   </section>

@@ -1,4 +1,4 @@
-// X03's head (Ridisegno 2 · 14, frames a13-011 … a13-014): ✓✓ marks every one read and says how
+// X03's head (Ridisegno 2 · 14, frames a13-011 … a13-014): check-check marks every one read and says how
 // many (unavailable, with its reason, with nothing unread); «…» on the phone is a sheet titled
 // «Notifiche» with «Delete the read ones» (at once, then how many; unavailable with its reason
 // when none is read) and «Delete all…», which closes the sheet and asks first in a basic Dialog:
@@ -59,7 +59,7 @@ const button = (name: string) =>
   )
 
 describe('NoticeActions', () => {
-  it('✓✓ marks every one read and says how many', async () => {
+  it('check-check marks every one read and says how many', async () => {
     const { markAllRead, said } = await head(3, 2)
     button('Mark all as read')?.click()
     await settle()
@@ -67,7 +67,7 @@ describe('NoticeActions', () => {
     expect(said()).toEqual(['2 notifications marked as read'])
   })
 
-  it('✓✓ with nothing unread: unavailable, its reason tied to it, a press does nothing', async () => {
+  it('check-check with nothing unread: unavailable, its reason tied to it, a press does nothing', async () => {
     const { markAllRead, said } = await head(3, 0)
     const b = button('Mark all as read')
     expect(b?.getAttribute('aria-disabled')).toBe('true')
@@ -148,7 +148,7 @@ describe('NoticeActions', () => {
     expect(said()).toEqual([])
   })
 
-  it('✓✓ turns while it works: a second press sends nothing, one Snackbar', async () => {
+  it('check-check turns while it works: a second press sends nothing, one Snackbar', async () => {
     const { markAllRead, said } = await head(3, 2)
     let answer!: (ok: boolean) => void
     markAllRead.mockImplementationOnce(() => new Promise<boolean>(r => (answer = r)))

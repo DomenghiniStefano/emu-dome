@@ -159,7 +159,7 @@ export const NOTICE_TIME =
 // `ed-notice__actions`: «Leggi» and the like under the time.
 export const NOTICE_ACTIONS =
   'mt-2 flex flex-wrap items-center gap-2 in-popover-body:mt-1 empty:hidden'
-// `ed-notice__trail`: ✓ «Segna come letta» (in `ink`) then × «Elimina», always last, at the top
+// `ed-notice__trail`: check «Segna come letta» (in `ink`) then × «Elimina», always last, at the top
 // right; 48 on the phone, 28 on the computer.
 export const NOTICE_TRAIL =
   '-me-1 -mt-1.5 flex flex-none items-start in-popover-body:m-0 in-popover-body:gap-1'
