@@ -1582,7 +1582,7 @@
         "desc": "Takes effect the next time a game starts.",
         "option": {
           "ask": "Ask",
-          "always": "Resume",
+          "always": "Always resume",
           "ingame": "Restart from the in-game save"
         }
       },

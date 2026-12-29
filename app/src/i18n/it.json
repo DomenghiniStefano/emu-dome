@@ -1582,7 +1582,7 @@
         "desc": "Vale dal prossimo avvio di un gioco.",
         "option": {
           "ask": "Chiedi",
-          "always": "Riprendi",
+          "always": "Riprendi sempre",
           "ingame": "Ricomincia dal salvataggio del gioco"
         }
       },
