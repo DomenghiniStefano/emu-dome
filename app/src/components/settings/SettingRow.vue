@@ -70,6 +70,8 @@ const props = defineProps<{
   imageRow?: SettingRowData
   /** Quick menu: no per-row reset or «Come in …» (the bar at the bottom handles the changes). */
   compact?: boolean
+  /** Instead of the setting's name (OpeningLayoutRow draws one choice over a list's key). */
+  title?: string
   /** Shown instead of the description («Impostazioni più usate»: the page the setting is on). */
   sub?: string
   /** A note after the description, never in place of it or of the lock line (the quick menu's
@@ -105,7 +107,7 @@ const {
   key,
   value,
   state,
-  name,
+  name: keyName,
   desc,
   locked,
   soon,
@@ -115,6 +117,7 @@ const {
   options,
   thumb,
 } = useSettingRow(props)
+const name = computed(() => props.title ?? keyName.value)
 const kind = computed(() => props.entry.kind)
 /** The icon on the row's own button (rowActionIcon.ts, #104). */
 const actionIcon = computed(() => rowActionIcon(kind.value, key.value))

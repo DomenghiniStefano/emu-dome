@@ -217,6 +217,30 @@ export function rangedSpeeds(sec: ShownSection, locked: (e: SettingEntry) => boo
 export const aboutOtherConsoles = (sec: ShownSection, console: ConsoleId | null): boolean =>
   console !== null && sec.entries.every(e => !e.consoles.includes(console))
 
+/**
+ * «Schermi e immagine»'s layout rows drawn in the «Schermi di DS e 3DS» block (a11-035, 046), one
+ * block: first at a DS or 3DS console's level (and its games'), else where that block stands.
+ */
+export function withScreenBlock(
+  sections: ShownSection[],
+  console: ConsoleId | null,
+): ShownSection[] {
+  const is = (id: string) => (sec: ShownSection) => sec.page === 'screens' && sec.id === id
+  const layout = sections.find(is('layout'))
+  if (!layout) return sections
+  const own = sections.find(is('screens'))
+  const merged: ShownSection = {
+    page: 'screens',
+    id: 'screens',
+    entries: [...layout.entries, ...(own?.entries ?? [])],
+  }
+  const rest = sections.filter(sec => sec !== layout && sec !== own)
+  const first = console !== null && layout.entries.some(e => e.consoles.includes(console))
+  const image = rest.findIndex(is('image'))
+  const at = first ? 0 : image < 0 ? rest.length : image + 1
+  return [...rest.slice(0, at), merged, ...rest.slice(at)]
+}
+
 /** The search's sections have this id: their heading is the page's name. */
 export const RESULTS = 'results'
 

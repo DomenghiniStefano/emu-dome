@@ -2622,6 +2622,7 @@
     }
   },
   "settingsUi": {
+    "openingLayout": "Screen layout",
     "title": "Settings",
     "allSaves": "All saves",
     "elsewhere": {

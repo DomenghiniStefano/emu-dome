@@ -2622,6 +2622,7 @@
     }
   },
   "settingsUi": {
+    "openingLayout": "Disposizione degli schermi",
     "title": "Impostazioni",
     "allSaves": "Tutti i salvataggi",
     "elsewhere": {

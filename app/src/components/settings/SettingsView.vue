@@ -101,6 +101,7 @@ import { useCloudNavLine } from './useCloudNavLine'
 import { settingsSearch } from './settingsSearch'
 import { cloud, signInState } from '@/components/cloud/cloudState'
 import FoldersPage from './FoldersPage.vue'
+import OpeningLayoutRow from './OpeningLayoutRow.vue'
 import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
 import SettingsScope from './SettingsScope.vue'
@@ -121,6 +122,7 @@ import {
   aboutOtherConsoles,
   rangedSpeeds,
   searchSections,
+  withScreenBlock,
   shownOn,
   type ShownSection,
 } from './settingsPage'
@@ -174,6 +176,8 @@ const { t, te } = useI18n()
 const texts = useDsTexts()
 const cloudLine = useCloudNavLine()
 
+const LAYOUT_CYCLE: SettingKey = 'screens.cycle'
+const LAYOUT_CUSTOM: SettingKey = 'screens.custom'
 const schema = ref<SettingsSchema | null>(null)
 const page = ref(props.inControls ? PAD : (props.startPage ?? OVERVIEW))
 const intro = computed(() => INTROS.get(page.value))
@@ -208,10 +212,11 @@ const sections = computed(() => {
   if (searching.value) return searchSections(s, query.value, values, byKey.value, words)
   const onlyAt = onlyChanged.value ? effective.value : null
   const console = 'console' in scope.value ? scope.value.console : null
-  return pageSections(s, page.value, values, byKey.value, onlyAt).filter(
+  const own = pageSections(s, page.value, values, byKey.value, onlyAt).filter(
     sec =>
       !onFoldersPage(sec) && !drawnByPage(sec.page, sec.id) && !aboutOtherConsoles(sec, console),
   )
+  return withScreenBlock(own, console)
 })
 /** «Cartelle dei giochi»'s block of rows («Ricerca», #471). */
 const folderSections = computed(() =>
@@ -1027,6 +1032,19 @@ watchEffect(() => {
                             @set="store.set"
                             @reset="store.reset"
                           />
+                          <OpeningLayoutRow
+                            v-else-if="e.key === LAYOUT_CYCLE && !searching"
+                            :entry="e"
+                            :row="values[sec.page]?.[e.key]"
+                            :schema="schema"
+                            :level="effective"
+                            :level-name="levelName"
+                            :scoped="scopeBar.scoped.value"
+                            :console="'console' in scope ? scope.console : null"
+                            :highlighted="lit === e.key"
+                            @set="v => store.set(e.key, v)"
+                            @reset="store.reset(e.key)"
+                          />
                           <SettingRowView
                             v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
                             :entry="e"
@@ -1048,6 +1066,24 @@ watchEffect(() => {
                             @open-cloud="pickPage(CLOUD_PAGE)"
                             @choose="choose(e.key)"
                             @edit="editScreens(e.key)"
+                          />
+                          <!-- Which layouts L3 + R3 steps through, and their order: under
+                               «Disposizione libera» (not in the frames, kept). -->
+                          <SettingRowView
+                            v-if="
+                              e.key === LAYOUT_CUSTOM &&
+                              !searching &&
+                              sec.entries.some(x => x.key === LAYOUT_CYCLE)
+                            "
+                            :entry="byKey.get(LAYOUT_CYCLE)!"
+                            :row="values[sec.page]?.[LAYOUT_CYCLE]"
+                            :schema="schema"
+                            :level="effective"
+                            :level-name="levelName"
+                            :scoped="scopeBar.scoped.value"
+                            :console="'console' in scope ? scope.console : null"
+                            @set="v => store.set(LAYOUT_CYCLE, v)"
+                            @reset="store.reset(LAYOUT_CYCLE)"
                           />
                         </template>
                       </List>
