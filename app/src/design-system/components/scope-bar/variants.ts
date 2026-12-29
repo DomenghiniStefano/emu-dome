@@ -28,7 +28,8 @@ export const BAR_HIT = 'absolute inset-0 cursor-pointer rounded-full'
 export const BAR_NAME =
   'pointer-events-none relative flex min-w-0 items-center justify-center gap-1 self-stretch text-(length:--d-label-fs) leading-(--d-label-lh) font-medium'
 export const BAR_NAME_TEXT = 'min-w-0 text-balance'
-// «Tutti i giochi» on one line at 360: the other two voices give way (a game's name wraps).
+// «Tutti i giochi» and «Un gioco» (no game picked) on one line at 360: the console's voice gives way
+// (a game's name wraps).
 export const BAR_NAME_WHOLE = 'touch:whitespace-nowrap'
 export const BAR_TICK = 'icon mr-0.5 size-(--d-icon) flex-none stroke-3 text-selected-mark'
 // The last word and the ⌄ never part (`ed-scope__last`); the ⌄ 0.8 em, in the text's colour.
