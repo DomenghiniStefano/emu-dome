@@ -41,6 +41,7 @@ import TvLibrary from '@/components/library/tv/TvLibrary.vue'
 import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
 import { usePageAction } from '@/components/shell/usePageAction'
 import { useAddGames } from '@/composables/useAddGames'
+import { useItemFocusKept } from '@/composables/useItemFocusKept'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import { useSeparateGame } from '@/composables/useSeparateGame'
@@ -65,6 +66,7 @@ import LibrarySortButton from './LibrarySortButton.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
 import type { StartAt } from '@/components/game/useGameLaunch'
 import { recentlyPlayed, resumes, unreachableFolders } from './libraryView'
+import { TILE_OF } from './useCoverWindow'
 import { useCoverMenu } from './useCoverMenu'
 import { useDriveGames } from './useDriveGames'
 import { useFocusKept } from './useFocusKept'
@@ -194,6 +196,8 @@ const onlyDrive = computed(() => empty.value && drive.games.value.length > 0)
 const waiting = computed(() => (empty.value ? drive.pending.value : null))
 // The search's scene takes the place of the empty state's focused button, and goes when it ends.
 useFocusKept(root, [empty, onlyDrive, waiting, () => library.scanning])
+// A game downloaded leaves «Solo su Google Drive», or moves in the grid, with the focus on it.
+useItemFocusKept(root, TILE_OF)
 /** «Aggiungi giochi» in the head or the phone's bar: with games here, and in E02, whose own action
  * is a folder only (a single file, where Android refuses a folder, has no other way in). L02 has
  * both ways itself. */
@@ -360,6 +364,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
           <DriveGameRow
             v-for="g in remoteRows"
             :key="g.id"
+            v-bind="{ [TILE_OF]: g.id }"
             :game="g"
             :download="drive.download(g)"
             :share="drive.share(g)"

@@ -13,7 +13,7 @@
 //   described by it. `remote` (the size on Google Drive; package a02-022): the cover dimmed with
 //   «Su Google Drive» on it, the size in the meta; the name stays `ink`, never a warning. With
 //   `download`, «Scarica» (or «Annulla» while it moves) takes «Gioca»'s place, `…` only with a
-//   `menu` slot; `below` for its progress.
+//   `menu` slot; `below` for its progress. The three are one button, so the focus stays on it.
 // - TV (Kit «Riprendere un gioco in TV»): no buttons on the cover; A opens the details, X (nav.ts's
 //   `contextmenu` on the focused tile) resumes or plays, Start opens the Menu (the screen sets
 //   `menu`: Start is no nav step yet). The cover grows to `scale-focus-tv` with `shadow-md`.
@@ -72,6 +72,27 @@ const playName = computed(() =>
   }),
 )
 
+/** «Gioca» / «Riprendi», «Scarica» or «Annulla»: one button, replaced it would drop the focus. */
+const action = computed(() => {
+  const d = props.download
+  if (d?.stop) return { icon: X, ...d.stop, busy: false, run: () => emit('stop') }
+  if (d)
+    return {
+      icon: CloudDownload,
+      name: d.name,
+      words: d.words,
+      busy: d.busy,
+      run: () => emit('download'),
+    }
+  return {
+    icon: Play,
+    name: playName.value,
+    words: props.resume ? texts.value.gameResume : texts.value.gamePlay,
+    busy: false,
+    run: () => emit('play'),
+  }
+})
+
 // X in TV: the shortcut to play, without the details; a mouse's right button does nothing here.
 function more(e: MouseEvent) {
   if (
@@ -115,34 +136,15 @@ function more(e: MouseEvent) {
     />
     <div data-slot="ed-tile__actions" :data-surface="Surface.CoverTile" :class="TILE_ACTIONS">
       <Button
-        v-if="download?.stop"
         :emphasis="ButtonEmphasis.Medium"
         :size="ButtonSize.Small"
-        :icon="X"
-        :aria-label="download.stop.name"
-        @click="emit('stop')"
-        >{{ download.stop.words }}</Button
-      >
-      <Button
-        v-else-if="download"
-        :emphasis="ButtonEmphasis.Medium"
-        :size="ButtonSize.Small"
-        :icon="CloudDownload"
-        :aria-label="download.name"
-        :busy="download.busy"
-        @click="emit('download')"
-        >{{ download.words }}</Button
-      >
-      <Button
-        v-else
-        :emphasis="ButtonEmphasis.Medium"
-        :size="ButtonSize.Small"
-        :icon="Play"
-        :aria-label="playName"
-        :aria-describedby="missing ? ids.warning : undefined"
-        :disabled="missing !== undefined"
-        @click="emit('play')"
-        >{{ resume ? texts.gameResume : texts.gamePlay }}</Button
+        :icon="action.icon"
+        :aria-label="action.name"
+        :aria-describedby="!download && missing ? ids.warning : undefined"
+        :disabled="!download && missing !== undefined"
+        :busy="action.busy"
+        @click="action.run"
+        >{{ action.words }}</Button
       >
       <Menu v-if="$slots.menu" v-model:open="menu" :label="texts.gameActions" :title :meta="line">
         <template #trigger>

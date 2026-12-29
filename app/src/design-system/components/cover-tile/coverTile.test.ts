@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import type { RemoteDownload } from '@/design-system/components/game'
 import { GameMissing } from '@/design-system/components/game-cover'
 import { MenuItem } from '@/design-system/components/menu'
 import CoverTile from './CoverTile.vue'
@@ -162,6 +163,22 @@ describe('CoverTile', () => {
     expect(onDownload).toHaveBeenCalledOnce()
     expect(onStop).toHaveBeenCalledOnce()
     expect(root.textContent).not.toContain('Play')
+  })
+
+  it('«Download», «Cancel» and then «Play» are one button, so the focus stays', async () => {
+    const download = { name: 'Download: Pocket Quest', words: 'Download' }
+    const state = ref<RemoteDownload | undefined>(download)
+    const root = await scope(() => [h(CoverTile, { ...game, download: state.value })])
+    const button = root.querySelector<HTMLElement>('[data-slot="ed-tile__actions"] button')!
+    button.focus()
+    state.value = { ...download, stop: { name: 'Cancel: Pocket Quest', words: 'Cancel' } }
+    await nextTick()
+    expect(document.activeElement).toBe(button)
+    expect(button.getAttribute('aria-label')).toBe('Cancel: Pocket Quest')
+    state.value = undefined
+    await nextTick()
+    expect(document.activeElement).toBe(button)
+    expect(button.getAttribute('aria-label')).toBe('Play: Pocket Quest')
   })
 
   it('X with nothing to do lets the right click through untouched', async () => {

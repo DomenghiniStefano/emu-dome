@@ -9,8 +9,8 @@
 //   `missing`: the cover dimmed, the name `ink-muted`, why under the line, «Gioca» unavailable and
 //   described by it. `remote` (the size on Google Drive): the cover dimmed, the cloud's neutral
 //   note as the line. With `download` (package a02-004 / 012) «Scarica» takes «Gioca»'s place (an
-//   icon, or words at `downloadEmphasis` when `downloadWords`), «Annulla» while the file moves;
-//   `below` for its progress.
+//   icon, or words at `downloadEmphasis` when `downloadWords`), «Annulla» while the file moves,
+//   the same button, so the focus stays on it; `below` for its progress.
 // - `GameRowKind.Saves`: the whole row opens the game's saves (`open`): a thumbnail, the name on
 //   two lines, what is saved and its weight («Gioco + 3 rapidi · 2,4 MB», or the console in «Scegli
 //   il gioco»), «Messo da parte» (`setAside`); `current`, the open game, «where you are» (desktop
@@ -77,6 +77,10 @@ const emit = defineEmits<{ open: []; play: []; download: []; stop: [] }>()
 defineSlots<{ below?: () => unknown }>()
 const texts = useDsTexts()
 
+/** «Scarica» in words: asked for, and not yet «Annulla». */
+const downloadWords = computed(() =>
+  props.download && !props.download.stop ? props.downloadEmphasis : undefined,
+)
 const id = useId()
 const warning = `${id}-warning`
 const line = computed(() =>
@@ -125,32 +129,18 @@ const line = computed(() =>
     }}</FieldNote>
     <slot name="below" />
     <template #trail>
+      <!-- One button for «Scarica» and «Annulla»: replaced, it would drop the focus. -->
       <Button
-        v-if="download?.stop"
-        :emphasis="ButtonEmphasis.Low"
-        :icon="X"
-        :label="download.stop.name"
-        @click="emit('stop')"
-      />
-      <Button
-        v-else-if="download && downloadEmphasis"
-        :emphasis="downloadEmphasis"
-        :size="ButtonSize.Small"
-        :icon="CloudDownload"
-        :aria-label="download.name"
-        :busy="download.busy"
-        data-nav-initial
-        @click="emit('download')"
+        v-if="download"
+        :emphasis="downloadWords ?? ButtonEmphasis.Low"
+        :size="downloadWords ? ButtonSize.Small : ButtonSize.Medium"
+        :icon="download.stop ? X : CloudDownload"
+        :label="download.stop?.name ?? (downloadWords ? undefined : download.name)"
+        v-bind="downloadWords ? { 'aria-label': download.name, 'data-nav-initial': '' } : {}"
+        :busy="!download.stop && download.busy"
+        @click="download.stop ? emit('stop') : emit('download')"
         >{{ download.words }}</Button
       >
-      <Button
-        v-else-if="download"
-        :emphasis="ButtonEmphasis.Low"
-        :icon="CloudDownload"
-        :label="download.name"
-        :busy="download.busy"
-        @click="emit('download')"
-      />
       <Button
         v-else
         :emphasis="ButtonEmphasis.Low"
