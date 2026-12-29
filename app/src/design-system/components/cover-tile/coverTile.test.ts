@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { scope, useNavHarness, settle } from '@/design-system/components/navHarness'
 import type { RemoteDownload } from '@/design-system/components/game'
 import { GameMissing } from '@/design-system/components/game-cover'
 import { MenuItem } from '@/design-system/components/menu'
@@ -9,9 +9,6 @@ import CoverTile from './CoverTile.vue'
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 afterEach(() => {
   delete document.documentElement.dataset.layout
 })

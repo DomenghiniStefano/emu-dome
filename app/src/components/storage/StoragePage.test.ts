@@ -1,10 +1,10 @@
 // The page's deletion flow, mounted: the press asks first and Rust is called only on «Remove»;
 // after the game went, the next row's action takes the focus.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
-import { useNavHarness } from '@/design-system/components/navHarness'
+import { useNavHarness, settle } from '@/design-system/components/navHarness'
 import type { StorageBreakdown, StorageGame } from '@/emu'
 import StoragePage from './StoragePage.vue'
 
@@ -66,14 +66,14 @@ describe('StoragePage', () => {
     bridge.breakdown.mockResolvedValue(sizes([second]))
     bridge.removeGame.mockResolvedValue(1e9)
     const w = mount(StoragePage, { attachTo: document.body, global: { plugins: [i18n] } })
-    await flushPromises()
+    await settle()
 
     const remove = (title: string) =>
       [...document.querySelectorAll<HTMLButtonElement>('[data-storage-game] button')].find(b =>
         b.getAttribute('aria-label')?.includes(title),
       )
     remove('Alpha')!.click()
-    await flushPromises()
+    await settle()
 
     const dialog = document.querySelector('[role="alertdialog"], [role="dialog"]')
     expect(dialog).not.toBeNull()
@@ -83,7 +83,7 @@ describe('StoragePage', () => {
       b => b.textContent?.trim() === remove('Alpha')!.textContent?.trim(),
     )
     confirm!.click()
-    await flushPromises()
+    await settle()
     await vi.waitFor(() => expect(document.activeElement).toBe(remove('Beta')))
 
     expect(bridge.removeGame).toHaveBeenCalledWith('gba:1')

@@ -1,13 +1,13 @@
 // What a search result does, over the catalogue's real settings and the real views that draw them
 // («Controller e tastiera», «Cosa sincronizzare»): a result drawn on a page opens it with the row
 // ringed, and Back returns to the results.
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import { cloud } from '@/components/cloud/cloudState'
 import { SettingRow } from '@/design-system/components/setting-row'
-import { useNavHarness } from '@/design-system/components/navHarness'
+import { useNavHarness, settle } from '@/design-system/components/navHarness'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import type { SettingEntry, SettingsSchema } from '@/emu'
 import catalog from '@/generated/settings-catalog.json'
@@ -211,12 +211,6 @@ function show(startInControls = false, props: Record<string, unknown> = {}) {
   )
   return { w, inControls }
 }
-async function settle() {
-  for (let i = 0; i < 3; i++) {
-    await flushPromises()
-    await nextTick()
-  }
-}
 async function search(q: string) {
   settingsSearch.query = q
   await settle()
@@ -224,8 +218,7 @@ async function search(q: string) {
 const resultOf = (key: string) => document.querySelector<HTMLElement>(`[data-result-key="${key}"]`)
 const rowOf = (key: string) => document.querySelector<HTMLElement>(`[data-setting-key="${key}"]`)
 async function open(key: string) {
-  // Vue ignores an event older than its listener: the result was drawn in this millisecond.
-  await new Promise(r => setTimeout(r, 2))
+  await settle()
   resultOf(key)!.click()
   await settle()
 }
@@ -331,7 +324,7 @@ describe('SettingsView, every setting the user can change', () => {
     await search('pad.gyro')
     const row = resultRow(w, 'pad.gyro')!
     expect(row.props('locked')).toBeUndefined()
-    await new Promise(r => setTimeout(r, 2))
+    await settle()
     ;(row.element as HTMLElement)
       .querySelector<HTMLElement>('[role="radio"]:not([aria-checked="true"])')!
       .click()
@@ -373,7 +366,7 @@ describe('SettingsView, the category picked again from a result’s page', () =>
     await settle()
     await search('pad.dead')
     await open('pad.dead')
-    await new Promise(r => setTimeout(r, 2))
+    await settle()
     ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
       .find(el => el.textContent?.includes(i18n.global.t('settings.pages.pad.name')))!
       .click()

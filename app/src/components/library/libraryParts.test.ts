@@ -1,9 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, reactive, ref, type Ref } from 'vue'
+import { defineComponent, h, reactive, ref, type Ref } from 'vue'
 import { i18n } from '@/i18n'
 import { dispatchNav, focusInitial, useNavScope } from '@/nav'
-import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 import { library } from '@/lib/library'
@@ -28,9 +28,6 @@ vi.mock('@/composables/useAddGames', async () => {
 
 useNavHarness()
 
-const settle = async () => {
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const chips = () => [...document.querySelectorAll<HTMLElement>('[data-slot="ed-chip"]')]
 const chip = (label: string) => chips().find(c => c.textContent?.startsWith(label))
 
@@ -66,14 +63,12 @@ async function toolbar(on: ShowKey[], { initial = false, consoles = true } = {})
   })
   const w = track(mount(Host, { global: { plugins: [i18n] }, attachTo: document.body }))
   await settle()
-  nextMillisecond()
   return w.element as HTMLElement
 }
 /** A on the focused chip, then the toolbar's answer. */
 async function confirm() {
   dispatchNav('confirm')
   await settle()
-  nextMillisecond()
 }
 
 describe('LibraryToolbar', () => {
@@ -192,7 +187,6 @@ describe('LibraryBanners', () => {
       const gone = folder('unreachable')
       const w = mountBanners([gone])
       await settle()
-      nextMillisecond()
       const banner = () => document.querySelector(`[data-banner-key="${gone.path}"]`)
       banner()!.querySelector<HTMLElement>('[data-slot="ed-banner__close"]')!.click()
       await settle()

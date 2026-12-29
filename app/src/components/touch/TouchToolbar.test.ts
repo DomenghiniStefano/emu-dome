@@ -4,6 +4,7 @@ import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import TouchToolbar from './TouchToolbar.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
@@ -23,7 +24,6 @@ afterEach(() => {
   delete document.documentElement.dataset.density
 })
 
-const settle = () => new Promise(r => setTimeout(r, 0))
 const base = {
   where: 'Nintendo DS, in verticale',
   turnHint: 'Gira il telefono per sistemare anche la disposizione in orizzontale.',
@@ -127,7 +127,6 @@ describe('TouchToolbar', () => {
       items()
         .find(i => word(i) === name)!
         .click()
-      await settle()
       await settle()
       expect(w.emitted(event)).toHaveLength(1)
     }

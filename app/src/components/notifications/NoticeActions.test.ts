@@ -6,10 +6,10 @@
 // no actions.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, ref } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import { createToasts, provideToasts } from '@/composables/useToasts'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import NoticeActions from './NoticeActions.vue'
 import type { useNoticeRows } from './useNoticeRows'
 
@@ -49,10 +49,6 @@ async function head(all: number, unread: number) {
   return { w, counts, markAllRead, clearRead, clearAll, said }
 }
 
-const settle = async () => {
-  await flushPromises()
-  for (let i = 0; i < 6; i++) await nextTick()
-}
 const button = (name: string) =>
   [...document.querySelectorAll<HTMLElement>('button')].find(
     b => b.getAttribute('aria-label') === name || b.textContent?.trim() === name,

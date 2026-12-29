@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
-import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { place, scope, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Slider } from '@/design-system/components/slider'
 import { Switch } from '@/design-system/components/switch'
@@ -330,7 +330,7 @@ describe('SettingOrder', () => {
     )!
     down.click()
     for (let i = 0; i < 5; i++) await nextTick()
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     for (let i = 0; i < 5; i++) await nextTick()
     expect(chosen.value).toEqual(['v', 's', 'b'])
     expect(rows()).toEqual(['v', 's', 'b'])
@@ -370,7 +370,7 @@ describe.each(['density', 'layout'] as const)('SettingOrder’s «…» on a %s 
     expect(menu.className).not.toContain('z-menu')
     expect(menu.contains(document.activeElement)).toBe(true)
     dispatchNav('back')
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     for (let i = 0; i < 5; i++) await nextTick()
     expect(document.querySelector('[role="menu"]')).toBeNull()
     expect(document.querySelector('[role="dialog"]')).toBe(dialog)

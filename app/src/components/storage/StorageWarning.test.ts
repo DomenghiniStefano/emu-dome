@@ -1,11 +1,11 @@
 // E13 in its single form (Ridisegno 2 · 14, a12-000): title, «… liberi su questo telefono.» (on
 // the desktop «questo computer»), «Libera spazio», and × which closes it for this run: another
 // mount (the shell shown again) keeps it closed.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { i18n } from '@/i18n'
-import { useNavHarness } from '@/design-system/components/navHarness'
+import { useNavHarness, settle } from '@/design-system/components/navHarness'
 import StorageWarning from './StorageWarning.vue'
 import { coverStorageWarning, storageWarningClosed } from './useStorageStatus'
 
@@ -34,7 +34,7 @@ async function warning() {
     global: { plugins: [i18n] },
     attachTo: document.body,
   })
-  await flushPromises()
+  await settle()
   return w
 }
 
@@ -59,7 +59,7 @@ describe('StorageWarning', () => {
     const w = await warning()
     expect(w.find('[data-slot="ed-banner"]').exists()).toBe(false)
     leave()
-    await flushPromises()
+    await settle()
     expect(w.find('[data-slot="ed-banner"]').exists()).toBe(true)
     w.unmount()
   })
@@ -81,11 +81,11 @@ describe('StorageWarning', () => {
       ),
       { global: { plugins: [i18n] }, attachTo: document.body },
     )
-    await flushPromises()
+    await settle()
     const x = w.find<HTMLElement>('[data-slot="ed-banner__close"]')
     x.element.focus()
     await x.trigger('click')
-    await flushPromises()
+    await settle()
     expect(document.activeElement?.id).toBe('next')
     w.unmount()
   })

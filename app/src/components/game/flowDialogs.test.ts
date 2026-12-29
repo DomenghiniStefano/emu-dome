@@ -11,6 +11,7 @@ import CrashDialog from './CrashDialog.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   LAST_SLOT: 105,
@@ -55,7 +56,6 @@ async function open(component: Component, props: Record<string, unknown>) {
   await new Promise(r => setTimeout(r, 0))
 }
 
-const settle = () => new Promise(r => setTimeout(r, 0))
 const dialog = () => document.querySelector('[role="dialog"], [role="alertdialog"]')
 const focused = () => document.activeElement?.textContent?.trim()
 async function esc() {

@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import type { Cheat } from '@/emu'
 import CheatsGamePage from './CheatsGamePage.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 const cheats: Cheat[] = [
   { name: 'Money', code: 'AAAA', enabled: false, format: 'auto' as const },
@@ -39,15 +40,15 @@ describe('«Trucchi» in game', () => {
       attachTo: document.body,
     })
     mounted = w
-    await flushPromises()
+    await settle()
     const switches = w.findAll('[role="switch"]')
     expect(switches).toHaveLength(2)
     await switches[0]!.trigger('click')
     await switches[1]!.trigger('click')
     answers.shift()?.([])
-    await flushPromises()
+    await settle()
     answers.shift()?.([])
-    await flushPromises()
+    await settle()
     expect(set).toHaveBeenCalledTimes(2)
     expect(set.mock.calls[1]![1].map(c => c.enabled)).toEqual([true, true])
   })

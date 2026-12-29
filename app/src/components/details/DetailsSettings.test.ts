@@ -1,9 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
-import { nextMillisecond } from '@/design-system/components/navHarness'
+import { settle } from '@/design-system/components/navHarness'
 import type { LibraryGame, SettingKey } from '@/emu'
 import DetailsSettings from './DetailsSettings.vue'
 import type { OverrideRow } from './gameOverrides'
@@ -49,10 +49,10 @@ async function resetRow(w: Shown, name: string) {
   const button = resetOf(name)
   button.focus()
   button.click()
-  await flushPromises()
+  await settle()
   const key = w.emitted<[SettingKey]>('reset')!.at(-1)![0]
   await w.setProps({ rows: w.props('rows').filter(r => r.key !== key) })
-  await flushPromises()
+  await settle()
 }
 
 beforeEach(() => {
@@ -67,29 +67,25 @@ afterEach(() => {
 describe('DetailsSettings', () => {
   it('a row opens its own page at the game’s level; the link opens them all', async () => {
     const w = show(rows)
-    await flushPromises()
-    nextMillisecond()
+    await settle()
     document
       .querySelector<HTMLElement>('[data-setting="audio.lat"] [data-slot="ed-setting__go"]')!
       .click()
     document.querySelector<HTMLElement>('[data-slot="ed-link"]')!.click()
-    await flushPromises()
+    await settle()
     expect(w.emitted('open')).toEqual([['audio.lat'], []])
     w.unmount()
   })
 
   it('«Controls»: remap on every device, touch controls only on the phone, no turbo', async () => {
     const w = show([])
-    await flushPromises()
-    nextMillisecond()
+    await settle()
     buttonNamed('Remap').click()
     expect(w.emitted('remap')).toHaveLength(1)
     expect(document.body.textContent).not.toContain('Touch controls')
     expect(document.body.textContent).not.toContain('turbo')
     touch.value = true
-    await flushPromises()
-    // Vue drops a click in the millisecond its handler was attached.
-    nextMillisecond()
+    await settle()
     buttonNamed('Touch controls').click()
     expect(jump).toHaveBeenCalledWith('touchEditor')
     w.unmount()
@@ -97,7 +93,7 @@ describe('DetailsSettings', () => {
 
   it('a row reset: the focus goes to the next row’s reset, the previous one’s at the end', async () => {
     const w = show(rows)
-    await flushPromises()
+    await settle()
     await resetRow(w, 'Latency')
     expect(document.activeElement).toBe(resetOf('Fast'))
     await resetRow(w, 'Fast')
@@ -111,7 +107,7 @@ describe('DetailsSettings', () => {
       attachTo: document.body,
       global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     })
-    await flushPromises()
+    await settle()
     expect(document.body.textContent).toContain('Touch the lower screen')
     expect(document.body.textContent).toContain('Mouse')
     await w.setProps({ pointer: null })
@@ -121,7 +117,7 @@ describe('DetailsSettings', () => {
 
   it('the last row reset: the focus goes to «Open all the settings»', async () => {
     const w = show([rows[0]!])
-    await flushPromises()
+    await settle()
     await resetRow(w, 'Filter')
     expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-link')
     w.unmount()
@@ -129,19 +125,19 @@ describe('DetailsSettings', () => {
 
   it('a focus moved elsewhere meanwhile stays there', async () => {
     const w = show(rows)
-    await flushPromises()
+    await settle()
     resetOf('Latency').click()
-    await flushPromises()
+    await settle()
     resetOf('Filter').focus()
     await w.setProps({ rows: [rows[0]!, rows[2]!] })
-    await flushPromises()
+    await settle()
     expect(document.activeElement).toBe(resetOf('Filter'))
     w.unmount()
   })
 
   it('«Reset all» is sent once confirmed and its Dialog gone, never on cancel', async () => {
     const w = show(rows)
-    await flushPromises()
+    await settle()
     const open = () =>
       [...document.querySelectorAll<HTMLElement>('button')].find(
         b => b.textContent === 'Reset all',
@@ -151,15 +147,15 @@ describe('DetailsSettings', () => {
         b => b.textContent?.trim() === text,
       )!
     open().click()
-    await flushPromises()
+    await settle()
     inDialog('Cancel').click()
-    await flushPromises()
+    await settle()
     expect(w.emitted('resetAll')).toBeUndefined()
 
     open().click()
-    await flushPromises()
+    await settle()
     inDialog('Reset all').click()
-    await flushPromises()
+    await settle()
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     expect(w.emitted('resetAll')).toHaveLength(1)
     w.unmount()

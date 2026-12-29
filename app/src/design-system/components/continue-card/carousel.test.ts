@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
-import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { scope, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { carouselEnds } from './carousel'
 import ContinueCard from './ContinueCard.vue'
 import ContinueCards from './ContinueCards.vue'
@@ -87,7 +87,7 @@ describe('ContinueNav', () => {
     expect(forward.getAttribute('aria-disabled')).toBe('true')
     size(row, 0, 2000)
     row.append(document.createElement('article'))
-    await new Promise(r => setTimeout(r))
+    await settle()
     await nextTick()
     expect(forward.getAttribute('aria-disabled')).toBeNull()
   })
@@ -103,7 +103,7 @@ describe('ContinueNav', () => {
     late.append(document.createElement('article'))
     size(late, 0)
     root.append(late)
-    await new Promise(r => setTimeout(r))
+    await settle()
     await nextTick()
     expect(forward.getAttribute('aria-disabled')).toBeNull()
   })

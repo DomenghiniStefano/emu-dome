@@ -5,6 +5,7 @@ import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav } from '@/nav'
 import LidClosedDialog from './LidClosedDialog.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 vi.mock('@/emu', () => ({
   emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
@@ -24,7 +25,7 @@ async function open() {
     global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     attachTo: document.body,
   })
-  await new Promise(r => setTimeout(r, 0))
+  await settle()
   return wrapper
 }
 
@@ -53,7 +54,7 @@ describe('LidClosedDialog', () => {
     const w = await open()
     expect((document.activeElement as HTMLElement).textContent?.trim()).toBe('Open the lid')
     dispatchNav('confirm')
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     expect(w.emitted('open')).toHaveLength(1)
   })
 
@@ -63,7 +64,7 @@ describe('LidClosedDialog', () => {
     document.activeElement?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
     )
-    await new Promise(r => setTimeout(r, 0))
+    await settle()
     expect(w.emitted('open')).toBeUndefined()
     expect(document.querySelector('[data-slot="ed-dialog"]')).not.toBeNull()
   })

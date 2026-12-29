@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, markRaw, ref } from 'vue'
 import { i18n } from '@/i18n'
@@ -8,6 +8,7 @@ import { DS_TEXTS } from '@/design-system/lib/texts'
 import { library, unavailableError } from '@/lib/library'
 import type { LibraryGame } from '@/emu'
 import GameDetails from './GameDetails.vue'
+import { settle } from '@/design-system/components/navHarness'
 
 const fake = vi.hoisted(() => ({
   ask: vi.fn(),
@@ -100,14 +101,14 @@ const tab = (w: ReturnType<typeof show>, name: string) =>
 /** Reka's tab trigger is chosen on the primary button's press. */
 async function openSettings(w: ReturnType<typeof show>) {
   await tab(w, 'Settings').trigger('mousedown', { button: 0 })
-  await flushPromises()
+  await settle()
   expect(tab(w, 'Settings').attributes('aria-selected')).toBe('true')
 }
 
 describe('GameDetails', () => {
   it('its tabs and panel are the Kit’s `ed-page`, which takes the bare phone shell’s end room', async () => {
     const w = show(game)
-    await flushPromises()
+    await settle()
     const page = w.find('[data-slot="ed-page"]')
     expect(page.exists()).toBe(true)
     expect(page.find('[role="tablist"]').exists()).toBe(true)
@@ -117,7 +118,7 @@ describe('GameDetails', () => {
   it('a game that cannot start: the hero says why, and «Play» asks the way back', async () => {
     const gone = { ...game, available: false }
     const w = show(gone)
-    await flushPromises()
+    await settle()
     const why = errorText(unavailableError(gone, library.folders, 'unnamed'))
     expect(w.text()).toContain(why)
     const play = w.find('[data-slot="ed-hero__actions"] button')
@@ -132,12 +133,12 @@ describe('GameDetails', () => {
       rows.value = []
     })
     const w = show(game)
-    await flushPromises()
+    await settle()
     await openSettings(w)
     const button = w.find<HTMLElement>('[data-test="reset-all"]')
     button.element.focus()
     await button.trigger('click')
-    await flushPromises()
+    await settle()
     expect(fake.resetAll).toHaveBeenCalledTimes(1)
     const saves = tab(w, 'Saves').element
     expect(saves.getAttribute('aria-selected')).toBe('true')
@@ -147,12 +148,12 @@ describe('GameDetails', () => {
 
   it('«Reset all» that left a setting (the write failed): the tab and the focus stay', async () => {
     const w = show(game)
-    await flushPromises()
+    await settle()
     await openSettings(w)
     const button = w.find<HTMLElement>('[data-test="reset-all"]')
     button.element.focus()
     await button.trigger('click')
-    await flushPromises()
+    await settle()
     expect(tab(w, 'Settings').attributes('aria-selected')).toBe('true')
     expect(document.activeElement).toBe(button.element)
     w.unmount()
@@ -161,7 +162,7 @@ describe('GameDetails', () => {
   it('TV: once the hero has scrolled away, the compact head names the game above the tabs', async () => {
     mode.tv = true
     const w = show(game)
-    await flushPromises()
+    await settle()
     const page = w.element as HTMLElement
     const hero = page.querySelector<HTMLElement>('[data-slot="ed-hero"]')!
     Object.defineProperty(hero, 'offsetHeight', { configurable: true, value: 300 })
@@ -185,10 +186,10 @@ describe('GameDetails in TV: A on «Cheats» (a03-108)', () => {
   it('with no code, goes to «Add a code»; with codes, stays on the tab', async () => {
     mode.tv = true
     const w = show(game)
-    await flushPromises()
+    await settle()
     const cheats = tab(w, 'Cheats')
     await cheats.trigger('mousedown', { button: 0 })
-    await flushPromises()
+    await settle()
     const panel = w.find('[role="tabpanel"]').element as HTMLElement
     const add = document.createElement('button')
     add.dataset.cheatAdd = ''

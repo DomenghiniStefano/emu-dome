@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { place, useNavHarness } from '@/design-system/components/navHarness'
+import { place, useNavHarness, settle } from '@/design-system/components/navHarness'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
@@ -27,7 +27,6 @@ const rows: ChangeRow[] = [
   { key: 'video.filter', text: 'Pixel smoothing: Light → None' },
   { key: 'speed.rew', text: 'Rewind while held: On → Off' },
 ]
-const settle = () => new Promise(r => setTimeout(r, 0))
 const focused = () => document.activeElement?.textContent?.trim()
 const button = (words: string) =>
   [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(

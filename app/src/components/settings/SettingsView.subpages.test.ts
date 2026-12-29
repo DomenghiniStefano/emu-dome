@@ -2,7 +2,7 @@
 // their row, B shows the page again with the focus on that row; opened for another screen's
 // button, B goes back there (`leave`); the import from «Tutti i salvataggi» closes back to it; a
 // row's jump that lands under a page is carried out here, not by the shell.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
@@ -11,7 +11,7 @@ import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav } from '@/nav'
-import { useNavHarness } from '@/design-system/components/navHarness'
+import { useNavHarness, settle } from '@/design-system/components/navHarness'
 import { provideShellJump } from '@/components/shell/useShellJump'
 import { cloud } from '@/components/cloud/cloudState'
 import SettingsView from './SettingsView.vue'
@@ -170,10 +170,9 @@ function show(props: Record<string, unknown> = {}) {
   )
 }
 const press = async (ev: string) => {
-  // Vue ignores an event older than its listener: the button was drawn in this millisecond.
-  await new Promise(r => setTimeout(r, 2))
+  await settle()
   document.querySelector<HTMLElement>(`[data-ev="${ev}"]`)!.click()
-  await flushPromises()
+  await settle()
   await nextTick()
 }
 /** Drawn and not hidden (the page stays mounted under its subpage, `display: none`). */
@@ -205,13 +204,13 @@ beforeEach(() => {
 describe('SettingsView, the pages under Salvataggi and Cloud', () => {
   it('the current category picked again leaves its subpage', async () => {
     const w = show({ startPage: 'saves', sub: 'allSaves' })
-    await flushPromises()
+    await settle()
     expect(shown('AllSavesPage')).toBe(true)
-    await new Promise(r => setTimeout(r, 2))
+    await settle()
     ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
       .find(el => el.textContent?.includes(i18n.global.t('settings.pages.saves.name')))!
       .click()
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(shown('AllSavesPage')).toBe(false)
     expect(shown('SavesSettingsPage')).toBe(true)
@@ -220,14 +219,14 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
 
   it('a result of the page already shown opens it, the search closed', async () => {
     const w = show({ startPage: 'saves' })
-    await flushPromises()
+    await settle()
     // The computer's search: the top bar's field (the shell's), its words in settingsSearch.
     settingsSearch.query = 'other emulators'
-    await flushPromises()
+    await settle()
     await nextTick()
-    await new Promise(r => setTimeout(r, 2))
+    await settle()
     document.querySelector<HTMLElement>('[data-result-key="saves.import"]')!.click()
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(settingsSearch.query).toBe('')
     // The page was there already: what shows the result was followed is its row's focus.
@@ -239,14 +238,14 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
   it('«Giochi su Google Drive» found while signed out stays on the Cloud page (its sign-in)', async () => {
     signedIn(false)
     const out = show({ row: 'cloud.sgames' })
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(shown('CloudSettingsPage')).toBe(true)
     expect(shown('CloudGamesPage')).toBe(false)
     out.unmount()
     signedIn(true)
     const signed = show({ row: 'cloud.sgames' })
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(shown('CloudGamesPage')).toBe(true)
     signed.unmount()
@@ -254,7 +253,7 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
 
   it('Cloud draws #497’s page; a row’s page closes back to it, the focus on the row', async () => {
     const w = show({ startPage: 'cloud' })
-    await flushPromises()
+    await settle()
     expect(shown('CloudSettingsPage')).toBe(true)
     // Not the catalogue's rows: they are on «Cosa sincronizzare».
     expect(document.querySelector('[data-setting-key="cloud.ssaves"]')).toBeNull()
@@ -276,7 +275,7 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
 
   it('Salvataggi: its own top instead of the import row; the import returns to the list', async () => {
     const w = show({ startPage: 'saves' })
-    await flushPromises()
+    await settle()
     expect(shown('SavesSettingsPage')).toBe(true)
     // The catalogue's row is not drawn: only the page's own, which carries its key.
     expect(
@@ -304,7 +303,7 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
 
   it('opened for another screen’s button, B goes back there', async () => {
     const w = show({ startPage: 'saves', sub: 'importSave', saveGame: 'gba:01' })
-    await flushPromises()
+    await settle()
     expect(shown('ImportSavePage')).toBe(true)
     await press('ImportSavePage:close')
     expect(w.findComponent(SettingsView).emitted('leave')).toHaveLength(1)
@@ -313,7 +312,7 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
 
   it('shown again by Back, its B stays in Settings', async () => {
     const w = show({ startPage: 'saves', sub: 'allSaves', subReturned: true })
-    await flushPromises()
+    await settle()
     await press('AllSavesPage:close')
     expect(shown('SavesSettingsPage')).toBe(true)
     expect(w.findComponent(SettingsView).emitted('leave')).toBeUndefined()
@@ -322,7 +321,7 @@ describe('SettingsView, the pages under Salvataggi and Cloud', () => {
 
   it('«Tutti i salvataggi»’s E03 «Apri la Libreria» reaches the shell', async () => {
     const w = show({ startPage: 'saves', sub: 'allSaves' })
-    await flushPromises()
+    await settle()
     await press('AllSavesPage:openLibrary')
     expect(w.findComponent(SettingsView).emitted('openLibrary')).toHaveLength(1)
     expect(jumps).toEqual([])
@@ -334,10 +333,10 @@ describe('SettingsView, the computer’s one search field (a11-033)', () => {
   it('reads the top bar’s words, and leaves none behind for another section', async () => {
     settingsSearch.query = 'left over'
     const w = show({ startPage: 'saves' })
-    await flushPromises()
+    await settle()
     expect(settingsSearch.query).toBe('')
     settingsSearch.query = 'autoexit'
-    await flushPromises()
+    await settle()
     await nextTick()
     // The results in the page's place: the page's own top is gone.
     expect(shown('SavesSettingsPage')).toBe(false)
@@ -350,7 +349,7 @@ describe('SettingsView, the computer’s one search field (a11-033)', () => {
 describe('SettingsView, rows Salvataggi draws itself', () => {
   it('a search for «Importa un salvataggio…» lands on its row', async () => {
     const w = show({ row: 'saves.import' })
-    await flushPromises()
+    await settle()
     await nextTick()
     expect(document.activeElement?.getAttribute('data-ev')).toBe('SavesSettingsPage:openImport')
     w.unmount()
@@ -358,7 +357,7 @@ describe('SettingsView, rows Salvataggi draws itself', () => {
 
   it('▶ from the category enters at «Tutti i salvataggi», before the settings’ rows', async () => {
     const w = show({ startPage: 'saves' })
-    await flushPromises()
+    await settle()
     await nextTick()
     const item = [...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')].find(
       el => el.textContent?.includes(i18n.global.t('settings.pages.saves.name')),

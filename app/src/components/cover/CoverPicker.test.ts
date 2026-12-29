@@ -1,11 +1,11 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav } from '@/nav'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import type { LibraryGame } from '@/emu'
 import CoverPicker from './CoverPicker.vue'
 
@@ -66,7 +66,7 @@ async function pressScrim() {
   document
     .querySelector('[data-slot="ed-scrim"]')!
     .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-  await flushPromises()
+  await settle()
 }
 /** Chooses «Generated» and presses «Use this cover»; `setCover` answers when the test says. */
 async function applyGenerated() {
@@ -75,9 +75,9 @@ async function applyGenerated() {
     () => new Promise<void>((ok, ko) => (answer = fail => (fail ? ko(fail) : ok()))),
   )
   document.querySelector<HTMLElement>('[role="dialog"] [role="radio"]')!.click()
-  await flushPromises()
+  await settle()
   dialogButton('Use this cover').click()
-  await flushPromises()
+  await settle()
   return (fail?: unknown) => answer(fail)
 }
 
@@ -90,37 +90,37 @@ beforeEach(() => {
 describe('CoverPicker’s ways out', () => {
   it('a press on the scrim keeps the choice open; Esc closes it', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     await pressScrim()
     expect(w.emitted('close')).toBeUndefined()
     escape()
-    await flushPromises()
+    await settle()
     expect(w.emitted('close')).toHaveLength(1)
   })
 
   it('while the cover is made B, Esc, the × and «Cancel» wait; then it closes', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     const answer = await applyGenerated()
     expect(bridge.setCover).toHaveBeenCalledWith('gba:abc', 'generated')
     dispatchNav('back')
     escape()
     dialogButton('Close').click()
     dialogButton('Cancel').click()
-    await flushPromises()
+    await settle()
     expect(w.emitted('close')).toBeUndefined()
     answer()
-    await flushPromises()
+    await settle()
     expect(w.emitted('close')).toHaveLength(1)
   })
 
   it('a cover that could not be made says why, in the open choice', async () => {
     const w = show()
-    await flushPromises()
+    await settle()
     const answer = await applyGenerated()
     dispatchNav('back')
     answer({ code: 'coverInvalid', params: { reason: 'other' } })
-    await flushPromises()
+    await settle()
     expect(w.emitted('close')).toBeUndefined()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain(
       'EmuDome can’t use this image.',

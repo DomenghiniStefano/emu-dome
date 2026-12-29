@@ -1,11 +1,11 @@
 // «Tutti i salvataggi», mounted: a row opens its game's details, and the page mounted again on the
 // way back gives the focus to that row, not to the first.
 import { describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { computed, ref } from 'vue'
 import type { LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
-import { useNavHarness } from '@/design-system/components/navHarness'
+import { useNavHarness, settle } from '@/design-system/components/navHarness'
 import AllSavesPage from './AllSavesPage.vue'
 
 const games = vi.hoisted(() =>
@@ -38,7 +38,7 @@ useNavHarness()
 
 const show = async () => {
   const w = mount(AllSavesPage, { attachTo: document.body, global: { plugins: [i18n] } })
-  await flushPromises()
+  await settle()
   return w
 }
 const row = (title: string) =>
