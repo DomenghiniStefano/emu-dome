@@ -619,7 +619,7 @@
       "reason": {
         "offline": "No connection. EmuDome tries again as soon as it’s back.",
         "timedOut": "Google Drive isn’t answering. EmuDome tries again shortly.",
-        "quotaFull": "Your Google Drive is full. Free up space, then press “Try again”.",
+        "quotaFull": "Your Google Drive is full. Free up space and EmuDome tries again by itself.",
         "signedOut": "Your Google Drive access expired. Sign in again from the Cloud section."
       }
     },
@@ -914,7 +914,7 @@
     "cloudSignInFailed": "Google sign-in didn’t work. {reason}",
     "cloudSignInUnsupported": "Google Drive sign-in isn’t available on this device yet. It arrives in a future update.",
     "cloudAccessExpired": "Your Google Drive access expired or you removed it. Sign in again from the Cloud section.",
-    "cloudOffline": "Can’t reach Google Drive. Nothing was changed; waiting saves go up as soon as the connection is back.",
+    "cloudOffline": "Can’t reach Google Drive. Nothing was changed.",
     "cloudQuotaFull": "Your Google Drive is full, so EmuDome uploaded nothing. Free up space on Google Drive, then sync again.",
     "cloudDownloadNoRoom": "Not enough space on this device to download from Google Drive: it needs {needed} and only {free} is free. Free up space, then try again.",
     "cloudRequestFailed": "Google Drive refused the request. Nothing was lost; try again later.",
@@ -3370,7 +3370,7 @@
     "kind": {
       "savesNotUploaded": {
         "title": "Saves not uploaded",
-        "text": "Google Drive didn’t answer. They stay on this device and EmuDome tries again by itself."
+        "text": "They didn’t reach Google Drive. EmuDome keeps them here and tries again when it can."
       },
       "savesConflict": {
         "title": "Two versions of the saves",
