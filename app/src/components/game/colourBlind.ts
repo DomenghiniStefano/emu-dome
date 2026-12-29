@@ -64,7 +64,7 @@ export function correction(mode: ColourBlindMode): M3 {
 /** The `values` of an `<feColorMatrix type="matrix">` (4×5, alpha unchanged). */
 export function feColorMatrix(mode: ColourBlindMode): string {
   const m = correction(mode)
-  const rows = m.map(r => [...r.map(v => v.toFixed(5)), '0'].join(' '))
+  const rows = m.map(r => [...r.map(v => v.toFixed(5)), '0', '0'].join(' '))
   return [...rows, '0 0 0 1 0'].join(' ')
 }
 
