@@ -112,6 +112,9 @@ describe('the quick menu’s pages', () => {
       expect(row).toBeDefined()
       row?.click()
       await flushPromises()
+      // The page did open: else there is nothing to warn about.
+      const page = document.querySelector('[role="dialog"]')?.getAttribute('aria-label')
+      expect(page).toContain(i18n.global.t('qm.allSlots'))
       expect(warn.mock.calls.flat().join(' ')).not.toContain('Duplicate keys')
     } finally {
       warn.mockRestore()
