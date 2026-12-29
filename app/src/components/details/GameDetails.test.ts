@@ -180,3 +180,29 @@ describe('GameDetails', () => {
     w.unmount()
   })
 })
+
+describe('GameDetails in TV: A on «Cheats» (a03-108)', () => {
+  it('with no code, goes to «Add a code»; with codes, stays on the tab', async () => {
+    mode.tv = true
+    const w = show(game)
+    await flushPromises()
+    const cheats = tab(w, 'Cheats')
+    await cheats.trigger('mousedown', { button: 0 })
+    await flushPromises()
+    const panel = w.find('[role="tabpanel"]').element as HTMLElement
+    const add = document.createElement('button')
+    add.dataset.cheatAdd = ''
+    const code = document.createElement('div')
+    code.dataset.item = 'cheat'
+    panel.append(code, add)
+    const press = () => cheats.trigger('keydown', { key: 'Enter' })
+    ;(cheats.element as HTMLElement).focus()
+    await press()
+    expect(document.activeElement).toBe(cheats.element)
+    code.remove()
+    await press()
+    expect(document.activeElement).toBe(add)
+    mode.tv = false
+    w.unmount()
+  })
+})
