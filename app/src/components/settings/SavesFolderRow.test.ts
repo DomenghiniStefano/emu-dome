@@ -1,7 +1,7 @@
 // «Cartella dei salvataggi» (`saves.savedir`, #511): the row as the frames draw it (its name, no
 // «Prossimamente»), the folder the saves are in as its sub, a press that opens its Dialog, what a
 // refused or failed move leads to, and on the phone the row unavailable with its reason.
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
@@ -10,6 +10,7 @@ import { i18n } from '@/i18n'
 import { errorText } from '@/i18n/labels'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
+import { settle } from '@/design-system/components/navHarness'
 import SettingRow from './SettingRow.vue'
 
 const bridge = vi.hoisted(() => {
@@ -82,7 +83,7 @@ async function row(device: 'desktop' | 'phone') {
       global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     },
   )
-  await flushPromises()
+  await settle()
   return w
 }
 
@@ -130,7 +131,7 @@ describe('«Cartella dei salvataggi»', () => {
   it('a press opens its Dialog, on where the saves are', async () => {
     const w = await row('desktop')
     await w.find('[data-setting-key="saves.savedir"]').trigger('click')
-    await flushPromises()
+    await settle()
     expect(document.body.textContent).toContain(i18n.global.t('savesFolder.where'))
     expect(document.body.textContent).toContain(i18n.global.t('savesFolder.choose'))
     w.unmount()
@@ -149,16 +150,16 @@ describe('«Cartella dei salvataggi»', () => {
     const body = () => document.body.textContent ?? ''
     const w = await row('desktop')
     await w.find('[data-setting-key="saves.savedir"]').trigger('click')
-    await flushPromises()
+    await settle()
     expect(body()).toContain(errorText(gone.problem))
     expect(body()).not.toContain(i18n.global.t('savesFolder.where'))
     expect(body()).toContain(i18n.global.t('savesFolder.findHome'))
 
     button(i18n.global.t('savesFolder.find')).click()
-    await flushPromises()
+    await settle()
     expect(body()).toContain(i18n.global.t('savesFolder.findTitle'))
     button(i18n.global.t('savesFolder.use')).click()
-    await flushPromises()
+    await settle()
 
     expect(bridge.relocate).toHaveBeenCalledWith('F:/Saves')
     expect(bridge.move).not.toHaveBeenCalled()
@@ -173,15 +174,15 @@ describe('«Cartella dei salvataggi»', () => {
     const body = () => document.body.textContent ?? ''
     const w = await row('desktop')
     await w.find('[data-setting-key="saves.savedir"]').trigger('click')
-    await flushPromises()
+    await settle()
     button(i18n.global.t('savesFolder.choose')).click()
-    await flushPromises()
+    await settle()
     button(i18n.global.t('savesFolder.move')).click()
-    await flushPromises()
+    await settle()
 
     expect(body()).toContain(i18n.global.t('savesFolder.adoptTitle'))
     button(i18n.global.t('savesFolder.adopt')).click()
-    await flushPromises()
+    await settle()
 
     expect(bridge.move).toHaveBeenCalledTimes(1)
     expect(bridge.relocate).toHaveBeenCalledWith('F:/Saves')
@@ -197,11 +198,11 @@ describe('«Cartella dei salvataggi»', () => {
     const body = () => document.body.textContent ?? ''
     const w = await row('desktop')
     await w.find('[data-setting-key="saves.savedir"]').trigger('click')
-    await flushPromises()
+    await settle()
     button(i18n.global.t('savesFolder.choose')).click()
-    await flushPromises()
+    await settle()
     button(i18n.global.t('savesFolder.move')).click()
-    await flushPromises()
+    await settle()
 
     expect(body()).toContain(errorText(failed))
     expect(body()).toContain(i18n.global.t('savesFolder.choose'))
@@ -220,7 +221,7 @@ describe('«Cartella dei salvataggi»', () => {
     )
     expect(bridge.location).not.toHaveBeenCalled()
     await item.trigger('click')
-    await flushPromises()
+    await settle()
     expect(document.body.textContent).not.toContain(i18n.global.t('savesFolder.where'))
     w.unmount()
   })
