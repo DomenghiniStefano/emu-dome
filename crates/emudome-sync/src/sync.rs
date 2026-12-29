@@ -642,7 +642,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
 
     /// Whether `area` holds a file here that is not what was last synced: a save not on Drive
     /// yet, as this device alone can tell (no Drive call).
-    pub async fn unsent(&self, area: &Area) -> Result<bool, SyncError> {
+    pub async fn unsent(&mut self, area: &Area) -> Result<bool, SyncError> {
         self.index.readable()?;
         let mut local = scan_local(&area.local, area.core).await?;
         area.filter_quick(&mut local, &mut BTreeMap::new());

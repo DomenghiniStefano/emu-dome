@@ -6,18 +6,20 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
 
 use emudome_core::library::GameRecord;
+use emudome_core::settings::ConsoleId;
 use emudome_core::GameKey;
 use parking_lot::Mutex;
 
 use super::{
     missing_room, reach, Choice, CloudService, Connection, Flags, FreeSpace, GameRef, GameState,
-    Moment, Notice, Paths, Phase, Prefs, PushState, Reach, RowChange, StateFile, StateKeeper,
-    DOWNLOAD_MARGIN,
+    Moment, Moved, Notice, Paths, Phase, Prefs, PushState, Reach, RetryContext, RowChange,
+    StateFile, StateKeeper, DOWNLOAD_MARGIN,
 };
 use crate::drive::fake::FakeDrive;
 use crate::drive::{GameSource, PendingUpload, UploadKeeper};
 use crate::index::SyncIndex;
 use crate::marker::InUse;
+use crate::retry::{MAX_DELAY, ROOM_CHECK};
 use crate::sync::{Area, Device, QuickSync, Syncer};
 use crate::test_http::TestDir;
 use crate::time::now_ms;
@@ -2570,4 +2572,169 @@ fn a_state_file_that_cannot_be_read_is_not_written_over_for_a_session() {
     k.keep("create:p/a", &pending);
     assert_eq!(k.recall("create:p/a"), None);
     assert!(pc.dir.path("sync/state.json/inside").is_dir());
+}
+
+// ---- The retry ----
+
+/// One look of the retry at `at`, the library holding the game.
+async fn retry(
+    s: &CloudService<FakeDrive>,
+    open: Option<GameKey>,
+    prefs: Prefs,
+    at: std::time::Instant,
+) -> Option<Moved> {
+    let prefs_of = move |_: Option<ConsoleId>| prefs;
+    let library = || vec![record(std::path::Path::new("my.gba"))];
+    let open_of = move || open.clone();
+    s.retry_waiting(
+        &RetryContext {
+            prefs: &prefs_of,
+            library: &library,
+            open: &open_of,
+        },
+        at,
+    )
+    .await
+}
+
+/// A moment past every backoff the schedule can ask for.
+fn later() -> std::time::Instant {
+    std::time::Instant::now() + MAX_DELAY * 2
+}
+
+fn on_drive(drive: &FakeDrive, name: &str) -> Option<Vec<u8>> {
+    let file = drive.at(&["EmuDome", "Game Boy Advance", "My Game", name])?;
+    drive.content(&file.id)
+}
+
+#[tokio::test]
+async fn a_failed_push_waits_through_a_restart_and_goes_up_when_the_connection_is_back() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-offline");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    pc.save("slot1.state", b"state");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    assert_eq!(s.status(ON).pending, vec![key()]);
+
+    // The app started again: still waiting, still not reachable.
+    let s = pc.service(&drive, "PC");
+    assert!(s.waiting());
+    assert_eq!(s.status(ON).pending, vec![key()]);
+    let now = std::time::Instant::now();
+    assert!(retry(&s, None, prefs, now).await.is_none());
+    let calls = drive.calls();
+    assert!(retry(&s, None, prefs, now).await.is_none());
+    assert_eq!(drive.calls(), calls, "not before its backoff: no busy loop");
+
+    drive.offline_after(None);
+    assert!(retry(&s, None, prefs, later()).await.is_some());
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(s.status(ON).error, None);
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+    assert_eq!(on_drive(&drive, "slot1.state").unwrap(), b"state");
+}
+
+#[tokio::test]
+async fn a_push_told_failed_is_told_done_by_the_retry() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-told");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert_eq!(push_states(&pc).last(), Some(&PushState::Done));
+}
+
+#[tokio::test]
+async fn a_push_refused_for_room_waits_until_drive_has_it() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-room");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.set_limit(Some(2));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    let uploads = drive.calls_of("create");
+
+    let now = std::time::Instant::now();
+    assert!(retry(&s, None, prefs, now + ROOM_CHECK * 2).await.is_none());
+    assert_eq!(drive.calls_of("create"), uploads, "not uploaded blindly");
+    assert_eq!(s.status(ON).pending, vec![key()]);
+
+    drive.set_limit(None);
+    assert!(retry(&s, None, prefs, now + ROOM_CHECK * 4).await.is_some());
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"progress");
+}
+
+#[tokio::test]
+async fn the_retry_never_puts_an_old_save_over_a_newer_one() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-stale-pc");
+    let deck = Peer::new("retry-stale-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.push_game(&prefs, &game()).await.unwrap();
+    let d = deck.service(&drive, "Deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+
+    pc.save("game.sav", b"pc-old");
+    drive.offline_after(Some(0));
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    deck.save("game.sav", b"deck-new");
+    d.push_game(&prefs, &game()).await.unwrap();
+
+    retry(&s, None, prefs, later()).await;
+    assert_eq!(on_drive(&drive, "game.sav").unwrap(), b"deck-new");
+    assert_eq!(pc.read("game.sav").unwrap(), b"pc-old", "both kept");
+    assert_eq!(s.status(ON).conflicts, vec![key()]);
+}
+
+#[tokio::test]
+async fn the_retry_leaves_the_open_game_and_the_saves_kept_back_by_the_settings() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-left");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    drive.offline_after(None);
+    // Reached once: the failure is not the reason the next looks stay still.
+    s.refresh_account().await.unwrap();
+    let calls = drive.calls();
+
+    let off = Prefs {
+        push: false,
+        ..Prefs::default()
+    };
+    assert!(retry(&s, Some(key()), prefs, later()).await.is_none());
+    assert!(retry(&s, None, off, later()).await.is_none());
+    assert_eq!(drive.calls(), calls);
+    assert_eq!(s.status(ON).pending, vec![key()]);
+}
+
+#[tokio::test]
+async fn a_sync_that_could_not_reach_drive_is_run_again() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("retry-sync");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"progress");
+    drive.offline_after(Some(0));
+    let s = pc.service(&drive, "PC");
+    assert!(s.sync_all(&prefs, &[], None).await.is_err());
+
+    let s = pc.service(&drive, "PC");
+    assert!(s.waiting(), "owed, kept across a restart");
+    drive.offline_after(None);
+    retry(&s, None, prefs, later()).await.unwrap();
+    assert!(!s.waiting());
 }

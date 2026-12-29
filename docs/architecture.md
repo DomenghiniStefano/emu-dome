@@ -449,6 +449,8 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          folder marked `layout` = `2` last; data-survival tests on `FakeDrive`),
                          decide.rs (the
                          conflict rule: none / push / pull / conflict, pure, tested exhaustively),
+                         retry.rs (when what could not go is tried again: `Schedule`, `wait_after`: a
+                         backoff, the room asked for, a sign-in; pure, tested),
                          marker.rs («in use on <device>»: appProperties of the game's Drive folder,
                          three phases, #195: open (heartbeat 2 min, stale after 10: free), closing
                          (written once the game's thread ended, before its push, with the push's
@@ -496,6 +498,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `create_folder`, `skip_folder`) waits for the runs under way and holds the
                          new ones back; `sync_all` takes each part for its own step, not the whole
                          run; the games list, the launch check and the status only read the index,
+                         what waits is retried: `retry_waiting` / `keep_retrying` (every `RETRY_TICK`, when
+                         retry.rs says so: Drive asked first, then the pending pushes, never the open
+                         game's nor one the settings hold back, then the owed sync, `owed` in state.json,
+                         `owe_sync`; a push told failed is told done; `RetryContext` is what it asks the app),
                          `push_running` (the open game's flushed saves, marker and pending kept),
                          `push_after_exit` (the marker «closing» then gone, or «not uploaded» when
                          the push fails or the settings leave it; its start and end on `cloud://push`,
@@ -642,7 +648,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          game's saves once its flush is on the disk, its ongoing notification (the
                          foreground service) started at `Suspended` itself, before the flush is waited
                          for, and taken back if the push does not run, #319; and every `cloud.speriod`
-                         while it runs, `start_periodic_push`), `startup` (`cloud.sstart`: pending pushes,
+                         while it runs, `start_periodic_push`), `start_retrying` (the run's one retry task, started
+                         with the service), `startup` (`cloud.sstart`: pending pushes,
                          settings, library list; after a sign-in with no folder remembered it waits for
                          the folder question: `cloud_folders`, `cloud_folder_choose` / `_create` /
                          `_skip`, then the sync at start), `cloud_folder_rename`, `cloud_folder_open`

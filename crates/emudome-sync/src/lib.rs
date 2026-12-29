@@ -25,6 +25,7 @@
 //! - [`service`]: the sync as the app runs it (#31): the game flow's pull, heartbeat and push,
 //!   the pending pushes, «Sincronizza ora», the games on Drive, the devices, the conflicts'
 //!   answers, the activity, and every DTO of the Cloud screens.
+//! - [`retry`]: when what could not go to Drive is tried again, a pure schedule.
 //! - [`notices`]: the system notifications of the saves going up (#195), a pure decision on the
 //!   pushes' starts, progress and ends.
 
@@ -39,6 +40,7 @@ pub mod loopback;
 pub mod marker;
 pub mod notices;
 pub mod oauth;
+pub mod retry;
 pub mod root;
 pub mod service;
 pub mod sync;

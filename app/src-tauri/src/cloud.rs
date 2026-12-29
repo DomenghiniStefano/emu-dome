@@ -32,6 +32,8 @@
 //!   ([`startup`]), «Sincronizza ora», or the bar's «Riprova». Quitting while such a push runs
 //!   lets it finish with the window already hidden, for at most `PUSH_GRACE`
 //!   ([`pushes_running`], `closing.rs`); one cut off there stays pending.
+//! - what waits (a push that failed, a whole sync that did not go through) is tried again by
+//!   itself while the app runs ([`start_retrying`]; when, in `emudome_sync::retry`).
 //! - when the app goes to the background with the game open (Android), once the session's
 //!   flush wrote its saves, they are pushed too with `cloud.sbg` ([`push_running`]), and every
 //!   `cloud.speriod` while it runs ([`start_periodic_push`]): the marker stays and the game stays
@@ -76,7 +78,7 @@ use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
     game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Connection, Flags, FoldersDto,
     GameConflict, GameRef, GameSaves as CloudSaves, Moment, Moved, Notice, Paths, Prefs, PushEvent,
-    PushState, Reach, RowChange,
+    PushState, Reach, RetryContext, RowChange,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -310,7 +312,15 @@ impl Cloud {
             .with_free_space(free_space),
         );
         // Made twice at once: the first one stays (one index per run).
-        Ok(self.service.lock().get_or_insert(made).clone())
+        let kept = self
+            .service
+            .lock()
+            .get_or_insert_with(|| made.clone())
+            .clone();
+        if Arc::ptr_eq(&kept, &made) {
+            start_retrying(app, made);
+        }
+        Ok(kept)
     }
 
     fn existing(&self) -> Option<Arc<Service>> {
@@ -478,7 +488,8 @@ fn prefs(app: &AppHandle, console: Option<ConsoleId>) -> Prefs {
     let reach =
         emudome_sync::service::reach(connection(system::network()), read.bool(keys::CLOUD_WIFI));
     if reach == Reach::Held {
-        log::info!("cloud: on metered data with «Solo con Wi-Fi»: the automatic moments wait");
+        // Debug: asked again at every look of the retry while something waits.
+        log::debug!("cloud: on metered data with «Solo con Wi-Fi»: the automatic moments wait");
     }
     Prefs {
         saves: read.bool(keys::CLOUD_SAVES),
@@ -566,6 +577,31 @@ fn row_change(result: Result<(), SyncError>, done: RowChange) -> Result<RowChang
     }
 }
 
+// ---- The retry ----
+
+/// The one task of the run that tries again what waits (`CloudService::keep_retrying`), with
+/// the settings, the library and the open game as they are at each try. No bar and no notice of
+/// its own but a sync's: the status says what still waits.
+fn start_retrying(app: &AppHandle, service: Arc<Service>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let active = || app.state::<Cloud>().active();
+        let settings_of = |console: Option<ConsoleId>| prefs(&app, console);
+        let records = || library::records(&app);
+        let open = || open_game(&app);
+        let done = |moved: Moved| {
+            settings::outside_changed(&app);
+            record_sync_done(&app, moved);
+        };
+        let context = RetryContext {
+            prefs: &settings_of,
+            library: &records,
+            open: &open,
+        };
+        service.keep_retrying(&active, &context, &done).await;
+    });
+}
+
 // ---- The game flow ----
 
 /// At start, off the event loop: whether a sign-in is kept, the account, the pushes a previous run
@@ -609,6 +645,10 @@ fn start(app: &AppHandle, signed_in: bool) {
             return;
         }
         if account.is_err() {
+            // The retry runs the sync once Drive answers.
+            if prefs(&app, None).allows(Moment::AtStart) {
+                service.owe_sync(signed_in);
+            }
             return;
         }
         run_sync_at_start(&app, &service, signed_in).await;
