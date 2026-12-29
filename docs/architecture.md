@@ -597,7 +597,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          «Sincronizza ora»; `settings_preset_plan` /
                          `settings_preset_apply`: the preset's changes for the confirmation, then written in one go),
                          effects.rs (screen effects: built-in .slangp presets from effects/, fx.* → renderer,
-                         emu://effect-error), video.rs runs them through librashader (native path only)
+                         emu://effect-error), video.rs runs them through librashader (native path only);
+                         effects.rs also sends `video.filter`, `video.vsync` and `a11y.cblind`
                          bios.rs (bios_choose / bios_status, per-core system folder
                          `<app local data>/system/<core>/` for cores with a BIOS table, emu://bios-fallback)
                          theme.rs (Scuro / Nero / Chiaro: EMUDOME_THEME, else general.theme, else the system)
@@ -1053,6 +1054,11 @@ before changing it, and keep it current in the same commit.
     never bleed into each other; the effect's own output is still sampled nearest. Webview: `screenSmoothing`
     (`screenDraw.ts`), the screen enlarged sharp into a canvas of its own, then drawn smoothed. Live on a change,
     a previewed (Session) value included.
+  - **Colour-blind filter** (`a11y.cblind`, `emudome_core::colour_blind`): one 3×3 daltonization matrix per
+    option, on the sRGB-encoded colour as the last step, one option at a time. Native: in each screen's
+    `Screen` uniform, applied after the smoothing and the screen effect (identity without a filter, no extra
+    pass). Webview: an SVG `feColorMatrix` on the canvas (`GameCanvas.vue`), its values from the generated
+    `colour-blind.json`. Screenshots and thumbnails keep the game's own colours.
   - **Screens** (Trello #28): both paths draw each screen of the frame where `emudome_core::screens::compose`
     puts it for the open game's layout (`screens.*`, the layout shown, swapped or not, and `video.aspect` and
     `video.scale` for every console: 4:3 / 16:9 stretch the composed picture, «fit» / «integer» / «fill» size it,
