@@ -879,6 +879,9 @@ struct AreaGuard<'a> {
 pub struct CloudService<D> {
     drive: D,
     paths: Paths,
+    /// Where the saves are now: `paths.saves_root` until they move to another folder
+    /// ([`CloudService::set_saves_root`], «Cartella dei salvataggi»).
+    saves_root: Mutex<PathBuf>,
     device_name: String,
     notify: Notify,
     /// The index, shared by every run: each call to it is short, never across a Drive call
@@ -942,6 +945,7 @@ impl<D: DriveApi> CloudService<D> {
             folder_gate: tokio::sync::RwLock::new(()),
             state: Arc::new(Mutex::new(StateFile::open(&paths.sync))),
             drive,
+            saves_root: Mutex::new(paths.saves_root.clone()),
             paths,
             device_name,
             notify,
@@ -1204,7 +1208,7 @@ impl<D: DriveApi> CloudService<D> {
     fn with_room_left(&self, e: SyncError) -> SyncError {
         if let SyncError::NoRoom { needed, free: 0 } = e {
             let ask = self.free_space.as_ref();
-            let free = ask.and_then(|ask| ask(&self.paths.saves_root)).unwrap_or(0);
+            let free = ask.and_then(|ask| ask(&self.saves_root())).unwrap_or(0);
             return SyncError::NoRoom { needed, free };
         }
         e
@@ -1295,6 +1299,27 @@ impl<D: DriveApi> CloudService<D> {
         })
     }
 
+    /// Where the saves are now.
+    fn saves_root(&self) -> PathBuf {
+        self.saves_root.lock().clone()
+    }
+
+    /// Holds every run off the saves while they move to another folder («Cartella dei
+    /// salvataggi», `emudome_core::saves_move`): `None` when a run is under way (the move is
+    /// refused, it never waits for one). Runs that start while the guard is held wait for it, then
+    /// work in the folder [`CloudService::set_saves_root`] gave.
+    pub fn hold_runs(&self) -> Option<tokio::sync::RwLockWriteGuard<'_, ()>> {
+        self.folder_gate.try_write().ok()
+    }
+
+    /// The saves are in `root` from now on (called while [`CloudService::hold_runs`]'s guard is
+    /// held). The index and `sync/` stay where they are: they name each game's files relative to
+    /// its folder, never by a path.
+    pub fn set_saves_root(&self, root: PathBuf) {
+        log::info!("cloud: the saves are in {} now", root.display());
+        *self.saves_root.lock() = root;
+    }
+
     /// EmuDome's folder is about to change (chosen, made, renamed, remembered at the first
     /// write): waits for the runs under way, and holds the new ones back until it is done.
     async fn lock_folder_change(&self) -> tokio::sync::RwLockWriteGuard<'_, ()> {
@@ -1318,7 +1343,7 @@ impl<D: DriveApi> CloudService<D> {
         if let Some(t) = play_time {
             props.insert("playTime".into(), t.to_string());
         }
-        Area::game(&self.paths.saves_root, &game.key, props)
+        Area::game(&self.saves_root(), &game.key, props)
             .with_title(Some(&game.title))
             .with_quick(prefs.quick)
     }
@@ -1704,7 +1729,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(());
         };
         let device = self.device(&self.index)?;
-        let area = Area::game(&self.paths.saves_root, game, Properties::new());
+        let area = Area::game(&self.saves_root(), game, Properties::new());
         let now = now_ms();
         let titles = self.titles();
         let mut syncer = Syncer::new(&self.drive, &self.index, device).with_titles(&titles);
@@ -1802,7 +1827,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(());
         };
         let device = self.device(&self.index)?;
-        let area = Area::game(&self.paths.saves_root, &game.key, Properties::new());
+        let area = Area::game(&self.saves_root(), &game.key, Properties::new());
         let titles = self.titles();
         Syncer::new(&self.drive, &self.index, device)
             .with_titles(&titles)
@@ -2436,7 +2461,7 @@ impl<D: DriveApi> CloudService<D> {
             let games: Vec<GameKey> = games
                 .into_iter()
                 .filter(|k| Some(k) != open)
-                .filter(|k| self.paths.saves_root.join(k.dir()).is_dir() || tree.has_saves(k))
+                .filter(|k| self.saves_root().join(k.dir()).is_dir() || tree.has_saves(k))
                 .collect();
             let steps = u32::try_from(games.len()).unwrap_or(u32::MAX);
             for (n, key) in (1u32..).zip(games) {

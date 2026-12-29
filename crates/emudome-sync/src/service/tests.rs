@@ -3003,3 +3003,45 @@ async fn a_game_that_cannot_go_holds_back_neither_the_others_nor_the_owed_sync()
         .unwrap();
     assert!(s.status(ON).pending.is_empty());
 }
+
+/// «Cartella dei salvataggi»: a move holds every run off the saves, and the runs after it work in
+/// the new folder; the index names each file under its game's folder, so nothing goes up again.
+#[tokio::test]
+async fn the_saves_moved_to_another_folder_sync_from_there() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("moved-pc");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"before");
+    let s = pc.service(&drive, "PC");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+
+    // The move: one at a time, never beside a run.
+    let held = s.hold_runs().expect("no run under way");
+    assert!(s.hold_runs().is_none(), "one move at a time");
+    let moved = pc.dir.path("elsewhere");
+    fs::create_dir_all(moved.join("gba")).unwrap();
+    fs::rename(pc.dir.path("saves/gba/1a2b"), moved.join("gba/1a2b")).unwrap();
+    s.set_saves_root(moved.clone());
+    drop(held);
+
+    // Equal on both sides: nothing goes up again.
+    s.mark_pending(&key()).unwrap();
+    assert!(s
+        .push_game(&prefs, &game())
+        .await
+        .unwrap()
+        .pushed
+        .is_empty());
+    // A change in the new folder goes up from there.
+    fs::write(moved.join("gba/1a2b/game.sav"), b"after").unwrap();
+    s.mark_pending(&key()).unwrap();
+    assert_eq!(
+        s.push_game(&prefs, &game()).await.unwrap().pushed,
+        vec!["gba/1a2b/game.sav".to_owned()]
+    );
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"after");
+}
