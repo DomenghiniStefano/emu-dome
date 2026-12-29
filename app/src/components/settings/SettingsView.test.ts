@@ -131,7 +131,13 @@ vi.mock('@/emu', () => ({
     library: {},
     saves: {
       location: () =>
-        Promise.resolve({ folder: '/data/saves', custom: false, unfinished: null, movable: true }),
+        Promise.resolve({
+          folder: '/data/saves',
+          custom: false,
+          unfinished: null,
+          movable: true,
+          problem: null,
+        }),
     },
   },
 }))

@@ -3312,7 +3312,18 @@
     "count": "{files} of {total} file | {files} of {total} files",
     "done": "Saves moved to the new folder.",
     "doneHome": "Saves moved back to EmuDome’s folder.",
-    "left": "{n} file stayed in the old folder. | {n} files stayed in the old folder."
+    "left": "{n} file stayed in the old folder. | {n} files stayed in the old folder.",
+    "others": "{n} item that isn’t EmuDome’s stayed in the old folder. | {n} items that aren’t EmuDome’s stayed in the old folder.",
+    "setAside": "The files left in EmuDome’s folder are in a «saves-leftover» folder next to the saves folder.",
+    "find": "Choose where they are…",
+    "findHome": "Use EmuDome’s folder",
+    "findTitle": "Use this folder?",
+    "findHomeTitle": "Use EmuDome’s folder?",
+    "findText": "From now on EmuDome looks for the saves in {folder}. No file is copied or removed.",
+    "findHomeText": "From now on EmuDome looks for the saves in its own folder. No file is copied or removed.",
+    "use": "Use this folder",
+    "found": "EmuDome looks for the saves in the folder chosen.",
+    "foundHome": "EmuDome looks for the saves in its own folder."
   },
   "firstRun": {
     "stepOf": "Step {n} of {total}",

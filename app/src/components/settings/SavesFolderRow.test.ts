@@ -5,24 +5,37 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
-import type { SettingEntry, SettingsSchema } from '@/emu'
+import type { SavesLocation, SettingEntry, SettingsSchema } from '@/emu'
 import { i18n } from '@/i18n'
+import { errorText } from '@/i18n/labels'
 import { dsTexts } from '@/i18n/dsTexts'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import SettingRow from './SettingRow.vue'
 
-const bridge = vi.hoisted(() => ({
-  location: vi.fn(() =>
-    Promise.resolve({ folder: 'C:/data/saves', custom: false, unfinished: null, movable: true }),
-  ),
-}))
+const bridge = vi.hoisted(() => {
+  const home = 'C:/data/saves'
+  const at = (folder: string, custom: boolean): SavesLocation => ({
+    folder,
+    custom,
+    unfinished: null,
+    movable: true,
+    problem: null,
+  })
+  return {
+    location: vi.fn((): Promise<SavesLocation> => Promise.resolve(at(home, false))),
+    pickFolder: vi.fn((): Promise<string | null> => Promise.resolve(null)),
+    relocate: vi.fn((to: string | null) => Promise.resolve(at(to ?? home, to !== null))),
+    move: vi.fn(() => Promise.reject(new Error('not in this test'))),
+  }
+})
 vi.mock('@/emu', () => ({
   emu: {
     settings: { onChanged: () => Promise.resolve(() => {}) },
     saves: {
       location: bridge.location,
-      pickFolder: () => Promise.resolve(null),
-      move: () => Promise.reject(new Error('not in this test')),
+      pickFolder: bridge.pickFolder,
+      move: bridge.move,
+      relocate: bridge.relocate,
       onMoveProgress: () => Promise.resolve(() => {}),
     },
   },
@@ -75,8 +88,19 @@ async function row(device: 'desktop' | 'phone') {
 
 afterEach(() => {
   bridge.location.mockClear()
+  bridge.pickFolder.mockClear()
+  bridge.relocate.mockClear()
+  bridge.move.mockClear()
   document.body.innerHTML = ''
 })
+
+/** The Dialog's button named `name` (it opens in a portal on the body). */
+function button(name: string): HTMLElement {
+  const all = Array.from(document.body.querySelectorAll<HTMLElement>('button'))
+  const found = all.find(b => b.textContent?.trim() === name)
+  if (!found) throw new Error(`no button «${name}»`)
+  return found
+}
 
 describe('«Cartella dei salvataggi»', () => {
   it('names the folder the saves are in, with no «Prossimamente»', async () => {
@@ -96,6 +120,7 @@ describe('«Cartella dei salvataggi»', () => {
       custom: true,
       unfinished: null,
       movable: true,
+      problem: null,
     })
     const w = await row('desktop')
     expect(w.find('[data-slot="ed-item__sub"]').text()).toBe('D:/Saves')
@@ -108,6 +133,37 @@ describe('«Cartella dei salvataggi»', () => {
     await flushPromises()
     expect(document.body.textContent).toContain(i18n.global.t('savesFolder.where'))
     expect(document.body.textContent).toContain(i18n.global.t('savesFolder.choose'))
+    w.unmount()
+  })
+
+  it('when the folder is gone it asks where the saves are, and nothing is copied', async () => {
+    const gone = {
+      folder: 'E:/Saves',
+      custom: true,
+      unfinished: null,
+      movable: true,
+      problem: { code: 'savesFolderMissing', params: { folder: 'E:/Saves' } },
+    } as SavesLocation
+    bridge.location.mockResolvedValueOnce(gone).mockResolvedValueOnce(gone)
+    bridge.pickFolder.mockResolvedValueOnce('F:/Saves')
+    const body = () => document.body.textContent ?? ''
+    const w = await row('desktop')
+    await w.find('[data-setting-key="saves.savedir"]').trigger('click')
+    await flushPromises()
+    expect(body()).toContain(errorText(gone.problem))
+    expect(body()).not.toContain(i18n.global.t('savesFolder.where'))
+    expect(body()).toContain(i18n.global.t('savesFolder.findHome'))
+
+    button(i18n.global.t('savesFolder.find')).click()
+    await flushPromises()
+    expect(body()).toContain(i18n.global.t('savesFolder.findTitle'))
+    button(i18n.global.t('savesFolder.use')).click()
+    await flushPromises()
+
+    expect(bridge.relocate).toHaveBeenCalledWith('F:/Saves')
+    expect(bridge.move).not.toHaveBeenCalled()
+    expect(body()).not.toContain(i18n.global.t('savesFolder.findTitle'))
+    expect(w.find('[data-slot="ed-item__sub"]').text()).toBe('F:/Saves')
     w.unmount()
   })
 

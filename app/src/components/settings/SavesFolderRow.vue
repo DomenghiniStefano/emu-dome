@@ -26,8 +26,22 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
-const { location, open, step, target, picking, progress, failed, load, show, pick, home, move } =
-  useSavesFolder()
+const {
+  location,
+  open,
+  step,
+  mode,
+  target,
+  picking,
+  finding,
+  progress,
+  failed,
+  load,
+  show,
+  pick,
+  home,
+  move,
+} = useSavesFolder()
 
 const sub = computed(() => {
   if (props.locked) return props.locked
@@ -67,8 +81,10 @@ onMounted(() => {
     v-model:open="open"
     :location="location"
     :step="step"
+    :mode="mode"
     :target="target"
     :picking="picking"
+    :finding="finding"
     :progress="progress"
     :failed="failed"
     @pick="ignore(pick(), 'pick shows its own failure')"

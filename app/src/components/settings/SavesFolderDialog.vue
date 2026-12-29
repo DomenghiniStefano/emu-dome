@@ -9,6 +9,10 @@
 //   retrying it;
 // - while the saves move, locked (no way out: the copy is checked file by file), the High busy, a
 //   Progress with the files in figures. A move that ended closes it and says so in a toast.
+// When the saves cannot be used where they are said to be (`SavesFolderMode.Find`: their folder
+// gone, the file saying where they are unreadable), the first step says why in its note and asks
+// where they are: «Scegli dove sono…», or «Usa la cartella di EmuDome»; then «Usare questa
+// cartella?», nothing copied, «Usa questa cartella».
 import { computed } from 'vue'
 import { Folder, FolderInput, FolderOpen } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
@@ -21,14 +25,17 @@ import { Link, LinkPlacement } from '@/design-system/components/link'
 import { List, ListItem } from '@/design-system/components/list'
 import { Progress } from '@/design-system/components/progress'
 import type { SavesLocation, SavesMoveProgress } from '@/emu'
-import { moveBar, SavesFolderStep } from './savesFolder'
+import { moveBar, SavesFolderMode, SavesFolderStep } from './savesFolder'
 
 const props = defineProps<{
   location: SavesLocation | null
   step: SavesFolderStep
-  /** The folder asked for; null: back to EmuDome's own. */
+  mode: SavesFolderMode
+  /** The folder asked for; null: EmuDome's own. */
   target: string | null
   picking: boolean
+  /** The folder chosen is being taken as where the saves are. */
+  finding: boolean
   progress: SavesMoveProgress | null
   failed: unknown
 }>()
@@ -39,19 +46,29 @@ const streamer = useStreamerMode()
 
 const moving = computed(() => props.step === SavesFolderStep.Moving)
 const where = computed(() => props.step === SavesFolderStep.Where)
+const find = computed(() => props.mode === SavesFolderMode.Find)
 const bar = computed(() => moveBar(props.progress))
 
-const title = computed(() =>
-  where.value ? t('settings.saves.savedir.name') : t('savesFolder.confirmTitle'),
-)
+const title = computed(() => {
+  if (where.value) return t('settings.saves.savedir.name')
+  if (!find.value) return t('savesFolder.confirmTitle')
+  return props.target === null ? t('savesFolder.findHomeTitle') : t('savesFolder.findTitle')
+})
 const text = computed(() => {
-  if (where.value) return t('savesFolder.where')
+  if (where.value) return find.value ? undefined : t('savesFolder.where')
+  if (find.value) {
+    return props.target === null
+      ? t('savesFolder.findHomeText')
+      : t('savesFolder.findText', { folder: streamer.folder(props.target) })
+  }
   return props.target === null
     ? t('savesFolder.confirmHome')
     : t('savesFolder.confirmText', { folder: streamer.folder(props.target) })
 })
 const note = computed(() => {
   if (props.failed) return { text: errorText(props.failed), tone: NoteTone.Error }
+  const problem = props.location?.problem
+  if (where.value && problem) return { text: errorText(problem), tone: NoteTone.Error }
   const unfinished = props.location?.unfinished
   if (where.value && unfinished) {
     return {
@@ -66,22 +83,22 @@ const actions = computed<DialogAction[]>(() => [
   {
     label: t('savesFolder.cancel'),
     emphasis: ButtonEmphasis.Low,
-    disabled: moving.value,
+    disabled: moving.value || props.finding,
     run: () => (open.value = false),
   },
   where.value
     ? {
-        label: t('savesFolder.choose'),
+        label: find.value ? t('savesFolder.find') : t('savesFolder.choose'),
         icon: FolderOpen,
         emphasis: ButtonEmphasis.High,
         busy: props.picking,
         run: () => emit('pick'),
       }
     : {
-        label: t('savesFolder.move'),
+        label: find.value ? t('savesFolder.use') : t('savesFolder.move'),
         icon: FolderInput,
         emphasis: ButtonEmphasis.High,
-        busy: moving.value,
+        busy: moving.value || props.finding,
         run: () => emit('move'),
       },
 ])
@@ -93,7 +110,7 @@ const actions = computed<DialogAction[]>(() => [
     :title="title"
     :text="text"
     :actions="actions"
-    :locked="moving"
+    :locked="moving || finding"
     :note="note?.text"
     :note-tone="note?.tone"
   >
@@ -114,11 +131,11 @@ const actions = computed<DialogAction[]>(() => [
         />
       </List>
       <Link
-        v-if="location?.custom"
+        v-if="find || location?.custom"
         :placement="LinkPlacement.Standalone"
         :disabled="picking"
         @click="emit('home')"
-        >{{ t('savesFolder.home') }}</Link
+        >{{ find ? t('savesFolder.findHome') : t('savesFolder.home') }}</Link
       >
     </template>
     <Link v-else :placement="LinkPlacement.Standalone" :disabled="picking" @click="emit('pick')">{{

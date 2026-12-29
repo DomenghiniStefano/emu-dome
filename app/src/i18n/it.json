@@ -3312,7 +3312,18 @@
     "count": "{files} di {total} file | {files} di {total} file",
     "done": "Salvataggi spostati nella nuova cartella.",
     "doneHome": "Salvataggi riportati nella cartella di EmuDome.",
-    "left": "{n} file è rimasto nella cartella di prima. | {n} file sono rimasti nella cartella di prima."
+    "left": "{n} file è rimasto nella cartella di prima. | {n} file sono rimasti nella cartella di prima.",
+    "others": "{n} elemento che non è di EmuDome è rimasto nella cartella di prima. | {n} elementi che non sono di EmuDome sono rimasti nella cartella di prima.",
+    "setAside": "I file che restavano nella cartella di EmuDome sono in una cartella «saves-leftover» accanto a quella dei salvataggi.",
+    "find": "Scegli dove sono…",
+    "findHome": "Usa la cartella di EmuDome",
+    "findTitle": "Usare questa cartella?",
+    "findHomeTitle": "Usare la cartella di EmuDome?",
+    "findText": "Da ora EmuDome cerca i salvataggi in {folder}. Nessun file viene copiato o tolto.",
+    "findHomeText": "Da ora EmuDome cerca i salvataggi nella sua cartella. Nessun file viene copiato o tolto.",
+    "use": "Usa questa cartella",
+    "found": "EmuDome cerca i salvataggi nella cartella scelta.",
+    "foundHome": "EmuDome cerca i salvataggi nella sua cartella."
   },
   "firstRun": {
     "stepOf": "Passo {n} di {total}",

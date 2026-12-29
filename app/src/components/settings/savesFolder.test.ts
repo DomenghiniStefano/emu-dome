@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { movedNotice, moveBar } from './savesFolder'
+import { folderMode, movedNotice, moveBar, SavesFolderMode } from './savesFolder'
 
 describe('the bar of the saves’ move', () => {
   it('has no known length before the first file, nor with nothing to copy', () => {
@@ -23,14 +23,51 @@ describe('the bar of the saves’ move', () => {
 })
 
 describe('what the toast says once the saves moved', () => {
-  it('names where they went and the files left behind', () => {
-    expect(movedNotice({ folder: 'D:/Saves', custom: true, files: 8, left: 0 })).toEqual({
-      key: 'savesFolder.done',
-      left: 0,
-    })
-    expect(movedNotice({ folder: 'C:/data/saves', custom: false, files: 8, left: 2 })).toEqual({
-      key: 'savesFolder.doneHome',
-      left: 2,
-    })
+  it('names where they went, the files left behind, what was not EmuDome’s, the leftovers', () => {
+    expect(
+      movedNotice({
+        folder: 'D:/Saves',
+        custom: true,
+        files: 8,
+        left: 0,
+        others: 0,
+        setAside: false,
+      }),
+    ).toEqual({ key: 'savesFolder.done', left: 0, others: 0, setAside: false })
+    expect(
+      movedNotice({
+        folder: 'C:/data/saves',
+        custom: false,
+        files: 8,
+        left: 2,
+        others: 3,
+        setAside: true,
+      }),
+    ).toEqual({ key: 'savesFolder.doneHome', left: 2, others: 3, setAside: true })
+  })
+})
+
+describe('what the Dialog does', () => {
+  const base = { folder: 'E:/Saves', custom: true, unfinished: null, movable: true }
+
+  it('moves the saves when they can be used where they are', () => {
+    expect(folderMode(null)).toBe(SavesFolderMode.Move)
+    expect(folderMode({ ...base, problem: null })).toBe(SavesFolderMode.Move)
+  })
+
+  it('asks where they are when their folder is gone or its record unreadable', () => {
+    expect(
+      folderMode({
+        ...base,
+        problem: { code: 'savesFolderMissing', params: { folder: 'E:/Saves' } },
+      }),
+    ).toBe(SavesFolderMode.Find)
+    expect(
+      folderMode({
+        ...base,
+        custom: false,
+        problem: { code: 'savesLocationUnreadable', params: { cause: 'other' } },
+      }),
+    ).toBe(SavesFolderMode.Find)
   })
 })

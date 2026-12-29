@@ -614,6 +614,9 @@ export const emu = {
     /** Moves the saves to `to` (null: back to EmuDome's own folder): copied, every file checked,
      * then the old copies removed. Refused while a game is open or a Drive sync runs. */
     move: (to: string | null) => invoke<SavesMoved>('saves_move', { to }),
+    /** The saves' folder is gone for good (or the file saying where it is unreadable): the saves
+     * are looked for in `to` (null: EmuDome's own folder), nothing copied or removed. */
+    relocate: (to: string | null) => invoke<SavesLocation>('saves_relocate', { to }),
     /** How far the move is (`saves://move-progress`). */
     onMoveProgress: (cb: (e: SavesMoveProgress) => void): Promise<UnlistenFn> =>
       listen<SavesMoveProgress>('saves://move-progress', e => cb(e.payload)),
