@@ -127,6 +127,22 @@ describe('CoverTile', () => {
     expect(menu.value).toBe(false)
   })
 
+  it('the controller’s Start opens the Menu of the focused tile, where it has one', async () => {
+    const menu = ref(false)
+    const onOpen = vi.fn()
+    const root = await scope(() => [
+      h(
+        CoverTile,
+        { ...game, onOpen, menu: menu.value, 'onUpdate:menu': (v: boolean) => (menu.value = v) },
+        { menu: () => [h(MenuItem, {}, () => 'Choose the cover')] },
+      ),
+    ])
+    open(root).focus()
+    dispatchNav('start')
+    expect(menu.value).toBe(true)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
   it('a game only on Drive is no fault: no warning, its «Play» plays and X in TV too', async () => {
     const onPlay = vi.fn()
     const root = await scope(() => [

@@ -8,14 +8,8 @@ import type { LibraryGame } from '@/emu'
 import { tvLibraryAt } from './tvLibraryAt'
 import TvLibrary from './TvLibrary.vue'
 
-const start = vi.hoisted(() => ({ press: () => {} }))
 vi.mock('@/emu', () => ({
-  emu: {
-    onMenu: (cb: () => void) => {
-      start.press = cb
-      return Promise.resolve(() => {})
-    },
-  },
+  emu: {},
   AUTO_SLOT: 0,
   isAutoSlot: (s: number) => s === 0,
 }))
@@ -92,7 +86,10 @@ describe('TvLibrary, Start', () => {
     const tiles = [...document.querySelectorAll<HTMLElement>('[data-game="pocket"]')]
     expect(tiles).toHaveLength(2)
     tiles[1]!.querySelector<HTMLElement>('[data-slot="ed-tile__open"]')!.focus()
-    start.press()
+    // What nav.ts sends the focused element at Start (nav.test.ts).
+    document.activeElement!.dispatchEvent(
+      new CustomEvent('navstart', { bubbles: true, cancelable: true }),
+    )
     expect(w.emitted('menu')?.[0]?.[1]).toBe(true)
     await w.setProps({ menuFor: 'pocket' })
     await settle()

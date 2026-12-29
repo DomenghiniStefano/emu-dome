@@ -18,6 +18,7 @@ export type PadAction =
   | 'back'
   | 'more'
   | 'search'
+  | 'start'
   | 'prev'
   | 'next'
   | 'prevLevel'
@@ -44,6 +45,8 @@ export function actionPos(action: PadAction, confirm: ConfirmSide): Pos {
       return 'north'
     case 'search':
       return 'west'
+    case 'start':
+      return 'start'
     case 'prev':
       return 'l1'
     case 'next':
@@ -105,7 +108,11 @@ export function padGlyph(family: PadFamily | null, pos: Pos): PadGlyph {
   switch (family) {
     case 'playstation': {
       const shape = SHAPES[pos]
-      return shape ? { shape } : { key: `controls.pos.common.${pos}` }
+      if (shape) return { shape }
+      // Its Start is printed with a word of its own, «Options».
+      return {
+        key: pos === 'start' ? 'controls.pos.playstation.start' : `controls.pos.common.${pos}`,
+      }
     }
     case 'xbox':
     case 'switch':

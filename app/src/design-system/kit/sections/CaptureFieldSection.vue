@@ -102,7 +102,7 @@ const listening = ref(false)
         <Field
           v-slot="f"
           label="Salta"
-          :help="texts.captureCancelController.replace('{key}', 'B')"
+          :help="texts.captureCancelController.replace('{key}', 'Home')"
           :style="w(480)"
         >
           <CaptureField :labelledby="f.labelId" listening :countdown="4" />

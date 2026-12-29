@@ -223,6 +223,12 @@ function keys(e: KeyboardEvent) {
     e.stopImmediatePropagation()
   }
 }
+// Start (nav.ts's `navstart`): a row that opens a page goes there (TV's «Vai alla pagina»).
+function start(e: Event) {
+  if (props.go === undefined) return
+  e.preventDefault()
+  emit('go')
+}
 // X in TV: nav.ts's `contextmenu` on the focused element; a mouse's right button does not reset.
 function more(e: MouseEvent) {
   if (!inTv() || !resettable.value || e.button === 2) return
@@ -290,6 +296,7 @@ function stepChoice(dir: -1 | 1): boolean {
     @click.capture="guard"
     @keydown.capture="keys"
     @contextmenu="more"
+    @navstart="start"
   >
     <a
       v-if="go !== undefined"

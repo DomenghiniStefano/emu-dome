@@ -1,10 +1,14 @@
 // First run S04: the A/B layout (`pad.ab`) and the press test of the first controller connected,
-// in the shape the TesterCard draws: the keys held now and the last press.
+// in the shape the TesterCard draws: the keys held now and the last press. While its card has the
+// focus every button is the test's, Home ends it (controls/useTestRun.ts).
 import { computed, ref, type Ref } from 'vue'
 import { emu, type PadInfo, type PadState, type Pos, type RemapRow } from '@/emu'
 import { report } from '@/lib/errors'
 import { abLayout, buttonName, posName, type AbLayout } from '@/lib/controls'
 import { buttonsUsing, newlyHeld } from '@/components/controls/tester'
+import { useTestRun } from '@/components/controls/useTestRun'
+import { uiMode } from '@/composables/useUiMode'
+import { actionPos } from '@/lib/padGlyphs'
 import { useGlobalSettings } from '@/components/controls/useGlobalSettings'
 import type { TesterPress } from '@/design-system/components/tester-card'
 import type { ErrorSink } from '@/i18n/labels'
@@ -24,6 +28,10 @@ export function usePadTester(
   const held = ref<Pos[]>([])
   /** The last press: its name on the controller and what the game gets (none: not used). */
   const last = ref<TesterPress | undefined>()
+  const run = useTestRun({
+    pad: () => pad.value !== null,
+    back: () => actionPos('back', uiMode.confirm),
+  })
 
   async function load() {
     try {
@@ -52,15 +60,29 @@ export function usePadTester(
       }
     }
     held.value = [...now]
+    run.onHeld(now)
   }
 
   /** The test starts or stops with the step (Rust sends the pad states only while it listens). */
   function listen(on: boolean) {
+    run.stop()
     last.value = undefined
     held.value = []
     report(emu.controls.watch(on))
     if (on) void load()
   }
 
-  return { pad, ab, held, last, load, setAb, onPadState, listen }
+  return {
+    pad,
+    ab,
+    held,
+    last,
+    testing: run.testing,
+    startTest: run.start,
+    stopTest: run.stop,
+    load,
+    setAb,
+    onPadState,
+    listen,
+  }
 }

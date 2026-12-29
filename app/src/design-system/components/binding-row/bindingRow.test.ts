@@ -58,14 +58,14 @@ describe('BindingRow', () => {
     expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe('')
   })
 
-  it('on a controller the listening is cancelled with the back button held', async () => {
+  it('on a controller the listening says which button cancels it', async () => {
     const root = await scope(() => [
       h(BindingRow, { title: 'Start', listening: true, controller: true }),
       h(BindingRow, { title: 'Select', listening: true, controller: true, cancelKey: 'A' }),
     ])
     expect(
       [...root.querySelectorAll('[data-slot="ed-setting__origin"]')].map(e => e.textContent),
-    ).toEqual(['Hold B to cancel', 'Hold A to cancel'])
+    ).toEqual(['Home to cancel', 'A to cancel'])
   })
 
   it('the field is named by the row and its content, described by its states', async () => {

@@ -11,7 +11,7 @@
 // focus (tvLibraryAt.ts): «A Riprendi · Y Cerca» on the head, A / X / Y on a cover. Each shelf renders a page of
 // covers and the next as the focus nears its end (tvShelves.ts), so a library of thousands draws
 // only what is near. The focus tints the haze (`ambientGame`, as on the desk).
-import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import { Info, Play } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -20,13 +20,12 @@ import { CoverTile, CoverTiles } from '@/design-system/components/cover-tile'
 import { DetailsHero } from '@/design-system/components/details-hero'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { SectionPage } from '@/design-system/components/section-page'
-import { emu, type GameId, type LibraryGame } from '@/emu'
+import type { GameId, LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { gamePlayedLabel, lastPlayedLabel, playTimeLabel, whenMidLabel } from '@/i18n/labels'
 import { ambientGame } from '@/lib/ambient'
 import { versionCount } from '@/lib/families'
 import { library, libraryFamilies } from '@/lib/library'
-import { ignore } from '@/lib/errors'
 import { coverOf } from '@/components/cover/coverOf'
 import GameTileMenu from '@/components/library/GameTileMenu.vue'
 import type { StartAt } from '@/components/game/useGameLaunch'
@@ -131,31 +130,7 @@ function onFocused(id: ShelfId, g: LibraryGame, index: number) {
   limits[id] = shelfLimitAfter(limitOf(id), index, total)
 }
 
-// ---- Start: the focused cover's Menu (Start is no nav step: the menu event, outside a game)
-
-function focusedGame(): LibraryGame | undefined {
-  const tile = document.activeElement?.closest<HTMLElement>(`[${TILE_OF}]`)
-  const id = tile && root.value?.contains(tile) ? tile.getAttribute(TILE_OF) : null
-  return id ? props.games.find(g => g.id === id) : undefined
-}
-let unlisten: (() => void) | null = null
-let gone = false
-async function listenStart() {
-  const off = await emu.onMenu(() => {
-    const g = focusedGame()
-    if (g) emit('menu', g, true)
-  })
-  if (gone) off()
-  else unlisten = off
-}
-onMounted(() =>
-  ignore(listenStart(), 'Start opens no Menu in the TV library: the covers keep A and X'),
-)
-onBeforeUnmount(() => {
-  gone = true
-  unlisten?.()
-  tvLibraryAt.value = 'cover'
-})
+onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
 </script>
 
 <template>

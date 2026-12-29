@@ -21,6 +21,8 @@ const OPEN: TvHint = { actions: ['confirm'], label: 'tv.hint.open' }
 const BACK: TvHint = { actions: ['back'], label: 'tv.hint.back' }
 const SEARCH: TvHint = { actions: ['search'], label: 'tv.hint.search' }
 const DETAILS: TvHint = { actions: ['confirm'], label: 'tv.hint.details' }
+const MORE: TvHint = { actions: ['start'], label: 'tv.hint.more' }
+const GO_PAGE: TvHint = { actions: ['start'], label: 'tv.hint.goPage' }
 
 /** The library's hints by where its focus is (r02 L01 `-t`: «A Riprendi · Y Cerca» on the head). */
 const LIBRARY: Record<LibraryAt, TvHint[]> = {
@@ -37,8 +39,8 @@ const LIBRARY: Record<LibraryAt, TvHint[]> = {
 /**
  * The hints of `place`: the library's games, following the focus (`at`; no B: the Library is the
  * root); the settings (`keys`, settings/tvSettingsKeys.ts: in the categories A chooses, B goes to
- * the Library and Y searches, a11-003; on the page ◀ ▶ change a value in place and X resets one where
- * rows are shown, the level keys where the scope bar has levels; «Spazio» only chooses and goes
+ * the Library, Start goes into the category's page and Y searches, a11-003; on the page ◀ ▶ change a
+ * value in place, X resets one where rows are shown, Start opens the page of a row that has one, the level keys where the scope bar has levels; «Spazio» only chooses and goes
  * back); a game's details («A Scegli · B Indietro»: no search there in any form, package DS.md §4,
  * which drops r03 L04's «Y Cerca»); or choosing elsewhere.
  */
@@ -50,20 +52,15 @@ export function tvHints(
   onSlot = false,
   onCheat = false,
 ): TvHint[] {
-  // A quick save's row in a game's details (a03-027): «A Apri · Altre azioni · B Indietro», the
-  // actions on X, the button that opens them.
-  if (showingDetails && onSlot) return [OPEN, { actions: ['more'], label: 'tv.hint.more' }, BACK]
+  // A quick save's row in a game's details (a03-027): «A Apri · Start Altre azioni · B Indietro».
+  if (showingDetails && onSlot) return [OPEN, MORE, BACK]
   // A cheat's switch in the «Trucchi» tab (a03-107).
   if (showingDetails && onCheat)
-    return [
-      { actions: ['confirm'], label: 'tv.hint.toggle' },
-      { actions: ['more'], label: 'tv.hint.more' },
-      BACK,
-    ]
+    return [{ actions: ['confirm'], label: 'tv.hint.toggle' }, MORE, BACK]
   if (place === 'library') return showingDetails ? [CHOOSE, BACK] : LIBRARY[at]
   // «Controller e tastiera» (`controls`) is a page of Settings: its keys are Settings' (a09-016).
   if (sectionOf(place) !== 'settings') return [CHOOSE, BACK]
-  if (keys.inNav) return [CHOOSE, { actions: ['back'], label: 'tv.hint.library' }, SEARCH]
+  if (keys.inNav) return [CHOOSE, { actions: ['back'], label: 'tv.hint.library' }, GO_PAGE, SEARCH]
   const levels: TvHint = { actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' }
   // On the scope bar's console (r11 «Livelli delle impostazioni» -t): «A Cambia console · B
   // Indietro · L2 R2 Livello».
@@ -80,6 +77,7 @@ export function tvHints(
   const out: TvHint[] = [keys.allSaves ? OPEN : CHOOSE]
   if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })
   if (keys.allSaves) out.push(SEARCH)
+  if (keys.go) out.push(GO_PAGE)
   out.push(BACK)
   if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
   if (keys.levels) out.push(levels)

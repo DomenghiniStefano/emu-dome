@@ -24,7 +24,8 @@
       "levels": "Livello",
       "console": "Cambia console",
       "bind": "Cambia pulsante",
-      "more": "Altre azioni"
+      "more": "Altre azioni",
+      "goPage": "Vai alla pagina"
     },
     "ask": {
       "connect": {
@@ -2966,7 +2967,7 @@
       "touchSub": "Posizione dei pulsanti, aspetto, vibrazione"
     },
     "levelGame": "Solo questo gioco",
-    "captureHintPad": "Premi il pulsante da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
+    "captureHintPad": "Premi il pulsante da usare per «{button}».",
     "captureHintKey": "Premi il tasto da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
     "otherActions": "Altre azioni",
     "soon": "Queste funzioni arrivano con un prossimo aggiornamento.",
@@ -3330,6 +3331,7 @@
       "gbAndColor": "GB e GBC"
     },
     "controller": {
+      "testExit": "Premi {key} per uscire",
       "waitTitle": "Hai un controller?",
       "waitLead": "Collega il controller con il cavo o via Bluetooth.",
       "waitTouch": "Senza controller puoi giocare con i controlli touch.",
@@ -3635,7 +3637,7 @@
       "listeningPad": "Premi un pulsante",
       "change": "Cambia",
       "cancelKeyboard": "Tieni premuto Esc per annullare",
-      "cancelController": "Tieni premuto {key} per annullare"
+      "cancelController": "{key} per annullare"
     },
     "banners": {
       "more": "Nessun altro avviso | {n} altro avviso | {n} altri avvisi"

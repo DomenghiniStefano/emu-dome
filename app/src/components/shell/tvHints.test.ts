@@ -10,7 +10,7 @@ describe('tvHints', () => {
   it('on a cheat’s switch in a game’s details: toggle, its actions, back (a03-107)', () => {
     expect(said('library', true, 'cover', keys, false, true)).toEqual([
       'confirm tv.hint.toggle',
-      'more tv.hint.more',
+      'start tv.hint.more',
       'back tv.hint.back',
     ])
   })
@@ -19,6 +19,7 @@ describe('tvHints', () => {
     expect(said('settings', false, 'cover', { ...keys, inNav: true })).toEqual([
       'confirm tv.hint.choose',
       'back tv.hint.library',
+      'start tv.hint.goPage',
       'search tv.hint.search',
     ])
   })

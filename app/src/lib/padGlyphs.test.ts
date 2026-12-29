@@ -15,6 +15,7 @@ describe('actionPos', () => {
   it('puts the other actions where the routing reads them', () => {
     expect(actionPos('more', 'right')).toBe('north')
     expect(actionPos('search', 'right')).toBe('west')
+    expect(actionPos('start', 'bottom')).toBe('start')
     expect(actionPos('prev', 'bottom')).toBe('l1')
     expect(actionPos('next', 'bottom')).toBe('r1')
     expect(actionPos('prevLevel', 'right')).toBe('l2')
@@ -40,6 +41,7 @@ describe('padGlyph', () => {
     expect(padGlyph('playstation', 'west')).toEqual({ shape: 'square' })
     expect(padGlyph('playstation', 'north')).toEqual({ shape: 'triangle' })
     expect(padGlyph('playstation', 'r1')).toEqual({ key: 'controls.pos.common.r1' })
+    expect(padGlyph('playstation', 'start')).toEqual({ key: 'controls.pos.playstation.start' })
   })
 
   it('gives a generic controller and none the Nintendo letters of the positions', () => {

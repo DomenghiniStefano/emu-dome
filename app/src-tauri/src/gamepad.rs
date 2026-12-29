@@ -12,7 +12,8 @@
 //! Routing (pure, in `emudome_core::hotkeys`): in game the buttons go to the core;
 //! with the shortcut button (L3) held they are combos; while the interface has the input
 //! (quick menu open, or no game) the d-pad and A/B become `emu://nav` events and the game
-//! gets nothing. While the Controls section captures a button, nothing is routed.
+//! gets nothing. While the interface reads the buttons itself (a button's capture, the button
+//! test), nothing is routed but Guide / Home, as the way out (`Router::listen`).
 //!
 //! Events to the interface:
 //! - `emu://gamepad-connected`, `emu://gamepad-disconnected`: a [`PadInfo`];
@@ -24,7 +25,7 @@
 //!   mappings are given to SDL before the pads are read, and the thread runs the setup's jobs
 //!   (`pads::Pads::mapping`) and its capture (`emudome_core::pad_mapping::Mapper`), telling
 //!   `pads://mapping-progress`, `-ended`, `-unmapped` and `-saved`. While a setup runs nothing
-//!   plays or navigates, as while the Controls section captures a button.
+//!   plays or navigates.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -580,10 +581,17 @@ fn run(
         }
 
         let shared = current.load_full();
-        if shared_pads.capture.load(Ordering::Relaxed) || mapping_running {
-            // The Controls section is waiting for a button, or a controller is being set up:
-            // nothing plays, nothing navigates.
-            router.absorb(merged_input(&readings, true));
+        let listening = shared_pads.capture.load(Ordering::Relaxed);
+        if listening || mapping_running {
+            // The interface reads the buttons itself (a capture, the button test), or a
+            // controller is being set up: nothing plays, nothing navigates. While it reads them,
+            // Guide / Home alone reaches it, as the way out (`Nav::Home`).
+            let input = merged_input(&readings, true);
+            if mapping_running {
+                router.absorb(input);
+            } else {
+                hotkeys.run(router.listen(input), Origin::Pads);
+            }
             if let Some(shared) = shared {
                 shared.input.set_mask(Source::Gamepad, 0);
                 shared.input.set_sticks(Sticks::default());

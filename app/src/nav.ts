@@ -598,12 +598,30 @@ function repeatAtSliderEnd(action: NavAction): boolean {
   )
 }
 
+// ---- Guide / Home
+//
+// The controller's Home reaches the interface only while it reads the buttons itself (a button's
+// capture, the button test: Rust `Router::listen`), as the way out of it: the newest listener
+// takes it, whatever the scopes and the focus.
+
+const homeListeners: (() => void)[] = []
+
+/** Calls `listener` at the controller's Home (`home`) until the answered function is called. */
+export function onHomeButton(listener: () => void): () => void {
+  homeListeners.push(listener)
+  return () => {
+    const i = homeListeners.lastIndexOf(listener)
+    if (i >= 0) homeListeners.splice(i, 1)
+  }
+}
+
 /** One step to the scopes that receive the steps (`activePath`). `ring: false` for a step that is
  * not a move without the mouse (Android's own back, #131): the focus ring stays as it was.
  * `repeat`: the step comes again from a direction still held, not from a press (see above). */
 export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: boolean } = {}) {
   if (opts.repeat && (onceHere(action) || repeatAtSliderEnd(action))) return
   if (opts.ring !== false) showFocusRing()
+  if (action === 'home') return homeListeners.at(-1)?.()
   const path = activePath()
   const scope = movementScope(path)
   const root = scope?.root.value
@@ -635,6 +653,11 @@ export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: 
       current(root)?.dispatchEvent(
         new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
       )
+      return
+    // Start: the focused item's «…», or the page its row opens. The element (or one around it)
+    // answers `navstart`; X keeps the right click above, which on a setting's row resets it.
+    case 'start':
+      current(root)?.dispatchEvent(new CustomEvent('navstart', { bubbles: true, cancelable: true }))
       return
     case 'confirm': {
       const el = current(root)

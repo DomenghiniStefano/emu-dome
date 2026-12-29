@@ -4,10 +4,12 @@
 // console with its picker, «Un gioco» with its picker, the library's games) with «Mostra solo le
 // modificate», «Pulsanti A e B» (`pad.ab`, controllers only), then «Rimappatura dei pulsanti»: one
 // BindingRow per game button, the device's key that gives it. A row (click, A or Enter) starts the
-// capture: 5 s to press the key; B (or Esc) held 1 s cancels. A key already used by another row
-// asks under the row: «Sposta qui», «Scambia i tasti», «Annulla». Then «Prova i pulsanti» (it lives
-// only here: every key held lights up, the last press says what it does; not in TV) and «Altre
-// azioni». The desktop puts the tester and «Altre azioni» in a column of their own.
+// capture: 5 s to press the key; Home cancels on a controller, B (or Esc) held 1 s too. A key
+// already used by another row asks under the row: «Sposta qui», «Scambia i tasti», «Annulla». Then
+// «Prova i pulsanti» (it lives only here: every key held lights up, the last press says what it
+// does; not in TV; with a controller, while its card has the focus every button is the test's,
+// useTestRun) and «Altre azioni». The desktop puts the tester and «Altre azioni» in a column of
+// their own.
 // L2 / R2 (TV) step the bar's voice. A row reset while only the changed ones are shown leaves the
 // list: the focus goes to the row that took its place, else the one before, else the filter.
 //
@@ -28,7 +30,7 @@ import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
 import type { GameFocus } from '@/lib/gameDetails'
-import { AB_LAYOUTS, abLayout, buttonName, isFace, posName, useCapture } from '@/lib/controls'
+import { AB_LAYOUTS, abLayout, buttonName, isFace, useCapture } from '@/lib/controls'
 import type { CaptureDevice } from '@/lib/controls'
 import { library } from '@/lib/library'
 import { focusInitial, useNavSection } from '@/nav'
@@ -57,6 +59,7 @@ import { useBindingConflict } from './useBindingConflict'
 import { useButtonTester } from './useButtonTester'
 import { useGlobalSettings } from './useGlobalSettings'
 import { useRemapLevel } from './useRemapLevel'
+import { useTestRun } from './useTestRun'
 import { remapSteps } from './remapSteps'
 import { useRowRefocus } from './useRowRefocus'
 
@@ -141,6 +144,17 @@ const tester = useButtonTester({
 const testerKeyList = computed(() =>
   keyboard.value ? keyboardTesterKeys(rows.value.map(r => r.source)) : testerKeys(props.family),
 )
+// With a controller, the test runs while its card has the focus: Home, or B held, ends it.
+const run = useTestRun({
+  pad: () => props.device.kind === 'pad',
+  back: () => (props.device.kind === 'pad' ? props.device.back : 'south'),
+})
+watch(
+  () => tester.held.value,
+  held => run.onHeld(held),
+)
+/** «Home», as the exit line and a listening row name it. */
+const homeKey = computed(() => t('flow.hintHome'))
 // The capture first: a press that ends it is then described by the tester.
 watch(
   () => props.states,
@@ -215,18 +229,15 @@ const ab = computed({
   set: id => void settings.set('pad.ab', id),
 })
 
-/** The key held to cancel a capture: the menu's back button on a controller, else Esc. */
-const backName = computed(() =>
-  props.device.kind === 'pad' ? posName(props.family, props.device.back, false) : 'Esc',
-)
-/** While listening: what to press, and how to cancel (B or Esc held). */
+/** While listening: what to press; on the keyboard, how to cancel too (a controller's row says
+ * «Home per annullare»). */
 const prompt = computed(() => {
   const target = capture.target.value
   if (!target) return undefined
-  return t(props.device.kind === 'pad' ? 'controls.captureHintPad' : 'controls.captureHintKey', {
-    button: buttonName(target as GameButton),
-    back: backName.value,
-  })
+  const button = buttonName(target as GameButton)
+  return props.device.kind === 'pad'
+    ? t('controls.captureHintPad', { button })
+    : t('controls.captureHintKey', { button, back: 'Esc' })
 })
 
 // The first focus is row A (a09-016): the rows arrive after the page opened, which found no
@@ -302,7 +313,7 @@ onBeforeUnmount(() => (remapSteps.value = false))
               :listening="capture.target.value === r.button"
               :countdown="capture.left.value"
               :controller="!keyboard"
-              :cancel-key="backName"
+              :cancel-key="homeKey"
               :modified="r.changed"
               :warning="warningOf(r.button, r.source)"
               :resolve="conflict && conflict.id === r.button ? resolveText : undefined"
@@ -332,6 +343,9 @@ onBeforeUnmount(() => (remapSteps.value = false))
           :held="[...tester.held.value]"
           :last="tester.last.value"
           :prompt="prompt"
+          :exit-key="keyboard ? undefined : homeKey"
+          @enter="run.start"
+          @leave="run.stop"
         />
         <RemapActions :small="false" @restore="restoreDefaults" />
       </template>
@@ -343,6 +357,9 @@ onBeforeUnmount(() => (remapSteps.value = false))
         :held="[...tester.held.value]"
         :last="tester.last.value"
         :prompt="prompt"
+        :exit-key="keyboard ? undefined : homeKey"
+        @enter="run.start"
+        @leave="run.stop"
       />
       <RemapActions small @restore="restoreDefaults" />
     </div>
