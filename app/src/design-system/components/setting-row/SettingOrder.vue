@@ -6,7 +6,7 @@
 // they take turns: the chosen ones first, then the others. Each item's «…» Menu moves it («Sposta
 // su», «Sposta giù»): the same with mouse, touch and controller, no dragging. Every change applies
 // at once (`v-model`: the chosen values, in order).
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Ellipsis, Pencil } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Checkbox } from '@/design-system/components/checkbox'
@@ -27,12 +27,15 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 const model = defineModel<string[]>({ required: true })
+/** `dialog`: its Dialog opened or closed (TV shows that Dialog's keys). */
+const emit = defineEmits<{ dialog: [open: boolean] }>()
 const texts = useDsTexts()
 
 const labelOf = (value: string) => props.options.find(o => o.value === value)?.label ?? value
 const chosen = computed(() => model.value.filter(v => props.options.some(o => o.value === v)))
 
 const open = ref(false)
+watch(open, now => emit('dialog', now))
 // The Dialog's order, kept while it is open (an item unticked keeps its place).
 const order = ref<string[]>([])
 function edit() {
