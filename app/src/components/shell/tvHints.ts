@@ -7,7 +7,7 @@ import type { SettingsKeys } from '@/components/settings/tvSettingsKeys'
 import type { MessageKey } from '@/i18n/typed'
 import type { TvAsk } from '@/lib/uiMode'
 import type { PadAction } from '@/lib/padGlyphs'
-import type { Place } from './sections'
+import { sectionOf, type Place } from './sections'
 
 export interface TvHint {
   /** The buttons, drawn side by side (L2 R2). */
@@ -61,7 +61,8 @@ export function tvHints(
       BACK,
     ]
   if (place === 'library') return showingDetails ? [CHOOSE, BACK] : LIBRARY[at]
-  if (place !== 'settings') return [CHOOSE, BACK]
+  // «Controller e tastiera» (`controls`) is a page of Settings: its keys are Settings' (a09-016).
+  if (sectionOf(place) !== 'settings') return [CHOOSE, BACK]
   if (keys.inNav) return [CHOOSE, { actions: ['back'], label: 'tv.hint.library' }, SEARCH]
   const levels: TvHint = { actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' }
   // On the scope bar's console (r11 «Livelli delle impostazioni» -t): «A Cambia console · B
