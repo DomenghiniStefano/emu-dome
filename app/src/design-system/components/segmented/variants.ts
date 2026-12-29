@@ -1,7 +1,8 @@
 // A Segmented (bundle.css `.ed-seg`): a pill track on `tonal`, 4 in, 2 between the options, as tall
 // as a control; `block` takes the whole width (Ridisegno 2 · 03, DS.md «Segmented»: «a tutta
 // larghezza»), the options sharing it equally, the words centred; an option whose words do not fit
-// takes their width.
+// takes their width. In a block one the options keep 4 at their sides only, or three with counts
+// are wider than a 360 phone (frame a13-006's filters).
 export const SEGMENTED =
   'group/seg box-border inline-flex h-(--d-ctl) gap-0.5 rounded-full bg-tonal p-1 font-sans data-block:flex data-block:w-full'
 
@@ -11,7 +12,7 @@ export const SEGMENTED =
 // colours in `--dur-1` (`transition-choice`). Unavailable (`disabled`): `opacity-disabled`. The touch
 // on `--d-target` at every density (`ed-hit`).
 export const SEGMENTED_OPTION =
-  'group/opt inline-flex h-full cursor-pointer items-center justify-center gap-(--d-gap) rounded-full border-0 bg-transparent px-(--d-pad-x-sm) text-center text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap text-ink-muted ed-hit group-data-block/seg:flex-1 motion-ok:transition-choice motion-ok:enabled:active:scale-(--scale-press) not-aria-checked:enabled:pointer-hover:text-ink not-aria-checked:enabled:active:bg-tonal-hover aria-checked:text-on-selected not-light:aria-checked:bg-selected light:aria-checked:bg-selected-cursor light:aria-checked:shadow-cursor disabled:cursor-not-allowed disabled:opacity-disabled'
+  'group/opt inline-flex h-full cursor-pointer items-center justify-center gap-(--d-gap) rounded-full border-0 bg-transparent px-(--d-pad-x-sm) text-center text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap text-ink-muted ed-hit group-data-block/seg:flex-1 group-data-block/seg:px-1 motion-ok:transition-choice motion-ok:enabled:active:scale-(--scale-press) not-aria-checked:enabled:pointer-hover:text-ink not-aria-checked:enabled:active:bg-tonal-hover aria-checked:text-on-selected not-light:aria-checked:bg-selected light:aria-checked:bg-selected-cursor light:aria-checked:shadow-cursor disabled:cursor-not-allowed disabled:opacity-disabled'
 
 // An option that is an icon alone (Lista · Griglia), named by its label (tooltip and name): as
 // wide as the track is tall inside.
