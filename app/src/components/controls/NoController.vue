@@ -51,6 +51,7 @@ const jump = useShellJump()
         :sub="t('controls.e05.touchSub')"
         :trail="ListItemTrail.Page"
         data-nav-initial
+        data-nav-still
         @click="jump('touchSettings')"
       />
     </List>

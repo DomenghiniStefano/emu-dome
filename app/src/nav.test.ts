@@ -73,6 +73,15 @@ describe('focusInitial', () => {
     expect(document.activeElement?.id).toBe('c')
   })
 
+  it('takes the first focus without scrolling the page to it', () => {
+    const r = root('<button id="a" data-nav-initial data-nav-still></button>')
+    const scroll = vi.fn()
+    r.querySelector<HTMLElement>('#a')!.scrollIntoView = scroll
+    focusInitial(r)
+    expect(document.activeElement?.id).toBe('a')
+    expect(scroll).not.toHaveBeenCalled()
+  })
+
   it('skips a disabled mark for the first focusable', () => {
     const r = root('<button id="a"></button><button id="b" data-nav-initial disabled></button>')
     focusInitial(r)
