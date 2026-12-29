@@ -49,9 +49,19 @@ export function fullCatalog() {
   const unstyled = fixture.entries.filter((e) => e.kind === "choice" && !styles[e.key]);
   if (unstyled.length)
     throw new Error(`no style read from catalog.rs for ${unstyled.map((e) => e.key).join(", ")}`);
+  // The rows the backend marks as working only on the accelerated video path (`.native_video()`):
+  // the key of the entry each mark closes.
+  const native = new Set(
+    rs
+      .split(".native_video()")
+      .slice(0, -1)
+      .map((before) => [...before.matchAll(/\b\w+\(\s*"([a-z]+\.\w+)"/g)].at(-1)?.[1]),
+  );
+  if (!native.has("video.vsync") || !native.has("fx.fxpick"))
+    throw new Error("the native_video rows of catalog.rs were not read");
   return {
     styles,
-    entries: fixture.entries,
+    entries: fixture.entries.map((e) => ({ ...e, needsNativeVideo: native.has(e.key) })),
     pages: fixture.pages,
     groups,
     sections,

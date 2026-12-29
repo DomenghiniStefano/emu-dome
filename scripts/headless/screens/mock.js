@@ -1121,6 +1121,7 @@
         consoles: e.consoles,
         mostUsed: MOST_USED.includes(e.key),
         wired: true,
+        needsNativeVideo: e.needsNativeVideo,
         phase: 0,
       });
     });
