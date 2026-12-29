@@ -3,12 +3,12 @@
 // quick menu's «Chiudi il gioco» with progress not in a quick save (closeAsk.ts, useGameEnding).
 // The basic Dialog centred over the menu on every device, with its warning: «Salva e chiudi» (the
 // first focus) closes writing the game's quick slot, «Chiudi senza salvare» (DangerInk, it loses
-// the progress) closes writing no state, «Annulla» stays; text actions, in a column on the phone.
+// the progress) closes writing no state, «Annulla» stays; text actions with no icon (as the frames;
+// with icons they wrap on two lines in TV), in a column on the phone.
 // The text says which save the next open resumes from. B and Esc are «Annulla» too (Esc is the
 // menu's «back» while it is open, useGameKeys).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Power, Save } from '@lucide/vue'
 import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import {
   Dialog,
@@ -65,7 +65,6 @@ const actions = computed<DialogAction[]>(() => [
   },
   {
     label: t('flow.unsaved.discard'),
-    icon: Power,
     emphasis: ButtonEmphasis.Low,
     tone: ButtonTone.DangerInk,
     loses: true,
@@ -73,7 +72,6 @@ const actions = computed<DialogAction[]>(() => [
   },
   {
     label: t('flow.unsaved.save'),
-    icon: Save,
     emphasis: ButtonEmphasis.Low,
     // The first focus, beside an action that loses something.
     first: true,
