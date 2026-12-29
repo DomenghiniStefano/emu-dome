@@ -21,6 +21,8 @@
 //       `.sig` file Tauri writes beside it) and its download address on the release
 //       (https://github.com/DomenghiniStefano/emu-dome/releases/download/<T>/<file name>; T is `v<V>`
 //       unless --tag names another: a test build's `stage-v<V>`).
+//       The manifest's `notes` are V's lines of `release-notes.json`, English then Italian (`notesText`);
+//       --notes (else «EmuDome V») only when the file has no complete entry for V, which is said.
 //       Refuses a version that is not the one in Cargo.toml (scripts/versions.mjs), or a missing
 //       signature.
 //   node scripts/updater-manifest.mjs --self-test
@@ -36,6 +38,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { currentVersion } from './versions.mjs'
+import { entryProblems, playText, readNotes } from './release-notes.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const RELEASES = 'https://github.com/DomenghiniStefano/emu-dome/releases/download'
@@ -108,6 +111,18 @@ export function manifest({ version, notes, date, packages, tag = `v${version}` }
   return { version, notes, pub_date: date, platforms }
 }
 
+/** The manifest's `notes` of `version`: the field is one string for every user, so both languages,
+ * each under its name, English (the default) first. Without a complete entry, `fallback`. */
+export function notesText(notes, version, fallback = `EmuDome ${version}`) {
+  const problems = entryProblems(notes, version)
+  if (problems.length > 0) {
+    console.warn(`updater-manifest: ${problems.join('; ')}\n  notes: ${fallback}`)
+    return fallback
+  }
+  const { en, it } = notes[version]
+  return `English\n${playText(en)}\n\nItaliano\n${playText(it)}`
+}
+
 function parseWrite(args) {
   const opts = { packages: {} }
   for (let i = 0; i < args.length; i++) {
@@ -126,7 +141,7 @@ function parseWrite(args) {
   return opts
 }
 
-function runWrite(args, version = currentVersion) {
+function runWrite(args, version = currentVersion, releaseNotes = readNotes) {
   const opts = parseWrite(args)
   const built = version()
   if (built !== opts.version) fail(`--version ${opts.version} is not Cargo.toml's ${built}: build the release first`)
@@ -140,7 +155,7 @@ function runWrite(args, version = currentVersion) {
   }
   const out = manifest({
     version: opts.version,
-    notes: opts.notes ?? `EmuDome ${opts.version}`,
+    notes: notesText(releaseNotes(), opts.version, opts.notes),
     date: new Date().toISOString(),
     packages,
     tag: opts.tag,
@@ -188,19 +203,22 @@ function selfTest() {
     const exe = path.join(dir, 'EmuDome_0.0.2_x64-setup.exe')
     fs.writeFileSync(exe, 'installer')
     const built = () => '0.0.2'
+    const entry = () => ({ '0.0.2': { en: ['A', 'B'], it: ['C'] } })
+    const none = () => ({})
     const out = path.join(dir, 'latest.json')
     expectFail('a missing signature', () =>
-      runWrite(['--version', '0.0.2', '--out', out, `windows-x86_64=${exe}`], built),
+      runWrite(['--version', '0.0.2', '--out', out, `windows-x86_64=${exe}`], built, entry),
     )
     fs.writeFileSync(`${exe}.sig`, 'SIG\n')
     expectFail('another version', () =>
-      runWrite(['--version', '0.0.3', '--out', out, `windows-x86_64=${exe}`], built),
+      runWrite(['--version', '0.0.3', '--out', out, `windows-x86_64=${exe}`], built, entry),
     )
     expectFail('an unknown platform', () =>
-      runWrite(['--version', '0.0.2', '--out', out, `darwin-aarch64=${exe}`], built),
+      runWrite(['--version', '0.0.2', '--out', out, `darwin-aarch64=${exe}`], built, entry),
     )
-    expectFail('no package', () => runWrite(['--version', '0.0.2', '--out', out], built))
-    runWrite(['--version', '0.0.2', '--out', out, `windows-x86_64=${exe}`], built)
+    expectFail('no package', () => runWrite(['--version', '0.0.2', '--out', out], built, entry))
+    const args = ['--version', '0.0.2', '--out', out, `windows-x86_64=${exe}`]
+    runWrite([...args, '--notes', 'by hand'], built, entry)
     const written = JSON.parse(fs.readFileSync(out, 'utf8'))
     const win = written.platforms['windows-x86_64']
     if (
@@ -209,6 +227,19 @@ function selfTest() {
       win.url !== `${RELEASES}/v0.0.2/EmuDome_0.0.2_x64-setup.exe`
     )
       throw new Error(`self-test: unexpected manifest ${JSON.stringify(written)}`)
+    // Notes: the version's entry wins over --notes; without a complete one, --notes, else the name.
+    const notesOf = (extra, releaseNotes) => {
+      runWrite([...args, ...extra], built, releaseNotes)
+      return JSON.parse(fs.readFileSync(out, 'utf8')).notes
+    }
+    const half = () => ({ '0.0.2': { en: ['A'] } })
+    for (const [what, got, want] of [
+      ['the entry', written.notes, 'English\n• A\n• B\n\nItaliano\n• C'],
+      ['no entry', notesOf(['--notes', 'by hand'], none), 'by hand'],
+      ['half an entry', notesOf(['--notes', 'by hand'], half), 'by hand'],
+      ['nothing', notesOf([], none), 'EmuDome 0.0.2'],
+    ])
+      if (got !== want) throw new Error(`self-test: notes, ${what}: ${JSON.stringify(got)}`)
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

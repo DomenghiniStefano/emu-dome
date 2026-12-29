@@ -75,7 +75,7 @@ export function fileProblems(notes) {
   return Object.keys(notes).flatMap(v => entryProblems(notes, v))
 }
 
-const readNotes = (file = NOTES_FILE) => parseNotes(fs.readFileSync(file, 'utf8'))
+export const readNotes = (file = NOTES_FILE) => parseNotes(fs.readFileSync(file, 'utf8'))
 
 /** The problems of `version`'s entry in the repository's file, as sentences (a broken file
  * included); empty when it is there and complete. For scripts/release.mjs. */

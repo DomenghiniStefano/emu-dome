@@ -330,7 +330,7 @@ before working on any area listed here, and update it in the same commit as a ch
   and «Novità» (built of the Kit's parts); the licence texts are read from the package (a development build reads the repo's files; on Android they are the APK's assets, #322: not seen on a phone yet).
   `about.log` goes through the same save dialog as the saves' «Esporta…» on Android too (#314, not run on a phone yet). «Novità» (#209): the
   notice of a new version has not been seen on a phone yet; Google Play's «What's new» in Italian (`whatsnew-it-IT`) is uploaded whether or not the store listing
-  has Italian, which only an upload can tell; the desktop's `latest.json` notes are still written by hand.
+  has Italian, which only an upload can tell.
 - The game key migration (Trello #70) leaves in place, and reports, what facts cannot give to one game (a file name
   shared by several library games, no library game, the new place already taken); the app no longer reads those.
   The core's save directory is now the game's own folder, so melonDS DS's DLDI / DSi SD card images are per game
