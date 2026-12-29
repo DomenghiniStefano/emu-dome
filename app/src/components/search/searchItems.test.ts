@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The search's results as the palette draws them: group, line, value, keys, icon, unavailable.
 import { describe, expect, it } from 'vitest'
 import { ArrowDownUp, Settings } from '@lucide/vue'

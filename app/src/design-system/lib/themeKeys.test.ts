@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import colors from '@/design-system/tokens/colors.css?raw'
 import motion from '@/design-system/tokens/motion.css?raw'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { GameInfo, Stats } from '@/emu'
 import { FF_DEFAULT } from '@/lib/speeds'

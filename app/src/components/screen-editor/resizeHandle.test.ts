@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { cornerIn, dragSize, handleAt, HANDLE_HIT } from './resizeHandle'
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ScreenStatus } from '@/emu'
 import { shownScreens } from './shownScreens'

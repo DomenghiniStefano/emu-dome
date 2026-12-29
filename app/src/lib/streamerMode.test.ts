@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { redactErrorParams, redactPath, shownFolder, shownPath } from './streamerMode'
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { LibraryGame, SettingEntry, SettingKey, SettingsSchema } from '@/emu'
 import catalog from '@/generated/settings-catalog.json'

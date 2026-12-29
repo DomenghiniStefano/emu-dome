@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { SWIPE_REMOVE_PX, swipeOffset, swipeRemoves } from './swipe'
 

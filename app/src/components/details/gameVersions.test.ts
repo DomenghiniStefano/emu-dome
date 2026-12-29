@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { GameFamily, GameId, LibraryGame } from '@/emu'
 import { regionTagKey, versionRows } from './gameVersions'

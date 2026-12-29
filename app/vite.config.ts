@@ -38,7 +38,12 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
+    // A DOM for every file but those whose first line is `// @vitest-environment node` (no DOM, no
+    // `window`: pure modules), which skip happy-dom's set-up. A node file that touches the DOM fails
+    // with a ReferenceError, never silently.
     environment: 'happy-dom',
+    // Workers as threads, not processes: starting a process costs more on Windows.
+    pool: 'threads',
     // Vitest does not load CSS by default and hands a `?raw` import an empty string. cn() reads
     // its token names from the theme files, so those load as source. A file missing here fails
     // as a wrong answer, not as an error: the import yields '' and the test reads "no tokens".

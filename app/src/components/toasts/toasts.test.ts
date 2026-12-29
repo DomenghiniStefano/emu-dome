@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { SnackbarTone } from '@/design-system/components/snackbar'
 import {

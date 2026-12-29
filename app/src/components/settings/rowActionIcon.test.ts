@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { ArrowRight, Download, File as FileIcon, Pencil, RefreshCw, Upload } from '@lucide/vue'
 import { describe, expect, it } from 'vitest'
 import type { SettingKey } from '@/emu'

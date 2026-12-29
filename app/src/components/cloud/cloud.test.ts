@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The Cloud section's pure decisions: the status line, the space bar,
 // G05's minutes, a transfer's share and which X stops it.
 import { describe, expect, it } from 'vitest'

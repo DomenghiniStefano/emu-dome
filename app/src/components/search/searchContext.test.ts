@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { KeyAction } from '@/lib/keyboard'
 import { actionReason } from './searchContext'

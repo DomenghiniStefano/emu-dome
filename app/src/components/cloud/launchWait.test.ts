@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The steps of opening a game another device has (#195), for every answer of the check.
 import { describe, expect, it } from 'vitest'
 import { launchStep, waitShare } from './launchWait'

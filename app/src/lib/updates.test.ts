@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { UpdateState, UpdateStatus } from '@/emu'
 import { UPDATE_ROWS, installing, stateVersion, updateLine } from './updates'

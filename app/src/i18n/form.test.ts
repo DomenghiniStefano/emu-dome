@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The typographic form of every text in both message files (the design system Kit's «Testi»
 // rules): typographic apostrophes, the language's own quotes («» in Italian, “ ” in English, never
 // a straight `"`), the ellipsis «…» (never three dots), no exclamation marks, and no «+» between

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { Notification } from '@/emu'
 import { BANNER_MS, BANNERS_SHOWN, arrive, bannerMs, dismiss, shownBanners } from './banners'

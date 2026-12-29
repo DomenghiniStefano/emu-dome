@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { captureOutcome, swapChanges, type Binding } from './remapTable'
 import { useBindingConflict } from './useBindingConflict'

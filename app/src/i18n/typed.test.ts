@@ -1,3 +1,4 @@
+// @vitest-environment node
 // The typed message keys (typed.ts), seen failing: each `@ts-expect-error` line is a line `vue-tsc`
 // must refuse, and the typecheck reports an unused directive as an error, so the day `t` takes any
 // string again this file stops compiling. The functions are never called: they exist to be

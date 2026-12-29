@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { AREA_TARGET, SNAP_PX, snapMove, type SnapTarget } from './snapAlign'
 import type { Rect } from './touchLayout'
