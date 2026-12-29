@@ -10,7 +10,7 @@ import { Dialog } from '@/design-system/components/dialog'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import type { SelectOption } from './select'
 
-defineProps<{ title: string; options: readonly SelectOption[] }>()
+defineProps<{ title: string; note?: string; options: readonly SelectOption[] }>()
 const open = defineModel<boolean>('open', { required: true })
 const model = defineModel<string>({ required: true })
 
@@ -27,7 +27,7 @@ function pressed(e: MouseEvent) {
 </script>
 
 <template>
-  <Dialog v-model:open="open" :title="title">
+  <Dialog v-model:open="open" :title="title" :text="note">
     <div @click="pressed">
       <RadioGroup :model-value="model" :label="title" @update:model-value="choose">
         <RadioGroupItem

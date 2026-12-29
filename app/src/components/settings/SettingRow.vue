@@ -277,6 +277,11 @@ const segmentsFit = useSegmentsFit(
   () => options.value.map(o => o.text).join('\n'),
 )
 
+/** The line the frames draw on a sheet, under its title (a11-214). */
+const sheetNote = computed(() =>
+  key.value === 'saves.autoq' ? t('settingsUi.autoqSheet') : undefined,
+)
+
 /** The phone row's line under the name (a11-007, a11-037): the chosen option alone, the
  * description left out, «· vale dal prossimo avvio di un gioco» after it on a row read when a game
  * starts (`nextGame`). */
@@ -418,6 +423,7 @@ function setSwatch(id: string) {
         :form="SelectForm.Row"
         sheet
         :title="name"
+        :note="sheetNote"
         :labelledby="p.labelledby"
         :aria-describedby="p.describedby"
         :disabled="p.disabled"

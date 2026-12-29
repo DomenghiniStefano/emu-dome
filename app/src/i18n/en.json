@@ -2655,6 +2655,7 @@
   "settingsUi": {
     "openingLayout": "Screen layout",
     "title": "Settings",
+    "autoqSheet": "EmuDome uses a separate slot and never touches yours.",
     "allSaves": "All saves",
     "elsewhere": {
       "title": "Elsewhere",
