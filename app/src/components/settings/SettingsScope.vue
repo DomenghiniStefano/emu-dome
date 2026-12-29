@@ -3,14 +3,13 @@
 // <Console ⌄> · Un gioco ⌄», DS.md «ScopeBar», SCHERMATE «T01»). The console's voice opens the
 // consoles, «Un gioco» its picker (ScopeGamePicker: the page's games with a search, a11-205…208);
 // under the voices what changes at this level (on the desk and in TV only at «Tutti i giochi»), and
-// «Mostra solo le modificate» (desk and phone, never in TV, whose frames draw none). A page with
+// «Mostra solo le modificate» (in TV too, a11-102, 201). A page with
 // one level shows its `pageNote` in the bar's place, or the bar's line «Valgono per tutta l'app.».
 // The levels, the game and the picker's games are useSettingsScope's; the bar's `step` is the
 // controller's level keys, L2 / R2 (the host's `level`).
 import { computed, ref } from 'vue'
 import type { LibraryGame } from '@/emu'
 import { useI18n } from '@/i18n/typed'
-import { uiMode } from '@/composables/useUiMode'
 import { ScopeBar, ScopeKind } from '@/design-system/components/scope-bar'
 import ScopeGamePicker from './ScopeGamePicker.vue'
 import type { EditLevel } from './settingsPage'
@@ -98,7 +97,7 @@ defineExpose({ step })
     :consoles="consoles"
     :game="scopeBar.game.value?.title"
     :note="note"
-    :filter="filter && !uiMode.tv"
+    :filter="filter"
   >
     <template #game="{ close }">
       <ScopeGamePicker :games="scopeBar.pickable.value" @pick="pick($event, close)" />
