@@ -65,9 +65,14 @@ pub fn unreachable(e: &SyncError) -> bool {
     matches!(e, SyncError::Offline(_) | SyncError::TimedOut(_))
 }
 
-/// Whether `e` is one game's own failure: not the connection, the sign-in nor the space.
+/// Whether `e` is one game's own failure: not the connection, the sign-in, the space, nor the
+/// index or the credential store every game goes through.
 pub fn of_one_game(e: &SyncError) -> bool {
-    wait_after(e) == Wait::Backoff && !unreachable(e)
+    let shared = matches!(
+        e,
+        SyncError::IndexReadFailed(..) | SyncError::Credentials(_)
+    );
+    wait_after(e) == Wait::Backoff && !unreachable(e) && !shared
 }
 
 /// The wait of one game that fails by itself.
