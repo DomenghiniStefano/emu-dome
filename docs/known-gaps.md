@@ -471,8 +471,11 @@ before working on any area listed here, and update it in the same commit as a ch
   newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
   No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in «Giochi su Google
-  Drive» only («Scarica»), not in the library (by design: the library shows what can be played now);
-  a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
+  Drive» and in the library (E02: tiles in the computer's grid, «Solo su Google Drive» under the games elsewhere,
+  the empty library's list), each with «Scarica». TV's shelves have no Drive tiles (no frame draws them): such a
+  game the library keeps shows there as one whose file is missing (also as its family's tile, when it is the shown
+  version and another one is on the device), one it does not keep not at all. A downloaded game joins the library
+  and is not opened by itself. The games list is one read of Drive shared by the Library,
   the Cloud page, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
   5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
   for the next read). The saves' status line counts the games with saves in this device's index, not Drive's.

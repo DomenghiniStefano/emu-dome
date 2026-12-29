@@ -3,7 +3,7 @@
 // The veil over the page, holding the panel at the top in the middle (TV: the panel and, at the
 // bottom, the keys' bar above the veil); the phone's palette takes the whole screen.
 export const PALETTE_OVERLAY =
-  'fixed inset-0 z-dialog flex flex-col items-center bg-scrim px-layout-margin pt-palette-top backdrop-blur-dim touch:p-0 tv:pt-layout-margin-y-tv'
+  'fixed inset-0 z-dialog flex flex-col items-center bg-scrim px-layout-margin pt-palette-top backdrop-blur-dim touch:p-0 tv:pt-palette-top-tv'
 
 // The dialog: the panel and, in TV, the keys' bar under it (at the bottom of the screen).
 export const PALETTE_FRAME = 'flex min-h-0 w-full flex-1 flex-col items-center touch:h-full'

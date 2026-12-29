@@ -43,6 +43,7 @@ import { Menu, MenuItem, MenuItemTone } from '@/design-system/components/menu'
 import { Select } from '@/design-system/components/select'
 import { Text, TextTone } from '@/design-system/components/text'
 import { added, cheatTitle, codeLines, edited, hasCode, removed, switched } from './cheatList'
+import { tvCheatAt } from './tvSlotAt'
 import { useCheatSaves } from './useCheatSaves'
 
 const props = defineProps<{
@@ -133,6 +134,12 @@ let mounted = true
 onUnmounted(() => (mounted = false))
 
 const root = ref<HTMLElement | null>(null)
+// TV's keys' bar on a cheat's switch: A turns it on or off, X opens its actions.
+function trackFocus(e: FocusEvent) {
+  const el = e.target instanceof Element ? e.target : null
+  tvCheatAt.value = !!props.titled && !!el?.closest('[data-slot="ed-item__switch"]')
+}
+onUnmounted(() => (tvCheatAt.value = false))
 /** A focus the deleted code took with it goes to the code now in its place (the previous one at
  * the end); with none left, to «Aggiungi un codice». */
 function keepFocus(index: number) {
@@ -248,7 +255,12 @@ async function importFile() {
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-(--d-block-gap)">
+  <div
+    ref="root"
+    class="flex flex-col gap-(--d-block-gap)"
+    @focusin="trackFocus"
+    @focusout="tvCheatAt = false"
+  >
     <Text v-if="!supported" :tone="TextTone.Muted">{{ t('details.cheats.unsupported') }}</Text>
     <template v-else-if="list">
       <LabelledBlock

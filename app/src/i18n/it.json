@@ -12,6 +12,8 @@
   "tv": {
     "hint": {
       "play": "Gioca",
+      "toggle": "Attiva o disattiva",
+      "library": "Libreria",
       "details": "Dettagli del gioco",
       "search": "Cerca",
       "back": "Indietro",
@@ -48,6 +50,16 @@
     }
   },
   "library": {
+    "drive": {
+      "title": "Solo su Google Drive",
+      "size": "{size} da Google Drive",
+      "download": "Scarica",
+      "emptyPhone": "Nessun gioco su questo telefono",
+      "empty": "Nessun gioco su questo computer",
+      "emptyText": "Puoi scaricare un gioco da Google Drive.",
+      "footPhone": "Se hai già dei giochi sul telefono, scegli la cartella dove sono.",
+      "foot": "Se hai già dei giochi sul computer, scegli la cartella dove sono."
+    },
     "emptyTitle": "Aggiungi i tuoi giochi",
     "emptyLead": "EmuDome legge i giochi da una cartella. Puoi anche trascinare qui i file.",
     "emptyLeadTouch": "EmuDome legge i giochi da una cartella.",
@@ -1483,13 +1495,13 @@
       },
       "ffmode": {
         "name": "Veloce con la tastiera",
-        "desc": "Come funziona il tasto Tab.",
+        "desc": "Con il tasto Tab.",
         "keys": {
           "controller": "Sul controller tieni premuti L3 e R2 insieme, oppure premi L3 e su insieme per attivarlo e disattivarlo."
         },
         "option": {
           "hold": "Tieni premuto",
-          "toggle": "Attiva e disattiva"
+          "toggle": "Premi una volta"
         }
       },
       "ffval": {
@@ -1562,7 +1574,7 @@
         "unit": "copie"
       },
       "autoexit": {
-        "name": "Salvataggio rapido automatico alla chiusura",
+        "name": "Salvataggio quando chiudi il gioco",
         "desc": "Spento, chiudere il gioco non salva. Gli automatici restano un backup ed EmuDome chiede se salvare. Acceso, la chiusura salva in un automatico."
       },
       "resume": {
@@ -1571,12 +1583,12 @@
         "option": {
           "ask": "Chiedi",
           "always": "Riprendi",
-          "ingame": "Avvia dall’inizio"
+          "ingame": "Ricomincia dal salvataggio del gioco"
         }
       },
       "undo": {
-        "name": "Permetti di annullare un caricamento",
-        "desc": "Tiene da parte la partita prima di ogni caricamento."
+        "name": "Annulla dopo un caricamento",
+        "desc": "«Annulla» resta nel menu finché non salvi di nuovo."
       },
       "backups": {
         "name": "Backup del salvataggio del gioco",
@@ -2610,6 +2622,7 @@
     }
   },
   "settingsUi": {
+    "openingLayout": "Disposizione degli schermi",
     "title": "Impostazioni",
     "allSaves": "Tutti i salvataggi",
     "elsewhere": {
@@ -2742,7 +2755,7 @@
     "resumeWhenAuto": "Il salvataggio automatico è {when}.",
     "resumeWhenLatest": "L’ultimo salvataggio è {when}.",
     "resume": "Riprendi",
-    "restart": "Avvia dall’inizio",
+    "restart": "Ricomincia dal salvataggio del gioco",
     "loadBlock": {
       "vulkanNoTitleId": "Il caricamento è disattivato per questo gioco. Con Vulkan l’emulatore 3DS si blocca quando carica lo stato di un homebrew. Puoi comunque salvare."
     },
@@ -3729,6 +3742,7 @@
       "actions": "Azioni sul gioco",
       "versions": "Nessuna versione | {n} versione | {n} versioni",
       "remote": "Su Google Drive · {size}",
+      "remoteBadge": "Su Google Drive",
       "folderMissing": "Cartella non raggiungibile",
       "fileMissing": "Il file del gioco non si trova più. Ricollega il disco o aggiungi di nuovo la sua cartella.",
       "continueOpen": "{name}: apri i dettagli",

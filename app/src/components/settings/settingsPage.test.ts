@@ -19,6 +19,8 @@ import {
   scopeConsoles,
   scopeLevels,
   searchSections,
+  withScreenBlock,
+  type ShownSection,
   type PageValues,
 } from './settingsPage'
 import { lockReason } from '@/lib/settingsModel'
@@ -339,5 +341,27 @@ describe('aboutOtherConsoles', () => {
     expect(aboutOtherConsoles(screens, null)).toBe(false)
     // A block with one row for every console stays (that row locked with its reason).
     expect(aboutOtherConsoles(mixed, 'gba')).toBe(false)
+  })
+})
+
+describe('withScreenBlock', () => {
+  const sec = (id: string, ...consoles: string[]) =>
+    ({ page: 'screens', id, entries: [{ key: id, consoles }] }) as unknown as ShownSection
+  const all = [sec('layout', 'nds', '3ds'), sec('effect'), sec('image'), sec('screens', 'nds')]
+  const shape = (s: ShownSection[]) => s.map(x => `${x.id}:${x.entries.map(e => e.key).join('+')}`)
+
+  it('puts the layout rows first in one DS block at a DS level (a11-035)', () => {
+    expect(shape(withScreenBlock(all, 'nds'))).toEqual([
+      'screens:layout+screens',
+      'effect:effect',
+      'image:image',
+    ])
+  })
+  it('keeps the block after «Immagine» at «Tutti i giochi»', () => {
+    expect(shape(withScreenBlock(all, null))).toEqual([
+      'effect:effect',
+      'image:image',
+      'screens:layout+screens',
+    ])
   })
 })

@@ -976,7 +976,7 @@
   --d-scope-opt-py: var(--spacing-1\.5);
 }
 [data-density='touch'] {
-  --d-scope-voice-cols: minmax(0, auto);
+  --d-scope-voice-cols: minmax(min-content, auto);
   --d-scope-voice-min: var(--size-target-touch);
   --d-speed-hit: var(--size-target-touch);
   --d-speed-thumb: 28px;

@@ -1,9 +1,12 @@
+// A slot's row in a game's details: its «…», its details, and the tags beside its name (a03-029).
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
-import { config } from '@vue/test-utils'
+import { config, mount } from '@vue/test-utils'
 import { dispatchNav } from '@/nav'
-import type { LibraryGame } from '@/emu'
+import type { LibraryGame, QuickSave } from '@/emu'
+import { DS_TEXTS } from '@/design-system/lib/texts'
 import { i18n } from '@/i18n'
+import { dsTexts } from '@/i18n/dsTexts'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
 import { SlotList, SlotListForm } from '@/design-system/components/slot-tile'
 import SaveSlot from './SaveSlot.vue'
@@ -19,7 +22,8 @@ vi.mock('@/emu', () => ({
     settings: { onChanged: () => Promise.resolve(() => {}) },
     saves: { deleteQuick: bridge.deleteQuick, export: bridge.exportIt },
   },
-  isAutoSlot: () => false,
+  isAutoSlot: (s: number) => s === 0,
+  AUTO_SLOT: 0,
 }))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({ notify: bridge.notify }),
@@ -154,5 +158,21 @@ describe('SaveSlot', () => {
     dispatchNav('confirm')
     await settle()
     expect(document.querySelector('[role="menu"]')?.hasAttribute('aria-describedby')).toBe(false)
+  })
+})
+
+describe('SaveSlot’s tags', () => {
+  const row = (slot: number, kind: QuickSave['kind'], autoEvery: string | null = '5min') =>
+    mount(SaveSlot, {
+      props: { game, quick: { ...quick, slot, kind }, device: 'desk', autoEvery },
+      global: { provide: { [DS_TEXTS as symbol]: dsTexts } },
+    }).text()
+
+  it('tags the automatic slot with its period and the quick one «Rapido»', () => {
+    const t = i18n.global.t
+    expect(row(0, 'auto')).toContain(t('settings.saves.autoq.option.5min'))
+    expect(row(0, 'auto', null)).not.toContain(t('settings.saves.autoq.option.5min'))
+    expect(row(1, 'quick')).toContain(t('qm.quickBadge'))
+    expect(row(2, 'numbered')).not.toContain(t('qm.quickBadge'))
   })
 })

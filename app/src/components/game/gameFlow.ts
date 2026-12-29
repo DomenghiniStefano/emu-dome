@@ -10,7 +10,7 @@ import type { StartProblem } from './launch'
 export const ResumeAnswer = {
   /** «Riprendi»: the newest save loads, then the game plays. */
   Resume: 'resume',
-  /** «Avvia dall’inizio»: the game boots as a console would, nothing loads (its own saves are
+  /** «Ricomincia dal salvataggio del gioco»: the game boots as a console would, nothing loads (its own saves are
    * picked inside it). */
   GameSave: 'gameSave',
   /** B or the ×, «Torna alla libreria»: the game closes writing nothing at all. */

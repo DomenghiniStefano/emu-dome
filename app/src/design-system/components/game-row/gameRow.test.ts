@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { ButtonEmphasis } from '@/design-system/components/button'
+import type { RemoteDownload } from '@/design-system/components/game'
 import { GameMissing } from '@/design-system/components/game-cover'
 import GameRow from './GameRow.vue'
 import { GameRowKind } from './variants'
@@ -27,6 +29,23 @@ describe('GameRow', () => {
     expect(document.activeElement).toBe(play)
     dispatchNav('confirm')
     expect(onPlay).toHaveBeenCalledTimes(1)
+  })
+
+  it('«Download» turning into «Cancel» is the same button, so the focus stays', async () => {
+    const download = { name: 'Download: Pocket Quest', words: 'Download' }
+    const moving = { ...download, stop: { name: 'Cancel: Pocket Quest', words: 'Cancel' } }
+    for (const downloadEmphasis of [undefined, ButtonEmphasis.High]) {
+      const state = ref<RemoteDownload>(download)
+      const root = await scope(() => [
+        h(GameRow, { ...game, download: state.value, downloadEmphasis }),
+      ])
+      const button = root.querySelector<HTMLElement>('[aria-label="Download: Pocket Quest"]')!
+      button.focus()
+      state.value = moving
+      await nextTick()
+      expect(document.activeElement).toBe(button)
+      expect(button.getAttribute('aria-label')).toBe(moving.stop.name)
+    }
   })
 
   it('with `resume` its button is «Resume», and plays', async () => {
@@ -117,7 +136,7 @@ describe('GameRow', () => {
     expect(chosen!.classList).toContain('touch:after:hidden')
   })
 
-  it("a Saves row that opens a page keeps the phone's chevron", async () => {
+  it('a Saves row that opens a page has its chevron', async () => {
     const root = await scope(() => [
       h(GameRow, { ...game, kind: GameRowKind.Saves, meta: 'Game · 32 kB' }),
     ])

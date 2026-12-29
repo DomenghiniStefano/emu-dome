@@ -12,7 +12,7 @@ export type CloudPage = 'games' | 'sync' | 'devices' | 'activity'
 // this device is signed in (no status yet, or a «signed out» the credential store has not
 // confirmed), the loading bar, never the invite to sign in (#403). The status is read again when
 // the page opens; the games list is the shared one (cloudState.ts).
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useErrorSink } from '@/composables/useToasts'
 import { uiMode } from '@/composables/useUiMode'
@@ -24,13 +24,28 @@ import CloudHow from './CloudHow.vue'
 import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusBanner from './CloudStatusBanner.vue'
 import { gamePlace, otherDevices, withLibrary } from './cloudGames'
-import { cloud, doubtSignedOut, failCloud, gameTitle, loadStatus, signInState } from './cloudState'
+import {
+  cloud,
+  coverStatusError,
+  doubtSignedOut,
+  failCloud,
+  gameTitle,
+  loadStatus,
+  signInState,
+} from './cloudState'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudGames } from './useCloudGames'
 import { useCloudSettingRows } from './useCloudSettingRows'
 import { useCloudSync } from './useCloudSync'
 import { PANEL_BLOCKS, PAGE_ROWS, PAGE_SIDE, PAGE_SIDE_REST, PAGE_SIDE_STATUS } from './variants'
 
+const props = withDefaults(
+  defineProps<{
+    /** On screen: false while one of its pages covers it (it stays mounted). */
+    shown?: boolean
+  }>(),
+  { shown: true },
+)
 const emit = defineEmits<{ open: [CloudPage] }>()
 
 const { t } = useI18n()
@@ -87,6 +102,19 @@ const rows = computed<{ page: CloudPage; title: string; sub: string }[]>(() => [
 const groups = computed(() =>
   uiMode.tv ? [rows.value.slice(0, 2), rows.value.slice(2)] : [rows.value],
 )
+
+// While the page is seen, its card says offline / expired / full, not a toast. From before the
+// status is read; not under one of its pages, where a failure is a toast again.
+let uncover: (() => void) | undefined
+watch(
+  () => props.shown,
+  shown => {
+    uncover?.()
+    uncover = shown ? coverStatusError() : undefined
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => uncover?.())
 
 onMounted(async () => {
   void settings.load()

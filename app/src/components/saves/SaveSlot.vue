@@ -3,7 +3,8 @@
 // «L04 / L05»): the picture of the moment, the name, when, «Potrebbe non caricarsi» when an older
 // core made it. The whole row opens its details (V03: the picture, when and how big, «Gioca da
 // qui» and «Esporta…»; the automatic slot with its sentence), then «Gioca da qui» and «…». An
-// empty slot shows «Vuoto» and no actions.
+// empty slot shows «Vuoto» and no actions. Beside the name, as in the quick menu's «Tutti gli
+// slot» (a03-029): the automatic slot's period («Ogni 5 minuti», none with it off), «Rapido».
 // - «…» on a slot: the Menu «Esporta…», then «Elimina lo slot…» (Danger), which asks X04 first
 //   while `general.confirmdel` is on (askBeforeDelete.ts); a deleted slot cannot be recovered, so
 //   the Snackbar says it with no «Annulla».
@@ -12,7 +13,7 @@
 // the focus goes back to the «…». Start in TV (nav.ts's `contextmenu`) on the row opens the «…»
 // too. `hidden`: past the list's 3 newest while it is closed.
 import { computed, ref } from 'vue'
-import { useI18n } from '@/i18n/typed'
+import { backendKey, useI18n } from '@/i18n/typed'
 import { Ellipsis, Play, Trash2, Upload } from '@lucide/vue'
 import { emu, isAutoSlot, type LibraryGame, type QuickSave } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
@@ -21,7 +22,8 @@ import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/
 import { Dialog, DialogTone } from '@/design-system/components/dialog'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { Menu, MenuItem, MenuItemTone, MenuSeparator } from '@/design-system/components/menu'
-import { SlotRow } from '@/design-system/components/slot-tile'
+import { Text, TextTone } from '@/design-system/components/text'
+import { SlotRow, SlotTag, SlotTagKind } from '@/design-system/components/slot-tile'
 import { askBeforeDelete } from './askBeforeDelete'
 import { coverOf } from '@/components/cover/coverOf'
 import SlotShot from './SlotShot.vue'
@@ -32,6 +34,8 @@ const props = defineProps<{
   quick: QuickSave
   /** Where the slot is deleted from, for X04's sentence. */
   device: 'desk' | 'phone' | 'tv'
+  /** `saves.autoq`'s option id («5min») for this game; null when off or not read. */
+  autoEvery?: string | null
   hidden?: boolean
 }>()
 const emit = defineEmits<{
@@ -49,6 +53,11 @@ const slotName = useSlotName()
 const name = computed(() => slotName(props.quick.slot))
 const auto = computed(() => isAutoSlot(props.quick.slot))
 const empty = computed(() => props.quick.savedAt === null)
+const tag = computed(() => {
+  if (auto.value)
+    return props.autoEvery ? t(backendKey(`settings.saves.autoq.option.${props.autoEvery}`)) : null
+  return props.quick.kind === 'quick' ? t('qm.quickBadge') : null
+})
 const when = computed(() => (props.quick.savedAt !== null ? whenLabel(props.quick.savedAt) : ''))
 /** Why the slot might not load, as the note of its «…» (item 36): on the phone and in TV the
  * triangle has no Tooltip, so this is where every device reads it. */
@@ -148,6 +157,7 @@ const deleteActions = computed(() => [
   <SlotRow
     :data-save-slot="quick.slot"
     :name="name"
+    :tags="tag ?? undefined"
     :when="empty ? undefined : when"
     :empty="empty"
     :warning="quick.outdated && !empty ? t('saves.quick.mightNotLoad') : undefined"
@@ -159,6 +169,9 @@ const deleteActions = computed(() => [
     <template v-if="quick.thumbUrl && !empty" #shot>
       <img :src="quick.thumbUrl" alt="" />
     </template>
+    <template v-if="tag" #tags
+      ><SlotTag :kind="auto ? SlotTagKind.Auto : SlotTagKind.Quick">{{ tag }}</SlotTag></template
+    >
     <template v-if="!empty" #more>
       <Button
         v-if="auto"
@@ -200,15 +213,15 @@ const deleteActions = computed(() => [
   </SlotRow>
 
   <!-- V03, the slot's details -->
-  <Dialog
-    v-model:open="details"
-    :title="name"
-    :meta="t('saves.slot.meta', { when, size: sizeLabel(quick.size) })"
-    :text="auto ? t('saves.slot.autoText') : undefined"
-    :note="outdatedNote"
-    :actions="detailActions"
-  >
+  <Dialog v-model:open="details" :title="name" :note="outdatedNote" :actions="detailActions">
+    <!-- The picture first, then when and how big, and the sentence (a08-009, a08-011). -->
     <SlotShot :src="quick.thumbUrl" />
+    <div class="flex flex-col gap-1">
+      <Text :tone="TextTone.Muted">{{
+        t('saves.slot.meta', { when, size: sizeLabel(quick.size) })
+      }}</Text>
+      <Text v-if="auto">{{ t('saves.slot.autoText') }}</Text>
+    </div>
   </Dialog>
 
   <!-- X04 «Eliminare lo slot N?» -->

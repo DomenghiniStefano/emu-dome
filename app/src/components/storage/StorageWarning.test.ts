@@ -7,7 +7,7 @@ import { defineComponent, h, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import StorageWarning from './StorageWarning.vue'
-import { storageWarningClosed } from './useStorageStatus'
+import { coverStorageWarning, storageWarningClosed } from './useStorageStatus'
 
 const touch = ref(true)
 vi.mock('@/composables/useDeviceLayout', () => ({
@@ -31,7 +31,6 @@ afterEach(() => {
 
 async function warning() {
   const w = mount(StorageWarning, {
-    props: { freeUp: vi.fn() },
     global: { plugins: [i18n] },
     attachTo: document.body,
   })
@@ -55,6 +54,16 @@ describe('StorageWarning', () => {
     w.unmount()
   })
 
+  it('is off while «Spazio» shows, and back once it leaves (a12-001)', async () => {
+    const leave = coverStorageWarning()
+    const w = await warning()
+    expect(w.find('[data-slot="ed-banner"]').exists()).toBe(false)
+    leave()
+    await flushPromises()
+    expect(w.find('[data-slot="ed-banner"]').exists()).toBe(true)
+    w.unmount()
+  })
+
   it('× closes it, and it stays closed when it mounts again in this run', async () => {
     const w = await warning()
     await w.find('[data-slot="ed-banner__close"]').trigger('click')
@@ -68,8 +77,7 @@ describe('StorageWarning', () => {
   it('× with the focus on it: the page’s next control takes the focus', async () => {
     const w = mount(
       defineComponent(
-        () => () =>
-          h('main', [h(StorageWarning, { freeUp: vi.fn() }), h('button', { id: 'next' }, 'Next')]),
+        () => () => h('main', [h(StorageWarning), h('button', { id: 'next' }, 'Next')]),
       ),
       { global: { plugins: [i18n] }, attachTo: document.body },
     )

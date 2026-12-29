@@ -106,26 +106,19 @@ const turning = computed(() => (props.busy && transfer.value === null) || props.
     </template>
     <template #trail>
       <Badge :tone="badge.tone" :class="BADGE_TRAIL">{{ t(badge.key, { here }) }}</Badge>
+      <!-- One button for the action and its «Annulla»: replaced, it would drop the focus. -->
       <Button
-        v-if="transfer?.stoppable"
+        v-if="transfer?.stoppable || action"
         :emphasis="ButtonEmphasis.Low"
         :size
-        :icon="X"
-        :aria-label="named(t('cloud.transfer.cancel'))"
+        :icon="transfer?.stoppable || !action ? X : ACTION_ICON[action]"
+        :label="transfer?.stoppable ? undefined : named(actionWords)"
+        v-bind="transfer?.stoppable ? { 'aria-label': named(t('cloud.transfer.cancel')) } : {}"
+        :busy="!transfer?.stoppable && turning"
         :data-nav-initial="first ? '' : undefined"
-        @click="emit('cancel')"
+        @click="transfer?.stoppable ? emit('cancel') : action && emit('act', action)"
         >{{ t('cloud.transfer.cancel') }}</Button
       >
-      <Button
-        v-else-if="action"
-        :emphasis="ButtonEmphasis.Low"
-        :size
-        :icon="ACTION_ICON[action]"
-        :label="named(actionWords)"
-        :busy="turning"
-        :data-nav-initial="first ? '' : undefined"
-        @click="emit('act', action)"
-      />
       <Menu
         v-else-if="menuItems.length"
         v-model:open="menu"

@@ -12,6 +12,8 @@
   "tv": {
     "hint": {
       "play": "Play",
+      "toggle": "Turn on or off",
+      "library": "Library",
       "details": "Game details",
       "search": "Search",
       "back": "Back",
@@ -48,6 +50,16 @@
     }
   },
   "library": {
+    "drive": {
+      "title": "Only on Google Drive",
+      "size": "{size} from Google Drive",
+      "download": "Download",
+      "emptyPhone": "No games on this phone",
+      "empty": "No games on this computer",
+      "emptyText": "You can download a game from Google Drive.",
+      "footPhone": "If you already have games on the phone, choose the folder they are in.",
+      "foot": "If you already have games on the computer, choose the folder they are in."
+    },
     "emptyTitle": "Add your games",
     "emptyLead": "EmuDome reads games from a folder. You can also drag the files here.",
     "emptyLeadTouch": "EmuDome reads games from a folder.",
@@ -1483,13 +1495,13 @@
       },
       "ffmode": {
         "name": "Fast on the keyboard",
-        "desc": "How the Tab key works.",
+        "desc": "With the Tab key.",
         "keys": {
           "controller": "On the controller, hold L3 and R2 together, or press L3 and up together to turn it on and off."
         },
         "option": {
           "hold": "Hold",
-          "toggle": "Toggle"
+          "toggle": "Press once"
         }
       },
       "ffval": {
@@ -1562,7 +1574,7 @@
         "unit": "copies"
       },
       "autoexit": {
-        "name": "Automatic quick save on close",
+        "name": "Save when you close the game",
         "desc": "Off, closing the game saves nothing. The automatic saves stay a backup and EmuDome asks whether to save. On, closing saves into an automatic one."
       },
       "resume": {
@@ -1571,12 +1583,12 @@
         "option": {
           "ask": "Ask",
           "always": "Resume",
-          "ingame": "Start from the beginning"
+          "ingame": "Restart from the in-game save"
         }
       },
       "undo": {
-        "name": "Allow undoing a load",
-        "desc": "Keeps your game aside before every load."
+        "name": "Undo after a load",
+        "desc": "“Undo” stays in the menu until you save again."
       },
       "backups": {
         "name": "Backups of the in-game save",
@@ -2610,6 +2622,7 @@
     }
   },
   "settingsUi": {
+    "openingLayout": "Screen layout",
     "title": "Settings",
     "allSaves": "All saves",
     "elsewhere": {
@@ -2742,7 +2755,7 @@
     "resumeWhenAuto": "The automatic save is {when}.",
     "resumeWhenLatest": "The latest save is {when}.",
     "resume": "Resume",
-    "restart": "Start from the beginning",
+    "restart": "Restart from the in-game save",
     "loadBlock": {
       "vulkanNoTitleId": "Loading is off for this game. With Vulkan, the 3DS emulator crashes when it loads a homebrew state. You can still save."
     },
@@ -3729,6 +3742,7 @@
       "actions": "Actions on the game",
       "versions": "No versions | {n} version | {n} versions",
       "remote": "On Google Drive · {size}",
+      "remoteBadge": "On Google Drive",
       "folderMissing": "Folder not reachable",
       "fileMissing": "The game file is no longer there. Reconnect the drive or add its folder again.",
       "continueOpen": "{name}: open the details",

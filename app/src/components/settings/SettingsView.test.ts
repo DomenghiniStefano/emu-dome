@@ -9,6 +9,7 @@ import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav, useNavScope } from '@/nav'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import { forgetResults, rememberResults, searchState } from '@/components/search/useSearch'
+import OpeningLayoutRow from './OpeningLayoutRow.vue'
 import SettingsView from './SettingsView.vue'
 import { tvSettingsKeys } from './tvSettingsKeys'
 
@@ -36,18 +37,19 @@ const entry = (key: string, page: string): SettingEntry =>
 const SCHEMA = {
   device: 'phone',
   currentPhase: 1,
-  pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'],
+  pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves', 'screens'],
   groups: [
     // The untitled first group: «Impostazioni più usate» after its pages (none here).
     { id: 'top', pages: [], untitled: true, folded: false },
     {
       id: 'game',
-      pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves'],
+      pages: ['video', 'audio', 'speed', 'online', 'about', 'library', 'saves', 'screens'],
       untitled: false,
       folded: false,
     },
   ],
   sections: [
+    { page: 'screens', id: 'screens', keys: ['screens.cycle', 'screens.custom'], untitled: true },
     { page: 'video', id: 'screen', keys: ['video.fps', 'video.surround'], untitled: false },
     // `audio.out`: a computer's row, left out on the phone.
     { page: 'audio', id: 'audio', keys: ['audio.ff', 'audio.out'], untitled: true },
@@ -64,6 +66,16 @@ const SCHEMA = {
     },
   ],
   entries: [
+    {
+      ...entry('screens.cycle', 'screens'),
+      kind: { type: 'multi', options: ['auto', 'custom'] },
+      default: ['auto'],
+    },
+    {
+      ...entry('screens.custom', 'screens'),
+      kind: { type: 'action', style: 'button' },
+      default: [],
+    },
     entry('video.fps', 'video'),
     // Choice cards: ◀ ▶ move between them (TV's keys' bar does not say «Cambia» there).
     {
@@ -91,6 +103,8 @@ const bridge = vi.hoisted(() => ({
   reset: vi.fn(() => Promise.resolve()),
   /** The stored rows of «Libreria». */
   rows: [] as { key: string; value: unknown; source: string; changed: boolean }[],
+  /** The stored rows of «Schermi e immagine». */
+  screens: [] as { key: string; value: unknown; source: string; changed: boolean }[],
   changed: [] as ((e: { key: string }) => void)[],
 }))
 vi.mock('@/emu', () => ({
@@ -99,7 +113,10 @@ vi.mock('@/emu', () => ({
     appVersion: () => Promise.resolve('0.0.1'),
     settings: {
       schema: () => Promise.resolve(SCHEMA),
-      page: (page: string) => Promise.resolve(page === 'library' ? bridge.rows : []),
+      page: (page: string) =>
+        Promise.resolve(
+          page === 'library' ? bridge.rows : page === 'screens' ? bridge.screens : [],
+        ),
       recent: () => Promise.resolve([]),
       set: bridge.set,
       reset: bridge.reset,
@@ -220,6 +237,7 @@ beforeEach(() => {
   bridge.set.mockClear()
   bridge.reset.mockClear()
   bridge.changed.length = 0
+  bridge.screens = []
   bridge.rows = [
     { key: 'library.folders', value: ['C:/Games'], source: 'global', changed: true },
     { key: 'library.watch', value: true, source: 'global', changed: true },
@@ -841,5 +859,21 @@ describe('SettingsView', () => {
     document.querySelector<HTMLElement>('[data-slot="ed-appbar__back"]')!.click()
     expect(searchState.open).toBe(false)
     w.unmount()
+  })
+})
+
+describe('SettingsView, «Disposizione degli schermi»', () => {
+  it('offers «Personalizzata» only with a custom layout saved at the level edited', async () => {
+    const hasCustom = async () => {
+      const w = show({ startPage: 'screens' })
+      await flushPromises()
+      await nextTick()
+      const has = w.findComponent(OpeningLayoutRow).props('hasCustom')
+      w.unmount()
+      return has
+    }
+    expect(await hasCustom()).toBe(false)
+    bridge.screens = [{ key: 'screens.custom', value: ['top:0'], source: 'console', changed: true }]
+    expect(await hasCustom()).toBe(true)
   })
 })

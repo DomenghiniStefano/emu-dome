@@ -101,6 +101,7 @@ import { useCloudNavLine } from './useCloudNavLine'
 import { settingsSearch } from './settingsSearch'
 import { cloud, signInState } from '@/components/cloud/cloudState'
 import FoldersPage from './FoldersPage.vue'
+import OpeningLayoutRow from './OpeningLayoutRow.vue'
 import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
 import SettingsScope from './SettingsScope.vue'
@@ -121,10 +122,11 @@ import {
   aboutOtherConsoles,
   rangedSpeeds,
   searchSections,
+  withScreenBlock,
   shownOn,
   type ShownSection,
 } from './settingsPage'
-import { neverReset, rowValue } from './settingRowModel'
+import { chosenList, neverReset, rowValue } from './settingRowModel'
 import { innerSlide } from '@/components/shell/pageMotion'
 import { listShown, settingsPane, SettingsPane } from './settingsPane'
 import { tvSettingsKeys } from './tvSettingsKeys'
@@ -174,6 +176,8 @@ const { t, te } = useI18n()
 const texts = useDsTexts()
 const cloudLine = useCloudNavLine()
 
+const LAYOUT_CYCLE: SettingKey = 'screens.cycle'
+const LAYOUT_CUSTOM: SettingKey = 'screens.custom'
 const schema = ref<SettingsSchema | null>(null)
 const page = ref(props.inControls ? PAD : (props.startPage ?? OVERVIEW))
 const intro = computed(() => INTROS.get(page.value))
@@ -208,10 +212,11 @@ const sections = computed(() => {
   if (searching.value) return searchSections(s, query.value, values, byKey.value, words)
   const onlyAt = onlyChanged.value ? effective.value : null
   const console = 'console' in scope.value ? scope.value.console : null
-  return pageSections(s, page.value, values, byKey.value, onlyAt).filter(
+  const own = pageSections(s, page.value, values, byKey.value, onlyAt).filter(
     sec =>
       !onFoldersPage(sec) && !drawnByPage(sec.page, sec.id) && !aboutOtherConsoles(sec, console),
   )
+  return withScreenBlock(own, console)
 })
 /** «Cartelle dei giochi»'s block of rows («Ricerca», #471). */
 const folderSections = computed(() =>
@@ -306,6 +311,15 @@ const ranged = (sec: ShownSection) =>
     const console = 'console' in scope.value ? scope.value.console : null
     return !s || lockReason(e, s, effective.value, console) !== null
   })
+/** The row the cycle's editor goes under: «Disposizione libera», else (filtered out, «Mostra
+ * solo le modificate») the opening layout's own. */
+const cycleEditorAfter = (sec: ShownSection) =>
+  sec.entries.some(x => x.key === LAYOUT_CUSTOM) ? LAYOUT_CUSTOM : LAYOUT_CYCLE
+/** A custom layout (`screens.custom`) is saved at the level edited. */
+const hasCustomLayout = computed(() => {
+  const e = byKey.value.get(LAYOUT_CUSTOM)
+  return !!e && chosenList(rowValue(e, values[e.page]?.[e.key])).length > 0
+})
 /** «Schermi e immagine»'s «Preset» (the quick menu's, screenPicks.ts): at the level edited, each
  * card setting size, smoothing and effect together; a card that would change a locked setting
  * says why. Shown before the effect's block, not in a search. */
@@ -963,6 +977,7 @@ watchEffect(() => {
                      its settings' rows are on «Cosa sincronizzare». -->
                 <CloudSettingsPage
                   v-else-if="page === CLOUD_PAGE && !searching"
+                  :shown="!subpage"
                   @open="openSubpage"
                 />
                 <!-- T14 «Avanzate»: a row per page, its summary under the name (a11-103, a11-104). -->
@@ -1027,6 +1042,20 @@ watchEffect(() => {
                             @set="store.set"
                             @reset="store.reset"
                           />
+                          <OpeningLayoutRow
+                            v-else-if="e.key === LAYOUT_CYCLE && !searching"
+                            :entry="e"
+                            :row="values[sec.page]?.[e.key]"
+                            :schema="schema"
+                            :level="effective"
+                            :level-name="levelName"
+                            :scoped="scopeBar.scoped.value"
+                            :console="'console' in scope ? scope.console : null"
+                            :highlighted="lit === e.key"
+                            :has-custom="hasCustomLayout"
+                            @set="v => store.set(e.key, v)"
+                            @reset="store.reset(e.key)"
+                          />
                           <SettingRowView
                             v-else-if="!(e.key === RANGE_SLOW && ranged(sec))"
                             :entry="e"
@@ -1048,6 +1077,24 @@ watchEffect(() => {
                             @open-cloud="pickPage(CLOUD_PAGE)"
                             @choose="choose(e.key)"
                             @edit="editScreens(e.key)"
+                          />
+                          <!-- Which layouts L3 + R3 steps through, and their order: under
+                               «Disposizione libera» (not in the frames, kept). -->
+                          <SettingRowView
+                            v-if="
+                              e.key === cycleEditorAfter(sec) &&
+                              !searching &&
+                              sec.entries.some(x => x.key === LAYOUT_CYCLE)
+                            "
+                            :entry="byKey.get(LAYOUT_CYCLE)!"
+                            :row="values[sec.page]?.[LAYOUT_CYCLE]"
+                            :schema="schema"
+                            :level="effective"
+                            :level-name="levelName"
+                            :scoped="scopeBar.scoped.value"
+                            :console="'console' in scope ? scope.console : null"
+                            @set="v => store.set(LAYOUT_CYCLE, v)"
+                            @reset="store.reset(LAYOUT_CYCLE)"
                           />
                         </template>
                       </List>

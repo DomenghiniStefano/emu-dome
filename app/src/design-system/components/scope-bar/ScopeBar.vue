@@ -54,6 +54,7 @@ import {
   BAR_LAST,
   BAR_NAME,
   BAR_NAME_TEXT,
+  BAR_NAME_WHOLE,
   BAR_NONE,
   BAR_NONE_NOTE,
   BAR_NOTE,
@@ -289,6 +290,7 @@ defineExpose({ step })
             :class="
               cn(
                 BAR_NAME_TEXT,
+                k === ScopeKind.All && BAR_NAME_WHOLE,
                 names(k).long !== names(k).short && (i === 0 ? SELECT_LONG : SELECT_SHORT),
               )
             "

@@ -144,9 +144,10 @@ export const SETTING_LOCK = 'icon size-(--d-icon) flex-none'
 export const SETTING_REASON = 'min-w-0 flex-1'
 
 // A field beside the name is 240 wide, the whole width where it goes under (`--d-setting-field-w`);
-// on the phone a Segmented takes the whole width, its options sharing it (bundle.css 655, 684-686).
+// on the phone a Segmented takes the whole width, its options sharing what their words leave
+// (bundle.css 655, 684-686; a11-047, 049: «Bilanciata» wider than «Bassa»).
 const FIELDS =
-  '[&>:is([data-slot=ed-select],[data-slot=ed-input],[data-slot=ed-slider],[data-slot=ed-datetime])]:w-(--d-setting-field-w) touch:[&>[data-slot=ed-seg]]:flex touch:[&>[data-slot=ed-seg]]:w-full touch:[&>[data-slot=ed-seg]>*]:flex-1'
+  '[&>:is([data-slot=ed-select],[data-slot=ed-input],[data-slot=ed-slider],[data-slot=ed-datetime])]:w-(--d-setting-field-w) touch:[&>[data-slot=ed-seg]]:flex touch:[&>[data-slot=ed-seg]]:w-full touch:[&>[data-slot=ed-seg]>*]:flex-auto'
 // Locked or not there yet, the control fades as a whole: what inside it says it is unavailable
 // does not fade again, and every part of it says it cannot be pressed (bundle.css 672, 673).
 const NO_SECOND_FADE =

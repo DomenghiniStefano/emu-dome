@@ -21,7 +21,7 @@ import {
   Rewind,
   Rows2,
   Save,
-  Settings2,
+  Settings,
   Snail,
 } from '@lucide/vue'
 import { PaletteGroup, type PaletteItem } from '@/design-system/components/command-palette'
@@ -86,7 +86,7 @@ export function paletteItem(item: SearchItem, suggestion = false): PaletteItem {
       item.kind === 'action'
         ? ACTION_ICONS[item.id]
         : item.kind === 'setting'
-          ? Settings2
+          ? Settings
           : undefined,
     disabled: reason !== null,
   }

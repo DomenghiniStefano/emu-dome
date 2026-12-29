@@ -10,7 +10,7 @@
 // failed (cloudTimedOut after a minute at most) says why with «Riprova»; nothing anywhere, an
 // empty state; nothing matching, what to change. «Aggiorna» (icon and words: a phone has no
 // tooltip) under the list reads Drive again and turns meanwhile, the rows staying.
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { RefreshCw } from '@lucide/vue'
 import type { ConsoleId, GameId } from '@/emu'
@@ -21,6 +21,7 @@ import { Input, InputType } from '@/design-system/components/input'
 import { List } from '@/design-system/components/list'
 import { Progress } from '@/design-system/components/progress'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { useItemFocusKept } from '@/composables/useItemFocusKept'
 import { consoleChips } from '@/components/library/libraryView'
 import { errorText } from '@/i18n/labels'
 import { library } from '@/lib/library'
@@ -40,6 +41,8 @@ const games = computed(() => withLibrary(cloud.games, library.games))
 const chips = computed(() => consoleChips(games.value))
 const chosen = ref<ConsoleId[]>([])
 const query = ref('')
+// A row moves and its control gives way to another once its file went up or down.
+useItemFocusKept(useTemplateRef<HTMLElement>('page'), 'data-cloud-game')
 /** The chips on whose console is still in the list. */
 const on = computed(() => chosen.value.filter(c => chips.value.some(x => x.id === c)))
 function turn(c: ConsoleId, v: boolean) {
@@ -55,7 +58,7 @@ const firstRow = computed(
 </script>
 
 <template>
-  <div :class="GAMES" :aria-busy="cloud.gamesLoading ? 'true' : undefined">
+  <div ref="page" :class="GAMES" :aria-busy="cloud.gamesLoading ? 'true' : undefined">
     <template v-if="cloud.gamesLoaded">
       <div v-if="games.length" :class="GAMES_FILTER">
         <Input
@@ -80,6 +83,7 @@ const firstRow = computed(
         <CloudGameRow
           v-for="g in rows"
           :key="g.id"
+          :data-cloud-game="g.id"
           :game="g"
           :first="g.id === firstRow"
           :busy="busy(g.id)"

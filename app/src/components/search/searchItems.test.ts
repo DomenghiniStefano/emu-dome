@@ -1,6 +1,6 @@
 // The search's results as the palette draws them: group, line, value, keys, icon, unavailable.
 import { describe, expect, it } from 'vitest'
-import { ArrowDownUp, Settings2 } from '@lucide/vue'
+import { ArrowDownUp, Settings } from '@lucide/vue'
 import type { LibraryGame, SettingEntry } from '@/emu'
 import { PaletteGroup } from '@/design-system/components/command-palette'
 import { itemId, paletteItem } from './searchItems'
@@ -59,7 +59,7 @@ describe('paletteItem', () => {
       group: PaletteGroup.Settings,
       sub: 'Impostazioni › Generale',
       value: 'Scuro',
-      icon: Settings2,
+      icon: Settings,
     })
     expect(paletteItem(setting({ value: '' })).value).toBeUndefined()
   })

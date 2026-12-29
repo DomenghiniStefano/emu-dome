@@ -14,6 +14,7 @@
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { CoverTile, CoverTiles } from '@/design-system/components/cover-tile'
+import { Progress } from '@/design-system/components/progress'
 import { coverOf } from '@/components/cover/coverOf'
 import { uiMode } from '@/composables/useUiMode'
 import type { GameId, LibraryGame } from '@/emu'
@@ -21,6 +22,7 @@ import { gamePlayedLabel } from '@/i18n/labels'
 import { versionCount } from '@/lib/families'
 import { library, libraryFamilies } from '@/lib/library'
 import { coverStep, listStep, type CellStep } from './coverGridNav'
+import type { DriveTileState } from './driveGames'
 import GameTileMenu from './GameTileMenu.vue'
 import { missingOf, resumes } from './libraryView'
 import { useCoverGridNav } from './useCoverGridNav'
@@ -35,6 +37,8 @@ const props = withDefaults(
     anchor: GameId | null
     /** The phone's grid: no buttons on the tiles. */
     compact?: boolean
+    /** The tiles of the games only on Google Drive: what each shows (none: a local game). */
+    drive?: (g: LibraryGame) => DriveTileState | undefined
   }>(),
   { compact: false },
 )
@@ -50,6 +54,9 @@ const emit = defineEmits<{
   separated: [LibraryGame, boolean]
   /** The pointer or the focus is on this game: its cover tints the haze. */
   foreground: [LibraryGame]
+  /** «Scarica» and «Annulla» on a Drive-only tile. */
+  download: [LibraryGame]
+  stop: [LibraryGame]
 }>()
 
 const { t } = useI18n()
@@ -68,6 +75,8 @@ useCoverGridNav(grid, () => props.games, win, {
   playable: (games, i) => buttons() && (games[i]?.available ?? false),
 })
 
+const tileDrive = computed(() => new Map(visible.value.map(g => [g.id, props.drive?.(g)])))
+
 // A Menu whose tile leaves the DOM closes with it.
 watch(visible, shown => {
   const open = props.menuFor
@@ -85,6 +94,8 @@ watch(visible, shown => {
       v-bind="{ [TILE_OF]: g.id, ...coverOf(g) }"
       :console="t(`consoleShort.${g.console}`)"
       :meta="gamePlayedLabel(g)"
+      :remote="tileDrive.get(g.id)?.size"
+      :download="tileDrive.get(g.id)?.download"
       :versions="versionCount(libraryFamilies, g.id)"
       :resume="resumes(g)"
       :missing="missingOf(g, library.folders)"
@@ -92,10 +103,16 @@ watch(visible, shown => {
       @update:menu="(open: boolean) => emit('menu', g, open)"
       @open="emit('details', g)"
       @play="emit('play', g)"
+      @download="emit('download', g)"
+      @stop="emit('stop', g)"
       @mouseenter="emit('foreground', g)"
       @focusin="emit('foreground', g)"
     >
-      <template #menu>
+      <template v-if="tileDrive.get(g.id)?.share !== undefined" #below>
+        <Progress :label="g.title" :value="tileDrive.get(g.id)!.share ?? null" />
+      </template>
+      <!-- A game only Drive knows has no library entry to act on: no «…». -->
+      <template v-if="tileDrive.get(g.id)?.menu !== false" #menu>
         <GameTileMenu
           :game="g"
           @flags="f => emit('flags', g, f)"

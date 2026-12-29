@@ -450,7 +450,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       :style="panelStyle"
       @dismiss="emit('resume')"
     >
-      <QuickMenuTop :key="view" :title="title" :back="!home" @back="back">
+      <QuickMenuTop :key="`top-${view}`" :title="title" :back="!home" @back="back">
         <template v-if="home" #actions>
           <Button
             data-qm-close
@@ -464,7 +464,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         </template>
       </QuickMenuTop>
 
-      <QuickMenuBody :key="view">
+      <QuickMenuBody :key="`body-${view}`">
         <template v-if="home">
           <SlowBanner v-if="flow.slow" :phone="phone" />
           <QuickMenuPages :label="t('qm.pages')" :layout="pagesLayout">

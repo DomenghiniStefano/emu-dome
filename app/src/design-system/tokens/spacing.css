@@ -235,8 +235,9 @@
   --spacing-shell-bar-touch: 60px;
   /* The desktop's top bar, 52 (the Kit's `--d-shell-bar`, 1171: one value, so a plain token). */
   --spacing-shell-bar: 52px;
-  --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-12)));
-  --spacing-palette-top: var(--spacing-12);
+  --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-24)));
+  /* The panel 96 from the top (a13-005), TV 128 (a13-010). */
+  --spacing-palette-top: var(--spacing-24);
   /* The phone's full-screen search keeps clear of the system's bar on top. */
   --spacing-safe-top-touch: env(safe-area-inset-top, 0px);
 }
@@ -250,6 +251,7 @@
   --grid-template-rows-shell-stack: auto minmax(0, 1fr) auto;
   --grid-template-rows-shell-rail: auto minmax(0, 1fr);
   --grid-template-columns-shell-bar: 1fr auto 1fr;
+  --spacing-palette-top-tv: calc(128px * var(--tv-scale));
   /* The search's TV panel, at most 720 tall (1215): inline, so the TV frame's scale holds. */
   --spacing-palette-max-tv: min(
     calc(720px * var(--tv-scale)),

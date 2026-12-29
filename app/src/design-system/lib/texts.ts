@@ -146,6 +146,8 @@ export interface DsTexts {
   gameVersions: (n: number) => string
   /** A game only on Google Drive: «Su Google Drive · {size}». */
   gameRemote: string
+  /** On a Drive-only game's cover: «Su Google Drive». */
+  gameRemoteBadge: string
   /** Why a game cannot be reached: its folder («Cartella non raggiungibile»), its file (what to do). */
   gameFolderMissing: string
   gameFileMissing: string

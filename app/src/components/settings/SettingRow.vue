@@ -70,6 +70,8 @@ const props = defineProps<{
   imageRow?: SettingRowData
   /** Quick menu: no per-row reset or «Come in …» (the bar at the bottom handles the changes). */
   compact?: boolean
+  /** Instead of the setting's name (OpeningLayoutRow draws one choice over a list's key). */
+  title?: string
   /** Shown instead of the description («Impostazioni più usate»: the page the setting is on). */
   sub?: string
   /** A note after the description, never in place of it or of the lock line (the quick menu's
@@ -105,7 +107,7 @@ const {
   key,
   value,
   state,
-  name,
+  name: keyName,
   desc,
   locked,
   soon,
@@ -115,6 +117,7 @@ const {
   options,
   thumb,
 } = useSettingRow(props)
+const name = computed(() => props.title ?? keyName.value)
 const kind = computed(() => props.entry.kind)
 /** The icon on the row's own button (rowActionIcon.ts, #104). */
 const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
@@ -146,8 +149,9 @@ const layout = computed(() => {
   // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p; now the end of
   // «Generale»).
   if (k.type === 'action' && props.entry.key.startsWith('presets.')) return SettingLayout.Keep
-  // The effect file and the background image too (r11 «Effetti schermo» -p, «Video» -d).
-  if (KEEP_FILES.has(props.entry.key)) return SettingLayout.Keep
+  // The effect file too (r11 «Effetti schermo» -p). The background image goes under its name on
+  // the phone (a11-009, 035): its words do not fit beside it at 360.
+  if (props.entry.key === 'fx.fxfile') return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })

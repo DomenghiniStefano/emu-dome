@@ -1,2 +1,2 @@
 export { default as CloudStatus } from './CloudStatus.vue'
-export { CloudState } from './variants'
+export { CLOUD_ICONS, CloudState } from './variants'

@@ -46,7 +46,7 @@ describe('tvHints', () => {
     ])
     expect(at('play')[0]).toEqual(['confirm', 'library.hero.play'])
     expect(at('details')[0]).toEqual(['confirm', 'tv.hint.details'])
-    // No game yet (r02 L02 `-t`): «A Scegli · Y Cerca».
+    // No game yet (r02 L02 `-t`): «A Scegli · B Libreria · Y Cerca» (a11-003).
     expect(at('empty')).toEqual([
       ['confirm', 'tv.hint.choose'],
       ['search', 'tv.hint.search'],
@@ -70,7 +70,7 @@ describe('tvHints', () => {
   it('names only the Settings keys that work on the page shown', () => {
     const on = (change: boolean, reset: boolean, levels: boolean) =>
       tvHints('settings', false, 'cover', { inNav: false, change, reset, levels }).map(h => h.label)
-    // The categories' column (r11 «Impostazioni» -t): «A Scegli · Y Cerca».
+    // The categories' column (r11 «Impostazioni» -t): «A Scegli · B Libreria · Y Cerca» (a11-003).
     expect(
       tvHints('settings', false, 'cover', {
         inNav: true,
@@ -78,7 +78,7 @@ describe('tvHints', () => {
         reset: true,
         levels: true,
       }).map(h => h.label),
-    ).toEqual(['tv.hint.choose', 'tv.hint.search'])
+    ).toEqual(['tv.hint.choose', 'tv.hint.library', 'tv.hint.search'])
     // A page with levels: every key, in the frames' order (B, ◀ ▶, L2 R2 after A and X).
     expect(on(true, true, true)).toEqual([
       'tv.hint.choose',
