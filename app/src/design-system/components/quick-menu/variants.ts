@@ -125,14 +125,15 @@ export const QM_RESUME_WIDE =
 // The pages (702-718): on the phone, upright and on its side, one row of three or four vertical
 // cards (`row`, bundle.css 2940-2947, 3049-3051, 3073-3077: icon and arrow on top, the title below,
 // wrapping and balanced, the value as a line under it; 72 tall with four, 60 with three, 8 apart);
-// in the side panel rows on one column (`list`). Each on the tonal veil.
+// in the side panel rows on one column (`list`). Each on the tonal veil. Four cards: 8 / 6 at the
+// sides (the drawer's), so «Schermi e immagine» keeps two lines on a 360 phone.
 export const qmPagesVariants = cva('grid gap-2 *:rounded-(--d-r-field) *:bg-tonal', {
   variants: {
     layout: {
       row: [
         'grid-flow-col auto-cols-fr',
         '*:grid *:min-h-qm-page-card-3 *:grid-cols-qm-page-card *:grid-rows-qm-page-card *:content-start *:items-center *:gap-0.5 *:px-2.5 *:py-1.5',
-        'has-[>:nth-child(4)]:*:min-h-qm-page-card has-[>:nth-child(4)]:*:gap-1 has-[>:nth-child(4)]:*:p-2 has-[>:nth-child(4)]:*:pl-2.5',
+        'has-[>:nth-child(4)]:*:min-h-qm-page-card has-[>:nth-child(4)]:*:gap-1 has-[>:nth-child(4)]:*:py-2 has-[>:nth-child(4)]:*:pl-2 has-[>:nth-child(4)]:*:pr-1.5',
         'item-lead:col-start-1 item-lead:row-start-1',
         'item-trail:col-start-2 item-trail:row-start-1 item-trail:justify-self-end',
         'item-text:col-span-2 item-text:row-start-2 item-text:self-start',
