@@ -1060,9 +1060,8 @@
     const kindOf = (e) => {
       switch (e.kind) {
         case "choice":
-          // Ridisegno 25f: the catalogue's cards as cards (`c.cards`, read from catalog.rs).
-          if (c.cards?.includes(e.key)) return choice("cards", e.options);
-          return choice(e.options.length <= 4 ? "segments" : "list", e.options);
+          // The widget the app draws (`c.styles`, read from catalog.rs).
+          return choice(c.styles[e.key], e.options);
         case "multi":
           return { type: "multi", options: e.options };
         case "slider":
