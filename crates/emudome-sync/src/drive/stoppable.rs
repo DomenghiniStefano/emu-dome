@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use futures_util::future::{select, Either};
 
-use super::{Account, ChangesPage, Content, Downloaded, DriveApi, Properties, Quota, RemoteFile};
+use super::{Account, Content, Downloaded, DriveApi, Properties, Quota, RemoteFile};
 use crate::SyncError;
 
 /// How often a call under way looks at the flag.
@@ -167,14 +167,5 @@ impl<D: DriveApi> DriveApi for Stoppable<'_, D> {
 
     async fn account(&self) -> Result<Account, SyncError> {
         self.until("account", self.drive.account()).await
-    }
-
-    async fn changes_start(&self) -> Result<String, SyncError> {
-        self.until("changes_start", self.drive.changes_start())
-            .await
-    }
-
-    async fn changes(&self, token: &str) -> Result<ChangesPage, SyncError> {
-        self.until("changes", self.drive.changes(token)).await
     }
 }

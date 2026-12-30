@@ -58,8 +58,8 @@ use serde_json::{json, Value as Json};
 use tokio::io::AsyncWriteExt;
 
 use super::{
-    hex, upload_target, Account, Change, ChangesPage, Content, Downloaded, DriveApi, PendingUpload,
-    Properties, Quota, RemoteFile, Resume, TokenSource, FOLDER_MIME,
+    hex, upload_target, Account, Content, Downloaded, DriveApi, PendingUpload, Properties, Quota,
+    RemoteFile, Resume, TokenSource, FOLDER_MIME,
 };
 use crate::oauth::Secret;
 use crate::SyncError;
@@ -1345,30 +1345,6 @@ struct UserJson {
     email_address: Option<String>,
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct StartJson {
-    start_page_token: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ChangesJson {
-    #[serde(default)]
-    changes: Vec<ChangeJson>,
-    next_page_token: Option<String>,
-    new_start_page_token: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ChangeJson {
-    file_id: String,
-    #[serde(default)]
-    removed: bool,
-    file: Option<FileJson>,
-}
-
 /// A name inside a Drive query string: `\` and `'` escaped.
 fn quoted(text: &str) -> String {
     format!("'{}'", text.replace('\\', "\\\\").replace('\'', "\\'"))
@@ -1657,47 +1633,6 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         Ok(Account {
             name: user.display_name,
             email: user.email_address,
-        })
-    }
-
-    async fn changes_start(&self) -> Result<String, SyncError> {
-        let url = format!("{}/changes/startPageToken", self.api);
-        let start: StartJson = self
-            .json(|t| self.http.get(&url).bearer_auth(t.expose()), 0)
-            .await?;
-        Ok(start.start_page_token)
-    }
-
-    async fn changes(&self, token: &str) -> Result<ChangesPage, SyncError> {
-        let url = format!("{}/changes", self.api);
-        let fields =
-            format!("nextPageToken,newStartPageToken,changes(fileId,removed,file({FILE_FIELDS}))");
-        let page: ChangesJson = self
-            .json(
-                |t| {
-                    self.http.get(&url).bearer_auth(t.expose()).query(&[
-                        ("pageToken", token),
-                        ("fields", fields.as_str()),
-                        ("spaces", "drive"),
-                        ("includeRemoved", "true"),
-                        ("pageSize", "1000"),
-                    ])
-                },
-                0,
-            )
-            .await?;
-        let mut changes = Vec::new();
-        for c in page.changes {
-            changes.push(Change {
-                file_id: c.file_id,
-                removed: c.removed,
-                file: c.file.map(FileJson::into_remote).transpose()?,
-            });
-        }
-        Ok(ChangesPage {
-            changes,
-            next_page: page.next_page_token,
-            new_start: page.new_start_page_token,
         })
     }
 }

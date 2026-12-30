@@ -443,23 +443,6 @@ pub struct Account {
     pub email: Option<String>,
 }
 
-/// One entry of `changes.list`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Change {
-    pub file_id: String,
-    /// The file is gone for the app (deleted, or no longer shared with it).
-    pub removed: bool,
-    pub file: Option<RemoteFile>,
-}
-
-/// A page of changes. Keep `new_start` (on the last page) for the next sync.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ChangesPage {
-    pub changes: Vec<Change>,
-    pub next_page: Option<String>,
-    pub new_start: Option<String>,
-}
-
 /// What the sync asks of Drive. Every method may fail with [`SyncError::Offline`],
 /// [`SyncError::AccessExpired`], [`SyncError::NotFound`], [`SyncError::QuotaFull`] or
 /// [`SyncError::Request`]; a failed write leaves the file on Drive as it was.
@@ -566,11 +549,6 @@ pub trait DriveApi: Send + Sync {
     fn quota(&self) -> impl Future<Output = Result<Quota, SyncError>> + Send;
 
     fn account(&self) -> impl Future<Output = Result<Account, SyncError>> + Send;
-
-    /// The page token from which [`DriveApi::changes`] lists what changes next.
-    fn changes_start(&self) -> impl Future<Output = Result<String, SyncError>> + Send;
-
-    fn changes(&self, token: &str) -> impl Future<Output = Result<ChangesPage, SyncError>> + Send;
 }
 
 /// Where the REST client gets its access token: [`crate::auth::Auth`] in the app.
