@@ -545,9 +545,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          key, `settings::merge_files`, against the copy of the file as last synced, kept in
                          `sync/base/`; a key changed on both sides takes Drive's value, as does every key Drive
                          has when there is no such copy; this device's file is kept under `conflicts/` when a
-                         value of its own is replaced; a push that left a file unsent, a side changed since its
+                         value of its own is replaced, the newest 5 such copies per file staying; a push that left a file unsent, a side changed since its
                          plan, keeps the game pending and is told `cloudSendIncomplete`; G04's answer leaves a game that
-                         is opening or open): `pull_game` / `skip_pull` (G03's «Gioca senza
+                         is opening or open and then says it did not apply, `saveGameOpen`): `pull_game` / `skip_pull` (G03's «Gioca senza
                          aspettare»: the pull ends at once, a Drive request under way abandoned, a
                          local file being written finished first, nothing of it left running once
                          the game opens), `claim` / `heartbeat`; the runs on one game (its pull, push,

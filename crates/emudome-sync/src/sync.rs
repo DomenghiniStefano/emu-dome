@@ -37,7 +37,8 @@
 //!   chosen as a copy under `conflicts/<when>-<device>/`: this device's on this device,
 //!   Drive's on Drive and here, so this device's list of backups has it, whatever the file;
 //! - nothing is ever deleted, on either side, but this device's conflict copies of a file past
-//!   the newest [`CONFLICT_COPIES`] that Drive also holds (the old device caches go to Drive's
+//!   the newest [`CONFLICT_COPIES`] that Drive also holds, a settings file's past the newest
+//!   [`SETTINGS_CONFLICT_COPIES`] (the old device caches go to Drive's
 //!   trash, and nothing else does).
 //!
 //! Drive has no conditional write on a checksum: between the check and the upload (a second
@@ -71,6 +72,11 @@ use crate::SyncError;
 pub const CONFLICTS: &str = emudome_core::saves::CONFLICTS;
 /// How many conflict copies of one file, among those Drive also holds, stay on this device.
 const CONFLICT_COPIES: usize = 10;
+/// The same for a settings file, whose copies are on this device only and on no screen: a way
+/// back by hand from the last few merges. Fewer than a save's, since what they hold is set
+/// again in the settings, not played again; enough that a run of merges between two devices does
+/// not push out the values from before it.
+const SETTINGS_CONFLICT_COPIES: usize = 5;
 /// Files at most this big are read whole to be uploaded; bigger ones are streamed from the disk.
 const READ_WHOLE: u64 = crate::drive::rest::MULTIPART_MAX;
 /// The small files ([`READ_WHOLE`]) of one push that go up at the same time. The bigger ones
@@ -989,7 +995,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         };
         if merged.local_overridden {
             let stamp = conflict_stamp(now, &self.device.name);
-            keep_copy(area, &stamp, &step.rel, here).await?;
+            let copy = keep_copy(area, &stamp, &step.rel, here).await?;
+            trim_settings_copies(area, &step.rel, copy).await;
         }
         if md5_hex(&merged.bytes) == there_md5 {
             if self.pull(area, step).await?.is_some() {
@@ -1942,29 +1949,54 @@ async fn note_and_trim(area: &Area, rel: &str, copy: PathBuf) {
             .map(|c| (kept_at(&conflicts, &c), c))
             .collect();
         noted.sort();
-        for (_, old) in noted.iter().rev().skip(CONFLICT_COPIES) {
-            if *old == copy {
-                continue;
-            }
-            if let Err(e) = std::fs::remove_file(old) {
-                log::warn!(
-                    "cloud: old conflict copy {} not removed: {e}",
-                    old.display()
-                );
-                continue;
-            }
-            let _ = std::fs::remove_file(on_drive_note(old));
-            // The folders it leaves empty: one still holding a file is not removed.
-            for dir in old.ancestors().skip(1).take_while(|d| *d != conflicts) {
-                if std::fs::remove_dir(dir).is_err() {
-                    break;
-                }
-            }
-        }
+        remove_oldest(&conflicts, &noted, CONFLICT_COPIES, &copy);
     })
     .await;
     if let Err(e) = trimmed {
         log::warn!("cloud: conflict copies not trimmed: {e}");
+    }
+}
+
+/// Removes the oldest local conflict copies of the settings file `rel` past
+/// [`SETTINGS_CONFLICT_COPIES`], never `copy`, the one just written or found. A failure is
+/// logged: the merge stands either way.
+async fn trim_settings_copies(area: &Area, rel: &str, copy: PathBuf) {
+    let (conflicts, rel) = (area.local_path(CONFLICTS), rel.to_owned());
+    let trimmed = tokio::task::spawn_blocking(move || {
+        let mut copies: Vec<(u64, PathBuf)> = copies_of(&conflicts, &rel)
+            .into_iter()
+            .map(|c| (kept_at(&conflicts, &c), c))
+            .collect();
+        copies.sort();
+        remove_oldest(&conflicts, &copies, SETTINGS_CONFLICT_COPIES, &copy);
+    })
+    .await;
+    if let Err(e) = trimmed {
+        log::warn!("cloud: conflict copies not trimmed: {e}");
+    }
+}
+
+/// Removes the copies of `copies` (oldest first) past the newest `keep`, never `spared`, each
+/// with its note and the folders it leaves empty. A failure is logged.
+fn remove_oldest(conflicts: &Path, copies: &[(u64, PathBuf)], keep: usize, spared: &Path) {
+    for (_, old) in copies.iter().rev().skip(keep) {
+        if old == spared {
+            continue;
+        }
+        if let Err(e) = std::fs::remove_file(old) {
+            log::warn!(
+                "cloud: old conflict copy {} not removed: {e}",
+                old.display()
+            );
+            continue;
+        }
+        let _ = std::fs::remove_file(on_drive_note(old));
+        // The folders it leaves empty: one still holding a file is not removed.
+        for dir in old.ancestors().skip(1).take_while(|d| *d != conflicts) {
+            if std::fs::remove_dir(dir).is_err() {
+                break;
+            }
+        }
     }
 }
 
