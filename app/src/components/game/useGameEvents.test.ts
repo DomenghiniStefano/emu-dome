@@ -128,9 +128,7 @@ describe('useGameEvents', () => {
   it('L3 + R3 under the touch layout says why the layout stays', () => {
     const { toasts, events } = setup()
     events.onHotkey({ kind: 'layoutHeld' })
-    expect(toasts.notify).toHaveBeenCalledWith(
-      'The screens are where you put them in “Edit the layout”.',
-    )
+    expect(toasts.notify).toHaveBeenCalledWith(i18n.global.t('qm.layoutPhone.toast'))
   })
 
   it('the core started gives the frame size; stopped is passed on', () => {

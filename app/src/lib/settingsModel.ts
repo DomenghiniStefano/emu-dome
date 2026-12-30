@@ -184,10 +184,10 @@ export function lockReason(
   // A build without the update key cannot update itself (Trello #44, `emudome_platform::updater`).
   if (UPDATE_ROWS.includes(entry.key) && updateUnavailable.value)
     return 'settingsUi.lockedNoUpdates'
-  // The console's emulator has no equivalent (`CoreProfile::unsupported_settings`), or the row is
-  // about other consoles' games (the catalogue's `consoles`: the DS / 3DS screens, #176).
-  if (console && (entry.unsupportedConsoles.includes(console) || !entry.consoles.includes(console)))
-    return 'settingsUi.lockedConsole'
+  // The row is about other consoles' games (the catalogue's `consoles`: the DS / 3DS screens,
+  // #176), or the console's emulator has no equivalent (`CoreProfile::unsupported_settings`).
+  if (console && !entry.consoles.includes(console)) return 'settingsUi.lockedOtherConsole'
+  if (console && entry.unsupportedConsoles.includes(console)) return 'settingsUi.lockedConsole'
   // X05: the screen effects exist only on the Accelerated method.
   if (entry.needsNativeVideo && videoMode.value !== 'native')
     return nativeAvailable.value ? 'settingsUi.lockedNeedsNative' : 'qm.noNative'

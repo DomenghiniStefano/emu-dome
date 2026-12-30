@@ -51,7 +51,9 @@ describe('SavesStep', () => {
     const w = show({ scanning: true })
     const picks = w.findAll('button').filter(b => b.text().includes('Choose a folder…'))
     expect(picks).toHaveLength(2)
-    const note = w.findAll('p').find(p => p.text().includes('once the games search is over'))
+    const note = w
+      .findAll('p')
+      .find(p => p.text().includes(i18n.global.t('firstRun.saves.waitSearch')))
     expect(note).toBeDefined()
     for (const b of picks) {
       expect(b.attributes('aria-disabled')).toBe('true')

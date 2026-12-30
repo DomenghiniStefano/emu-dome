@@ -130,7 +130,7 @@ describe('GameHud', () => {
     flow.slow = { fps: 40, target: 60 }
     await w.vm.$nextTick()
     expect(w.find('[data-slot="ed-hud"] [role="status"]').text()).toContain('41 FPS of 60')
-    expect(toasts.list.value.map(t => t.text)).toEqual(['The game isn’t running at full speed'])
+    expect(toasts.list.value.map(t => t.text)).toEqual([i18n.global.t('hud.slow')])
     flow.slow = null
     await w.vm.$nextTick()
     expect(w.find('[data-slot="ed-hud"] [role="status"]').text()).not.toContain('FPS of')
@@ -143,8 +143,10 @@ describe('GameHud', () => {
     await w.vm.$nextTick()
     const toast = toasts.list.value[0]!
     expect(toast.game).toBe('gba:1234')
-    expect(toast.action?.label).toBe('Lighten')
-    expect(toast.action?.name).toBe('Lighten: apply “Maximum performance”')
+    expect(toast.action?.label).toBe(i18n.global.t('hud.slowApply'))
+    expect(toast.action?.name).toBe(
+      i18n.global.t('hud.slowApplyName', { preset: 'Maximum performance' }),
+    )
     expect(w.find('[data-preset-confirm]').exists()).toBe(false)
     toast.action?.run()
     await w.vm.$nextTick()

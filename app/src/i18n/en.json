@@ -36,7 +36,7 @@
       },
       "disconnect": {
         "title": "Back to desktop mode?",
-        "text": "The controller was disconnected.",
+        "text": "Controller disconnected.",
         "main": "Back to desktop mode",
         "other": "Stay in TV mode"
       },
@@ -73,7 +73,7 @@
       "title": "Game folders",
       "lead": "EmuDome looks for games in these folders on this computer.",
       "leadPhone": "EmuDome looks for games in these folders on this phone.",
-      "note": "Unlinking a folder takes it out of the Library. The games stay on the drive.",
+      "note": "Unlinking a folder takes it out of the Library. The games aren’t deleted.",
       "notePhone": "Unlinking a folder takes it out of the Library. The games stay on the phone.",
       "add": "Add a folder…",
       "addFiles": "Add files…",
@@ -147,12 +147,12 @@
       "skipped": "No files skipped | 1 file skipped | {n} files skipped",
       "gbAndColor": "Game Boy and Game Boy Color",
       "encrypted": "No encrypted 3DS games | 1 file is an encrypted 3DS game, which EmuDome can’t open. | {n} files are encrypted 3DS games, which EmuDome can’t open.",
-      "unrecognised": "No unrecognised files | EmuDome doesn’t recognise 1 file as a game. Check that it is a complete copy. | EmuDome doesn’t recognise {n} files as games. Check that they are complete copies.",
-      "unavailable": "No files waiting | 1 file is not on this device yet. Open it once from the app that keeps it (for example Google Drive), then search again. | {n} files are not on this device yet. Open them once from the app that keeps them (for example Google Drive), then search again."
+      "unrecognised": "No unrecognised files | EmuDome doesn’t recognise 1 file as a game. It may be an incomplete copy. | EmuDome doesn’t recognise {n} files as games. They may be incomplete copies.",
+      "unavailable": "No files waiting | 1 file is not on this device yet. Open it once from the app where it’s stored (for example Google Drive), then search again. | {n} files are not on this device yet. Open them once from the app where they’re stored (for example Google Drive), then search again."
     },
     "unreachable": {
       "title": "A games folder can’t be reached",
-      "text": "The folder {path} can’t be reached. Maybe you moved or deleted it.",
+      "text": "The folder {path} can’t be found: it may have been moved or deleted.",
       "choose": "Choose another folder…"
     },
     "disconnected": {
@@ -160,11 +160,11 @@
       "textPhone": "The folder {path} is on the SD card. Put the card back to play."
     },
     "permissionLost": {
-      "text": "EmuDome no longer has permission to read the folder {path}. Choose it again. Your games and saves stay as they are.",
+      "text": "EmuDome no longer has permission to read the folder {path}. Try choosing it again. Games and saves are unchanged.",
       "choose": "Choose the folder again"
     },
     "blocked": {
-      "text": "Android no longer lets EmuDome read the folder {path}. Move the games into a subfolder and choose that, or choose the files one by one. Your saves and play time stay as they are.",
+      "text": "Android no longer allows access to {path}, because the whole storage and Download can’t be chosen. Try moving the games into a subfolder or choosing the files one by one. Saves and play time are unchanged.",
       "files": "Choose the files"
     },
     "unavailable": {
@@ -292,7 +292,7 @@
       "codePlaceholder": "One code per line",
       "codeHelp": "Paste the code as it is, on several lines too.",
       "format": "Format",
-      "formatWhy": "EmuDome checks the code against this format.",
+      "formatWhy": "The format of your code. If unsure, keep “Automatic”.",
       "formats": {
         "auto": "Automatic",
         "gameShark": "GameShark",
@@ -312,7 +312,7 @@
         "length": "Line {line} isn’t {kind}: check how many characters it has.",
         "incomplete": "Line {line} isn’t {kind}: the second part is missing."
       },
-      "whyNoCode": "Write the code first.",
+      "whyNoCode": "No code entered",
       "cancel": "Cancel",
       "add": "Add",
       "save": "Save",
@@ -333,13 +333,13 @@
       "inGameNote": "The progress you save from the game’s own menu, as on the console.",
       "inGameSub": "Last change · {size}",
       "exportName": "Export the in-game save",
-      "noInGame": "You haven’t saved from the game’s menu yet.",
+      "noInGame": "No in-game save yet",
       "importSub": "From a file or another emulator",
       "backupsTitle": "Backups",
       "backupNote": "EmuDome makes a backup when you open the game and before every import, if the save has changed.",
       "noBackups": "No backups yet. EmuDome makes a backup when you open the game and before every import.",
-      "brokenNote": "The in-game save couldn’t be read. EmuDome set the file aside ({file}). Restore a backup below.",
-      "brokenNoBackup": "The in-game save couldn’t be read. EmuDome set the file aside ({file})."
+      "brokenNote": "The in-game save is unreadable. EmuDome keeps the file aside as {file}. You can restore a backup below.",
+      "brokenNoBackup": "The in-game save is unreadable. EmuDome keeps the file aside as {file}."
     },
     "settings": {
       "title": "Settings of this game",
@@ -372,11 +372,11 @@
       "pending": "To send",
       "changedSince": "Changed after the last send, {when}",
       "notYet": "Not sent yet",
-      "conflict": "Two different versions",
+      "conflict": "Two different saves",
       "conflictWith": "This device and {device}",
       "conflictUnnamed": "This device and another one",
       "never": "Never sent",
-      "signIn": "Sign in to Google in Cloud to keep them safe",
+      "signIn": "Sign in with Google on the Cloud page to keep them on Drive",
       "syncNow": "Sync now",
       "send": "Send now",
       "choose": "Choose",
@@ -388,7 +388,7 @@
       "onDrive": "The game is on Google Drive too",
       "notOnDrive": "The game isn’t on Google Drive",
       "devices": "Also on {devices}",
-      "unknown": "Open Cloud to see whether the game is on Google Drive"
+      "unknown": "Google Drive list not read yet: it updates when you open the Cloud page"
     },
     "files": {
       "looksTitle": "How it looks",
@@ -446,7 +446,7 @@
     },
     "browser": {
       "done": "You’re signed in. You can close this page and go back to EmuDome.",
-      "failed": "Signing in failed. Go back to EmuDome and try again."
+      "failed": "Error signing in. Go back to EmuDome and try again."
     },
     "folder": {
       "title": "Choose the Google Drive folder",
@@ -484,7 +484,7 @@
       "activity": "Activity",
       "how": "How it works",
       "synced": "{n} synced | {n} synced",
-      "two": "{n} with two versions",
+      "two": "{n} with two saves",
       "whatSub": {
         "both": "Saves and settings",
         "saves": "Saves",
@@ -524,12 +524,12 @@
         },
         "full": {
           "title": "Google Drive is full",
-          "text": "Free some space on Google Drive, then sync again. Your saves stay on {here}."
+          "text": "Try freeing space on Google Drive and syncing again. Your saves stay on {here}."
         }
       }
     },
     "status": {
-      "conflicts": "{n} game has two versions to choose from | {n} games have two versions to choose from",
+      "conflicts": "{n} game has two different saves: choose which to keep | {n} games have two different saves: choose which to keep",
       "pending": "{n} game has saves to send | {n} games have saves to send",
       "never": "No saves sent yet",
       "syncNow": "Sync now",
@@ -562,13 +562,13 @@
         "both": "Synced",
         "here": "Only on {here}",
         "drive": "Only on Google Drive",
-        "conflict": "Two versions"
+        "conflict": "Two different saves"
       },
       "refresh": "Refresh",
       "search": "Search for a game",
       "noMatch": {
         "title": "No game matches",
-        "text": "Change the search or turn a console off."
+        "text": "Try changing the search or the console filters."
       },
       "empty": {
         "title": "No games yet",
@@ -576,16 +576,16 @@
       },
       "refreshed": "Games list refreshed",
       "stopped": {
-        "upload": "Upload of {title} stopped. Nothing was left on Google Drive",
-        "download": "Download of {title} stopped. Nothing was left on this device",
-        "remove": "{title} is still on Google Drive. Try again."
+        "upload": "Upload of {title} stopped: nothing was left on Google Drive",
+        "download": "Download of {title} stopped: nothing was left on this device",
+        "remove": "Removal stopped: {title} is still on Google Drive"
       }
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
       "when": "When you open a game, EmuDome gets the newest saves from Google Drive. When you close it, it uploads the new saves to Google Drive. “Sync now” does the same for every game and for the settings.",
       "conflict": "If a save changes on two devices before the sync, EmuDome asks which version to keep. The other stays in the backups.",
-      "device": "The Cloud doesn’t copy the settings marked “Only on {here}”.",
+      "device": "Settings marked “Only on {here}” aren’t copied to Google Drive.",
       "games": "EmuDome uploads to Google Drive only the games you choose."
     },
     "what": {
@@ -609,7 +609,7 @@
       "line": "{text} · {when}",
       "empty": {
         "title": "No activity yet",
-        "text": "Here you find what the sync did. It lists the saves copied, the ones not sent and the versions to choose."
+        "text": "Copied saves, unsent saves and saves to choose between appear here."
       }
     },
     "conflict": {
@@ -627,11 +627,11 @@
       "play": "Play anyway",
       "wait": "Wait",
       "olderTitle": "Google Drive has older saves",
-      "olderText": "{device} closed the game {when} but couldn’t upload its saves. Open EmuDome on that device with a connection and the saves will arrive."
+      "olderText": "{device} closed the game {when} without uploading its saves. To get them, open EmuDome on that device while online."
     },
     "launchWait": {
       "closing": "{device} is uploading the saves. The game starts as soon as they arrive.",
-      "open": "Waiting for you to close the game on {device}. It starts as soon as the saves arrive.",
+      "open": "Waiting for the game to be closed on {device}. It starts as soon as the saves arrive.",
       "amount": "{done} of {total}",
       "cancel": "Cancel"
     },
@@ -640,19 +640,19 @@
       "sendingAmount": "Sending the saves to Google Drive · {done} of {total}",
       "done": "Saves on Google Drive",
       "doneText": "{title} · you can go on on another device",
-      "failed": "Saves not uploaded",
+      "failed": "Error uploading the saves",
       "retry": "Try again",
       "reason": {
         "offline": "No connection. EmuDome tries again as soon as it’s back.",
         "timedOut": "Google Drive isn’t answering. EmuDome tries again shortly.",
-        "quotaFull": "Your Google Drive is full. Free up space and EmuDome tries again by itself.",
-        "signedOut": "Your Google Drive access expired. Sign in again from the Cloud section."
+        "quotaFull": "Google Drive is full. Upload restarts once space is freed.",
+        "signedOut": "Google Drive access expired. You can sign in again from the Cloud page."
       }
     },
     "notice": {
       "pushing": "Uploading the saves of {title}",
-      "failed": "Saves of {title} not uploaded",
-      "failedOther": "Open EmuDome and press “Try again”.",
+      "failed": "Error uploading the saves of {title}",
+      "failedOther": "Try uploading them again from EmuDome.",
       "retry": "Try again"
     },
     "pull": {
@@ -678,16 +678,16 @@
     },
     "sync": {
       "done": "Saves synced with Google Drive",
-      "stopped": "Sync stopped. What already went through stays. The rest goes next time"
+      "stopped": "Sync stopped. Files already copied stay; the rest go at the next sync"
     }
   },
   "hud": {
     "fps": "{fps} FPS",
     "rewinding": "Rewinding",
     "slowFps": "{fps} FPS of {target}",
-    "slow": "The game isn’t running at full speed",
-    "slowApply": "Lighten",
-    "slowApplyName": "Lighten: apply “{preset}”"
+    "slow": "The game is running slowly",
+    "slowApply": "Cut effects",
+    "slowApplyName": "Cut effects: apply “{preset}”"
   },
   "keyTable": {
     "game": "Game",
@@ -711,7 +711,7 @@
     "label": "Game toolbar",
     "more": "More",
     "keytable": "Key table",
-    "inputdisplay": "Input display",
+    "inputdisplay": "Pressed buttons",
     "pause": "Pause",
     "resume": "Resume",
     "save": "Save to the quick slot",
@@ -740,7 +740,7 @@
       },
       "lock": "Lock the bar",
       "tools": "Tools on the bar",
-      "toolsHint": "The tools you unpin stay under “More”."
+      "toolsHint": "Tools removed from the bar stay under “More”."
     },
     "rewind": "Rewind",
     "prevSlot": "Previous slot",
@@ -777,7 +777,7 @@
       "text": "The game is paused.",
       "wait": "Wait for the controller",
       "touch": "Play with touch controls",
-      "toast": "Controller disconnected. You’re now using touch controls"
+      "toast": "Controller disconnected. Touch controls on"
     },
     "editor": {
       "label": "Edit the layout: {where}",
@@ -806,7 +806,7 @@
         "top": "Top screen",
         "bottom": "Bottom screen"
       },
-      "screenOnly": "You can only move and resize the screen.",
+      "screenOnly": "Not for the game screen: it can only be moved and resized",
       "turnHint": {
         "portrait": "Turn the phone to set up the portrait layout too.",
         "landscape": "Turn the phone to set up the landscape layout too."
@@ -814,7 +814,7 @@
       "undo": "Undo the last change",
       "redo": "Redo",
       "add": "Add",
-      "nothingToAdd": "You have not removed any button.",
+      "nothingToAdd": "No buttons removed",
       "size": "Size",
       "opacity": "Opacity",
       "behaviour": "Behaviour",
@@ -823,7 +823,7 @@
         "hold": "Hold",
         "turbo": "Turbo"
       },
-      "onlyButtons": "You can hold or repeat only buttons",
+      "onlyButtons": "For buttons only, not the D-pad, sticks or Menu",
       "percent": "{n}%",
       "remove": "Remove",
       "reset": "Restore the default layout",
@@ -849,11 +849,11 @@
     "gamepadDisconnected": "{name} disconnected",
     "gamepadUnnamed": "Controller",
     "slot": "Slot {slot}",
-    "loadUndone": "Load undone. You’re back where you were",
+    "loadUndone": "Load undone: you’re back where you were",
     "autoLoaded": "Loaded the automatic slot",
     "resumed": "Resumed from slot {slot}",
     "undo": "Undo",
-    "undoFromMenu": "Undo from the quick menu",
+    "undoFromMenu": "You can undo from the quick menu",
     "screenshotSaved": "Screenshot saved",
     "useAsCover": "Use as cover"
   },
@@ -866,194 +866,194 @@
   },
   "errors": {
     "unsupportedFormat": "EmuDome can’t open .{ext} files. Choose a Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS or Nintendo 3DS game.",
-    "consoleNotYet": "EmuDome doesn’t open {console} games yet. It arrives in a future update. For now, choose a game for another console.",
-    "coreNotFound": "Core {file} not found. Run scripts/fetch-cores (see the README) or set EMUDOME_CORES_DIR.",
-    "coreUnavailable": "{console} isn’t available on this device yet. It arrives in a future update.",
-    "coreDamaged": "The {file} emulator isn’t the one EmuDome ships, so EmuDome didn’t load it. Reinstall EmuDome.",
-    "openFailed": "The game won’t open. Try again; if it happens again, restart EmuDome.",
-    "coreIncompatible": "The emulator for this console won’t start. Reinstall EmuDome.",
+    "consoleNotYet": "{console} games aren’t supported yet. They’re planned for a future update.",
+    "coreNotFound": "Emulator missing ({file}). Try reinstalling EmuDome.",
+    "coreUnavailable": "{console} games aren’t available on this device yet. They’re planned for a future update.",
+    "coreDamaged": "The {file} emulator isn’t the one shipped with EmuDome, so it isn’t loaded. Try reinstalling EmuDome.",
+    "openFailed": "Error opening the game. Try opening it again or restarting EmuDome.",
+    "coreIncompatible": "Error starting this console’s emulator. Try reinstalling EmuDome.",
     "romUnreadable": "{cause}",
-    "documentNotLocal": "This file isn’t stored on this device. It may be in a cloud folder. Copy it to the phone’s storage and open it from there.",
-    "coreRefusedGame": "The emulator can’t run this game. Check that the file is a complete, working copy of the game.",
-    "documentNeedsPath": "The {core} emulator can’t open this game from where it is. It has to open the file directly, but the system lets only EmuDome read it. Opening these games from documents is coming in a future update.",
-    "coreNeedsRestart": "A game on the {core} emulator stopped answering. Restart EmuDome to open games on this emulator again.",
-    "noGame": "No game is open. Open one first.",
-    "appClosing": "EmuDome is closing. Open the game again when it starts.",
-    "nativeVideoUnavailable": "The “Accelerated” method isn’t available on this system. Use “Compatible”.",
-    "webviewBackgroundFailed": "The interface background didn’t change. Try again.",
-    "slotEmpty": "Slot {slot} is empty. Save to it first.",
-    "stateSaveFailed": "Saving to slot {slot} didn’t work. {cause}",
-    "stateLoadFailed": "Slot {slot} can’t be read. {cause}",
-    "stateInvalid": "The save in slot {slot} doesn’t fit this game or this emulator version. Save it again.",
-    "stateOtherGame": "The save in slot {slot} comes from another game, so EmuDome didn’t load it. Choose a save from this game.",
+    "documentNotLocal": "File not stored on this device (it may be only in the cloud). Try copying it to the phone’s storage and opening it from there.",
+    "coreRefusedGame": "Error starting the game. The file may be incomplete or damaged. Try another copy.",
+    "documentNeedsPath": "This game can’t be opened from this location yet: the {core} emulator has no direct access to the file. Support is planned for a future update.",
+    "coreNeedsRestart": "A game stopped responding and left the {core} emulator stuck. Restart EmuDome to use it again.",
+    "noGame": "No game is open.",
+    "appClosing": "EmuDome is closing. Try opening the game at the next start.",
+    "nativeVideoUnavailable": "The “Accelerated” display method isn’t available on this system. “Compatible” stays on.",
+    "webviewBackgroundFailed": "Error changing the display method. Try changing it again.",
+    "slotEmpty": "Slot {slot} is empty: nothing to load.",
+    "stateSaveFailed": "Error saving to slot {slot}. {cause}",
+    "stateLoadFailed": "Error reading slot {slot}. {cause}",
+    "stateInvalid": "The save in slot {slot} isn’t compatible with this game or this emulator version. Try another save.",
+    "stateOtherGame": "Slot {slot} holds another game’s save, so it wasn’t loaded. Try a save from this game.",
     "stateLoadUnsupported": "{reason}",
-    "settingUnknown": "EmuDome ignores an unknown setting. If it keeps happening, export the log from Settings › About.",
-    "settingLevelRefused": "This setting only applies to {levels}. Change it there.",
-    "settingInvalidValue": "The value of “{name}” isn’t valid. EmuDome uses the default.",
-    "settingsWriteFailed": "EmuDome didn’t save the settings. {cause}",
-    "settingsReadFailed": "The settings file can’t be read. EmuDome didn’t save the change and left the file as it is. {cause}",
-    "libraryFolderUnreachable": "The folder {path} won’t open. You may have moved or deleted it. Choose another folder.",
-    "libraryFolderPermissionLost": "EmuDome no longer has permission to read the folder {path}. Choose the folder again from the Library. Your games and saves stay as they are.",
-    "libraryFolderBlocked": "Android no longer lets EmuDome read the folder {path}, so this game won’t start. Move the games into a subfolder and choose that, or choose the files one by one. Your saves and play time stay as they are.",
-    "libraryGameUnknown": "This game is no longer in the Library. Search for games again from the Library.",
-    "libraryGameUnavailable": "The game file can’t be found any more. Check that it’s still there, or add it again.",
-    "libraryWriteFailed": "EmuDome didn’t save the library. {cause}",
-    "libraryReadFailed": "The library file can’t be read. EmuDome didn’t save the change and left the file as it is. {cause}",
-    "notificationsWriteFailed": "EmuDome didn’t save the notifications. {cause}",
-    "notificationsReadFailed": "The notifications file can’t be read. EmuDome didn’t keep the change and left the file as it is. {cause}",
+    "settingUnknown": "Unrecognised setting: the change wasn’t applied. If it keeps happening, you can export the log from Settings › About.",
+    "settingLevelRefused": "This setting can only be changed in {levels}.",
+    "settingInvalidValue": "Invalid value for “{name}”. The default is in use.",
+    "settingsWriteFailed": "Error saving the settings. {cause}",
+    "settingsReadFailed": "Error reading the settings. The change wasn’t saved and the file is unchanged. {cause}",
+    "libraryFolderUnreachable": "Folder {path} can’t be reached: it may have been moved or deleted. Try choosing another one.",
+    "libraryFolderPermissionLost": "Permission to read {path} is no longer valid. Try choosing the folder again from the Library. Games and saves are unchanged.",
+    "libraryFolderBlocked": "Android doesn’t allow access to {path}, because the whole storage, Download and system folders can’t be chosen. Try moving the games into a subfolder or choosing the files one by one. Saves and play time are unchanged.",
+    "libraryGameUnknown": "The game is no longer in the Library. Try searching for games again.",
+    "libraryGameUnavailable": "Game file not found. Try checking it’s still there or adding it again.",
+    "libraryWriteFailed": "Error saving the Library. {cause}",
+    "libraryReadFailed": "Error reading the Library. The change wasn’t saved and the file is unchanged. {cause}",
+    "notificationsWriteFailed": "Error saving the notifications. {cause}",
+    "notificationsReadFailed": "Error reading the notifications. Change dropped, file unchanged. {cause}",
     "coverInvalid": "{reason}",
-    "unexpected": "Something went wrong. Try again; if it happens again, restart EmuDome.",
-    "nothingToUndo": "There’s no load to undo.",
-    "undoFailed": "Undo didn’t work. Load another save.",
-    "saveUnreadable": "The in-game save can’t be read, so EmuDome set it aside. Restore a backup from Saves.",
-    "saveGameOpen": "This game is open. Close it and try again.",
-    "saveImportInvalid": "This file isn’t a save EmuDome can import. Choose a .sav, .dsv or .duc file.",
-    "saveFileFailed": "EmuDome can’t use the save file. {cause}",
+    "unexpected": "Unexpected error. Try again or restart EmuDome.",
+    "nothingToUndo": "No load to undo.",
+    "undoFailed": "Error undoing the load. Try loading another save.",
+    "saveUnreadable": "The in-game save is unreadable; EmuDome kept the file aside. You can restore a backup from Saves.",
+    "saveGameOpen": "The game is open. Try closing it and repeating the operation.",
+    "saveImportInvalid": "Unsupported save format. Accepted: .sav, .dsv, .duc.",
+    "saveFileFailed": "Error accessing the save file. {cause}",
     "saveSourceUnreadable": "{cause}",
-    "gameUnidentified": "EmuDome doesn’t recognise this file as a game. Its header doesn’t match its console. Check that it’s a complete, working dump.",
+    "gameUnidentified": "Not recognised as a game for this console: the file may be incomplete, damaged or renamed. Try another copy.",
     "gameEncrypted": "The file is an encrypted 3DS game, which EmuDome can’t open.",
-    "savePathTooLong": "This game can’t start. Its save folder ({folder}) is too deep. The emulator needs paths of {length} characters there, and Windows allows {limit}. Turn on long paths in Windows (the “Enable Win32 long paths” policy), restart EmuDome, then open the game again.",
-    "saveFolderUnavailable": "This game can’t start. EmuDome can’t create its save folder. {cause}",
-    "savesMigrationFailed": "EmuDome didn’t move your old saves to their new place. You lost nothing. They stay where they were and EmuDome tries again at the next start.",
+    "savePathTooLong": "The save folder path is too long ({folder}): the emulator needs {length} characters, Windows allows {limit}. Try turning on long paths in Windows (“Enable Win32 long paths”) and restarting EmuDome.",
+    "saveFolderUnavailable": "Error creating the save folder: the game didn’t start. {cause}",
+    "savesMigrationFailed": "Error moving your old saves. Nothing was lost: they stay where they were, and EmuDome tries again at the next start.",
     "savesMigrationIncomplete": "Your saves moved to their new place, but EmuDome isn’t sure which game {left} old files belong to, so they stayed where they were. See the list in {report}.",
-    "dataMoveFailed": "EmuDome didn’t copy your data to its new folder. You lost nothing. For now EmuDome keeps using the old folder ({old}) and tries again at the next start. What went wrong is listed in {report}.",
+    "dataMoveFailed": "Error copying your data to the new folder. Nothing was lost: EmuDome keeps using {old} and tries again at the next start. Details in {report}.",
     "dataMoveConflict": "EmuDome’s new data folder ({new}) already held data, so EmuDome didn’t copy your earlier data over it. It’s still in {old}, untouched. Copy what you need by hand. See {report}.",
-    "screenshotFailed": "EmuDome didn’t save the screenshot. {cause}",
-    "screenshotsUnreadable": "This game’s screenshots can’t be read. {cause}",
-    "cheatsReadFailed": "This game’s cheats can’t be read. EmuDome didn’t save the change and left the file as it is. {cause}",
-    "cheatsWriteFailed": "EmuDome didn’t save the cheats. {cause}",
+    "screenshotFailed": "Error saving the screenshot. {cause}",
+    "screenshotsUnreadable": "Error reading this game’s screenshots. {cause}",
+    "cheatsReadFailed": "Error reading the cheats. The change wasn’t saved and the file is unchanged. {cause}",
+    "cheatsWriteFailed": "Error saving the cheats. {cause}",
     "cheatsUnsupported": "This console’s emulator doesn’t support cheats.",
-    "cheatInvalid": "Each cheat needs a code. Type the code, or remove the cheat.",
-    "cheatsFileInvalid": "This file has no cheats EmuDome can read. Choose a RetroArch .cht file for this game.",
+    "cheatInvalid": "Cheat without a code. Try adding one or deleting the cheat.",
+    "cheatsFileInvalid": "No readable cheats in this file. A RetroArch .cht file for this game is needed.",
     "cheatsFileUnreadable": "{cause}",
-    "lidUnsupported": "This game’s emulator can’t close the lid. Pause the game from the quick menu instead.",
+    "lidUnsupported": "This emulator can’t close the lid. You can pause from the quick menu instead.",
     "screenLayoutUnavailable": "This screen layout isn’t available for this game. Pick another one in the quick menu.",
     "effectNotLoaded": "Screen effect “{name}” not loaded. The game shows without it. Choose another effect or another file.",
     "biosUnreadable": "{cause}",
-    "biosWrongSize": "This file doesn’t have the right size for this row. Choose the right file.",
-    "biosOtherSlot": "This file belongs to another row of this page. Choose it there.",
-    "biosFileFailed": "EmuDome didn’t save its copy of the file. {cause}",
+    "biosWrongSize": "Wrong file size: this isn’t the file asked for here. Try another one.",
+    "biosOtherSlot": "This file is for another item on this page: choose it there.",
+    "biosFileFailed": "Error copying the file into EmuDome. {cause}",
     "biosDsiFilesMissing": "DSi mode needs your DS and DSi system files, so the game runs as a DS. Add them in Settings › BIOS and firmware.",
     "biosDsMenuFilesMissing": "Starting from the DS menu needs your DS system files, so the game starts directly. Add them in Settings › BIOS and firmware.",
     "cloudNotConfigured": "This version of EmuDome was built without Google Drive sync. Install an official release to use it.",
     "cloudNotSignedIn": "You’re not signed in to Google Drive. Sign in from the Cloud section to sync.",
-    "cloudSignInFailed": "Google sign-in didn’t work. {reason}",
+    "cloudSignInFailed": "Error signing in to Google. {reason}",
     "cloudSignInUnsupported": "Google Drive sign-in isn’t available on this device yet. It arrives in a future update.",
     "cloudAccessExpired": "Your Google Drive access expired or you removed it. Sign in again from the Cloud section.",
     "cloudOffline": "Can’t reach Google Drive. Nothing was changed.",
-    "cloudQuotaFull": "Your Google Drive is full, so EmuDome uploaded nothing. Free up space on Google Drive, then sync again.",
-    "cloudDownloadNoRoom": "Not enough space on this device to download from Google Drive: it needs {needed} and only {free} is free. Free up space, then try again.",
-    "cloudRequestFailed": "Google Drive refused the request. Nothing was lost; try again later.",
-    "cloudIndexReadFailed": "The sync file can’t be read, so EmuDome paused sync and left the file as it is. {cause}",
-    "cloudCredentialsUnavailable": "EmuDome can’t keep your Google sign-in on this computer. Turn on your system’s keyring or password manager, then sign in again.",
+    "cloudQuotaFull": "Google Drive is full, so nothing was uploaded. Try freeing some space and syncing again.",
+    "cloudDownloadNoRoom": "Not enough space on this device: {needed} needed, {free} free. Try freeing some space.",
+    "cloudRequestFailed": "Google Drive refused the request. Nothing was lost. Try later.",
+    "cloudIndexReadFailed": "Error reading the sync data: sync is paused, file unchanged. {cause}",
+    "cloudCredentialsUnavailable": "Your Google sign-in can’t be stored on this computer. Try turning on your system’s keyring or password manager and signing in again.",
     "cloudLinkNotOpened": "Google Drive won’t open. Open it yourself (drive.google.com or the app) and look for the folder there.",
-    "cloudTimedOut": "Google Drive is taking too long to answer. Check the connection, then try again.",
-    "cloudCancelled": "Stopped. Nothing was left half copied.",
-    "nativeVideoFallback": "EmuDome is using fallback graphics. Update the video driver and restart EmuDome.",
-    "hwRenderFallback": "3DS games can’t use the graphics card, so they run with the slower software renderer. Update your graphics driver and restart EmuDome to try again.",
-    "graphicsApiUnavailable": "This system doesn’t support {api}, so EmuDome chose another graphics API. Pick another one in Settings › Video, or update your graphics driver.",
-    "videoSurfaceFailed": "The game isn’t showing on the screen. Switch to another app and back, or restart EmuDome.",
-    "audioUnavailable": "Connect speakers or headphones to hear the sound. EmuDome keeps trying.",
-    "controllersUnavailable": "Controllers can’t be used this time. Use the keyboard, or restart EmuDome to try again.",
+    "cloudTimedOut": "Google Drive isn’t responding. Try checking the connection.",
+    "cloudCancelled": "Transfer stopped: no file was left half copied.",
+    "nativeVideoFallback": "The graphics card can’t be used: basic display, no screen effects. Try updating the video driver and restarting EmuDome.",
+    "hwRenderFallback": "The graphics card can’t be used for 3DS games, which may run slowly. Try updating the graphics driver and restarting EmuDome.",
+    "graphicsApiUnavailable": "This system doesn’t support {api}: EmuDome is using another graphics API. You can change it in Settings › Video.",
+    "videoSurfaceFailed": "Error displaying the game. Try switching to another app and back, or restarting EmuDome.",
+    "audioUnavailable": "No audio device available. Try connecting speakers or headphones: sound comes back by itself.",
+    "controllersUnavailable": "Controllers aren’t available in this session. You can use the keyboard or try restarting EmuDome.",
     "coreSavedOutsideGame": "Your last 3DS session couldn’t reach the game’s save folder, so the emulator saved into its own folder ({folder}), shared by every 3DS game. That progress isn’t with the game’s saves. Don’t delete that folder; check that EmuDome’s data folder is writable, then open the game again.",
-    "threadStopped": "Part of EmuDome stopped after an internal error ({thread}). Save from the quick menu if you can, then restart EmuDome.",
-    "updateUnavailable": "This version of EmuDome has no automatic updates. Download new versions from the EmuDome releases page.",
-    "updateCheckFailed": "Checking for updates didn’t work. Check your connection, then try again.",
-    "updateDownloadFailed": "EmuDome didn’t download the update, so it installed nothing. Try again later.",
-    "updateInstallFailed": "The update couldn’t start. EmuDome stays as it is. Try again, or download it from the EmuDome releases page.",
+    "threadStopped": "EmuDome internal error ({thread}): something may stop working. Try saving from the quick menu and restarting EmuDome.",
+    "updateUnavailable": "This version of EmuDome has no automatic updates. New versions are on the EmuDome releases page.",
+    "updateCheckFailed": "Error checking for updates. Try checking your connection.",
+    "updateDownloadFailed": "Error downloading the update. Nothing was installed. Try later.",
+    "updateInstallFailed": "Error starting the update. Try again or download it from the EmuDome releases page.",
     "updateNotReady": "No update is ready yet. Check for updates in Settings › About.",
     "updateGameOpen": "Close the game first, then restart to update. Your saves stay as they are.",
-    "updatePlayFailed": "Google Play didn’t update EmuDome. {reason}",
-    "logUnavailable": "There’s no log file in this session. Restart EmuDome and try again.",
-    "logExportFailed": "EmuDome didn’t save the log. {cause}",
+    "updatePlayFailed": "Error updating through Google Play. {reason}",
+    "logUnavailable": "No log file in this session. Try restarting EmuDome.",
+    "logExportFailed": "Error exporting the log. {cause}",
     "licenceUnreadable": "This licence can’t be read. Reinstall EmuDome to get it back.",
     "storageGameNotRemovable": "EmuDome only removes games it downloaded that are also on Google Drive. Manage this one with your files app.",
-    "storageDeleteFailed": "EmuDome didn’t delete everything. What’s already gone won’t come back. Try again for the rest. {cause}",
-    "storageFolderUnavailable": "The folder won’t open. Open it with your files app.",
+    "storageDeleteFailed": "Error deleting: some items remain, and deleted ones can’t be recovered. Try again for the rest. {cause}",
+    "storageFolderUnavailable": "Error opening the folder. You can open it with your files app.",
     "padMappingUnsupported": "This device doesn’t need a controller setup. Its controllers already work as they are.",
-    "padMappingNoDevice": "That controller isn’t connected any more. Connect it again and start over.",
+    "padMappingNoDevice": "Controller no longer connected. Try reconnecting it and starting over.",
     "padMappingNotRunning": "The controller setup isn’t running any more. Start it again.",
-    "padMappingNothingCaptured": "No button has been pressed yet. Press a button on the controller, or cancel.",
-    "padMappingRefused": "The system didn’t accept this controller setup, so EmuDome saved nothing. Start over, or restart EmuDome and try again.",
-    "padMappingsWriteFailed": "EmuDome didn’t save the controller setup. It works only until EmuDome closes. {cause}",
-    "padMappingsReadFailed": "The saved controller setups can’t be read. EmuDome uses none of them and left the file as it is. {cause}",
-    "cheatMalformed": "Line {line} of a cheat code isn’t written right. Check the code.",
+    "padMappingNothingCaptured": "No button pressed yet. Press one on the controller, or cancel.",
+    "padMappingRefused": "The system rejected the setup, so it wasn’t saved. Try starting over or restarting EmuDome.",
+    "padMappingsWriteFailed": "Error saving the controller setup: it lasts only until EmuDome closes. {cause}",
+    "padMappingsReadFailed": "Error reading the controller setups: none is in use, file unchanged. {cause}",
+    "cheatMalformed": "Error on line {line} of a cheat code. Try checking the code.",
     "libraryFolderDisconnected": "The folder {path} is on a drive or card that isn’t connected. Reconnect the drive or put the card back to play.",
     "savesMoveGameOpen": "Close the game before moving the saves.",
-    "savesMoveSyncRunning": "A Google Drive sync is under way. Try again once it ends.",
+    "savesMoveSyncRunning": "Google Drive sync in progress. Try again once it has finished.",
     "savesMoveSameFolder": "The saves are in this folder already. Choose another one.",
     "savesMoveInsideSaves": "This folder is inside the saves folder, or holds it. Choose another one.",
     "savesMoveFolderNotEmpty": "This folder already holds EmuDome saves that aren’t these. Choose another folder.",
     "savesMoveNoRoom": "The drive of this folder doesn’t have enough room: {needed} needed, {free} left. Free up space or choose another folder.",
     "savesMovePathTooLong": "This folder’s path is too long for 3DS games: the emulator needs paths of {length} characters, and Windows allows {limit}. Choose a folder with a shorter path, or turn on long paths in Windows.",
-    "savesMoveFailed": "The saves weren’t moved: they’re all still in the folder they were in. {cause}",
+    "savesMoveFailed": "Error moving the saves. They’re all in the previous folder. {cause}",
     "savesMoveUnavailable": "The saves folder can’t be changed on this device.",
-    "savesLocationUnreadable": "The file that says where the saves are can’t be read: until it can, games don’t open and the saves don’t sync. Choose where they are in Settings › Saves. {cause}",
-    "savesFolderMissing": "The saves folder ({folder}) can’t be found. If it’s on an external drive, connect it, then try again. If it’s gone, choose it again in Settings › Saves.",
-    "savesMoveRunning": "The saves are moving to another folder. Try again once the move ends.",
+    "savesLocationUnreadable": "Error reading the saves location: games don’t open and saves don’t sync. Try setting it again in Settings › Saves. {cause}",
+    "savesFolderMissing": "Saves folder ({folder}) not found. If it’s on an external drive, try connecting it. If it’s gone, choose it again in Settings › Saves.",
+    "savesMoveRunning": "Saves are being moved. Try again once the move has finished.",
     "savesMoveNeedsRestart": "A game that was closed without answering may still be writing to the saves. Restart EmuDome, then move them.",
-    "savesRelocateNotNeeded": "The saves can be reached where they are and EmuDome’s folder is empty: to put them there, move them.",
+    "savesRelocateNotNeeded": "EmuDome’s default folder is empty and your saves are still available in the current one. To transfer them, move them.",
     "savesRelocateNoSaves": "This folder holds no EmuDome saves. Choose the folder that holds them.",
-    "savesRelocateUnfinished": "This folder holds a copy of the saves that didn’t finish. Choose the folder the move started from."
+    "savesRelocateUnfinished": "This folder holds an incomplete copy of the saves. Choose the folder the move started from."
   },
   "errorCauses": {
     "data": {
-      "notFound": "EmuDome’s data can’t be found. If it’s on a card or an external drive, connect it, then try again.",
-      "permissionDenied": "EmuDome isn’t allowed to use its data folder. Check the folder’s permissions, then try again.",
-      "other": "Check there’s free space for EmuDome’s data, then try again."
+      "notFound": "EmuDome’s data not found. If it’s on a card or external drive, try connecting it.",
+      "permissionDenied": "Access denied to EmuDome’s data folder. Try checking its permissions.",
+      "other": "There may not be enough space for EmuDome’s data. Try freeing some."
     },
     "logExportFailed": {
-      "notFound": "That folder isn’t there any more. Choose another folder and try again.",
-      "permissionDenied": "EmuDome isn’t allowed to write there. Choose another folder and try again.",
-      "other": "Check there’s free space, or choose another folder."
+      "notFound": "The folder no longer exists. Try choosing another one.",
+      "permissionDenied": "Writing to that folder is denied. Try another one.",
+      "other": "Try checking free space or choosing another folder."
     },
     "romUnreadable": {
-      "notFound": "The game file can’t be found. Check that it’s still in its folder, or add the folder again.",
-      "permissionDenied": "EmuDome isn’t allowed to read the file. Choose its folder again.",
-      "other": "The game file can’t be read. Check that it isn’t damaged."
+      "notFound": "Game file not found. Try checking it’s in its folder, or adding the folder again.",
+      "permissionDenied": "Access to the file denied. Try choosing its folder again.",
+      "other": "Game file unreadable, possibly damaged. Try another copy."
     },
     "saveFolderUnavailable": {
-      "notFound": "EmuDome’s data folder can’t be found. If it’s on a card or an external drive, connect it, then open the game again.",
-      "permissionDenied": "EmuDome isn’t allowed to write in its data folder. Check its permissions, then open the game again.",
-      "other": "Check there’s free space for EmuDome’s data, then open the game again."
+      "notFound": "EmuDome’s data folder not found. If it’s on a card or external drive, try connecting it and opening the game again.",
+      "permissionDenied": "Writing to EmuDome’s data folder is denied. Try checking its permissions and opening the game again.",
+      "other": "There may not be enough space for EmuDome’s data. Try freeing some and opening the game again."
     },
     "saveSourceUnreadable": {
-      "notFound": "The save file can’t be found. You may have moved or deleted it. Choose it again.",
-      "permissionDenied": "EmuDome isn’t allowed to read the save file. Choose it again.",
-      "other": "The save file can’t be read. Choose it again; if it still fails, copy it to the phone’s storage first."
+      "notFound": "Save file not found: it may have been moved or deleted. Try choosing it again.",
+      "permissionDenied": "Access to the save file denied. Try choosing it again.",
+      "other": "Error reading the save. Try copying it to the device’s storage and choosing it there."
     },
     "cheatsFileUnreadable": {
-      "notFound": "The cheats file can’t be found. You may have moved or deleted it. Choose it again.",
-      "permissionDenied": "EmuDome isn’t allowed to read the cheats file. Choose it again.",
-      "other": "The cheats file can’t be read. Choose it again; if it still fails, copy it to the device’s storage first."
+      "notFound": "Cheats file not found: it may have been moved or deleted. Try choosing it again.",
+      "permissionDenied": "Access to the cheats file denied. Try choosing it again.",
+      "other": "Error reading the cheats file. Try copying it to the device’s storage and choosing it there."
     },
     "biosUnreadable": {
-      "notFound": "This file can’t be found. Check that it’s still there and choose it again.",
-      "permissionDenied": "EmuDome isn’t allowed to read this file. Move it to a folder you can open and choose it again.",
-      "other": "This file can’t be read. Check that it’s still there and choose it again."
+      "notFound": "File not found. Try choosing it again.",
+      "permissionDenied": "Access to the file denied. Try moving it to an accessible folder and choosing it again.",
+      "other": "Error reading the file. Try choosing it again."
     },
     "savesMoveFailed": {
-      "notFound": "The chosen folder isn’t there any more. If it’s on an external drive, connect it, then try again.",
-      "permissionDenied": "EmuDome isn’t allowed to write in that folder. Choose another one.",
-      "other": "A file didn’t copy, or its copy isn’t the same as the original. Check the drive of the chosen folder, then try again."
+      "notFound": "The chosen folder no longer exists. If it’s on an external drive, try connecting it.",
+      "permissionDenied": "Writing to that folder is denied. Try choosing another one.",
+      "other": "A file didn’t copy, or its copy differs from the original. Try checking the chosen drive and moving again."
     }
   },
   "errorReasons": {
     "updatePlayFailed": {
-      "notAllowed": "Your phone is low on battery or storage. Charge it or free up some space, then try again.",
-      "notInstalled": "Try again, or update EmuDome from the Play Store."
+      "notAllowed": "Not enough battery or storage. Try charging the phone or freeing space.",
+      "notInstalled": "Try again or update EmuDome from the Play Store."
     },
     "coverInvalid": {
-      "format": "This image can’t be opened. Choose a PNG, JPG or WebP image.",
-      "tooLarge": "This image is too large. Choose one under 16 MB and 8192 pixels a side.",
-      "missing": "This image isn’t there any more. Choose it again.",
-      "other": "EmuDome can’t use this image. Try again, or choose another one."
+      "format": "Unsupported format. Accepted: PNG, JPG, WebP.",
+      "tooLarge": "Image too large. Limits: 16 MB and 8192 pixels a side.",
+      "missing": "Image no longer there. Try choosing it again.",
+      "other": "Error using the image. Try another one."
     },
     "cloudSignInFailed": {
-      "browser": "EmuDome couldn’t open your browser. Set a default browser in your system, then try again.",
-      "timedOut": "Signing in took too long. Try again, and finish signing in on the Google page that opens.",
-      "notGranted": "EmuDome wasn’t allowed to use Google Drive. Try again, and allow access to Google Drive on Google’s page.",
-      "other": "Try again, and finish signing in on the Google page that opens."
+      "browser": "Error opening the browser. Try setting a default browser in your system.",
+      "timedOut": "Sign-in timed out. Try again and finish on Google’s page.",
+      "notGranted": "Google Drive permission not granted. Try again and allow access.",
+      "other": "Try again and finish signing in on Google’s page."
     }
   },
   "consoleShort": {
@@ -1115,7 +1115,7 @@
       },
       "bios": {
         "name": "BIOS and firmware",
-        "summary": "Built-in replacements in use"
+        "summary": "Optional console files"
       },
       "consoles": {
         "name": "Console options",
@@ -1123,7 +1123,7 @@
       },
       "engine": {
         "name": "Emulation engine",
-        "summary": "Frame skip and mGBA options"
+        "summary": "Speed and advanced emulator options"
       },
       "online": {
         "name": "Online and integrations",
@@ -1147,7 +1147,7 @@
         "window": "Window",
         "screen": "Screen",
         "gpu": "Graphics",
-        "3d": "3D games (Nintendo DS and 3DS)"
+        "3d": "Nintendo 3DS games"
       },
       "audio": {
         "audio": "Audio"
@@ -1215,7 +1215,7 @@
     "video": {
       "scale": {
         "name": "Image size",
-        "desc": "With “Whole pixels” every pixel is the same, but borders may stay at the sides.",
+        "desc": "“Fit” enlarges without distortion. “Whole pixels” keeps every pixel the same size, with wider borders. “Fill” stretches the picture to cover everything.",
         "option": {
           "fit": "Fit",
           "integer": "Whole pixels",
@@ -1224,7 +1224,7 @@
       },
       "aspect": {
         "name": "Aspect ratio",
-        "desc": "Use the console’s original proportions or force others.",
+        "desc": "The shape of the picture: the console’s own, or wider.",
         "option": {
           "original": "Console original",
           "4_3": "4:3",
@@ -1290,7 +1290,7 @@
       },
       "surroundAnim": {
         "name": "Animated background",
-        "desc": "The gradients move slowly. Off when “Reduce motion” is on."
+        "desc": "The gradients move slowly. They stay still when “Reduce motion” is on."
       },
       "fps": {
         "name": "Show FPS",
@@ -1322,7 +1322,7 @@
       },
       "orient": {
         "name": "Screen orientation",
-        "desc": "Lock the phone in portrait or landscape for this game.",
+        "desc": "Locks the phone’s screen upright or sideways while you play.",
         "option": {
           "auto": "Automatic",
           "portrait": "Portrait",
@@ -1343,7 +1343,7 @@
       },
       "api": {
         "name": "Graphics API",
-        "desc": "Takes effect the next time a game starts.",
+        "desc": "How EmuDome uses the graphics card. Change it only if the picture has problems. Takes effect the next time a game starts.",
         "option": {
           "auto": "Automatic",
           "vulkan": "Vulkan",
@@ -1380,7 +1380,7 @@
     "fx": {
       "fxpick": {
         "name": "Screen effect",
-        "desc": "You see it at once on the paused game. Needs the Accelerated display method.",
+        "desc": "Imitates a console screen or an old TV. Needs the “Accelerated” display method, on the Video page.",
         "option": {
           "none": "No effect",
           "lcd": "LCD screen",
@@ -1419,7 +1419,7 @@
     "screens": {
       "cycle": {
         "name": "Layouts to cycle through",
-        "desc": "The ones you step through with the shortcut or the quick menu, in this order.",
+        "desc": "The DS and 3DS screen layouts you step through with the shortcut or the quick menu, in this order.",
         "button": "Edit the list",
         "option": {
           "vertical": "Vertical",
@@ -1446,7 +1446,7 @@
       },
       "rot": {
         "name": "Rotation",
-        "desc": "For games you hold like a book.",
+        "desc": "Turns the screens, for games you hold like a book.",
         "option": {
           "none": "None",
           "left": "90° left",
@@ -1479,8 +1479,8 @@
         "desc": "Does not change the system volume."
       },
       "ff": {
-        "name": "Audio outside 1×",
-        "desc": "How the game sounds outside 1×.",
+        "name": "Sound in Fast and Slow",
+        "desc": "The sound when the game runs faster or slower than normal.",
         "option": {
           "mute": "Muted",
           "pitch_up": "Higher pitch",
@@ -1489,9 +1489,9 @@
       },
       "mic": {
         "name": "Microphone (Nintendo DS and 3DS)",
-        "desc": "For games that ask you to blow or speak. The real microphone asks for permission.",
+        "desc": "What the game hears when it asks you to blow or speak.",
         "keys": {
-          "keyboard": "On the Nintendo DS the game hears it while you hold M."
+          "keyboard": "On the Nintendo DS, hold M to blow."
         },
         "option": {
           "blow": "Simulated blow",
@@ -1511,7 +1511,7 @@
       },
       "lat": {
         "name": "Latency",
-        "desc": "Low responds sooner; Safe avoids crackling on slow devices.",
+        "desc": "The delay of the sound. “Low” shortens it; “Safe” avoids crackling on slow devices.",
         "option": {
           "low": "Low",
           "balanced": "Balanced",
@@ -1530,8 +1530,8 @@
         }
       },
       "ffmode": {
-        "name": "Fast on the keyboard",
-        "desc": "With the Tab key.",
+        "name": "Fast key on the keyboard",
+        "desc": "What the Tab key does: Fast only while held, or on and off with each press.",
         "keys": {
           "controller": "On the controller, hold L3 and R2 together, or press L3 and up together to turn it on and off."
         },
@@ -1542,7 +1542,7 @@
       },
       "ffval": {
         "name": "Fast",
-        "desc": "“Maximum” goes as fast as the device can.",
+        "desc": "The game’s speed in “Fast”. “Maximum” goes as fast as the device can.",
         "option": {
           "2": "2×",
           "3": "3×",
@@ -1561,7 +1561,7 @@
       },
       "rew": {
         "name": "Rewind while held",
-        "desc": "Experimental on the Nintendo 3DS.",
+        "desc": "Keeps the last seconds of play in memory, so you can go back. Experimental on the Nintendo 3DS.",
         "keys": {
           "keyboard": "On the keyboard, hold Backspace.",
           "controller": "On the controller, hold L3 and L2 together."
@@ -1575,7 +1575,7 @@
     "saves": {
       "slots": {
         "name": "Number of slots",
-        "desc": "Any of them can become the quick slot with “Make quick”.",
+        "desc": "How many quick saves each game can have. The shortcuts use the one you pick with “Make quick”.",
         "keys": {
           "controller": "Controller shortcuts reach slot 9."
         },
@@ -1601,11 +1601,11 @@
       },
       "autoexit": {
         "name": "Save when you close the game",
-        "desc": "Off, closing the game saves nothing. The automatic saves stay a backup and EmuDome asks whether to save. On, closing saves into an automatic one."
+        "desc": "On: EmuDome saves when you close the game. Off: it asks whether to save when there is unsaved progress."
       },
       "resume": {
         "name": "When a game starts",
-        "desc": "Takes effect the next time a game starts.",
+        "desc": "Where a game picks up when you open it. Takes effect the next time a game starts.",
         "option": {
           "ask": "Ask",
           "always": "Always resume",
@@ -1614,11 +1614,11 @@
       },
       "undo": {
         "name": "Undo after a load",
-        "desc": "“Undo” stays in the menu until you save again."
+        "desc": "After loading, the quick menu can take you back to where you were, until you save again."
       },
       "backups": {
         "name": "Backups of the in-game save",
-        "desc": "How many earlier copies to keep, to go back if something goes wrong.",
+        "desc": "Earlier copies of the saves made by the game itself, to recover if there is a problem.",
         "unit": "copies"
       },
       "rtc": {
@@ -1675,7 +1675,7 @@
       },
       "ab": {
         "name": "A/B layout",
-        "desc": "With “Like on Nintendo”, A is the right button. With “As printed on the controller”, A is the button labelled A.",
+        "desc": "Which controller button is A in games: the right one, as on Nintendo, or the one labelled A.",
         "option": {
           "nintendo": "Like on Nintendo",
           "printed": "As printed on the controller"
@@ -1707,7 +1707,7 @@
       },
       "combos": {
         "name": "Controller shortcuts",
-        "desc": "The full list, editable.",
+        "desc": "The button combinations for saving, loading, speed and more. You can change them.",
         "value": {
           "count": "{n} shortcut | {n} shortcuts"
         }
@@ -1722,7 +1722,7 @@
       },
       "keytable": {
         "name": "Show the keys when a game starts",
-        "desc": "The key table appears when you start a game.",
+        "desc": "A panel over the game that lists the keys to use.",
         "keys": {
           "keyboard": "F10 shows and hides it."
         }
@@ -1744,7 +1744,7 @@
       },
       "toolbar": {
         "name": "Show the toolbar",
-        "desc": "The bar over the game with the panels and the tools. Right-click it to change it.",
+        "desc": "A bar over the game with buttons to save, pause and more. Right-click it to choose the tools.",
         "option": {
           "always": "Always",
           "hover": "When the pointer comes near",
@@ -1795,8 +1795,8 @@
         "desc": "How far to move the stick before the game notices."
       },
       "stickdpad": {
-        "name": "Use the left stick as the D-pad",
-        "desc": "Past this point the stick counts as the D-pad."
+        "name": "Left stick as D-pad",
+        "desc": "How far to tilt the left stick for it to count as the D-pad."
       },
       "trig": {
         "name": "Trigger threshold",
@@ -1804,11 +1804,11 @@
       },
       "rumble": {
         "name": "Vibration",
-        "desc": "For games that use the Rumble Pak."
+        "desc": "How strongly the controller vibrates, in games that use it."
       },
       "gyro": {
         "name": "Gyroscope",
-        "desc": "For Nintendo 3DS games you control by tilting the console.",
+        "desc": "What you tilt the console with, in games that need it.",
         "option": {
           "controller": "Controller gyroscope",
           "phone": "Phone gyroscope",
@@ -1930,7 +1930,7 @@
       },
       "theme": {
         "name": "Theme",
-        "desc": "“Black” turns pixels off on OLED screens.",
+        "desc": "“Black” uses true black, which saves power on OLED screens.",
         "option": {
           "system": "Same as the system",
           "dark": "Dark",
@@ -1993,7 +1993,7 @@
       },
       "updates": {
         "name": "EmuDome updates",
-        "desc": "On Android, updates come from Google Play, which asks you before downloading them.",
+        "desc": "With “Automatic”, EmuDome downloads new versions and offers to restart. On Android they come from Google Play, which asks first.",
         "option": {
           "auto": "Automatic",
           "ask": "Ask first",
@@ -2018,8 +2018,8 @@
           "noneText": "Add the folder where you keep your games.",
           "unreachable": "Can’t be reached",
           "disconnected": "Drive disconnected",
-          "permissionLost": "Permission to read it was removed",
-          "blocked": "Android doesn’t let it be read"
+          "permissionLost": "Read permission removed",
+          "blocked": "Folder blocked by Android"
         }
       },
       "scanstart": {
@@ -2028,7 +2028,7 @@
       },
       "watch": {
         "name": "Add new games right away",
-        "desc": "Watches the folders while EmuDome is open."
+        "desc": "Games added to the folders appear while EmuDome is open."
       },
       "sort": {
         "name": "Sort by",
@@ -2088,11 +2088,11 @@
       },
       "ssaves": {
         "name": "In-game saves",
-        "desc": "Recommended because they are small."
+        "desc": "The saves made by the game itself. Recommended: they are small."
       },
       "squick": {
         "name": "Quick saves",
-        "desc": "On Nintendo 3DS one slot can take more than 100 MB.",
+        "desc": "Which quick saves to upload. On Nintendo 3DS each can be over 100 MB.",
         "option": {
           "all": "All",
           "last": "Only the most recent",
@@ -2135,11 +2135,11 @@
       },
       "sstart": {
         "name": "When EmuDome starts",
-        "desc": "Uploads what is still waiting and syncs your settings."
+        "desc": "Uploads saves not sent yet and syncs your settings."
       },
       "swifi": {
         "name": "Wi-Fi only",
-        "desc": "Automatic copies wait for Wi-Fi. What you start yourself also uses mobile data."
+        "desc": "Automatic sync waits for Wi-Fi. Sync you start yourself also uses mobile data."
       }
     },
     "a11y": {
@@ -2158,7 +2158,7 @@
       },
       "transp": {
         "name": "Reduce transparency",
-        "desc": "Solid panels instead of glass.",
+        "desc": "Opaque panels and bars instead of see-through ones.",
         "option": {
           "system": "Same as the system",
           "on": "Yes",
@@ -2191,10 +2191,10 @@
           "battery": "Battery saver"
         },
         "optionDesc": {
-          "faithful": "Whole pixels, no smoothing, LCD screen effect",
+          "faithful": "No smoothing, original proportions, LCD screen effect",
           "performance": "No effects, no rewind, skips frames when needed",
           "quality": "High 3D resolution, LCD screen effect",
-          "battery": "No effects, no rewind, V-Sync on"
+          "battery": "No effects, no rewind, vertical sync on"
         }
       },
       "export": {
@@ -2383,7 +2383,7 @@
       },
       "gbablend": {
         "name": "Frame blending",
-        "desc": "Some games use it for transparency effects.",
+        "desc": "Mixes two frames, as the original screen did. For games that make transparency by flickering images.",
         "option": {
           "off": "Off",
           "auto": "Automatic",
@@ -2392,7 +2392,7 @@
       },
       "solar": {
         "name": "Solar sensor",
-        "desc": "How much light the cartridge of sensor games “sees”."
+        "desc": "The light reaching the sensor in games whose cartridge has a solar sensor."
       },
       "dsmode": {
         "name": "Console",
@@ -2454,7 +2454,7 @@
     "cores": {
       "mgbabios": {
         "name": "Use the BIOS, if there is one",
-        "desc": "Otherwise the built-in replacement is used. It applies when you reopen the game."
+        "desc": "Uses the BIOS added on the “BIOS and firmware” page; without one, the built-in one. It applies when you reopen the game."
       },
       "mgbaskip": {
         "name": "Skip the start-up animation",
@@ -2466,19 +2466,19 @@
       },
       "mgbaopp": {
         "name": "Allow opposite directions",
-        "desc": "With left and right together some games freeze."
+        "desc": "Lets left and right, or up and down, be pressed together. Some games may freeze."
       },
       "mgbaall": {
         "name": "All options",
-        "desc": "mGBA’s options, grouped as in the engine.",
+        "desc": "Advanced settings of the Game Boy, Game Boy Color and Game Boy Advance emulator.",
         "value": {
-          "count": "{n} mGBA option, grouped as in the engine. | {n} mGBA options, grouped as in the engine."
+          "count": "{n} advanced mGBA option. | {n} advanced mGBA options."
         },
         "button": "Show"
       },
       "mdsrender": {
-        "name": "Renderer",
-        "desc": "Software is the most compatible.",
+        "name": "DS game graphics",
+        "desc": "“Software” uses the processor and is the most compatible; “OpenGL” uses the graphics card.",
         "option": {
           "software": "Software",
           "opengl": "OpenGL"
@@ -2494,9 +2494,9 @@
       },
       "mdsall": {
         "name": "All options",
-        "desc": "melonDS DS’s options.",
+        "desc": "Advanced settings of the Nintendo DS emulator.",
         "value": {
-          "count": "{n} melonDS DS option. | {n} melonDS DS options."
+          "count": "{n} advanced melonDS DS option. | {n} advanced melonDS DS options."
         },
         "button": "Show"
       },
@@ -2510,9 +2510,9 @@
       },
       "azall": {
         "name": "All options",
-        "desc": "Azahar’s options.",
+        "desc": "Advanced settings of the Nintendo 3DS emulator.",
         "value": {
-          "count": "{n} Azahar option. | {n} Azahar options."
+          "count": "{n} advanced Azahar option. | {n} advanced Azahar options."
         },
         "button": "Show"
       }
@@ -2531,16 +2531,16 @@
         }
       },
       "jit": {
-        "name": "Fast compilation (JIT)",
-        "desc": "Much faster; turn it off only if a game freezes. It applies when you reopen the game."
+        "name": "Processor speed-up (JIT)",
+        "desc": "DS and 3DS games run much faster. Turn it off only if a game freezes. It applies when you reopen the game."
       },
       "shcache": {
-        "name": "Keep compiled shaders",
-        "desc": "Reduces stutter in 3DS games after the first time. It applies when you reopen the game."
+        "name": "Keep prepared graphics",
+        "desc": "Graphics already prepared aren’t built again, so 3DS games stutter less. It applies when you reopen the game."
       },
       "cpuclock": {
         "name": "Emulated processor speed",
-        "desc": "Higher removes slowdowns in some games, but costs more. It applies when you reopen the game."
+        "desc": "Above 100% it reduces slowdowns in some 3DS games, but needs a more powerful device. It applies when you reopen the game."
       }
     },
     "online": {
@@ -2637,7 +2637,7 @@
     "scope": {
       "global": "All games",
       "console": "{console} games",
-      "globalLine": "Consoles and games with a value of their own keep it.",
+      "globalLine": "Consoles and games set differently don’t change.",
       "pageNote": {
         "games": "These settings apply to all games.",
         "desktop": "These settings apply to all games and stay on this computer only, even if you use the Cloud.",
@@ -2654,15 +2654,15 @@
       "desktop": "Only on this computer",
       "phone": "Only on this phone"
     },
-    "lockedGlobal": "It applies to all games. Change it from “All games”.",
-    "lockedScoped": "It is set per console or per game. Choose a level at the top.",
-    "lockedForConsole": "It is set per console only. Choose the console at the top.",
-    "lockedForGame": "It is set per game only. Choose “This game only” at the top, or open the settings from the game’s details.",
-    "lockedPhone": "Only on this phone.",
-    "lockedDesktop": "Only on this computer.",
-    "lockedNeedsNative": "Needs the Accelerated display method. Choose it in the quick menu, under “Screens and picture”.",
-    "needsNativeCard": "Needs the “Accelerated” method",
-    "presetByHand": "You changed size, effect or smoothing by hand. Choose a preset to change them together.",
+    "lockedGlobal": "One value for all games. To change it, choose “All games” under “Apply to”.",
+    "lockedScoped": "Set per console or per game: choose one under “Apply to”.",
+    "lockedForConsole": "Set per console: choose it under “Apply to”.",
+    "lockedForGame": "Set per game: choose “This game only” under “Apply to”, or open the settings from the game’s details.",
+    "lockedPhone": "Only available on a phone.",
+    "lockedDesktop": "Only available on a computer.",
+    "lockedNeedsNative": "Available only with the “Accelerated” method. You can choose it in Settings › Video.",
+    "needsNativeCard": "“Accelerated” only (Settings › Video)",
+    "presetByHand": "Effect or smoothing set by hand. A preset changes them together.",
     "preview": {
       "title": "Preview",
       "noEffect": "no effect",
@@ -2681,7 +2681,8 @@
       "desktop": "Effects only work with the “Accelerated” method. This computer uses “Compatible”.",
       "phone": "Effects only work with the “Accelerated” method. This phone uses “Compatible”."
     },
-    "lockedConsole": "Not available on this console. Its emulator has no such option.",
+    "lockedConsole": "This console’s emulator doesn’t have this option.",
+    "lockedOtherConsole": "Doesn’t apply to this console’s games.",
     "layoutEditor": {
       "screens": {
         "title": "Choose the console",
@@ -2694,12 +2695,12 @@
     },
     "notYet": "Coming soon.",
     "coreVersion": "version {v}",
-    "emptyOnly": "No settings changed here. Every value is inherited.",
+    "emptyOnly": "No settings changed here",
     "noResults": "No settings for “{query}”",
     "noResultsText": "Try another word.",
     "resultsTitle": "Results for “{query}”",
     "searchLead": "Type a word, for example “smoothing” or “slot”.",
-    "hint": "With keyboard and controller, use the arrows or D-pad to move, A to confirm and B to go back. On a controller, L2 and R2 change level.",
+    "hint": "With keyboard and controller, use the arrows or D-pad to move, A to confirm and B to go back. On a controller, L2 and R2 change the “Apply to” choice.",
     "intro": {
       "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility."
     },
@@ -2730,8 +2731,8 @@
     "saved": "Saved",
     "timeoutTitle": "Saving is taking longer than usual",
     "timeoutText": "If you close now, you lose the progress since your last save.",
-    "failedTitle": "Saving failed",
-    "failedText": "You lose the progress since your last save.",
+    "failedTitle": "Save error",
+    "failedText": "If you close now, you lose the progress since your last save.",
     "wait": "Wait",
     "closeAnyway": "Close without saving"
   },
@@ -2770,9 +2771,9 @@
     "resume": "Resume",
     "restart": "Restart from the in-game save",
     "loadBlock": {
-      "vulkanNoTitleId": "Loading is off for this game. With Vulkan, the 3DS emulator crashes when it loads a homebrew state. You can still save."
+      "vulkanNoTitleId": "Loading isn’t available: the 3DS emulator crashes with this homebrew game. You can still save."
     },
-    "crashTitle": "The game stopped",
+    "crashTitle": "The game is not responding",
     "crashText": "The {console} emulator is no longer responding.",
     "crashSaved": "The latest automatic save is {when}.",
     "crashNoSave": "This game has no automatic save yet.",
@@ -2781,8 +2782,8 @@
     "backToLibrary": "Back to the Library",
     "resumeAuto": "Resume from the automatic save",
     "brokenTitle": "The save of “{title}” is unreadable",
-    "brokenText": "EmuDome set the file aside. The latest backup is {date}.",
-    "brokenNoBackup": "EmuDome set the file aside. Without a save the game starts from the beginning.",
+    "brokenText": "EmuDome keeps the damaged file without using it. The latest backup is {date}.",
+    "brokenNoBackup": "EmuDome keeps the damaged file without using it. Without a save the game starts from the beginning.",
     "brokenUse": "Use the backup",
     "brokenPlay": "Play without a save",
     "unsaved": {
@@ -2814,7 +2815,7 @@
     "auto": "Automatic",
     "slot": "Slot {slot}",
     "saveSlot": "Save to slot {slot}",
-    "noNative": "The Accelerated method isn’t available on this system.",
+    "noNative": "Not available: this system has no “Accelerated” method, which screen effects need.",
     "shortcuts": "Controller shortcuts",
     "shortcutsHint": "Hold {modifier} and press a button",
     "editLayout": "Edit the layout",
@@ -2838,7 +2839,7 @@
     "loadTail": "from slot {slot}",
     "loadTailAuto": "from the automatic slot",
     "saveTail": "to slot {slot}",
-    "autoNote": "EmuDome updates the automatic slot. Only automatic saves go there.",
+    "autoNote": "Only EmuDome writes to the automatic slot. To save, choose another slot.",
     "fast": "Fast",
     "slowShort": "Slow",
     "normal": "Normal",
@@ -2849,17 +2850,18 @@
     "swapScreens": "Swap screens",
     "closeLid": "Close the lid",
     "openLid": "Open the lid",
-    "lidUnsupported": "This game’s emulator can’t close the lid.",
+    "lidUnsupported": "The lid can’t be closed in 3DS games.",
     "layout": "Screen layout",
     "layoutPhone": {
-      "value": "From the touch layout",
-      "why": "The screens are where you put them in “Edit the layout”.",
-      "where": "Change it in “Edit the layout”."
+      "value": "From touch controls",
+      "why": "With touch controls, the picture’s position and size are set in “Edit the layout”.",
+      "toast": "Layout not changed: with touch controls, the screens are placed in “Edit the layout”.",
+      "where": "With touch controls, change it in “Edit the layout”."
     },
     "restartTitle": "Restart the game?",
     "restartText": "The game starts over. Progress since the last save is lost.",
-    "restartAfterLoad": "A load is still running. Restart once it’s done.",
-    "restarting": "The game is starting over…",
+    "restartAfterLoad": "A save is still loading: restart available once it ends",
+    "restarting": "Restarting…",
     "cancel": "Cancel",
     "saved": "Saved to slot {slot}",
     "undoSave": "Undo",
@@ -2908,7 +2910,7 @@
     "cheatLines": "1 line | {n} lines",
     "cheatsWhere": "Add or change the codes from the game’s details.",
     "cheatsNone": "No codes for this game",
-    "cheatsNoneText": "Add the codes from the game’s details.",
+    "cheatsNoneText": "You can add them from the game’s details.",
     "screensNote": "Changes apply to this game only. For every game, go to Settings.",
     "thisGame": "This game",
     "appliedGame": "{name} applied to this game",
@@ -3067,7 +3069,7 @@
       "screenshot": "Screenshot",
       "swap": "Swap the screens",
       "layout": "Next screen layout",
-      "lid": "Close and open the lid (also from the quick menu)",
+      "lid": "Close and open the DS/3DS lid (also from the quick menu)",
       "mic": "Microphone while you hold it"
     },
     "short": {
@@ -3184,10 +3186,10 @@
       "gameFound": "{title} ({console}) · found from the file name",
       "gameChosen": "{title} ({console})",
       "gameNone": "No game chosen yet.",
-      "whyFile": "Choose the file first.",
-      "whyGame": "Choose the game first.",
-      "whySaves": "EmuDome is reading the game’s saves.",
-      "whySavesFailed": "The game’s saves can’t be read. Choose the game again.",
+      "whyFile": "No file chosen",
+      "whyGame": "No game chosen",
+      "whySaves": "Reading the game’s saves",
+      "whySavesFailed": "The game’s saves can’t be read. Try choosing the game again.",
       "chooseGame": "Choose the game…",
       "otherGame": "Choose another game…",
       "replaceWarn": "The current save ({when}) goes to the backups.",
@@ -3226,9 +3228,9 @@
       "delete": "Delete the slot…",
       "deleteTitle": "Delete slot {slot}?",
       "deleteText": {
-        "desk": "The save from {when} is removed from this computer. You won’t be able to get it back.",
-        "phone": "The save from {when} is removed from this phone. You won’t be able to get it back.",
-        "tv": "The save from {when} is removed from this computer. You won’t be able to get it back."
+        "desk": "The save ({when}) is deleted from this computer and can’t be recovered.",
+        "phone": "The save ({when}) is deleted from this phone and can’t be recovered.",
+        "tv": "The save ({when}) is deleted from this computer and can’t be recovered."
       },
       "deleteConfirm": "Delete the slot",
       "deleted": "Slot {slot} deleted",
@@ -3241,7 +3243,7 @@
     "where": "This device’s saves and quick saves are here.",
     "choose": "Choose a folder…",
     "home": "Move them back to EmuDome’s folder",
-    "unfinished": "The move to {folder} didn’t finish: the saves are all still here. Choose that folder again to finish it.",
+    "unfinished": "Move to {folder} incomplete: the saves are all still here. To complete it, try choosing that folder again.",
     "cancel": "Cancel",
     "confirmTitle": "Move the saves?",
     "confirmText": "EmuDome copies the saves and quick saves to {folder}, checks every copy, then removes them from the folder they were in.",
@@ -3290,7 +3292,7 @@
     },
     "resume": {
       "title": "Saves",
-      "lead": "EmuDome saves on its own while you play. If you like, you save in a slot too."
+      "lead": "EmuDome saves automatically while you play. You can also save to a slot yourself."
     },
     "play": {
       "title": "In game",
@@ -3313,7 +3315,7 @@
       "drive": "Google Drive",
       "driveDesc": "EmuDome syncs saves and settings with your other devices.",
       "android": "On Android EmuDome cannot open other apps’ folders. Copy the saves to a folder of yours first.",
-      "waitSearch": "You can import the saves once the games search is over. EmuDome matches them to the games found."
+      "waitSearch": "Import is available when the search ends: saves are matched to the games found."
     },
     "games": {
       "title": "Where do you keep your games?",
@@ -3326,8 +3328,8 @@
       "foundTitle": "No games found | 1 game found | {n} games found",
       "foundLead": "EmuDome looks for games only in these folders.",
       "noneTitle": "No games found",
-      "noneLead": "The folder “{folder}” holds no files EmuDome knows.",
-      "noneEncrypted": "The folder “{folder}” holds only encrypted 3DS games. EmuDome starts only decrypted games. Decrypt them with your console.",
+      "noneLead": "The folder “{folder}” holds no GB, GBC, GBA, DS or 3DS games.",
+      "noneEncrypted": "The folder “{folder}” holds only encrypted 3DS games. EmuDome starts only decrypted games: you can decrypt them with your console.",
       "folders": "Game folders",
       "count": "No games | 1 game | {n} games",
       "removeFolder": "Remove: {path}",
@@ -3368,12 +3370,12 @@
     "moreActionsName": "More actions on the notifications",
     "readNewsName": "Read what’s new in EmuDome {version}",
     "now": "now",
-    "timeLeft": "Time before it goes",
+    "timeLeft": "Time before it closes",
     "later": "Later",
     "more": "+{n} in the notification centre",
     "moreTv": "+{n} more notifications",
     "emptyText": "EmuDome’s news and the outcome of each sync show up here.",
-    "clearRead": "Delete the read ones",
+    "clearRead": "Delete read",
     "noneRead": "No notification read",
     "removed": "1 notification deleted | {n} notifications deleted",
     "clearAll": "Delete all",
@@ -3393,7 +3395,7 @@
     },
     "empty": {
       "all": "No notifications",
-      "todo": "Nothing to do",
+      "todo": "No actions needed",
       "unread": "No unread notifications"
     },
     "action": {
@@ -3403,13 +3405,13 @@
       "showLibrary": "Show",
       "readNews": "Read",
       "audioSettings": "Choose the output",
-      "audioLatency": "Audio settings",
-      "videoSettings": "Settings"
+      "audioLatency": "Open Audio",
+      "videoSettings": "Open Video"
     },
     "kind": {
       "savesNotUploaded": {
         "title": "Saves not uploaded",
-        "text": "They didn’t reach Google Drive. EmuDome keeps them here and tries again when it can."
+        "text": "Error uploading to Google Drive. The saves stay on this device; EmuDome tries again as soon as possible."
       },
       "savesConflict": {
         "title": "Two versions of the saves",
@@ -3441,13 +3443,13 @@
         "text": "1 file synced | {n} files synced"
       },
       "syncFailed": {
-        "title": "Sync failed",
+        "title": "Sync error",
         "reason": {
           "unreachable": "Can’t reach Google Drive",
           "signIn": "Google Drive access expired",
-          "driveFull": "Google Drive is full",
-          "refused": "Google Drive refused the request",
-          "device": "A file of EmuDome can’t be read or written"
+          "driveFull": "Google Drive storage is full",
+          "refused": "Request refused by Google Drive",
+          "device": "An EmuDome file can’t be read or written"
         }
       },
       "updateReady": {
@@ -3464,20 +3466,20 @@
       "problem": {
         "audio": {
           "title": "No audio",
-          "text": "No audio output found. Plug in headphones or choose another one.",
-          "textPhone": "No audio output found. Plug in headphones or check the audio settings."
+          "text": "No audio output found. Try plugging in headphones or choosing another output.",
+          "textPhone": "No audio output found. Try plugging in headphones or checking the audio settings."
         },
         "video": {
           "title": "A problem with the video",
-          "text": "The game is drawn another way. Check the graphics API in the settings."
+          "text": "EmuDome is using fallback graphics: some effects may be missing. Try checking Settings › Video."
         },
         "controllers": {
           "title": "Controllers not available",
-          "text": "EmuDome can’t read the controllers. Restart the app if they don’t come back."
+          "text": "The controllers can’t be read. If they don’t come back, try restarting EmuDome."
         },
         "data": {
           "title": "An EmuDome file can’t be read",
-          "text": "Restart the app. If it happens again, export the log from About."
+          "text": "Try restarting EmuDome. If it happens again, export the log from Settings › About."
         }
       }
     }
@@ -3487,7 +3489,7 @@
     "settingWhere": "Settings › {page}",
     "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
-    "needsGame": "Open a game to use it",
+    "needsGame": "Available only while a game is open",
     "key": {
       "ctrl": "Ctrl",
       "k": "K"
@@ -3549,7 +3551,7 @@
     "lowText": "{free} free on this phone.",
     "lowTextHere": "{free} free on this computer.",
     "freeUp": "Free up space",
-    "noneChosen": "Nothing chosen",
+    "noneChosen": "No items chosen",
     "page": {
       "title": "Storage",
       "lead": "Free up space without touching your in-game saves.",
@@ -3633,11 +3635,11 @@
   "about": {
     "reading": "Reading…",
     "noNews": "Nothing new",
-    "newsFailed": "The release notes can’t be read",
+    "newsFailed": "Release notes unavailable",
     "licences": {
       "title": "Open source licences",
       "intro": "EmuDome is free software under the GNU GPL, version 3 or later. The emulation engines and the other components keep their own licences.",
-      "games": "The games you play are your responsibility: use only copies you have the right to use, such as dumps of cartridges you own. EmuDome doesn’t condone piracy, and doesn’t include or download games, BIOS, firmware or keys.",
+      "games": "The games you play are your responsibility: use only copies you have the right to use, such as copies made from cartridges you own. EmuDome doesn’t condone piracy, and doesn’t include or download games, BIOS, firmware or keys.",
       "trademarks": "Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS are trademarks of Nintendo. EmuDome isn’t affiliated with or endorsed by Nintendo.",
       "components": "Other components",
       "appLine": "{spdx} · version {version}",
@@ -3690,7 +3692,7 @@
     },
     "order": {
       "edit": "Edit the list",
-      "hint": "You go from one filter to the next in this order. With “…” you change the order.",
+      "hint": "The selected items follow this order. Use “…” to change it.",
       "more": "More actions: {name}",
       "up": "Move up",
       "down": "Move down"
@@ -3700,7 +3702,7 @@
       "console": "Console: {name}",
       "for": "Apply to",
       "all": "All games",
-      "game": "One game",
+      "game": "This game only",
       "gameName": "Game: {name}",
       "consoleAgain": "Press again to choose another console.",
       "gameOpens": "Opens the list of the games in the Library.",
@@ -3767,7 +3769,7 @@
       "open": "Open",
       "empty": "No results for “{query}”",
       "count": "No results | 1 result | {n} results",
-      "suggestions": "Did you mean",
+      "suggestions": "Suggestions",
       "emptyHint": "Search for the name of a game, a setting or an action."
     },
     "slot": {
@@ -3812,13 +3814,13 @@
       "remote": "On Google Drive · {size}",
       "remoteBadge": "On Google Drive",
       "folderMissing": "Folder not reachable",
-      "fileMissing": "The game file is no longer there. Reconnect the drive or add its folder again.",
+      "fileMissing": "Game file not found. Try reconnecting the drive or adding its folder again.",
       "continueOpen": "{name}: open the details",
       "from": "Resumes from: {from}",
       "favAdd": "Add to favourites",
       "favRemove": "Remove from favourites",
       "more": "More actions",
-      "setAside": "Set aside"
+      "setAside": "Unreadable save"
     },
     "appbar": {
       "back": "Back"

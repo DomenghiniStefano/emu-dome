@@ -108,6 +108,6 @@ describe('FoldersStep', () => {
       skipped: { encrypted: 2, unrecognised: 1, unavailable: 0 },
     }
     await settle()
-    expect(w.text()).toContain('holds no files EmuDome knows')
+    expect(w.text()).toContain(i18n.global.t('firstRun.games.noneLead', { folder: 'Games' }))
   })
 })

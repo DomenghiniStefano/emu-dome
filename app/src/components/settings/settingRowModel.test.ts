@@ -114,6 +114,13 @@ describe('rowState', () => {
     expect(at(null).reason).toBeNull()
   })
 
+  it('says the row is about other consoles, not that the emulator lacks it', () => {
+    const screens = entry({ key: 'screens.cycle', consoles: ['nds', '3ds'] })
+    expect(rowState(screens, row('global'), schema, 'console', true, 'gba').reason).toBe(
+      'settingsUi.lockedOtherConsole',
+    )
+  })
+
   it('disables a row with no backend yet without a lock reason', () => {
     // `wired: false` comes from the catalogue (Rust): every action, and values nothing reads.
     const action = entry({

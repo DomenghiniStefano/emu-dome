@@ -87,7 +87,7 @@ describe('NoticeActions', () => {
     await settle()
     const sheet = document.querySelector('[role="dialog"]')
     expect(sheet?.textContent).toContain('Notifications')
-    button('Delete the read ones')?.click()
+    button(i18n.global.t('notifications.clearRead'))?.click()
     await settle()
     expect(clearRead).toHaveBeenCalledTimes(1)
     expect(said()).toEqual(['2 notifications deleted'])
@@ -164,7 +164,7 @@ describe('NoticeActions', () => {
     clearRead.mockImplementationOnce(async () => false)
     button('More actions on the notifications')?.click()
     await settle()
-    button('Delete the read ones')?.click()
+    button(i18n.global.t('notifications.clearRead'))?.click()
     await settle()
     ;(document.activeElement as HTMLElement | null)?.blur()
     counts.value = { all: 4, todo: 0, unread: 2 }

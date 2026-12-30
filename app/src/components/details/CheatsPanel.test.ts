@@ -123,7 +123,7 @@ describe('CheatsPanel, the details’ tab', () => {
     add().click()
     await settle()
     expect(bridge.set).not.toHaveBeenCalled()
-    expect(d.textContent).toContain('Write the code first.')
+    expect(d.textContent).toContain(i18n.global.t('details.cheats.whyNoCode'))
     type(d.querySelector('input')!, ' Coins ')
     type(d.querySelector('textarea')!, '1111\n\n2222')
     await settle()

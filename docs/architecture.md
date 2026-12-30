@@ -57,7 +57,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          presets.rs (`presets.preset`: the four presets as typed bundles written at the Global
                          level in one `set_many`, only keys the Global level accepts and something reads (the
                          3DS' `video.res3d` / `video.texf` / `perf.jit` are in the bundles, `perf.shcache`, Console
-                         only, is not); `plan` lists the values that really change,
+                         only, is not; none holds `video.scale`: a preset never changes the image size); `plan` lists the values that really change,
                          `Settings::preset_plan` / `preset_apply`);
                          pure, unit-tested)
                          video_sink.rs (`VideoSink`: where frames go, `VideoFrame::{Cpu, Gpu}`; the default
