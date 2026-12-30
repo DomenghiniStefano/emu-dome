@@ -25,7 +25,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use emudome_core::saves_move::{self, Located, Move, Places, Progress};
 use emudome_core::{ErrorCode, IoCause};
@@ -34,6 +34,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
 use crate::health::{Part, SharedHealth};
+use crate::now_ms;
 use crate::{events, AppState};
 
 /// How often the move's progress is sent at most.
@@ -114,10 +115,6 @@ impl Drop for Moving<'_> {
     fn drop(&mut self) {
         self.0.store(false, Ordering::SeqCst);
     }
-}
-
-fn now_ms() -> u64 {
-    crate::unix_ms(SystemTime::now()).unwrap_or_default()
 }
 
 /// No data folder: the move cannot know where the saves are.

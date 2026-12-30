@@ -13,6 +13,7 @@
 //! in its own sheet when the download starts (`updater::STORE_ASKS_FIRST`); a no there puts the
 //! offer off, with no error.
 
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,6 +26,7 @@ use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::events;
+use crate::now_ms;
 
 /// How often the thread looks at the clock for the automatic check.
 const TICK: Duration = Duration::from_secs(60);
@@ -97,10 +99,6 @@ pub fn settings_changed(app: &AppHandle, changed: &[&str]) {
             u.wake(Msg::Wake);
         }
     }
-}
-
-fn now_ms() -> u64 {
-    crate::unix_ms(std::time::SystemTime::now()).unwrap_or(0)
 }
 
 impl Updates {
@@ -261,36 +259,54 @@ fn carry_out(app: &AppHandle, updates: &Updates, action: UpdateAction) -> Option
             inner.flow.downloaded(version, result)
         }
         UpdateAction::Install { version } => {
-            let game_open = app
-                .try_state::<crate::AppState>()
-                .is_some_and(|s| s.games.is_open());
-            let mut inner = updates.inner.lock();
-            let error = if game_open {
-                ErrorCode::UpdateGameOpen
-            } else {
-                match (&inner.found, &inner.downloaded) {
-                    (Some(found), Some(bytes)) => {
-                        log::info!("update: installing version {version}, EmuDome restarts");
-                        // Returns only when it failed (Windows exits for the installer).
-                        let e = match updater::install_update(app, found, bytes) {
-                            Ok(()) => return None,
-                            Err(UpdateError::Declined) => {
-                                // Android: Google Play's page took the install over (#215).
-                                // Not a failure: the offer is put off as with «Più tardi».
-                                log::info!("update: version {version} left to Google Play");
-                                inner.flow.download_declined(version);
-                                return None;
-                            }
-                            Err(e) => e,
-                        };
-                        log::warn!("update install failed: {e:?}");
-                        code_of(e, ErrorCode::UpdateInstallFailed)
+            let refused = app.try_state::<crate::AppState>().and_then(|s| refusal(&s));
+            // Taken out, so the lock is let go before the install: off the main thread a
+            // restart never returns, and `updates_status` on it would wait for the lock (Linux).
+            let ready = match refused {
+                Some(refused) => Err(refused),
+                None => {
+                    let mut inner = updates.inner.lock();
+                    match (inner.found.take(), inner.downloaded.take()) {
+                        (Some(found), Some(bytes)) => Ok((found, bytes)),
+                        (found, downloaded) => {
+                            inner.found = found;
+                            inner.downloaded = downloaded;
+                            Err(ErrorCode::UpdateNotReady)
+                        }
                     }
-                    _ => ErrorCode::UpdateNotReady,
                 }
             };
-            inner.flow.install_failed(version, error.clone());
-            drop(inner);
+            let error = match ready {
+                Err(error) => error,
+                Ok((found, bytes)) => {
+                    log::info!("update: installing version {version}, EmuDome restarts");
+                    // Returns only when it failed (Windows exits for the installer).
+                    let result = updater::install_update(app, &found, &bytes);
+                    let mut inner = updates.inner.lock();
+                    // This thread is the only one that finds or downloads: nothing replaced them.
+                    inner.found = Some(found);
+                    inner.downloaded = Some(bytes);
+                    match result {
+                        Ok(()) => return None,
+                        Err(UpdateError::Declined) => {
+                            // Android: Google Play's page took the install over (#215).
+                            // Not a failure: the offer is put off as with «Più tardi».
+                            log::info!("update: version {version} left to Google Play");
+                            inner.flow.download_declined(version);
+                            return None;
+                        }
+                        Err(e) => {
+                            log::warn!("update install failed: {e:?}");
+                            code_of(e, ErrorCode::UpdateInstallFailed)
+                        }
+                    }
+                }
+            };
+            updates
+                .inner
+                .lock()
+                .flow
+                .install_failed(version, error.clone());
             if let Err(e) = app.emit(events::SESSION, emudome_core::Event::Error { error }) {
                 log::warn!("update error not delivered: {e}");
             }
@@ -325,6 +341,18 @@ pub fn updates_later(app: AppHandle, state: tauri::State<'_, Updates>) -> Update
         .unwrap_or_else(|_| state.status())
 }
 
+/// Why an update cannot install now: a game opening or open, or the saves moving (installing
+/// ends the process).
+fn refusal(state: &crate::AppState) -> Option<ErrorCode> {
+    if state.games.held().is_some() {
+        return Some(ErrorCode::UpdateGameOpen);
+    }
+    state
+        .saves_moving
+        .load(Ordering::SeqCst)
+        .then_some(ErrorCode::SavesMoveRunning)
+}
+
 /// X06 «Aggiorna l’app»: installs the downloaded version (downloads it first with «ask
 /// first») and restarts. Refused while a game is open.
 #[tauri::command]
@@ -333,8 +361,8 @@ pub fn updates_install(
     state: tauri::State<'_, Updates>,
     games: tauri::State<'_, crate::AppState>,
 ) -> Result<UpdateStatus, ErrorCode> {
-    if games.games.is_open() {
-        return Err(ErrorCode::UpdateGameOpen);
+    if let Some(refused) = refusal(&games) {
+        return Err(refused);
     }
     state.change(&app, |inner| inner.flow.install())
 }

@@ -294,9 +294,13 @@ impl Runner {
                 }
             }
             Hotkey::Screenshot => {
-                self.send(Command::Screenshot(Some(crate::screens::as_shown(
-                    &self.app,
-                ))));
+                // Off this thread: the window's size is asked of the main thread, which may be
+                // waiting for this runner's lock (a key, the focus lost).
+                let app = self.app.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    let view = crate::screens::as_shown(&app);
+                    crate::send_command(&app, Command::Screenshot(Some(view)));
+                });
             }
             // Two-screen games only (`Hotkey::status`): nothing with a one-screen game.
             Hotkey::SwapScreens => crate::screens::swap_hotkey(&self.app, true),

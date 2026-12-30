@@ -15,7 +15,7 @@
 //!   `saves://migration` event; it never stops a game from opening.
 
 use std::path::PathBuf;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use emudome_core::migration::{self, Paths};
 use emudome_core::ErrorCode;
@@ -24,6 +24,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
+use crate::now_ms;
 use crate::settings::SettingsState;
 
 /// The longest a game or the Saves screen waits for the move.
@@ -98,10 +99,6 @@ pub fn wait(app: &AppHandle) {
             return;
         }
     }
-}
-
-fn now_ms() -> u64 {
-    crate::unix_ms(SystemTime::now()).unwrap_or_default()
 }
 
 fn paths(app: &AppHandle) -> tauri::Result<Paths> {

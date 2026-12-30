@@ -647,6 +647,12 @@ fn open_game(app: &AppHandle) -> Option<GameKey> {
     app.try_state::<AppState>().and_then(|s| s.games.in_use())
 }
 
+/// `saveGameOpen` while `id` is opening or open.
+fn refuse_held(app: &AppHandle, id: &GameKey) -> Result<(), ErrorCode> {
+    app.try_state::<AppState>()
+        .map_or(Ok(()), |s| s.games.refuse_held(id))
+}
+
 /// The row of `id` after an action, from the last list and the library: never a new read of
 /// Drive, so the row's button stops turning as soon as the action ended (#187). `None`: nothing
 /// of it is left to list.
@@ -1219,9 +1225,7 @@ pub async fn cloud_resolve(
 ) -> Result<CloudStatus, ErrorCode> {
     let cloud = app.state::<Cloud>();
     let service = cloud.signed_service(&app)?;
-    if open_game(&app).as_ref() == Some(&id) {
-        return Err(ErrorCode::SaveGameOpen);
-    }
+    refuse_held(&app, &id)?;
     let prefs = prefs(&app, Some(id.console()));
     service
         .resolve(&prefs, &game_ref(&app, &id), choice)
@@ -1236,10 +1240,12 @@ pub async fn cloud_resolve(
 #[tauri::command]
 pub async fn cloud_game_push(app: AppHandle, id: GameKey) -> Result<CloudStatus, ErrorCode> {
     let cloud = app.state::<Cloud>();
-    let service = cloud.signed_service(&app)?;
-    if open_game(&app).as_ref() == Some(&id) {
-        return Err(ErrorCode::SaveGameOpen);
+    // A notification's «Riprova» may be what started EmuDome: the sign-in not read yet.
+    if !cloud.signed_in.load(Ordering::SeqCst) {
+        cloud.refresh_signed_in().await?;
     }
+    let service = cloud.signed_service(&app)?;
+    refuse_held(&app, &id)?;
     let prefs = prefs(&app, Some(id.console()));
     let _guard = PushGuard::new(&cloud.pushes);
     service.push_again(&prefs, &game_ref(&app, &id)).await?;
@@ -1375,9 +1381,7 @@ pub fn cloud_game_saves(app: AppHandle, id: GameKey) -> Result<CloudSaves, Error
 pub async fn cloud_game_sync(app: AppHandle, id: GameKey) -> Result<CloudStatus, ErrorCode> {
     let cloud = app.state::<Cloud>();
     let service = cloud.signed_service(&app)?;
-    if open_game(&app).as_ref() == Some(&id) {
-        return Err(ErrorCode::SaveGameOpen);
-    }
+    refuse_held(&app, &id)?;
     let prefs = prefs(&app, Some(id.console()));
     unless_stopped(service.sync_game(&prefs, &game_ref(&app, &id)).await)?;
     Ok(cloud.status_now())

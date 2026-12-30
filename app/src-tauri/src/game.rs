@@ -463,6 +463,7 @@ impl FileLabel {
             | StartError::CoreRefusedGame
             | StartError::ThreadFailed { .. }
             | StartError::SaveFolderUnavailable { .. }
+            | StartError::SaveReadFailed { .. }
             | StartError::GameNeedsPath => e.into_code(core),
         }
     }

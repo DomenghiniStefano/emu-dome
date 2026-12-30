@@ -52,6 +52,15 @@ impl Stopwatch {
             None => self.total,
         }
     }
+
+    /// The whole seconds counted up to `now`, taken off the count (the part of a second stays).
+    pub fn take_secs(&mut self, now: Instant) -> u64 {
+        let total = self.total(now);
+        let secs = total.as_secs();
+        self.total = total - Duration::from_secs(secs);
+        self.running_since = self.running_since.map(|_| now);
+        secs
+    }
 }
 
 /// A stopwatch fed from the open game's pause flag by a small thread, until [`Sampler::finish`].
@@ -94,7 +103,13 @@ impl Sampler {
         sampler
     }
 
-    /// Stops the thread and gives the whole seconds counted.
+    /// The whole seconds counted since the last take, the clock going on: for them to be written
+    /// before the game ends.
+    pub fn take(&self) -> u64 {
+        self.clock.lock().take_secs(Instant::now())
+    }
+
+    /// Stops the thread and gives the whole seconds counted and not taken.
     pub fn finish(self) -> u64 {
         self.stop.store(true, Ordering::Relaxed);
         let now = Instant::now();
@@ -125,6 +140,17 @@ mod tests {
         let t0 = Instant::now();
         let clock = Stopwatch::started(t0);
         assert_eq!(clock.total(at(t0, 90)), Duration::from_secs(90));
+    }
+
+    #[test]
+    fn taken_seconds_are_counted_once() {
+        let t0 = Instant::now();
+        let mut clock = Stopwatch::started(t0);
+        assert_eq!(clock.take_secs(t0 + Duration::from_millis(10_600)), 10);
+        assert_eq!(clock.total(t0 + Duration::from_millis(12_600)).as_secs(), 2);
+        clock.set_running(false, at(t0, 20));
+        assert_eq!(clock.take_secs(at(t0, 90)), 10);
+        assert_eq!(clock.total(at(t0, 90)).as_secs(), 0);
     }
 
     #[test]
