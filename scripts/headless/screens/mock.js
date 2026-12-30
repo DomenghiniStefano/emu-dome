@@ -24,6 +24,10 @@
   // change between two shots of one screen.
   let ticks = 0;
   Date.now = () => FIXED + ++ticks;
+  // A headless page never has the window's focus, so the app would hold every game ready behind
+  // its opening scene until EmuDome is in front (components/game/inFront.ts): the app stands in
+  // front here, as a launched app does.
+  document.hasFocus = () => true;
   const day = 86400000;
   // A stand-in screenshot (#85): a `w` × `h` picture, a gradient with a grid and a sun, as an SVG
   // data URL.
