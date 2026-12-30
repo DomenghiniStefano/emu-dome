@@ -259,8 +259,6 @@ Notes on the table:
   (with or without L3). With `a11y.toggle` («Attiva e disattiva invece di tenere premuto») rewind
   goes on at one press and off at the next; the router still sends press and release, `HotkeyRunner`
   (`app/src-tauri/src/hotkeys.rs`) decides.
-- A reserved combo (`Hotkey::status` `later`) would do nothing, its button kept away from the game like any
-  button pressed with L3; today no row is reserved (a test holds it).
 - While the quick menu is open only the menu combo (L3 + Start) and Guide work; the d-pad / left stick,
   A and B navigate the menu (see `app/src/nav.ts`). Y alone is the `search` step there: outside a
   game it opens the search everywhere (X01, #32); in game Y is the game's button, L3 + Y the swap.

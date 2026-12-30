@@ -263,7 +263,7 @@ pub struct ComboRow {
     /// Position pressed with the shortcut button; `None` = no shortcut.
     pos: Option<Pos>,
     default: Option<Pos>,
-    /// Whether it works yet; reserved rows are listed and do nothing.
+    /// Which games it works with.
     status: Status,
     /// Listed among «Scorciatoie da ricordare» (C01).
     to_remember: bool,
