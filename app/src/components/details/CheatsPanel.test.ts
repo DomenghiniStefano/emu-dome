@@ -178,10 +178,33 @@ describe('CheatsPanel, the details’ tab', () => {
     visible.value = false
     await settle()
     expect(rows()).toHaveLength(0)
+    bridge.get.mockResolvedValue({ supported: true, formats: gba, cheats: [one] })
     later.action.run()
     await settle()
     expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, two])
     expect(bridge.notify).toHaveBeenLastCalledWith('Code put back')
+  })
+
+  it('«Undo» keeps what changed after the delete', async () => {
+    await show()
+    await choose(rows()[0]!, 1)
+    const [, options] = bridge.notify.mock.lastCall!
+    rows()[0]!.querySelector<HTMLElement>('[role="switch"]')!.click()
+    await settle()
+    options.action.run()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, { ...two, enabled: true }])
+
+    // With the panel gone, the list is read again from the backend.
+    await choose(rows()[0]!, 1)
+    const [, later] = bridge.notify.mock.lastCall!
+    visible.value = false
+    await settle()
+    const added = { ...one, name: 'Added since' }
+    bridge.get.mockResolvedValue({ supported: true, formats: gba, cheats: [added] })
+    later.action.run()
+    await settle()
+    expect(bridge.set).toHaveBeenLastCalledWith('gba:abc', [one, added])
   })
 
   it('the codes cannot be read: the error says so, the tab keeps its sentence', async () => {

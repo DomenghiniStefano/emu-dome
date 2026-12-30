@@ -19,18 +19,6 @@ export function backKeyLabel(mode: InputMode): MessageKey | null {
   }
 }
 
-/** The message keys of the keys that open the search (X01, #32): Ctrl K, Y, none on touch. */
-export function searchKeyLabels(mode: InputMode): MessageKey[] {
-  switch (mode) {
-    case 'keyboard':
-      return ['search.key.ctrl', 'search.key.k']
-    case 'controller':
-      return ['controls.button.y']
-    case 'touch':
-      return []
-  }
-}
-
 /** The entries of the desktop's main screen that have a shortcut (G12, mockup C). */
 export type MenuHint = 'save' | 'load' | 'slots' | 'ff' | 'shot' | 'full' | 'keys'
 /** Each one's keys as Kbds with the input in use (alternatives, each a row of keys pressed

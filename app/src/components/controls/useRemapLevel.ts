@@ -14,6 +14,7 @@ import {
   type SettingsScope,
 } from '@/emu'
 import { remapList, remapWithout } from '@/lib/controls'
+import { reportError } from '@/lib/errors'
 import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
 import type { ErrorSink } from '@/i18n/labels'
 import { latest } from '@/lib/latest'
@@ -49,7 +50,10 @@ export function useRemapLevel(options: {
       level.value = ScopeKind.Game
       return
     }
-    const open = await emu.settings.gameScope().catch(() => null)
+    const open = await emu.settings.gameScope().catch((e: unknown) => {
+      reportError(e)
+      return null
+    })
     const openGame =
       open && open.level === 'game' ? library.games.find(g => g.id === open.game) : undefined
     if (open && open.level === 'game' && openGame) setGame(open, openGame.title)

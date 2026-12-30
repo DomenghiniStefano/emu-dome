@@ -56,6 +56,7 @@ import {
   normalizedCode,
   PROBLEM_TEXT,
   removed,
+  restored,
   switched,
 } from './cheatList'
 import { tvCheatAt } from './tvSlotAt'
@@ -118,33 +119,34 @@ const lines = (c: Cheat) => {
 const toggle = (index: number, on: boolean) =>
   list.value && void save(switched(list.value, index, on))
 /** «Elimina»: deletes a code at once (the frames draw no confirmation) and says so once it is
- * saved, with «Annulla» on the Snackbar (8 s) that puts the list back as it was. A failure says
- * itself through `save`. */
+ * saved, with «Annulla» on the Snackbar (8 s) that puts that code back. A failure says itself
+ * through `save`. */
 async function remove(index: number) {
   if (!list.value) return
-  const before = list.value
   const id = props.gameId
-  const gone = cheatTitle(before[index]!)
-  const saved = save(removed(before, index))
+  const cheat = list.value[index]!
+  const gone = cheatTitle(cheat)
+  const saved = save(removed(list.value, index))
   void nextTick(() => keepFocus(index))
   if (!(await saved)) return
   toasts.notify(t('details.cheats.removedToast'), {
     action: {
       label: t('details.cheats.undo'),
       name: t('details.cheats.undoName', { name: gone }),
-      run: () => void undoRemove(id, before),
+      run: () => void undoRemove(id, cheat, index),
     },
   })
 }
-/** «Annulla» of a delete: the list as it was, saved again. The Snackbar can outlive the panel (the
- * tab or the details closed), so with no panel showing that game it goes to the backend itself. */
-async function undoRemove(id: GameId, before: Cheat[]) {
-  const shown = mounted && props.gameId === id
+/** «Annulla» of a delete: the code back into the list as it is now (what changed since stays).
+ * The Snackbar can outlive the panel (the tab or the details closed), so with no panel showing
+ * that game the list is read from the backend and saved there. */
+async function undoRemove(id: GameId, cheat: Cheat, index: number) {
   try {
-    if (shown) {
-      if (!(await save(before))) return
+    if (mounted && props.gameId === id && list.value) {
+      if (!(await save(restored(list.value, cheat, index)))) return
     } else {
-      await emu.cheats.set(id, before)
+      const now = await emu.cheats.get(id)
+      await emu.cheats.set(id, restored(now.cheats, cheat, index))
     }
     toasts.notify(t('details.cheats.restoredToast'))
   } catch (e) {

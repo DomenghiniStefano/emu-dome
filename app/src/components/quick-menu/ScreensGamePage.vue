@@ -118,13 +118,16 @@ async function change(
     changes.map(([key]) => key),
     layout ?? null,
   )
+  // Held before the writes, so a change made meanwhile adds to it.
+  const previous = batch
+  batch = next
   try {
     for (const [key, v] of changes) await emu.settings.set(key, at, v)
   } catch (e) {
+    if (batch === next) batch = previous
     failWith(e)
     return
   }
-  batch = next
   await load()
   notify(said, {
     key: SCREENS_UNDO_KEY,
@@ -137,7 +140,8 @@ async function undo() {
   const taken = batch
   batch = null
   if (!taken) return
-  if (taken.layout) emit('layout', taken.layout)
+  // Asked of Rust directly: the Snackbar outlives the page, whose `emit` then does nothing.
+  if (taken.layout) emu.screens.setLayout(taken.layout).catch(failWith)
   const at = await gameScope().catch(e => (failWith(e), null))
   if (!at) return
   try {

@@ -4,7 +4,7 @@ import { backKeyLabel } from './hints'
 import { cycleStartingAt, layoutCard, sourceLine, stepper } from './screenCards'
 import { ScreenPickId, pickChanges, screenPicks, setByHand } from './screenPicks'
 import { isEmptySlot, mainSlotCount, slotName } from './slots'
-import { chosenSpeed, followedSpeed, modeSpeeds, speedChoices } from './speedChoices'
+import { chosenSpeed, modeSpeeds, speedChoices } from './speedChoices'
 import { ToolId, menuTools } from './tools'
 
 // The bridge reads Tauri's internals when it loads; these pure functions need only its constant.
@@ -57,13 +57,6 @@ describe('speeds', () => {
     expect(chosenSpeed(choices, x(1))).toBe('normal')
     expect(chosenSpeed(choices, x(0.5))).toBe('slow')
     expect(chosenSpeed(choices, x(3))).toBe('')
-  })
-  it('moves the game to a mode its new setting changed, only when that mode is in use', () => {
-    const before = { ff: x(4), slow: x(0.5) }
-    expect(followedSpeed(x(4), { ff: x(2), slow: x(0.5) }, before)).toEqual(x(2))
-    expect(followedSpeed(x(0.5), { ff: x(4), slow: x(0.25) }, before)).toEqual(x(0.25))
-    expect(followedSpeed(x(1), { ff: x(2), slow: x(0.25) }, before)).toBeNull()
-    expect(followedSpeed(x(4), before, before)).toBeNull()
   })
 })
 

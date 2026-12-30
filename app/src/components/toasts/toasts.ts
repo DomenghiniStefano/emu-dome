@@ -20,26 +20,6 @@ export function visibleToasts(
   return list.filter(t => t.kind === ToastKind.Error)
 }
 
-/** The sections' room in the phone's shell (components/shell/useShellArea.ts), in CSS px. */
-export interface ToastArea {
-  left: number
-  right: number
-  bottom: number
-}
-
-/**
- * Where a bar placed over the sections sits in the phone's shell (#142, cloud/CloudPushBars):
- * across the sections' room, 12 above the room's bottom edge: the tab bar upright, the window's
- * bottom on its side, never over the side column.
- */
-export function toastAreaStyle(area: ToastArea): Record<string, string> {
-  return {
-    left: `${area.left}px`,
-    right: `${area.right}px`,
-    bottom: `calc(${area.bottom}px + var(--spacing-3))`,
-  }
-}
-
 /** A Snackbar's one action (G17 «Caricato lo slot N · Annulla»): it closes it when pressed. */
 export interface ToastAction {
   label: string

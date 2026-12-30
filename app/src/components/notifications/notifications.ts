@@ -316,12 +316,6 @@ export function noticeSections(
 export const offersUpdate = (n: Notification, offered: string | null): boolean =>
   n.notice.kind === 'updateReady' && offered !== null && n.notice.version === offered
 
-/** The bell's badge: the count, «99+» past it; empty when nothing is unread (no badge). */
-export function badgeText(unread: number): string {
-  if (unread <= 0) return ''
-  return unread > 99 ? '99+' : String(unread)
-}
-
 /** Under an hour: «5 minuti fa»; else the day and time (`time`: «oggi alle 09:12», «ieri…»). */
 export function noticeWhen(
   at: number,

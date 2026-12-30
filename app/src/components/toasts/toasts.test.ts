@@ -1,27 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { SnackbarTone } from '@/design-system/components/snackbar'
-import {
-  ToastKind,
-  snackbarOf,
-  stillCurrent,
-  toastAreaStyle,
-  visibleToasts,
-  type Toast,
-} from './toasts'
-
-describe('toastAreaStyle', () => {
-  it('spans the sections room and keeps 12 above its bottom edge (#142)', () => {
-    // Upright: the whole width, above a 60 px tab bar.
-    expect(toastAreaStyle({ left: 0, right: 0, bottom: 60 })).toEqual({
-      left: '0px',
-      right: '0px',
-      bottom: 'calc(60px + var(--spacing-3))',
-    })
-    // On its side, the column on the left: it starts past it.
-    expect(toastAreaStyle({ left: 98, right: 24, bottom: 0 }).left).toBe('98px')
-  })
-})
+import { ToastKind, snackbarOf, stillCurrent, visibleToasts, type Toast } from './toasts'
 
 describe('snackbarOf', () => {
   it('a notice is a neutral Snackbar, its note after a middle dot, its action kept', () => {

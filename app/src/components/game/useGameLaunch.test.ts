@@ -326,6 +326,24 @@ describe('useGameLaunch', () => {
     expect(bridge.openGame).toHaveBeenCalledWith('content://downloads/document/2')
   })
 
+  it('a game arriving while another is loading opens after it, never dropped', async () => {
+    const { launch, session } = setup()
+    let loaded!: (g: GameInfo) => void
+    bridge.openGame.mockImplementationOnce(() => new Promise<GameInfo>(r => (loaded = r)))
+    session.begin.mockImplementationOnce(async () => {
+      session.game.value = info('FIRST')
+    })
+    const first = launch.openFile('C:/roms/first.gba')
+    await vi.waitFor(() => expect(bridge.openGame).toHaveBeenCalled())
+    const arrived = launch.openArrivedGame('content://downloads/document/7')
+    expect(session.requestClose).not.toHaveBeenCalled()
+    loaded(info('FIRST'))
+    await Promise.all([first, arrived])
+    // The first one runs by now: its close question comes, then the arrived one opens.
+    expect(session.requestClose).toHaveBeenCalledOnce()
+    expect(bridge.openGame).toHaveBeenLastCalledWith('content://downloads/document/7')
+  })
+
   it('listens to emu://open-game and opens what arrives', async () => {
     const { launch } = setup()
     let deliver!: (game: string) => void

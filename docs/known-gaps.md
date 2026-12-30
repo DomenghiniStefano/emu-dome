@@ -122,7 +122,7 @@ before working on any area listed here, and update it in the same commit as a ch
   same way, measured again when the phone turns. DS and 3DS keep their screens large and apart
   instead (`isDualScreen`, `reservedInset`'s two-screen rule): upright the top screen under the camera (the safe top,
   read from the `safe-*` tokens), L / menu / R in a 36 px strip between the screens (anchored halfway between the
-  safe top and the band, `defaultBand`), the touch screen on the band of the d-pad, A B X Y and Select / Start (in a
+  safe top and the band), the touch screen on the band of the d-pad, A B X Y and Select / Start (in a
   column between the clusters, on every width); on its side the screens side by side at the top, 16 px from each
   edge or the camera's notch, 8 px apart, the controls over the strip below and the screens' lower outer corners,
   L / R small in the lower corners. On the S23 as it reports itself (360 × 780, camera 38): the DS band 166, the
