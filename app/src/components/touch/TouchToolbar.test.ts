@@ -80,9 +80,9 @@ describe('TouchToolbar', () => {
     const all = [...document.querySelectorAll('[role=menuitem], [data-slot="ed-menu__sep"]')]
     expect(all.findIndex(e => e.getAttribute('role') !== 'menuitem')).toBe(4)
     // «Aggiungi» keeps its place, with why it cannot act.
-    expect(items()[2]!.textContent).toContain('Non hai tolto nessun pulsante.')
+    expect(items()[2]!.textContent).toContain(i18n.global.t('touch.editor.nothingToAdd'))
     expect(document.querySelector('[data-slot="ed-dialog__note"]')?.textContent?.trim()).toBe(
-      'Puoi solo spostare e ridimensionare lo schermo.',
+      i18n.global.t('touch.editor.screenOnly'),
     )
   })
 

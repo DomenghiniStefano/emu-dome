@@ -33,11 +33,11 @@ describe('SavesImport', () => {
   it('keeps «Import» unavailable, with the reason, while the game’s saves are not read', async () => {
     const w = card(null)
     expect(go(w).attributes('aria-disabled')).toBe('true')
-    expect(w.text()).toContain('EmuDome is reading the game’s saves.')
+    expect(w.text()).toContain(i18n.global.t('saves.importer.whySaves'))
     await go(w).trigger('click')
     expect(w.emitted('import')).toBeUndefined()
     await w.setProps({ targetFailed: true })
-    expect(w.text()).toContain('The game’s saves can’t be read. Choose the game again.')
+    expect(w.text()).toContain(i18n.global.t('saves.importer.whySavesFailed'))
     await w.setProps({ targetSaves: { quick: [], inGame: null } as unknown as GameSaves })
     await go(w).trigger('click')
     expect(w.emitted('import')).toHaveLength(1)

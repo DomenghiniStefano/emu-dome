@@ -204,7 +204,7 @@ describe('FirstRun', () => {
     )
     expect(picks).toHaveLength(2)
     for (const b of picks) expect(b.getAttribute('aria-disabled')).toBe('true')
-    expect(document.body.textContent).toContain('once the games search is over')
+    expect(document.body.textContent).toContain(i18n.global.t('firstRun.saves.waitSearch'))
     press('Continue')?.click()
     await settle()
     expect(title()).toBe('All set')

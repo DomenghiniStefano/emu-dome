@@ -132,14 +132,18 @@ describe('DetailsSaves', () => {
     bridge.load.mockResolvedValue(saves({ broken: ['save.bad'] }))
     const w = show()
     await settle()
-    expect(w.text()).toContain('Restore a backup below.')
+    expect(w.text()).toContain(i18n.global.t('details.saves.brokenNote', { file: 'save.bad' }))
     w.unmount()
 
     bridge.load.mockResolvedValue(saves({ broken: ['save.bad'], backups: [] }))
     const none = show()
     await settle()
-    expect(none.text()).toContain('EmuDome set the file aside (save.bad).')
-    expect(none.text()).not.toContain('Restore a backup below.')
+    expect(none.text()).toContain(
+      i18n.global.t('details.saves.brokenNoBackup', { file: 'save.bad' }),
+    )
+    expect(none.text()).not.toContain(
+      i18n.global.t('details.saves.brokenNote', { file: 'save.bad' }),
+    )
     none.unmount()
   })
 

@@ -123,7 +123,7 @@ describe('CoverPicker’s ways out', () => {
     await settle()
     expect(w.emitted('close')).toBeUndefined()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain(
-      'EmuDome can’t use this image.',
+      i18n.global.t('errorReasons.coverInvalid.other'),
     )
   })
 })

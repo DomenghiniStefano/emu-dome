@@ -189,7 +189,7 @@ describe('CoverCrop’s ways out', () => {
     await settle()
     expect(w.emitted('done')).toBeUndefined()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain(
-      'This image isn’t there any more.',
+      i18n.global.t('errorReasons.coverInvalid.missing'),
     )
     dialogButton('Back').click()
     await settle()
