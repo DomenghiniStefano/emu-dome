@@ -51,7 +51,7 @@
 //! read again in full whatever its stamp: a file made unreadable since (a permission taken away,
 //! a lock held by another program) keeps its stamp, and is refused as above, never written over.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -334,6 +334,79 @@ impl FileId {
             FileId::Game(_) => Level::Game,
         }
     }
+}
+
+/// What [`merge_files`] made of two copies of one synced settings file.
+#[derive(Debug)]
+pub struct Merged {
+    /// The merged file; `remote`'s own bytes when it holds nothing else.
+    pub bytes: Vec<u8>,
+    /// Some value of `local` is not in it: that file is worth keeping.
+    pub local_overridden: bool,
+}
+
+/// Merges two copies of one synced settings file that both changed since `base`, the file as this
+/// device last synced it, key by key: a key only one side changed takes that side (a removal
+/// included), a key both changed takes `remote`'s (Drive's). With no base, `remote` wins on every
+/// key it holds and `local`'s other keys are kept. Each key's time in [`CHANGED_KEY`] follows its
+/// value. `None`: a side is not a JSON object, so there is nothing to merge.
+pub fn merge_files(base: Option<&[u8]>, local: &[u8], remote: &[u8]) -> Option<Merged> {
+    let read = |bytes: &[u8]| {
+        let mut layer: Layer = serde_json::from_slice(bytes).ok()?;
+        migrate(&mut layer);
+        Some(layer)
+    };
+    let (here, there) = (read(local)?, read(remote)?);
+    let base = base.and_then(read);
+    let times = |layer: &Layer| changed_of(layer).into_iter().collect::<BTreeMap<_, _>>();
+    let (here_at, there_at) = (times(&here), times(&there));
+    let keys: BTreeSet<&String> = here
+        .keys()
+        .chain(there.keys())
+        .filter(|k| *k != SCHEMA_KEY && *k != CHANGED_KEY)
+        .chain(here_at.keys())
+        .chain(there_at.keys())
+        .collect();
+    let mut out = Layer::new();
+    let mut at = Layer::new();
+    let mut local_overridden = false;
+    for key in keys {
+        let (mine, theirs) = (here.get(key), there.get(key));
+        let chosen = match &base {
+            Some(base) if base.get(key) == theirs => mine,
+            Some(_) => theirs,
+            None => theirs.or(mine),
+        };
+        local_overridden |= mine.is_some() && chosen != mine;
+        let time = match (chosen == mine, chosen == theirs) {
+            (true, true) => here_at.get(key).max(there_at.get(key)),
+            (true, false) => here_at.get(key),
+            (false, _) => there_at.get(key),
+        };
+        if let Some(value) = chosen {
+            out.insert(key.clone(), value.clone());
+        }
+        if let Some(time) = time {
+            at.insert(key.clone(), Json::from(*time));
+        }
+    }
+    if !at.is_empty() {
+        out.insert(CHANGED_KEY.to_owned(), Json::Object(at));
+    }
+    let schema = schema_of(&here).max(schema_of(&there));
+    out.insert(SCHEMA_KEY.to_owned(), Json::from(schema));
+    stamp_schema(&mut out);
+    let bytes = if serde_json::from_slice::<Layer>(remote).is_ok_and(|r| r == out) {
+        remote.to_vec()
+    } else {
+        let mut bytes = serde_json::to_vec_pretty(&out).ok()?;
+        bytes.push(b'\n');
+        bytes
+    };
+    Some(Merged {
+        bytes,
+        local_overridden,
+    })
 }
 
 /// The setting keys whose value differs between two reads of one file (added, changed or
@@ -895,7 +968,7 @@ pub(crate) fn write_failed(cause: IoCause, detail: &dyn std::fmt::Display) -> Er
 mod tests {
     use serde_json::json;
 
-    use super::{Change, FileId, Store, SCHEMA_VERSION};
+    use super::{merge_files, Change, FileId, Store, SCHEMA_VERSION};
     use crate::settings::test_dir::TestDir;
     use crate::settings::{ConsoleId, GameKey};
 
@@ -1484,5 +1557,26 @@ mod tests {
             synced,
             json!({ "$schema": SCHEMA_VERSION, "audio.vol": 40, "future.thing": true, "video.scale": "fill" })
         );
+    }
+
+    #[test]
+    fn a_merge_keeps_each_sides_own_changes_with_their_times() {
+        let base = br#"{"$schema":6,"gone":1,"mine":1,"theirs":1}"#;
+        let mine = br#"{"$schema":6,"mine":2,"theirs":1,"$changed":{"gone":5,"mine":7}}"#;
+        let theirs = br#"{"$schema":6,"gone":1,"mine":1,"theirs":3,"$changed":{"theirs":9}}"#;
+
+        let merged = merge_files(Some(base), mine, theirs).unwrap();
+
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&merged.bytes).unwrap(),
+            json!({
+                "$schema": SCHEMA_VERSION,
+                "mine": 2,
+                "theirs": 3,
+                "$changed": {"gone": 5, "mine": 7, "theirs": 9},
+            })
+        );
+        assert!(merged.local_overridden, "`theirs` had another value here");
+        assert!(merge_files(None, b"not json", theirs).is_none());
     }
 }

@@ -84,7 +84,7 @@ const TAG_RAW: u8 = 1;
 /// A zero run shorter than this stays inside the literal bytes (a run costs two varints).
 const MIN_ZERO_RUN: usize = 8;
 
-/// `older` as a difference from `newer`, so that `decode_delta(&delta, newer) == older`.
+/// `older` as a difference from `newer`, which `apply_delta` turns back into `older`.
 ///
 /// Format: a tag byte, then pairs of (zero bytes skipped, literal count) as LEB128 varints,
 /// each pair followed by its literal bytes (`older ^ newer`). When the two have different
@@ -199,7 +199,8 @@ fn apply_delta(delta: &[u8], state: &mut Vec<u8>) -> bool {
 
 /// The older state from a difference made by [`encode_delta`] and the newer state.
 /// `None` when the difference is broken or was made against a state of another size.
-pub fn decode_delta(delta: &[u8], newer: &[u8]) -> Option<Vec<u8>> {
+#[cfg(test)]
+fn decode_delta(delta: &[u8], newer: &[u8]) -> Option<Vec<u8>> {
     let mut out = newer.to_vec();
     apply_delta(delta, &mut out).then_some(out)
 }
@@ -375,7 +376,8 @@ impl RewindBuffer {
     }
 
     /// Takes the newest state out (a copy); the one before it becomes the newest.
-    pub fn pop(&mut self) -> Option<Vec<u8>> {
+    #[cfg(test)]
+    fn pop(&mut self) -> Option<Vec<u8>> {
         self.step_back(<[u8]>::to_vec)
     }
 

@@ -20,6 +20,7 @@ use crate::close_flow::ExitStep;
 use crate::core::GameFiles;
 use crate::core_profile::StateLoadBlock;
 use crate::error::ErrorCode;
+use crate::frame::Frame;
 use crate::rewind::Rewind;
 use crate::saves::SlotMeta;
 use crate::speed_audio::{FastAudio, SpeedMeter};
@@ -397,7 +398,6 @@ impl<C: Core> EmuLoop<C> {
         self.shared.rumble.hold(self.paused || self.rewinding);
     }
 
-    /// A pacing restart: the next frame is due now, the FPS window and the diagnostics start over.
     /// The kept cheats to the core (an empty list clears them); said in the log when the core
     /// takes none and there were some to send.
     fn send_cheats(&mut self) {
@@ -409,6 +409,7 @@ impl<C: Core> EmuLoop<C> {
         }
     }
 
+    /// A pacing restart: the next frame is due now, the FPS window and the diagnostics start over.
     fn restart_pacing(&mut self, now: Instant) {
         self.next_frame = now;
         self.fps.restart(now);
@@ -658,7 +659,12 @@ impl<C: Core> EmuLoop<C> {
                 log::warn!("scrub: the game's state not kept, not scrubbing: {e:#}");
                 return;
             }
-            self.scrub = Some(Scrub { origin, back: 0 });
+            let frame = self.shared.frame.lock().clone();
+            self.scrub = Some(Scrub {
+                origin,
+                frame,
+                back: 0,
+            });
         }
         let Some(scrub) = &mut self.scrub else {
             return;
@@ -706,8 +712,24 @@ impl<C: Core> EmuLoop<C> {
         }
         if kept {
             self.set_unsaved(true);
+        } else {
+            // The pause's own picture too: the next save takes its thumbnail from it.
+            self.show(scrub.frame);
         }
         self.publish_rewind();
+    }
+
+    /// Puts `frame` back on screen as a new one (the renderer draws it again).
+    fn show(&self, frame: Frame) {
+        {
+            let mut shown = self.shared.frame.lock();
+            let seq = shown.seq.wrapping_add(1);
+            *shown = frame;
+            shown.seq = seq;
+        }
+        if let Some(wake) = self.shared.frame_wake.lock().as_ref() {
+            wake.notify();
+        }
     }
 
     fn set_fast_audio(&mut self, policy: FastAudio) {
@@ -731,9 +753,16 @@ impl<C: Core> EmuLoop<C> {
     /// process may be killed after this): waited for, after what is queued.
     fn flush(&mut self, now: Instant, done: Option<std::sync::mpsc::Sender<()>>) {
         self.io.sync();
-        // Failures are logged and sent as events; the next flush tries again.
-        let _ = self.exit_writes(ExitSave::Setting, |_| {});
+        let written = self.exit_writes(ExitSave::Setting, |_| {});
         self.sram.written(self.core.sram(), now);
+        // A state's failure has sent its own event; the in-game save's is sent here.
+        if let Err(error @ ErrorCode::SaveFileFailed { .. }) = written {
+            self.sram.retry(now);
+            self.shared.sram_failing.store(true, Ordering::SeqCst);
+            self.send(Event::Error { error });
+        } else {
+            self.shared.sram_failing.store(false, Ordering::SeqCst);
+        }
         if let Some(done) = done {
             // Nobody waits any more (timed out): nothing to tell.
             let _ = done.send(());
@@ -829,8 +858,11 @@ impl<C: Core> EmuLoop<C> {
 
     /// The in-game save, when it changed since the last write and is due ([`SramWatch::check`];
     /// `now_due`: at once, the game pausing): copied here, written by the worker (a failure is
-    /// logged; the next change or flush tries again).
+    /// said, and the save written again).
     fn write_sram_if_changed(&mut self, now: Instant, now_due: bool) {
+        if self.shared.sram_retry.swap(false, Ordering::SeqCst) {
+            self.sram.retry(now);
+        }
         if let Some(ram) = self.sram.check(self.core.sram(), now, now_due) {
             self.io.send(io::Job::Sram(ram));
         }
@@ -1070,6 +1102,13 @@ impl SramWatch {
         })
     }
 
+    /// The write failed: due again [`SRAM_FLUSH_EVERY`] from `now` (at once when the game
+    /// pauses, sooner when it changes the save again).
+    fn retry(&mut self, now: Instant) {
+        self.pending_since = Some(now);
+        self.changed = now + SRAM_FLUSH_EVERY;
+    }
+
     /// `ram` was just written by someone else (a flush): nothing pending.
     fn written(&mut self, ram: Option<&[u8]>, now: Instant) {
         *self = Self::new(ram, now);
@@ -1184,6 +1223,8 @@ fn nominal_fps(base: f64, speed: Speed) -> f64 {
 struct Scrub {
     /// The game's state at the pause: where it goes back to unless the moment shown is kept.
     origin: Vec<u8>,
+    /// The picture at the pause.
+    frame: Frame,
     /// Steps back in the rewind buffer shown now (0: the pause's own moment).
     back: usize,
 }
@@ -1230,12 +1271,21 @@ fn load_slot(
         .map_err(|_| ErrorCode::StateInvalid { slot })
 }
 
-/// Copies the in-game save on disk into a freshly loaded core.
-pub(super) fn load_sram(core: &mut impl Core, files: &GameFiles) {
-    if let (Some(ram), Ok(data)) = (core.sram_mut(), std::fs::read(&files.sram)) {
-        let n = ram.len().min(data.len());
-        ram[..n].copy_from_slice(&data[..n]);
-    }
+/// Copies the in-game save on disk into a freshly loaded core. No file is a new game; any other
+/// failure is an error: the game must not start, or its blank save would be written over the
+/// file.
+pub(super) fn load_sram(core: &mut impl Core, files: &GameFiles) -> std::io::Result<()> {
+    let Some(ram) = core.sram_mut() else {
+        return Ok(());
+    };
+    let data = match std::fs::read(&files.sram) {
+        Ok(data) => data,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    let n = ram.len().min(data.len());
+    ram[..n].copy_from_slice(&data[..n]);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1356,6 +1406,59 @@ mod tests {
 
     fn is_error(event: &Event, code: &ErrorCode) -> bool {
         matches!(event, Event::Error { error } if error == code)
+    }
+
+    #[test]
+    fn a_failed_write_of_the_in_game_save_is_said_once_and_made_again() {
+        let mut r = rig("loop-sram-retry");
+        r.lp.core.hold_sram = true;
+        r.lp.core.sram = 5u64.to_le_bytes().to_vec();
+        // A folder where the `.sav` goes: the write fails.
+        std::fs::create_dir_all(&r.files.sram).unwrap();
+        let failed = |events: Vec<Event>| {
+            events
+                .iter()
+                .filter(|e| {
+                    matches!(
+                        e,
+                        Event::Error {
+                            error: ErrorCode::SaveFileFailed { .. }
+                        }
+                    )
+                })
+                .count()
+        };
+        r.lp.step(r.at(1));
+        r.lp.step(r.at(3));
+        assert_eq!(failed(r.events()), 1);
+        // The retry fails too: not said again.
+        r.lp.step(r.at(4));
+        r.lp.step(r.at(35));
+        assert_eq!(failed(r.events()), 0);
+        std::fs::remove_dir(&r.files.sram).unwrap();
+        r.lp.step(r.at(36));
+        r.lp.step(r.at(70));
+        r.lp.io.sync();
+        assert_eq!(r.on_disk(&r.files.sram), Some(5));
+    }
+
+    #[test]
+    fn a_flush_that_cannot_write_the_in_game_save_says_so_and_writes_it_later() {
+        let mut r = rig("loop-sram-flush-fail");
+        r.frames(1);
+        r.lp.core.hold_sram = true;
+        std::fs::create_dir_all(&r.files.sram).unwrap();
+        r.cmd(Command::Flush(None));
+        assert!(r.events().iter().any(|e| matches!(
+            e,
+            Event::Error {
+                error: ErrorCode::SaveFileFailed { .. }
+            }
+        )));
+        std::fs::remove_dir(&r.files.sram).unwrap();
+        r.lp.step(r.at(31));
+        r.lp.io.sync();
+        assert_eq!(r.on_disk(&r.files.sram), Some(1));
     }
 
     #[test]
@@ -1628,7 +1731,10 @@ mod tests {
         assert_eq!(r.counter(), 40);
 
         r.cmd(Command::SetPaused(true));
+        r.lp.shared.frame.lock().width = 1;
         r.cmd(Command::Scrub(0.2));
+        // The picture the core draws for the moment shown.
+        r.lp.shared.frame.lock().width = 2;
         let shown = r.counter();
         assert!(shown < 40, "{shown}");
         assert_eq!(
@@ -1644,6 +1750,7 @@ mod tests {
         // A flush gives the game back as it was at the pause.
         r.cmd(Command::Flush(None));
         assert_eq!(r.counter(), 40);
+        assert_eq!(r.lp.shared.frame.lock().width, 1, "the pause's picture");
 
         // Scrubbed and resumed: the game goes on from the moment shown, the newer ones gone.
         r.cmd(Command::Scrub(0.2));

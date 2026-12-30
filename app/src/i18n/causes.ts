@@ -31,6 +31,7 @@ export const CAUSE_CODES: Record<CauseCode, CauseSet> = {
   notificationsWriteFailed: 'data',
   notificationsReadFailed: 'data',
   saveFileFailed: 'data',
+  saveReadFailed: 'saveReadFailed',
   saveSourceUnreadable: 'saveSourceUnreadable',
   screenshotFailed: 'data',
   screenshotsUnreadable: 'data',

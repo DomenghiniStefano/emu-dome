@@ -18,7 +18,7 @@ use libretro_sys::symbols::{
 };
 use libretro_sys::{
     retro_game_info, retro_game_info_ext, retro_system_av_info, retro_system_info,
-    RETRO_API_VERSION, RETRO_DEVICE_JOYPAD, RETRO_MEMORY_SAVE_RAM,
+    RETRO_API_VERSION, RETRO_DEVICE_JOYPAD, RETRO_MEMORY_RTC, RETRO_MEMORY_SAVE_RAM,
 };
 
 /// Why a game could not start, as the interface needs it to say what to do (mapped to an
@@ -58,6 +58,9 @@ pub enum StartError {
     /// document read through its descriptor whose path the system will not open again (Android
     /// 17, some providers): refused before the core sees it.
     GameNeedsPath,
+    /// The game's in-game save (`.sav`) is there and could not be read: the game does not
+    /// start, since the core's blank save would be written over it.
+    SaveReadFailed { cause: IoCause, detail: String },
 }
 
 impl std::fmt::Display for StartError {
@@ -79,6 +82,9 @@ impl std::fmt::Display for StartError {
                 f,
                 "the core opens the game by its path, and this document cannot be opened by path"
             ),
+            StartError::SaveReadFailed { detail, .. } => {
+                write!(f, "cannot read the in-game save: {detail}")
+            }
             StartError::SaveFolderUnavailable { folder, detail, .. } => {
                 write!(
                     f,
@@ -360,8 +366,30 @@ impl LoadedCore {
         unsafe {
             let ptr = (self.get_memory_data)(RETRO_MEMORY_SAVE_RAM) as *mut u8;
             let len = (self.get_memory_size)(RETRO_MEMORY_SAVE_RAM);
+            // The size first: mGBA answers another pointer for a clock that is not there.
+            let clock_len = (self.get_memory_size)(RETRO_MEMORY_RTC);
+            let len = match clock_len {
+                0 => len,
+                _ => with_clock(
+                    ptr,
+                    len,
+                    (self.get_memory_data)(RETRO_MEMORY_RTC) as *const u8,
+                    clock_len,
+                ),
+            };
             (!ptr.is_null() && len > 0).then_some((ptr, len))
         }
+    }
+}
+
+/// The length of the game's save: the save memory at `ptr`, and the cartridge's clock (GB
+/// MBC3) when the core keeps it right after, as mGBA does. Saved together, the clock is the
+/// footer other emulators write after the save; mGBA reads it back at the first frame.
+fn with_clock(ptr: *const u8, len: usize, clock: *const u8, clock_len: usize) -> usize {
+    if !ptr.is_null() && clock == ptr.wrapping_add(len) {
+        len + clock_len
+    } else {
+        len
     }
 }
 
@@ -589,9 +617,20 @@ mod tests {
     use std::ffi::CStr;
     use std::path::Path;
 
-    use super::{GameContent, StartError};
+    use super::{with_clock, GameContent, StartError};
     use crate::error::IoCause;
     use crate::settings::test_dir::TestDir;
+
+    #[test]
+    fn a_cartridge_clock_after_the_save_memory_is_part_of_the_save() {
+        let memory = [0u8; 16];
+        let ptr = memory.as_ptr();
+        assert_eq!(with_clock(ptr, 8, ptr.wrapping_add(8), 4), 12);
+        // Elsewhere (another core's own buffer), or no pointer: the save alone.
+        assert_eq!(with_clock(ptr, 8, ptr.wrapping_add(12), 4), 8);
+        assert_eq!(with_clock(ptr, 8, std::ptr::null(), 4), 8);
+        assert_eq!(with_clock(std::ptr::null(), 0, std::ptr::null(), 4), 0);
+    }
 
     /// A 3DS game is 0.5-4 GB: for a `need_fullpath` core the host passes the path only and
     /// never reads the file. The reader here stands for the 1 GB file: calling it fails the test.

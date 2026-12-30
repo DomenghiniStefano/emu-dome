@@ -909,6 +909,7 @@
     "saveGameOpen": "The game is open. Try closing it and repeating the operation.",
     "saveImportInvalid": "Unsupported save format. Accepted: .sav, .dsv, .duc.",
     "saveFileFailed": "Error accessing the save file. {cause}",
+    "saveReadFailed": "Error reading the in-game save: the game didn’t start, and the save file is left as it was. {cause}",
     "saveSourceUnreadable": "{cause}",
     "gameUnidentified": "Not recognised as a game for this console: the file may be incomplete, damaged or renamed. Try another copy.",
     "gameEncrypted": "The file is an encrypted 3DS game, which EmuDome can’t open.",
@@ -944,6 +945,7 @@
     "cloudQuotaFull": "Google Drive is full, so nothing was uploaded. Try freeing some space and syncing again.",
     "cloudDownloadNoRoom": "Not enough space on this device: {needed} needed, {free} free. Try freeing some space.",
     "cloudRequestFailed": "Google Drive refused the request. Nothing was lost. Try later.",
+    "cloudSendIncomplete": "Not every save was sent: a file changed during the upload. EmuDome tries again later.",
     "cloudIndexReadFailed": "Error reading the sync data: sync is paused, file unchanged. {cause}",
     "cloudCredentialsUnavailable": "Your Google sign-in can’t be stored on this computer. Try turning on your system’s keyring or password manager and signing in again.",
     "cloudLinkNotOpened": "Google Drive won’t open. Open it yourself (drive.google.com or the app) and look for the folder there.",
@@ -1011,6 +1013,11 @@
       "notFound": "Game file not found. Try checking it’s in its folder, or adding the folder again.",
       "permissionDenied": "Access to the file denied. Try choosing its folder again.",
       "other": "Game file unreadable, possibly damaged. Try another copy."
+    },
+    "saveReadFailed": {
+      "notFound": "Save file not found. Try opening the game again.",
+      "permissionDenied": "Access to the save file is denied. Try checking its permissions and opening the game again.",
+      "other": "The file may be in use by another program, or damaged. Try closing that program and opening the game again."
     },
     "saveFolderUnavailable": {
       "notFound": "EmuDome’s data folder not found. If it’s on a card or external drive, try connecting it and opening the game again.",
