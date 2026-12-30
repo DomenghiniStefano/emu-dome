@@ -189,15 +189,13 @@ pub enum Hotkey {
     Microphone,
 }
 
-/// Whether a hotkey does something yet. TypeScript: `HotkeyStatus` (generated).
+/// Which games a hotkey acts on. TypeScript: `HotkeyStatus` (generated).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "HotkeyStatus")]
 pub enum Status {
     /// It works.
     Active,
-    /// Its feature does not exist yet: the combo is listed and reserved, and does nothing.
-    Later,
     /// It works with Nintendo DS and 3DS games only (Trello #28): with any other game it does
     /// nothing.
     DualScreen,
@@ -250,7 +248,7 @@ impl Hotkey {
         Hotkey::ALL.into_iter().find(|h| h.id() == id)
     }
 
-    /// Whether the hotkey does something yet. The router never fires the [`Status::Later`] ones.
+    /// Which games the hotkey acts on.
     pub fn status(self) -> Status {
         match self {
             Hotkey::ToggleMenu
@@ -312,9 +310,8 @@ pub const DEFAULT_MODIFIER: Button = Button::L3;
 /// Default combos, modifier + button → action, in [`Hotkey::ALL`] order, every hotkey but
 /// [`Hotkey::Microphone`], which has none: the 15 other positions all have one (the user gives it
 /// one in C03, `pad.combos`; the keyboard has M). Each fires once per
-/// press of the button; the rows whose [`Hotkey::status`] is [`Status::Later`] are reserved and
-/// do nothing ([`Status::DualScreen`] ones act on DS and 3DS games only). The Guide button alone also toggles the menu (it is not a RetroPad button, see
-/// [`PadInput`]). Fullscreen has no combo: keyboard F11 and the quick menu only.
+/// press of the button; the [`Status::DualScreen`] ones act on DS and 3DS games only. The Guide
+/// button alone also toggles the menu (it is not a RetroPad button, see [`PadInput`]). Fullscreen has no combo: keyboard F11 and the quick menu only.
 pub const DEFAULT_COMBOS: &[(Button, Hotkey)] = &[
     // Fallback for when Steam or the Xbox Game Bar take the Guide button.
     (Button::Start, Hotkey::ToggleMenu),
@@ -517,13 +514,7 @@ impl Router {
 
         if modifier_held {
             for &(button, hotkey) in &self.bindings.combos {
-                // A reserved row (feature still to come) does nothing: its button only stays
-                // away from the game, like any button held with the modifier.
-                let reserved = hotkey.status() == Status::Later;
-                if pressed & button.bit() == 0
-                    || reserved
-                    || (ui_has_input && !hotkey.works_in_ui())
-                {
+                if pressed & button.bit() == 0 || (ui_has_input && !hotkey.works_in_ui()) {
                     continue;
                 }
                 actions.push(Action::Press(hotkey));
@@ -1247,7 +1238,6 @@ mod tests {
             .filter(|h| h.status() == Status::Active)
             .count();
         assert_eq!(active, 12);
-        assert!(Hotkey::ALL.iter().all(|h| h.status() != Status::Later));
     }
 
     #[test]

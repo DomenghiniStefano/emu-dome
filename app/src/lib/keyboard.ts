@@ -18,7 +18,7 @@ export interface KeyShortcut {
   /** `KeyboardEvent.code`. */
   code: string
   action: KeyAction
-  /** Reserved keys (`later`) are listed and do nothing until their feature exists. */
+  /** `dualScreen`: with DS and 3DS games only. */
   status: HotkeyStatus
 }
 
@@ -31,10 +31,10 @@ export interface KeyShortcut {
  */
 export const KEYBOARD_SHORTCUTS = table as readonly KeyShortcut[]
 
-/** The working shortcut of a key, if it has one (`dualScreen` ones work: Rust does nothing with
- * them for a one-screen game). */
+/** The shortcut of a key, if it has one (`dualScreen` ones too: Rust does nothing with them for a
+ * one-screen game). */
 export function keyShortcut(code: string): KeyShortcut | undefined {
-  return KEYBOARD_SHORTCUTS.find(k => k.code === code && k.status !== 'later')
+  return KEYBOARD_SHORTCUTS.find(k => k.code === code)
 }
 
 /** One line of a shortcut list: the previous / next slot pair shares one line («Cambia slot»). */

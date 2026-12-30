@@ -133,12 +133,12 @@ pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
     },
 ];
 
-/// The working shortcut of a key, if it has one. A [`Status::DualScreen`] one works: the shell
+/// The shortcut of a key, if it has one. A [`Status::DualScreen`] one is found too: the shell
 /// does nothing with it for a one-screen game, as for the controller's combo.
 pub fn shortcut(code: &str) -> Option<KeyAction> {
     KEYBOARD_SHORTCUTS
         .iter()
-        .find(|k| k.code == code && k.action.status() != Status::Later)
+        .find(|k| k.code == code)
         .map(|k| k.action)
 }
 

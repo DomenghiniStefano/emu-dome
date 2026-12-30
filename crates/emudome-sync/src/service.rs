@@ -1207,8 +1207,9 @@ impl<D: DriveApi> CloudService<D> {
                 drop(live);
                 self.log_activity(Activity::Worked);
             }
-            Err(SyncError::Cancelled) => {
-                log::info!("cloud: stopped by the user ({game:?})");
+            // Neither is something wrong with Drive: the status keeps no error.
+            Err(e @ (SyncError::Cancelled | SyncError::GameOpen)) => {
+                log::info!("cloud: {e} ({game:?})");
             }
             Err(e) => {
                 let code = ErrorCode::from(e.clone());
@@ -3069,7 +3070,8 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     /// The answer to G04 for every file of `game` in conflict. A file that changed since the
-    /// question is left for the next sync (asked again then).
+    /// question is left for the next sync (asked again then). A game opening or open meanwhile
+    /// ends it with [`SyncError::GameOpen`]: not applied, the question stays.
     pub async fn resolve(
         &self,
         prefs: &Prefs,
@@ -3095,7 +3097,7 @@ impl<D: DriveApi> CloudService<D> {
             };
             // A game opening or open reads these files: the question stays for later.
             let Some(on) = self.take_closed(&game.key) else {
-                return Ok(0);
+                return Err(SyncError::GameOpen);
             };
             let device = self.device(&self.index)?;
             let area = self.game_area(game, prefs, game.play_time)?;
@@ -3110,7 +3112,7 @@ impl<D: DriveApi> CloudService<D> {
             let drive = Stoppable::new(&self.drive, &on.stop);
             let mut syncer = Syncer::new(&drive, &self.index, device).with_titles(&titles);
             let steps = match syncer.plan(&area).await {
-                Err(_) if on.stopped() => return Ok(0),
+                Err(_) if on.stopped() => return Err(SyncError::GameOpen),
                 result => result?,
             };
             for file in &files {
@@ -3120,11 +3122,12 @@ impl<D: DriveApi> CloudService<D> {
                 };
                 match syncer.resolve_step(&area, step, keep, now).await {
                     // The game opened meanwhile and cut the answer: asked again.
-                    Err(_) if on.stopped() => return Ok(0),
+                    Err(_) if on.stopped() => return Err(SyncError::GameOpen),
                     result => result?,
                 };
             }
-            // What is still in conflict now (changed since the question, or a new one).
+            // What is still in conflict now (changed since the question, or a new one). Cut here,
+            // the answer is already applied: only this look for newer changes waits.
             let left: Vec<Conflict> = match syncer.run(&area, Direction::Pull).await {
                 Err(_) if on.stopped() => return Ok(0),
                 result => result?.conflicts,

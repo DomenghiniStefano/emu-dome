@@ -100,10 +100,10 @@ export const TOOLS: readonly ToolDef[] = [
 export const TOOL_IDS: readonly ToolId[] = TOOLS.map(t => t.id)
 const isTool = (v: unknown): v is ToolId => TOOL_IDS.includes(v as ToolId)
 
-/** `KeyboardEvent.code` of the working shortcut of an action, if it has one. */
+/** `KeyboardEvent.code` of the shortcut of an action, if it has one. */
 export function shortcutCode(action: KeyAction | null): string | null {
   if (action === null) return null
-  return KEYBOARD_SHORTCUTS.find(k => k.action === action && k.status !== 'later')?.code ?? null
+  return KEYBOARD_SHORTCUTS.find(k => k.action === action)?.code ?? null
 }
 
 export interface ToolContext {

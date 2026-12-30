@@ -1,7 +1,7 @@
 //! The sync index: what this device last synced, one JSON file (`<app data>/sync/index.json`).
 //!
 //! `{ "$schema": 1, "deviceId": "...", "files": { "<path>": { "id", "md5", "modified", "size" } },
-//! "changesToken": "...", "root": { "id", "name" } }` plus any key a newer version wrote (kept).
+//! "root": { "id", "name" } }` plus any key another version wrote (kept).
 //! `<path>` is the file's place under EmuDome's folder on Drive (`gba/<hex>/game.sav`,
 //! `settings/global.json`): the game's key, never a ROM path (rule 2). An entry says: at the
 //! last sync, the local file and the Drive file `id` both had `md5`; it is the base of the
@@ -26,8 +26,7 @@
 //! never uploaded.
 //!
 //! So does EmuDome's folder on Drive (`"root": { "id", "name" }`, [`crate::root`]): the folder the
-//! entries' paths are under. Remembering another folder forgets the entries and the changes
-//! token in the same write ([`SyncIndex::set_root`]).
+//! entries' paths are under. Remembering another folder forgets the entries in the same write ([`SyncIndex::set_root`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -75,8 +74,6 @@ struct Data {
     device_id: Option<String>,
     #[serde(default)]
     files: BTreeMap<String, Entry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    changes_token: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     root: Option<RootFolder>,
     /// Anything else a newer version wrote.
@@ -228,28 +225,14 @@ impl SyncIndex {
         Ok(id)
     }
 
-    /// The `changes.list` page token of the last sync.
-    pub fn changes_token(&self) -> Option<String> {
-        self.inner().data.changes_token.clone()
-    }
-
-    pub fn set_changes_token(&self, token: &str) -> Result<(), SyncError> {
-        let mut inner = self.inner();
-        inner.readable()?;
-        let before = inner.data.changes_token.replace(token.to_owned());
-        inner
-            .save()
-            .inspect_err(|_| inner.data.changes_token = before)
-    }
-
     /// EmuDome's folder on Drive as last found or chosen.
     pub fn root(&self) -> Option<RootFolder> {
         self.inner().data.root.clone()
     }
 
-    /// Remembers `root` as EmuDome's folder. With `keep_base` false the entries and the changes
-    /// token are forgotten in the same write: they describe another folder's files, and with no
-    /// base two sides that differ are a conflict the user is asked about, never an overwrite.
+    /// Remembers `root` as EmuDome's folder. With `keep_base` false the entries are forgotten in
+    /// the same write: they describe another folder's files, and with no base two sides that
+    /// differ are a conflict the user is asked about, never an overwrite.
     pub fn set_root(&self, root: RootFolder, keep_base: bool) -> Result<(), SyncError> {
         let mut inner = self.inner();
         inner.readable()?;
@@ -257,25 +240,17 @@ impl SyncIndex {
             return Ok(());
         }
         let before_root = inner.data.root.replace(root);
-        let (before_files, before_token) = if keep_base {
-            (None, None)
-        } else {
-            (
-                Some(std::mem::take(&mut inner.data.files)),
-                inner.data.changes_token.take(),
-            )
-        };
+        let before_files = (!keep_base).then(|| std::mem::take(&mut inner.data.files));
         inner.save().inspect_err(|_| {
             inner.data.root = before_root;
             if let Some(files) = before_files {
                 inner.data.files = files;
-                inner.data.changes_token = before_token;
             }
         })
     }
 
     /// Forgets the entries of every game (`<console>/<hex>/…`) in one write; the settings and the
-    /// library lists keep theirs, and so do the root and the changes token. For saves that are
+    /// library lists keep theirs, and so does the root. For saves that are
     /// other bytes than the ones synced (another folder of saves taken as it is): with no base,
     /// a side that differs from Drive is a conflict the user is asked about, never a push of
     /// older saves over newer ones. How many entries went.
@@ -436,19 +411,16 @@ mod tests {
         index.set("gba/1a/game.sav", entry("aa")).unwrap();
         let device = index.device_id().unwrap();
         assert_eq!(index.device_id().unwrap(), device, "made once");
-        index.set_changes_token("42").unwrap();
         let json = on_disk(&dir);
         assert_eq!(json["$schema"], json!(1));
         assert_eq!(json["future"], json!([1]));
         assert_eq!(json["deviceId"], json!(device));
-        assert_eq!(json["changesToken"], json!("42"));
         assert_eq!(
             json["files"]["gba/1a/game.sav"],
             json!({ "id": "id1", "md5": "aa", "modified": 5, "size": 3 })
         );
         let again = SyncIndex::open(&dir.path("sync"));
         assert_eq!(again.get("gba/1a/game.sav"), Some(entry("aa")));
-        assert_eq!(again.changes_token().as_deref(), Some("42"));
 
         again.set("gba/1a/slot1.state", entry("bb")).unwrap();
         again.set("gba/1b/game.sav", entry("cc")).unwrap();
@@ -517,7 +489,6 @@ mod tests {
         let dir = TestDir::new("index-root");
         let index = SyncIndex::open(&dir.path("sync"));
         index.set("gba/1a/game.sav", entry("aa")).unwrap();
-        index.set_changes_token("7").unwrap();
         let root = |id: &str, name: &str| RootFolder {
             id: id.into(),
             name: name.into(),
@@ -529,10 +500,9 @@ mod tests {
             on_disk(&dir)["root"],
             json!({ "id": "r1", "name": "EmuDome" })
         );
-        // Another folder: the base and the changes token go in the same write.
+        // Another folder: the base goes in the same write.
         index.set_root(root("r2", "Giochi"), false).unwrap();
         assert!(!index.has_entries());
-        assert_eq!(index.changes_token(), None);
         let again = SyncIndex::open(&dir.path("sync"));
         assert_eq!(again.root(), Some(root("r2", "Giochi")));
         assert_eq!(again.get("gba/1a/game.sav"), None);

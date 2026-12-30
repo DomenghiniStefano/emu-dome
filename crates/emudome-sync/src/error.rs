@@ -62,6 +62,8 @@ pub enum SyncError {
     TimedOut(String),
     /// A save to send changed (here or on Drive) while the push ran: not everything went.
     ChangedWhileSending,
+    /// The game is opening or open: its files are in use, the action was not done.
+    GameOpen,
 }
 
 impl SyncError {
@@ -131,6 +133,7 @@ impl fmt::Display for SyncError {
             SyncError::Cancelled => f.write_str("stopped by the user"),
             SyncError::TimedOut(d) => write!(f, "no answer in time: {d}"),
             SyncError::ChangedWhileSending => f.write_str("a save changed while it was sent"),
+            SyncError::GameOpen => f.write_str("the game is opening or open"),
         }
     }
 }
@@ -171,6 +174,7 @@ impl From<SyncError> for ErrorCode {
             | SyncError::SignInUnsupported
             | SyncError::AccessExpired
             | SyncError::ChangedWhileSending
+            | SyncError::GameOpen
             | SyncError::QuotaFull { .. }
             | SyncError::NoRoom { .. }
             | SyncError::Cancelled => {}
@@ -200,6 +204,7 @@ impl From<SyncError> for ErrorCode {
             SyncError::Cancelled => ErrorCode::CloudCancelled,
             SyncError::TimedOut(_) => ErrorCode::CloudTimedOut,
             SyncError::ChangedWhileSending => ErrorCode::CloudSendIncomplete,
+            SyncError::GameOpen => ErrorCode::SaveGameOpen,
         }
     }
 }
@@ -319,6 +324,7 @@ mod tests {
                 json!({ "code": "cloudCredentialsUnavailable" }),
             ),
             (SyncError::Cancelled, json!({ "code": "cloudCancelled" })),
+            (SyncError::GameOpen, json!({ "code": "saveGameOpen" })),
             (
                 SyncError::TimedOut("the games on Drive".into()),
                 json!({ "code": "cloudTimedOut" }),

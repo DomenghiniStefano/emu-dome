@@ -57,7 +57,7 @@ pub fn wait_after(e: &SyncError) -> Wait {
         | SyncError::SignInFailed(..)
         | SyncError::SignInUnsupported
         | SyncError::AccessExpired => Wait::SignIn,
-        SyncError::Cancelled => Wait::No,
+        SyncError::Cancelled | SyncError::GameOpen => Wait::No,
     }
 }
 

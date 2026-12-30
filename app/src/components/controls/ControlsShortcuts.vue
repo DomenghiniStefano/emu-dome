@@ -189,7 +189,6 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
             controller
             :cancel-key="t('flow.hintHome')"
             :modified="r.pos !== r.default"
-            :soon="r.status === 'later'"
             :nds-only="r.status === 'dualScreen' && dsAlone(r.hotkey)"
             :warning="refused === r.hotkey ? refusedText : undefined"
             :resolve="conflict && conflict.id === r.hotkey ? resolveText : undefined"

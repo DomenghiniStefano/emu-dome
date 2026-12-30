@@ -110,23 +110,21 @@ export function useSearchSources() {
 
   const actions = computed<ActionItem[]>(() => {
     const key = (action: KeyAction) => {
-      const k = KEYBOARD_SHORTCUTS.find(s => s.action === action && s.status !== 'later')
+      const k = KEYBOARD_SHORTCUTS.find(s => s.action === action)
       // TV: the controller's combo (frame r06-x01-t), the keyboard being out of reach on the sofa.
       return k && keyboardKeys.value && !uiMode.tv ? [keyName(k.code)] : null
     }
-    const fromPad: ActionItem[] = combos.value
-      .filter(c => c.status !== 'later')
-      .map(c => ({
-        kind: 'action',
-        id: c.hotkey,
-        name: hotkeyName(c.hotkey),
-        keys:
-          key(c.hotkey) ??
-          (c.pos && padded.value
-            ? [posName(family.value, modifier.value, false), posName(family.value, c.pos, false)]
-            : []),
-        reason: reasonOf(c.hotkey),
-      }))
+    const fromPad: ActionItem[] = combos.value.map(c => ({
+      kind: 'action',
+      id: c.hotkey,
+      name: hotkeyName(c.hotkey),
+      keys:
+        key(c.hotkey) ??
+        (c.pos && padded.value
+          ? [posName(family.value, modifier.value, false), posName(family.value, c.pos, false)]
+          : []),
+      reason: reasonOf(c.hotkey),
+    }))
     return [
       ...fromPad,
       {

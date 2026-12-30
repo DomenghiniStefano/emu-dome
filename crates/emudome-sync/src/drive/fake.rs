@@ -1,5 +1,5 @@
 //! [`DriveApi`] in memory, for the tests of the sync logic (and of the app later): files with
-//! content, `appProperties`, md5, a modification clock, a quota, the changes log, and failure
+//! content, `appProperties`, md5, a modification clock, a quota, and failure
 //! injection (offline from the n-th call on). A failed call changes nothing, as on Drive.
 
 use std::collections::BTreeMap;
@@ -12,8 +12,8 @@ use parking_lot::Mutex;
 
 use super::rest::{MULTIPART_MAX, PIECE};
 use super::{
-    md5_hex, upload_target, Account, Change, ChangesPage, Content, Downloaded, DriveApi,
-    PendingUpload, Properties, Quota, RemoteFile, ROOT,
+    md5_hex, upload_target, Account, Content, Downloaded, DriveApi, PendingUpload, Properties,
+    Quota, RemoteFile, ROOT,
 };
 use crate::time::now_ms;
 use crate::SyncError;
@@ -49,8 +49,6 @@ struct State {
     next_id: u64,
     /// Unix ms of the next write; every write moves it on by a second.
     clock: u64,
-    /// File ids in the order they changed (`changes.list`); a token is an index into it.
-    log: Vec<(String, bool)>,
     /// Calls still answered before going offline; `None`: always online.
     calls_left: Option<usize>,
     /// Calls made so far (refused ones too): what a run costs in requests.
@@ -169,7 +167,6 @@ impl FakeDrive {
             e.file.size = Some(content.len() as u64);
             e.file.modified = now;
         }
-        state.log.push((id.to_owned(), false));
     }
 
     /// Another device's write landing right before the next `get` of `id`: between a plan and
@@ -208,7 +205,6 @@ impl FakeDrive {
         if let Some(e) = state.files.get_mut(id) {
             e.file.parents = vec![parent.to_owned()];
         }
-        state.log.push((id.to_owned(), false));
     }
 
     /// Renames a file or folder as the user would on drive.google.com.
@@ -217,7 +213,6 @@ impl FakeDrive {
         if let Some(e) = state.files.get_mut(id) {
             e.file.name = name.to_owned();
         }
-        state.log.push((id.to_owned(), false));
     }
 
     /// Moves a file to the trash as the user would: gone for the app, as [`DriveApi::trash`].
@@ -226,14 +221,12 @@ impl FakeDrive {
         if let Some(entry) = state.files.remove(id) {
             state.trashed.push(entry.file);
         }
-        state.log.push((id.to_owned(), true));
     }
 
     /// Removes a file as another program would.
     pub fn remove(&self, id: &str) {
         let mut state = self.state.lock();
         state.files.remove(id);
-        state.log.push((id.to_owned(), true));
     }
 
     /// Every call of `method` from now on hangs, never answering (a request on a connection
@@ -365,7 +358,6 @@ impl State {
             file.size = Some(content.len() as u64);
         }
         let created = file.modified;
-        self.log.push((file.id.clone(), false));
         self.files.insert(
             file.id.clone(),
             Entry {
@@ -522,7 +514,6 @@ impl DriveApi for FakeDrive {
         e.file.name = name.to_owned();
         e.file.modified = now;
         let file = e.file.clone();
-        state.log.push((id.to_owned(), false));
         Ok(file)
     }
 
@@ -606,7 +597,6 @@ impl DriveApi for FakeDrive {
             .extend(props.iter().map(|(k, v)| (k.clone(), v.clone())));
         e.content = bytes;
         let file = e.file.clone();
-        state.log.push((id.to_owned(), false));
         Ok(file)
     }
 
@@ -692,7 +682,6 @@ impl DriveApi for FakeDrive {
             .remove(id)
             .ok_or_else(|| SyncError::NotFound(format!("file {id}")))?;
         state.trashed.push(entry.file);
-        state.log.push((id.to_owned(), true));
         Ok(())
     }
 
@@ -711,32 +700,6 @@ impl DriveApi for FakeDrive {
             email: Some("fake@example.com".into()),
         })
     }
-
-    async fn changes_start(&self) -> Result<String, SyncError> {
-        let state = self.enter("changes_start").await?;
-        Ok(state.log.len().to_string())
-    }
-
-    async fn changes(&self, token: &str) -> Result<ChangesPage, SyncError> {
-        let state = self.enter("changes").await?;
-        let from: usize = token
-            .parse()
-            .map_err(|_| SyncError::Request(format!("bad page token {token:?}")))?;
-        let mut changes: Vec<Change> = Vec::new();
-        for (id, removed) in state.log.iter().skip(from) {
-            changes.retain(|c| &c.file_id != id);
-            changes.push(Change {
-                file_id: id.clone(),
-                removed: *removed,
-                file: state.files.get(id).map(|e| e.file.clone()),
-            });
-        }
-        Ok(ChangesPage {
-            changes,
-            next_page: None,
-            new_start: Some(state.log.len().to_string()),
-        })
-    }
 }
 
 #[cfg(test)]
@@ -748,7 +711,6 @@ mod tests {
     #[tokio::test]
     async fn behaves_like_drive_for_what_the_sync_uses() {
         let d = FakeDrive::new();
-        let start = d.changes_start().await.unwrap();
         let root = d
             .create_folder(ROOT, "EmuDome", &Properties::new())
             .await
@@ -778,10 +740,6 @@ mod tests {
         assert_eq!(d.content(&c.id).unwrap(), b"two");
         assert_eq!(d.list(&root.id).await.unwrap().len(), 2);
         assert_eq!(d.quota().await.unwrap().usage, 6);
-        let page = d.changes(&start).await.unwrap();
-        assert_eq!(page.changes.len(), 3, "the folder, the file, its copy");
-        let page = d.changes(page.new_start.as_deref().unwrap()).await.unwrap();
-        assert!(page.changes.is_empty());
         assert!(matches!(
             d.create("nope", "x", &Properties::new(), Content::Bytes(vec![]))
                 .await,

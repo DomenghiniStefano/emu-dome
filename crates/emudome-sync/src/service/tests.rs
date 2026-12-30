@@ -454,12 +454,56 @@ async fn an_answer_to_a_conflict_leaves_the_files_of_a_game_that_is_open() {
     deck.save("game.sav", b"deck");
     d.pull_game(&prefs, &game()).await.unwrap();
     *playing.lock() = Some(key());
-    d.resolve(&prefs, &game(), Choice::Remote).await.unwrap();
+    assert_eq!(
+        d.resolve(&prefs, &game(), Choice::Remote).await,
+        Err(SyncError::GameOpen),
+        "an answer not applied is not a success"
+    );
     assert_eq!(deck.read("game.sav").unwrap(), b"deck");
     assert_eq!(d.status(ON).conflicts, vec![key()], "asked again");
+    assert_eq!(d.status(ON).error, None, "nothing wrong with Drive");
     *playing.lock() = None;
     d.resolve(&prefs, &game(), Choice::Remote).await.unwrap();
     assert_eq!(deck.read("game.sav").unwrap(), b"pc");
+}
+
+#[tokio::test]
+async fn a_game_opening_while_a_conflict_answer_runs_leaves_it_unanswered() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("answer-cut-pc");
+    let deck = Peer::new("answer-cut-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.push_game(&prefs, &game()).await.unwrap();
+    let d = Arc::new(deck.service(&drive, "Deck"));
+    d.pull_game(&prefs, &game()).await.unwrap();
+    pc.save("game.sav", b"pc");
+    s.push_game(&prefs, &game()).await.unwrap();
+    deck.save("game.sav", b"deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+
+    drive.hang_on(Some("download"));
+    let answering = {
+        let d = d.clone();
+        tokio::spawn(async move { d.resolve(&prefs, &game(), Choice::Remote).await })
+    };
+    tokio::time::timeout(PATIENCE, async {
+        while drive.hung() == 0 {
+            assert!(
+                !answering.is_finished(),
+                "the answer ended before the download"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the answer never reached the download");
+    d.leave_game(&key()).await;
+
+    assert_eq!(answering.await.unwrap(), Err(SyncError::GameOpen));
+    assert_eq!(deck.read("game.sav").unwrap(), b"deck");
+    assert_eq!(d.status(ON).conflicts, vec![key()]);
 }
 
 /// The kept files under `dir`, without the `.on-drive` notes that mark a copy Drive also holds.
@@ -2191,6 +2235,50 @@ async fn settings_changed_on_two_devices_are_merged_key_by_key() {
     let drives = serde_json::json!({"one": 4444, "two": 333});
     assert_eq!(settings_of(&deck.dir.path(global)), drives);
     assert!(kept_locally(&deck).contains(&serde_json::json!({"one": 55555, "two": 333})));
+}
+
+#[tokio::test]
+async fn settings_conflict_copies_keep_only_the_newest_few_of_each_file() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("settings-trim-pc");
+    let deck = Peer::new("settings-trim-deck");
+    let prefs = Prefs::default();
+    let (a, b) = (pc.service(&drive, "PC"), deck.service(&drive, "Deck"));
+    let global = "settings/global.json";
+    pc.dir.write(global, br#"{"one":0}"#);
+    a.sync_all(&prefs, &[], None).await.unwrap();
+    b.sync_all(&prefs, &[], None).await.unwrap();
+    // Older copies, as earlier merges left them: of this file and of another one.
+    for stamp in 1..=7 {
+        deck.dir.write(
+            &format!("settings/conflicts/{stamp}-Deck/global.json"),
+            format!(r#"{{"one":{stamp}}}"#).as_bytes(),
+        );
+    }
+    deck.dir
+        .write("settings/conflicts/1-Deck/console/gba.json", b"{}");
+
+    pc.dir.write(global, br#"{"one":100}"#);
+    a.sync_all(&prefs, &[], None).await.unwrap();
+    deck.dir.write(global, br#"{"one":200}"#);
+    b.sync_all(&prefs, &[], None).await.unwrap();
+
+    let kept = |p: &str| deck.dir.path(&format!("settings/conflicts/{p}")).exists();
+    // The one just made and the four newest before it.
+    for stamp in 4..=7 {
+        assert!(kept(&format!("{stamp}-Deck/global.json")), "{stamp}");
+    }
+    for stamp in 2..=3 {
+        assert!(!kept(&format!("{stamp}-Deck")), "{stamp}: file and folder");
+    }
+    assert!(!kept("1-Deck/global.json"));
+    assert!(kept("1-Deck/console/gba.json"), "another file's copy stays");
+    let copies = fs::read_dir(deck.dir.path("settings/conflicts"))
+        .unwrap()
+        .flatten()
+        .filter(|d| d.path().join("global.json").is_file())
+        .count();
+    assert_eq!(copies, 5);
 }
 
 #[tokio::test]

@@ -12,7 +12,7 @@ export type ComboRow = { hotkey: HotkeyId,
  */
 pos: Pos | null, default: Pos | null, 
 /**
- * Whether it works yet; reserved rows are listed and do nothing.
+ * Which games it works with.
  */
 status: HotkeyStatus, 
 /**

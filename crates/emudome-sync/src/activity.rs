@@ -48,7 +48,7 @@ pub fn problem_of(e: &SyncError) -> Option<SyncProblem> {
         | SyncError::GameUnreadable { .. }
         | SyncError::IndexReadFailed(..)
         | SyncError::Credentials(_) => Some(SyncProblem::Device),
-        SyncError::Cancelled | SyncError::ChangedWhileSending => None,
+        SyncError::Cancelled | SyncError::ChangedWhileSending | SyncError::GameOpen => None,
     }
 }
 

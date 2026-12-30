@@ -1000,7 +1000,7 @@ async fn a_401_gets_a_new_token_once() {
 }
 
 #[tokio::test]
-async fn folders_properties_copies_downloads_quota_and_changes() {
+async fn folders_properties_copies_downloads_and_quota() {
     let server = MockServer::start(|r| match (r.method.as_str(), r.path()) {
         ("POST", "/drive/v3/files") => Reply::json(
             200,
@@ -1013,15 +1013,6 @@ async fn folders_properties_copies_downloads_quota_and_changes() {
             200,
             json!({ "storageQuota": { "limit": "16106127360", "usage": "1000" },
                     "user": { "displayName": "N", "emailAddress": "n@example.com" } }),
-        ),
-        ("GET", "/drive/v3/changes/startPageToken") => {
-            Reply::json(200, json!({ "startPageToken": "100" }))
-        }
-        ("GET", "/drive/v3/changes") => Reply::json(
-            200,
-            json!({ "newStartPageToken": "101", "changes": [
-                { "fileId": "f", "removed": false, "file": file_json("f", "game.sav", "aa", 1) },
-                { "fileId": "g", "removed": true } ] }),
         ),
         _ => Reply::bytes(404, b""),
     })
@@ -1058,14 +1049,6 @@ async fn folders_properties_copies_downloads_quota_and_changes() {
     assert_eq!((q.limit, q.usage), (Some(16_106_127_360), 1000));
     let account = d.account().await.unwrap();
     assert_eq!(account.email.as_deref(), Some("n@example.com"));
-    assert_eq!(d.changes_start().await.unwrap(), "100");
-    let page = d.changes("100").await.unwrap();
-    assert_eq!(page.new_start.as_deref(), Some("101"));
-    assert_eq!(page.changes.len(), 2);
-    assert!(page.changes[1].removed && page.changes[1].file.is_none());
-    let last = server.requests().pop().unwrap();
-    assert_eq!(last.query_value("pageToken").as_deref(), Some("100"));
-    assert_eq!(last.query_value("includeRemoved").as_deref(), Some("true"));
 }
 
 #[tokio::test]

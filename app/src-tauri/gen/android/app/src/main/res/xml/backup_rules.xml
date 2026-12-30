@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: what Auto Backup leaves out (Android 12+: data_extraction_rules.xml, keep
+     the two lists the same). Everything not listed is still backed up: saves, settings, library.
+     What is left out describes this device only (docs/android.md «Backup»). -->
+<full-backup-content>
+    <!-- The sync's device id and what it last synced: restored on a second phone, both would be one
+         device to EmuDome's markers, conflicts and library lists. -->
+    <exclude domain="root" path="sync" />
+    <!-- The per-device settings, never synced either. -->
+    <exclude domain="root" path="local-settings" />
+    <!-- Folder permissions held on this device. -->
+    <exclude domain="root" path="library/held-trees.json" />
+    <!-- A Google grant given on this device, a notification permission asked on it. -->
+    <exclude domain="sharedpref" path="emudome-cloud.xml" />
+    <exclude domain="sharedpref" path="emudome-notifications.xml" />
+</full-backup-content>
