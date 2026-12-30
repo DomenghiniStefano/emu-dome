@@ -130,7 +130,7 @@ function onClose(e: Event) {
 </script>
 
 <template>
-  <span ref="anchor" :class="POPOVER_ANCHOR">
+  <span ref="anchor" data-slot="ed-popover-anchor" :class="POPOVER_ANCHOR">
     <Primitive
       v-if="opener === undefined"
       as-child
