@@ -12,10 +12,11 @@ export const GameRowKind = {
 } as const
 export type GameRowKind = (typeof GameRowKind)[keyof typeof GameRowKind]
 
-/** A game row: cover and text 16 apart; the ring inside the whole row while its link has the
- * focus; the separator after the 48 cover. */
+/** A game row: cover and text 16 apart, both centred in the row (its link fills ListItem's default
+ * slot, which ListItem would take for running text and top-align); the ring inside the whole row
+ * while its link has the focus; the separator after the 48 cover. */
 export const GAMEROW =
-  'gap-4 lead-after-lead:before:left-(--gamerow-rule) gamerow-focus:outline-solid gamerow-focus:outline-(length:--d-ring) gamerow-focus:-outline-offset-(--d-ring) gamerow-focus:outline-focus-ring'
+  'items-center gap-4 lead-after-lead:before:left-(--gamerow-rule) gamerow-focus:outline-solid gamerow-focus:outline-(length:--d-ring) gamerow-focus:-outline-offset-(--d-ring) gamerow-focus:outline-focus-ring'
 
 /** A row with «Scarica» in words (E02's list, a02-012): the name on two lines, and where the text
  * column would be under 64 (a 360 phone) the button goes on its own line, at the end: beside it the
@@ -41,10 +42,10 @@ export const GAMEROW_SUB_ICON = 'icon size-icon-sm text-ink-muted'
 /** «Gioca», a Low icon in `ink-muted`, in TV too (`.ed-gamerow .ed-item__trail .ed-btn--icon`). */
 export const GAMEROW_PLAY = 'text-ink-muted tv:text-ink-muted'
 
-/** A Saves row: the open game's mark of «where you are», as the Navigation's current section:
+/** A Saves row (centred, as GAMEROW): the open game's mark of «where you are», as the Navigation's current section:
  * `accent-text`, `--d-mark` wide, 24 tall, on the left edge. */
 export const GAMEROW_SAVES =
-  'aria-[current=true]:after:absolute aria-[current=true]:after:top-1/2 aria-[current=true]:after:left-0 aria-[current=true]:after:h-6 aria-[current=true]:after:w-(--d-mark) aria-[current=true]:after:-translate-y-1/2 aria-[current=true]:after:rounded-r-full aria-[current=true]:after:bg-accent-text'
+  'items-center aria-[current=true]:after:absolute aria-[current=true]:after:top-1/2 aria-[current=true]:after:left-0 aria-[current=true]:after:h-6 aria-[current=true]:after:w-(--d-mark) aria-[current=true]:after:-translate-y-1/2 aria-[current=true]:after:rounded-r-full aria-[current=true]:after:bg-accent-text'
 /** «Messo da parte» (frames r08-v01): on the desktop at the row's end; on the phone and in TV
  * under the sub line, 4 · 8 below it. One copy per place, the other not laid out. */
 export const GAMEROW_ASIDE_END = 'flex touch:hidden tv:hidden'
