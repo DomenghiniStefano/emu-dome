@@ -45,20 +45,6 @@ export function chosenSpeed(choices: SpeedChoice[], current: Speed): SpeedChoice
 }
 
 /**
- * G16 changed the speed of the mode in use: the speed the game must follow at once, else null.
- * Fast forward is checked first, as the menu always did.
- */
-export function followedSpeed(
-  current: Speed,
-  now: { ff: Speed; slow: Speed },
-  before: { ff: Speed; slow: Speed },
-): Speed | null {
-  if (!sameSpeed(now.ff, before.ff) && sameSpeed(current, before.ff)) return now.ff
-  if (!sameSpeed(now.slow, before.slow) && sameSpeed(current, before.slow)) return now.slow
-  return null
-}
-
-/**
  * «Veloce» / «Lento» as a toggle (the shortcuts', chosen from the search): the mode's
  * speed, or back to normal when the game already runs at it.
  */

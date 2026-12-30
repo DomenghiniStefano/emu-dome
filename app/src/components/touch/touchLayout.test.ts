@@ -5,7 +5,6 @@ import type { ConsoleId, TouchControlId, TouchLayout, TouchOrientation, TouchSet
 import {
   activeLayout,
   add,
-  defaultBand,
   defaultLayout,
   GRID_PX,
   isDualScreen,
@@ -35,6 +34,10 @@ import {
 } from './touchLayout'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
 import { touchShown } from './touchVisibility'
+
+/** The band a console's default keeps upright, CSS px: 0 but for the two-screen ones. */
+const defaultBand = (console: ConsoleId, o: TouchOrientation) =>
+  o === 'portrait' ? (console === 'nds' && 166) || (console === '3ds' && 272) || 0 : 0
 
 // The controls' own boxes at 100%, as the design system draws them (design-system/tokens/density.css
 // `[data-slot='ed-pad']`: `--pk-dpad`, `--pk-stick`, `--pk-face`, the shoulders `--pk-sh-w` ×

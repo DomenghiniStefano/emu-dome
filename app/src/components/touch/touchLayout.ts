@@ -244,11 +244,6 @@ function defaultsOf(console: ConsoleId, orientation: TouchOrientation): Defaults
   return { place: DEFAULTS[family][orientation] }
 }
 
-/** The band a two-screen console's default keeps upright, CSS px (0 for the others and on the
- * side): what `reservedBottom` measures on it with the design system's boxes. */
-export const defaultBand = (console: ConsoleId, orientation: TouchOrientation) =>
-  defaultsOf(console, orientation).band ?? 0
-
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 /** Fractions are stored with 4 decimals (`Layouts::to_items`). */
 const round4 = (v: number) => Math.round(v * 10_000) / 10_000

@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 import type { LibraryGame } from '@/emu'
+import { setErrorSink } from '@/lib/errors'
 import { ScopeKind } from '@/design-system/components/scope-bar'
 import { useRemapLevel } from './useRemapLevel'
 
@@ -66,6 +67,20 @@ describe('useRemapLevel', () => {
     first.resolve(answer('south'))
     await flush()
     expect(state().rows.value.map(r => r.source)).toEqual(['east'])
+  })
+
+  it('says when the open game cannot be asked, and goes on without it', async () => {
+    bindings.mockReset()
+    bindings.mockResolvedValue(answer('south'))
+    const sink = vi.fn()
+    setErrorSink(sink)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    gameScope.mockRejectedValueOnce('boom')
+    const state = setup()
+    await flush()
+    expect(sink).toHaveBeenCalledWith('boom')
+    expect(state().rows.value).toHaveLength(1)
+    setErrorSink(null)
   })
 
   it('«Un gioco» puts the console back on the game’s', async () => {

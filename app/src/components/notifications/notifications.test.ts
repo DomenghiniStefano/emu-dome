@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { Notice, Notification } from '@/emu'
 import {
   NoticeTone,
-  badgeText,
   filterCounts,
   filterNotices,
   isHistory,
@@ -202,16 +201,13 @@ describe('sections and filters', () => {
 })
 
 describe('the bell', () => {
-  it('counts the unread ones; the badge says 99+ past 99 and nothing at 0', () => {
+  it('counts the unread ones', () => {
     expect(
       unreadCount([
         note({ kind: 'gamesFound', count: 1 }),
         note({ kind: 'gamesFound', count: 1 }, { read: true }),
       ]),
     ).toBe(1)
-    expect(badgeText(0)).toBe('')
-    expect(badgeText(7)).toBe('7')
-    expect(badgeText(100)).toBe('99+')
   })
 
   it('under an hour: minutes ago; else the day and time', () => {

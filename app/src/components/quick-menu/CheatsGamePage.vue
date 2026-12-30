@@ -17,7 +17,7 @@ import {
 } from '@/design-system/components/empty-state'
 import { FieldNote } from '@/design-system/components/field'
 import { Note } from '@/design-system/components/labelled-block'
-import { cheatTitle, switched } from '@/components/details/cheatList'
+import { cheatTitle, codeLines, switched } from '@/components/details/cheatList'
 import { useCheatSaves } from '@/components/details/useCheatSaves'
 import { FocusMark } from './view'
 
@@ -27,7 +27,6 @@ const { t } = useI18n()
 const failWith = useErrorSink()
 
 const list = ref<Cheat[] | null>(null)
-const lines = (c: Cheat) => c.code.split('\n').filter(l => l.trim()).length
 const first = { [FocusMark.SubInitial]: '' }
 
 async function load() {
@@ -65,7 +64,7 @@ onMounted(load)
         :key="i"
         v-bind="i === 0 ? first : {}"
         :title="cheatTitle(c)"
-        :sub="t('qm.cheatLines', { n: lines(c) }, lines(c))"
+        :sub="t('qm.cheatLines', { n: codeLines(c.code) }, codeLines(c.code))"
         :model-value="c.enabled"
         no-more
         @update:model-value="on => turn(i, on)"

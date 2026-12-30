@@ -6,15 +6,13 @@
 // the phone's layout.
 // What it shows comes from Rust (`emu://input-display`), asked for only while it is on screen: the
 // buttons and sticks the core reads, whatever pressed them.
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { onScopeDispose, shallowRef, watch } from 'vue'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { emu, type InputDisplayState } from '@/emu'
-import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
+import { useOverlayPanel } from '@/composables/useOverlayPanel'
 import { report, reportError } from '@/lib/errors'
 import { latest } from '@/lib/latest'
-import { GLOBAL } from '@/lib/settingsModel'
 import type { GameSession } from '@/components/game/useGameSession'
-import { parsePlacement } from '@/components/key-table/keyTableGeometry'
 
 /** Nothing held, both sticks centred. */
 export const IDLE: InputDisplayState = {
@@ -24,48 +22,15 @@ export const IDLE: InputDisplayState = {
 }
 
 export function useInputDisplay(session: GameSession, enabled: () => boolean) {
-  /** Shown by the setting at the start, then by F8 and the ×. */
-  const shown = ref(false)
-  /** Where it sits: null the first time, until the user moves it. */
-  const placement = ref<KeyTablePlacement | null>(null)
+  const panel = useOverlayPanel(session, enabled, {
+    name: 'input display',
+    showKey: 'pad.inputdisp',
+    placeKey: 'pad.idplace',
+    defaultOn: false,
+  })
+  const { visible } = panel
   /** What the core reads now. */
   const state = shallowRef<InputDisplayState>(IDLE)
-  const visible = computed(
-    () => enabled() && session.game.value !== null && shown.value && !session.menuOpen.value,
-  )
-
-  // Rule 7: a newer start while the settings were read drops the older answer.
-  const loads = latest()
-  async function load() {
-    shown.value = false
-    if (!enabled()) return
-    const fresh = loads.next()
-    try {
-      const rows = await emu.settings.page('pad', GLOBAL)
-      if (!fresh()) return
-      const value = (key: string) => rows.find(r => r.key === key)?.value
-      placement.value = parsePlacement(value('pad.idplace'))
-      shown.value = value('pad.inputdisp') === true
-    } catch (e) {
-      // The settings cannot be read: the display stays hidden, F8 still shows it.
-      if (fresh()) console.warn('input display: the settings could not be read', e)
-    }
-  }
-  watch(session.launches, () => void load())
-
-  /** F8. */
-  function toggle() {
-    if (session.game.value) shown.value = !shown.value
-  }
-  /** The ×: for this game only. */
-  function hide() {
-    shown.value = false
-  }
-  /** A drag or a resize is over: kept on this device. */
-  function place(p: KeyTablePlacement) {
-    placement.value = p
-    report(emu.settings.set('pad.idplace', GLOBAL, JSON.stringify(p)))
-  }
 
   // Rust sends the input only while it is asked to. A start that a stop overtakes (the listener
   // still being set up) never asks.
@@ -99,7 +64,7 @@ export function useInputDisplay(session: GameSession, enabled: () => boolean) {
     if (visible.value) stop()
   })
 
-  return { visible, placement, state, toggle, hide, place }
+  return { ...panel, state }
 }
 
 export type InputDisplay = ReturnType<typeof useInputDisplay>
