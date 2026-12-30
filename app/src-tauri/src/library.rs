@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{mpsc, Arc};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use emudome_core::cover::{self, CoverView};
 use emudome_core::library::{
@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
+use crate::now_ms;
 use crate::play_clock::Sampler;
 use crate::settings::{self as app_settings, SettingsState};
 use crate::{AppState, GameInfo};
@@ -483,14 +484,6 @@ fn emit_scan(app: &AppHandle, event: ScanEvent) {
     }
 }
 
-fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .ok()
-        .and_then(|d| u64::try_from(d.as_millis()).ok())
-        .unwrap_or_default()
-}
-
 // ---- Scan ----
 
 /// A scan the user asked for ([`LibraryState::by_user`]).
@@ -642,6 +635,11 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
     let report = state.lib.lock().apply_scan(outcome, now_ms());
     let report = report.unwrap_or_else(|e| {
         log::error!("library scan not saved: {e:?}");
+        // Said to the user: «0 found» alone would read as an empty folder.
+        let error = emudome_core::Event::Error { error: e };
+        if let Err(e) = app.emit(crate::events::SESSION, error) {
+            log::warn!("the scan's failure not sent to the interface: {e}");
+        }
         ScanReport {
             found: 0,
             added: 0,
@@ -1115,6 +1113,26 @@ pub fn begin_play(app: &AppHandle, id: &GameKey, shared: Arc<Shared>) {
     emit_games(app, &state, &[id]);
     // The version launched last is its family's tile (#102).
     emit_families(app, &state);
+}
+
+/// The app going to the background, where the process may be killed without another word: the
+/// time counted so far is written now.
+pub fn flush_play(app: &AppHandle) {
+    let Some(state) = app.try_state::<LibraryState>() else {
+        return;
+    };
+    let taken = state
+        .playing
+        .lock()
+        .as_ref()
+        .map(|(id, sampler)| (id.clone(), sampler.take()));
+    let Some((id, secs)) = taken.filter(|(_, secs)| *secs > 0) else {
+        return;
+    };
+    if let Err(e) = state.lib.lock().add_play_time(&id, secs) {
+        log::warn!("play time of {id}: {e:?}");
+    }
+    emit_games(app, &state, &[&id]);
 }
 
 /// The game closed (or the app exits): add the time the core ran (a pause, the quick menu and

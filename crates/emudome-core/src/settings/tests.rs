@@ -1074,7 +1074,7 @@ fn old_game_files_named_by_path_move_under_their_name() {
 fn sync_rule_today_a_synced_file_changed_elsewhere_wins_whole_no_merge_yet() {
     // Today the last write of a file wins as a whole: a file changed by another device replaces
     // what this one read; a value set here before it, and not written again, is gone. The merge
-    // by `$changed` times is the sync's work (#20 / #31), not the engine's yet.
+    // by key is the sync's, for a file changed on both sides (`settings::merge_files`).
     let dir = TestDir::new("sync-last-write");
     let mut s = settings(&dir);
     s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))

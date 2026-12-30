@@ -285,7 +285,7 @@ fn places(app: &AppHandle) -> Result<Places, ErrorCode> {
 }
 
 fn open_game(app: &AppHandle) -> Option<GameKey> {
-    app.try_state::<AppState>().and_then(|s| s.games.in_use())
+    app.try_state::<AppState>().and_then(|s| s.games.held())
 }
 
 fn temp_paths(places: &Places, open: Option<&GameKey>) -> Vec<PathBuf> {

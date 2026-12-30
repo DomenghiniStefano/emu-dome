@@ -1755,6 +1755,18 @@ impl<D: DriveApi> CloudService<D> {
     /// heartbeat. At the start (`first`), a marker of another device is told on `cloud://in-use`
     /// (the game was opened without the G05 question: startup, «Open with»).
     pub async fn claim(&self, prefs: &Prefs, game: &GameKey, first: bool) -> Result<(), SyncError> {
+        self.claim_unless(prefs, game, first, None).await
+    }
+
+    /// [`CloudService::claim`], nothing once `stop` is set: a beat that waited for the push of
+    /// the closed game must not mark it open again.
+    async fn claim_unless(
+        &self,
+        prefs: &Prefs,
+        game: &GameKey,
+        first: bool,
+        stop: Option<&AtomicBool>,
+    ) -> Result<(), SyncError> {
         if !prefs.games_sync_by_themselves() || self.folder_pending() {
             return Ok(());
         }
@@ -1762,9 +1774,12 @@ impl<D: DriveApi> CloudService<D> {
             log::info!("cloud: no network, {game}'s «in use» marker is not claimed now");
             return Ok(());
         }
-        let Some(_held) = self.lock_area(game.as_str(), "heartbeat", None).await else {
+        let Some(_held) = self.lock_area(game.as_str(), "heartbeat", stop).await else {
             return Ok(());
         };
+        if stop.is_some_and(|s| s.load(Ordering::SeqCst)) {
+            return Ok(());
+        }
         let device = self.device(&self.index)?;
         let area = Area::game(&self.saves_root()?, game, Properties::new());
         let now = now_ms();
@@ -1802,7 +1817,7 @@ impl<D: DriveApi> CloudService<D> {
             if now.offline() {
                 log::info!("cloud: no network, heartbeat of {game} waits");
             } else {
-                if let Err(e) = self.claim(&now, game, first).await {
+                if let Err(e) = self.claim_unless(&now, game, first, Some(stop)).await {
                     log::info!("cloud: heartbeat of {game}: {e}");
                 }
                 first = false;
@@ -2001,6 +2016,9 @@ impl<D: DriveApi> CloudService<D> {
         };
         self.log_saves(&game.key, &game.title, &out);
         self.record_conflicts(game, out.conflicts.clone())?;
+        if out.unsent {
+            return Err(SyncError::ChangedWhileSending);
+        }
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);
             d.pushed.insert(game.key.clone(), now_ms());
@@ -2060,7 +2078,9 @@ impl<D: DriveApi> CloudService<D> {
         self.log_saves(&game.key, &game.title, &out);
         self.record_conflicts(game, out.conflicts.clone())?;
         self.state.lock().change(|d| {
-            d.pushed.insert(game.key.clone(), now_ms());
+            if !out.unsent {
+                d.pushed.insert(game.key.clone(), now_ms());
+            }
             if !out.pushed.is_empty() {
                 d.last_sync = Some(now_ms());
             }
@@ -2472,11 +2492,12 @@ impl<D: DriveApi> CloudService<D> {
                 .lock_area(SETTINGS_AREA, "sync", Some(cancel))
                 .await
                 .ok_or(SyncError::Cancelled)?;
-            let out = Syncer::new(&self.drive, &self.index, device.clone())
+            let mut syncer = Syncer::new(&self.drive, &self.index, device.clone())
                 .with_titles(&titles)
-                .with_cancel(cancel)
-                .run(&Area::settings(&self.paths.settings), Direction::Both)
-                .await?;
+                .with_cancel(cancel);
+            let area = Area::settings(&self.paths.settings);
+            let bases = self.paths.sync.join("base");
+            let out = syncer.sync_settings(&area, &bases, now).await?;
             moved.add(&out);
             drop(held);
             if !(out.pushed.is_empty() && out.pulled.is_empty()) {
@@ -2580,7 +2601,7 @@ impl<D: DriveApi> CloudService<D> {
                     (Some(_) | None, _) => game.title.as_str(),
                 };
                 self.log_saves(&key, title, &out);
-                if !stopped() {
+                if !stopped() && !out.unsent {
                     // Its saves went up after all: a marker of this device saying they did not
                     // goes, pending or not (#407). No call for a folder that held none.
                     if let Err(e) = syncer.release_found(&area).await {
@@ -2591,7 +2612,11 @@ impl<D: DriveApi> CloudService<D> {
                 self.record_conflicts(&game, out.conflicts.clone())?;
                 notes.left |= on.stopped();
                 // Stopped halfway: some of its files may still be waiting.
-                if !stopped() && !on.stopped() {
+                if out.unsent {
+                    let e = SyncError::ChangedWhileSending;
+                    self.keep_unsent(prefs, &game, &e).await;
+                    failed.get_or_insert(e);
+                } else if !stopped() && !on.stopped() {
                     self.state.lock().change(|d| {
                         d.pending.remove(&key);
                         d.pushed.insert(key.clone(), now_ms());
@@ -3068,6 +3093,10 @@ impl<D: DriveApi> CloudService<D> {
             let Some(held) = self.lock_area(game.key.as_str(), "resolution", None).await else {
                 return Ok(0);
             };
+            // A game opening or open reads these files: the question stays for later.
+            let Some(on) = self.take_closed(&game.key) else {
+                return Ok(0);
+            };
             let device = self.device(&self.index)?;
             let area = self.game_area(game, prefs, game.play_time)?;
             let prefix = area.prefix();
@@ -3078,13 +3107,28 @@ impl<D: DriveApi> CloudService<D> {
             };
             let now = now_ms();
             let titles = self.titles();
-            let mut syncer = Syncer::new(&self.drive, &self.index, device).with_titles(&titles);
+            let drive = Stoppable::new(&self.drive, &on.stop);
+            let mut syncer = Syncer::new(&drive, &self.index, device).with_titles(&titles);
+            let steps = match syncer.plan(&area).await {
+                Err(_) if on.stopped() => return Ok(0),
+                result => result?,
+            };
             for file in &files {
                 let rel = file.path.strip_prefix(&prefix).unwrap_or(&file.path);
-                syncer.resolve(&area, rel, keep, now).await?;
+                let Some(step) = steps.iter().find(|s| s.rel == rel) else {
+                    continue;
+                };
+                match syncer.resolve_step(&area, step, keep, now).await {
+                    // The game opened meanwhile and cut the answer: asked again.
+                    Err(_) if on.stopped() => return Ok(0),
+                    result => result?,
+                };
             }
             // What is still in conflict now (changed since the question, or a new one).
-            let left: Vec<Conflict> = syncer.run(&area, Direction::Pull).await?.conflicts;
+            let left: Vec<Conflict> = match syncer.run(&area, Direction::Pull).await {
+                Err(_) if on.stopped() => return Ok(0),
+                result => result?.conflicts,
+            };
             drop(syncer);
             drop(held);
             self.state.lock().change(|d| {
@@ -3609,7 +3653,7 @@ impl<D: DriveApi> CloudService<D> {
             Err(e) => return Err(e),
         };
         self.log_saves(&game.key, &game.title, &out);
-        if !cancel.load(Ordering::SeqCst) {
+        if !cancel.load(Ordering::SeqCst) && !out.unsent {
             // Not open here (refused): a marker of this device saying its saves did not go up
             // goes with them.
             if let Err(e) = syncer.release(&area).await {
@@ -3624,6 +3668,9 @@ impl<D: DriveApi> CloudService<D> {
         }
         if on.stopped() {
             return Ok(out);
+        }
+        if out.unsent {
+            return Err(SyncError::ChangedWhileSending);
         }
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);

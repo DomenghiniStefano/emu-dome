@@ -23,6 +23,7 @@ use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::events;
+use crate::now_ms;
 
 /// The store, shared by the commands and the recorders.
 #[derive(Clone)]
@@ -119,12 +120,6 @@ fn in_order(job: impl FnOnce() + Send + 'static) {
     SERIAL
         .get_or_init(|| Serial::start("emudome-notices"))
         .run(job);
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 /// Records `notice` on the notifications' thread, in order, and tells the interface. A failure is logged: the

@@ -33,6 +33,7 @@ pub use schema::{
     entry, page_entries, schema, synonyms, ActionStyle, ChoiceStyle, DateTime, DefaultRule,
     DefaultValue, Device, Entry, Kind, Level, Levels, Platform, SchemaDto, Unit, Value,
 };
+pub use store::{merge_files, Merged};
 use store::{Change, FileId, Store};
 
 /// A console, as a settings level (its own module since #81; re-exported here, where the code

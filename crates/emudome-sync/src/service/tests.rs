@@ -437,6 +437,31 @@ async fn changed_on_both_is_kept_for_g04_and_every_answer_keeps_both_versions() 
     assert_eq!(drive.content(&sav.id).unwrap(), b"deck");
 }
 
+#[tokio::test]
+async fn an_answer_to_a_conflict_leaves_the_files_of_a_game_that_is_open() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("answer-open-pc");
+    let deck = Peer::new("answer-open-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"base");
+    let s = pc.service(&drive, "PC");
+    s.push_game(&prefs, &game()).await.unwrap();
+    let playing = Playing::default();
+    let d = service_told(&deck, &drive, &playing);
+    d.pull_game(&prefs, &game()).await.unwrap();
+    pc.save("game.sav", b"pc");
+    s.push_game(&prefs, &game()).await.unwrap();
+    deck.save("game.sav", b"deck");
+    d.pull_game(&prefs, &game()).await.unwrap();
+    *playing.lock() = Some(key());
+    d.resolve(&prefs, &game(), Choice::Remote).await.unwrap();
+    assert_eq!(deck.read("game.sav").unwrap(), b"deck");
+    assert_eq!(d.status(ON).conflicts, vec![key()], "asked again");
+    *playing.lock() = None;
+    d.resolve(&prefs, &game(), Choice::Remote).await.unwrap();
+    assert_eq!(deck.read("game.sav").unwrap(), b"pc");
+}
+
 /// The kept files under `dir`, without the `.on-drive` notes that mark a copy Drive also holds.
 fn walk(dir: &std::path::Path) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
@@ -1897,6 +1922,40 @@ async fn a_push_after_exit_that_fails_is_told_marks_not_uploaded_and_riprova_cle
 }
 
 #[tokio::test]
+async fn a_save_that_did_not_go_after_exit_keeps_the_game_pending() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("changed-pc");
+    let phone = Peer::new("changed-phone");
+    let prefs = Prefs::default();
+    let s = pc.service(&drive, "PC");
+    pc.save("game.sav", b"first");
+    s.push_game(&prefs, &game()).await.unwrap();
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    s.claim(&prefs, &key(), true).await.unwrap();
+    pc.save("game.sav", b"played");
+    s.mark_pending(&key()).unwrap();
+    // Another device's push lands between the plan and the upload.
+    drive.change_before_get(&sav.id, b"elsewhere");
+    let e = s.push_after_exit(&prefs, &game()).await.unwrap_err();
+    assert_eq!(e, SyncError::ChangedWhileSending);
+    assert_eq!(drive.content(&sav.id).unwrap(), b"elsewhere");
+    assert_eq!(s.status(ON).pending, vec![key()], "still pending");
+    assert!(matches!(
+        push_states(&pc).last(),
+        Some(PushState::Failed {
+            error: emudome_core::ErrorCode::CloudSendIncomplete
+        })
+    ));
+    let p = phone.service(&drive, "Phone");
+    assert!(matches!(
+        p.launch_check(&key()).await.unwrap(),
+        InUse::NotUploaded { ref name, .. } if name == "PC"
+    ));
+}
+
+#[tokio::test]
 async fn a_push_left_for_later_by_the_settings_marks_not_uploaded_until_a_sync() {
     let drive = FakeDrive::new();
     let pc = Peer::new("later-pc");
@@ -2056,6 +2115,82 @@ async fn a_push_after_exit_and_a_pull_tell_activity_what_moved() {
     let (s, seen) = logged(&deck, &drive);
     s.pull_game(&prefs, &game()).await.unwrap();
     assert_eq!(lines(&seen), vec![moved_saves(0, 1)]);
+}
+
+/// The settings file's keys and values, without its layout's number.
+fn settings_of(path: &std::path::Path) -> serde_json::Value {
+    let mut file: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    file.as_object_mut().unwrap().remove("$schema");
+    file
+}
+
+fn kept_locally(peer: &Peer) -> Vec<serde_json::Value> {
+    fs::read_dir(peer.dir.path("settings/conflicts"))
+        .map(|folders| {
+            folders
+                .flatten()
+                .map(|d| settings_of(&d.path().join("global.json")))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+#[tokio::test]
+async fn a_new_devices_first_settings_do_not_replace_the_ones_on_drive() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("settings-first-pc");
+    let phone = Peer::new("settings-first-phone");
+    let prefs = Prefs::default();
+    let (a, b) = (pc.service(&drive, "PC"), phone.service(&drive, "Phone"));
+    let global = "settings/global.json";
+    pc.dir
+        .write(global, br#"{"general.lang":"en","video.filter":"sharp"}"#);
+    a.sync_all(&prefs, &[], None).await.unwrap();
+
+    // The first run's choice of language writes a newer file before the sign-in.
+    phone.dir.write(global, br#"{"general.lang":"it"}"#);
+    b.sync_all(&prefs, &[], None).await.unwrap();
+
+    let drives = serde_json::json!({"general.lang": "en", "video.filter": "sharp"});
+    assert_eq!(settings_of(&phone.dir.path(global)), drives);
+    assert_eq!(
+        kept_locally(&phone),
+        [serde_json::json!({"general.lang": "it"})]
+    );
+    a.sync_all(&prefs, &[], None).await.unwrap();
+    assert_eq!(settings_of(&pc.dir.path(global)), drives);
+}
+
+#[tokio::test]
+async fn settings_changed_on_two_devices_are_merged_key_by_key() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("settings-merge-pc");
+    let deck = Peer::new("settings-merge-deck");
+    let prefs = Prefs::default();
+    let (a, b) = (pc.service(&drive, "PC"), deck.service(&drive, "Deck"));
+    let global = "settings/global.json";
+    pc.dir.write(global, br#"{"one":1,"two":1}"#);
+    a.sync_all(&prefs, &[], None).await.unwrap();
+    b.sync_all(&prefs, &[], None).await.unwrap();
+
+    // A key each.
+    pc.dir.write(global, br#"{"one":22,"two":1}"#);
+    a.sync_all(&prefs, &[], None).await.unwrap();
+    deck.dir.write(global, br#"{"one":1,"two":333}"#);
+    b.sync_all(&prefs, &[], None).await.unwrap();
+    let both = serde_json::json!({"one": 22, "two": 333});
+    assert_eq!(settings_of(&deck.dir.path(global)), both);
+    a.sync_all(&prefs, &[], None).await.unwrap();
+    assert_eq!(settings_of(&pc.dir.path(global)), both);
+
+    // The same key: Drive's value, the other kept here.
+    pc.dir.write(global, br#"{"one":4444,"two":333}"#);
+    a.sync_all(&prefs, &[], None).await.unwrap();
+    deck.dir.write(global, br#"{"one":55555,"two":333}"#);
+    b.sync_all(&prefs, &[], None).await.unwrap();
+    let drives = serde_json::json!({"one": 4444, "two": 333});
+    assert_eq!(settings_of(&deck.dir.path(global)), drives);
+    assert!(kept_locally(&deck).contains(&serde_json::json!({"one": 55555, "two": 333})));
 }
 
 #[tokio::test]

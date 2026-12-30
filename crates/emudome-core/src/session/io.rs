@@ -14,7 +14,7 @@
 //! writes nothing more.
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender, SyncSender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -137,10 +137,16 @@ impl Worker {
                 let slot = crate::saves::next_auto_slot(&self.files, keep);
                 self.slot(slot, &state, &frame, lid_closed);
             }
-            Job::Sram(bytes) => {
-                // A failure was logged; the next flush tries again.
-                let _ = self.writer().sram_bytes(&bytes);
-            }
+            Job::Sram(bytes) => match self.writer().sram_bytes(&bytes) {
+                Ok(()) => shared.sram_failing.store(false, Ordering::SeqCst),
+                Err(error) => {
+                    shared.sram_retry.store(true, Ordering::SeqCst);
+                    // Once per run of failures: every retry would say it again.
+                    if !shared.sram_failing.swap(true, Ordering::SeqCst) {
+                        self.send(Event::Error { error });
+                    }
+                }
+            },
             Job::UndoSave => {
                 let event = match self.undo.take() {
                     Some((slot, before)) => match before.restore(&self.files, slot) {

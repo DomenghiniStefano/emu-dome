@@ -541,7 +541,13 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          that is gone between the plan and the push (`NotFound`) is skipped with a log line, the
                          run goes on, any other read error still ends it;
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as
-                         the app runs it, no Tauri: `pull_game` / `skip_pull` (G03's «Gioca senza
+                         the app runs it, no Tauri (a settings file changed on two devices asks nothing: merged key by
+                         key, `settings::merge_files`, against the copy of the file as last synced, kept in
+                         `sync/base/`; a key changed on both sides takes Drive's value, as does every key Drive
+                         has when there is no such copy; this device's file is kept under `conflicts/` when a
+                         value of its own is replaced; a push that left a file unsent, a side changed since its
+                         plan, keeps the game pending and is told `cloudSendIncomplete`; G04's answer leaves a game that
+                         is opening or open): `pull_game` / `skip_pull` (G03's «Gioca senza
                          aspettare»: the pull ends at once, a Drive request under way abandoned, a
                          local file being written finished first, nothing of it left running once
                          the game opens), `claim` / `heartbeat`; the runs on one game (its pull, push,
@@ -773,7 +779,7 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          fed by a `Sampler` thread from `Stats::paused`, which every pause source sets
                          through `Command::SetPaused`: the user's, the quick menu, toolbar overlays,
                          `general.bgpause`; every device's total in the rows, each device's share for the
-                         details, `apply_other_devices`, #185), covers on emu://cover/<id>, library.watch with notify on desktop, Android's
+                         details, `apply_other_devices`, #185; banked when the app goes to the background, `flush_play`), covers on emu://cover/<id>, library.watch with notify on desktop, Android's
                          picked document trees walked through `PlatformDocuments` (#47); «Cartelle dei
                          giochi»'s commands (#471): library_open_folder (a chosen folder on disk only),
                          library_remove_folder with `keep` (a picked tree keeps its permission, listed in
@@ -1137,13 +1143,18 @@ before changing it, and keep it current in the same commit.
   the core's save memory with its last copy every 250 ms and writes it once a change has stayed the same for 1 s (a
   game writes its save a block at a time over several frames), at the latest 30 s after the first change (a game
   that never stops writing), and at once when the game pauses (no frame, no check while paused); an unchanged save
-  is never written again. So a save is on the disk about 1.5 s after the game stops writing it.
+  is never written again. So a save is on the disk about 1.5 s after the game stops writing it. A write that fails is
+  said (`saveFileFailed`, once until one succeeds) and made again 30 s later. A `.sav` that is there and cannot be
+  read refuses the start (`saveReadFailed`), so no blank save is written over it, and it stays as it is. Only one that
+  is certainly broken (empty, over 16 MiB, not a file) is moved aside as `broken-<ms>.sav` before the start
+  (`saveUnreadable`, `saves::check_in_game`). A cartridge clock the core keeps
+  right after the save memory (mGBA, GB MBC3: `RETRO_MEMORY_RTC`) is part of the save, the `.sav`'s footer.
 - Writes while the game runs (quick saves, the periodic auto quick save, the `.sav`, «Annulla» of a save,
   screenshots, the game's quick slot) go to the session's I/O worker (`session/io.rs`, thread `emudome-io`): the emulation thread only
   serializes and copies the bytes; the worker reads what the slot held, writes atomically, encodes the PNG and sends
   the event. The emulation thread waits for it before reading a slot (load), before `Flush` and at the end of the
   session, whose exit writes stay synchronous. Rewind serializes into reused buffers and encodes its differences on
-  its own thread (`emudome-rewind`); stepping back turns the newest state into the older one in place. In the pause «Torna indietro» (#381, `Command::Scrub`) shows a state N seconds back (`Rewind::peek`, one frame run silent to draw it) and keeps the moment it paused; resuming, a quick save or holding rewind go on from the state shown (`Rewind::go_back` drops the newer ones), any other command (a load, a reset, a flush, the stop) gives the paused moment back first. The loop sends `Event::Rewinding { on }` (`emu://session`, type `rewinding`) once each time rewind really starts or ends (a repeated or refused request sends nothing); the HUD chip follows it (#296).
+  its own thread (`emudome-rewind`); stepping back turns the newest state into the older one in place. In the pause «Torna indietro» (#381, `Command::Scrub`) shows a state N seconds back (`Rewind::peek`, one frame run silent to draw it) and keeps the moment it paused; resuming, a quick save or holding rewind go on from the state shown (`Rewind::go_back` drops the newer ones), any other command (a load, a reset, a flush, the stop) gives the paused moment and its picture back first. The loop sends `Event::Rewinding { on }` (`emu://session`, type `rewinding`) once each time rewind really starts or ends (a repeated or refused request sends nothing); the HUD chip follows it (#296).
 - **Video, two paths:**
   - **Native**: wgpu draws on the window, under a transparent child webview ("ui").
     Needs Tauri's `unstable` feature (`window.add_child`). The device is made with the first surface and

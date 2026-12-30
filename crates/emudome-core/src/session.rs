@@ -285,6 +285,10 @@ pub struct Shared {
     /// The core keeps the game's save itself and writes it as it unloads
     /// ([`Session::saves_on_unload`]).
     pub(crate) saves_on_unload: AtomicBool,
+    /// The last write of the in-game save failed: said once until one succeeds.
+    pub(crate) sram_failing: AtomicBool,
+    /// A write of the in-game save failed: the emulation thread has it written again.
+    pub(crate) sram_retry: AtomicBool,
 }
 
 /// A save write in progress, counted in [`Shared::writing`] while this lives: its end, an error
@@ -901,7 +905,15 @@ fn emu_thread<C: Core>(
             return Ok(());
         }
     };
-    emu_loop::load_sram(&mut core, &files);
+    if let Err(e) = emu_loop::load_sram(&mut core, &files) {
+        // Unloaded before the refusal is heard; nothing is written.
+        core.end(false);
+        let _ = ready.send(Err(StartError::SaveReadFailed {
+            cause: crate::error::IoCause::of(&e),
+            detail: e.to_string(),
+        }));
+        return Ok(());
+    }
     let _ = ready.send(Ok(()));
 
     let mut lp = emu_loop::EmuLoop::start(core, &opts, shared, events, dead, Instant::now());
@@ -1613,6 +1625,48 @@ mod tests {
         // Refused before the core loaded the game: no thread, no event, no call.
         assert!(rx.try_recv().is_err());
         assert_eq!(*calls.lock(), crate::testing::FakeCalls::default());
+    }
+
+    #[test]
+    fn a_game_whose_save_cannot_be_read_does_not_start_and_keeps_it() {
+        let dir = TestDir::new("session-unreadable-sav");
+        // A folder where the `.sav` should be: there, and not readable as a file.
+        let sav = GameFiles::new(&dir.path("saves"), &key()).sram;
+        std::fs::create_dir_all(&sav).unwrap();
+        let (events, _rx) = mpsc::channel();
+        let core = FakeCore::new();
+        let opts = SessionOptions {
+            core_path: dir.path("fake_libretro.dll"),
+            game_path: dir.path("Game.gba"),
+            game_file: None,
+            system_dir: dir.path("system"),
+            save_dir: dir.path("saves"),
+            game: key(),
+            autosave_every: None,
+            autosave_on_exit: true,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume: crate::session::Resume::Off,
+            hold_until_shown: false,
+            app_version: "test".into(),
+            core_options: Vec::new(),
+            rewind_seconds: None,
+            state_load_block: None,
+            split: crate::screens::Split::Whole,
+            username: None,
+            fast_audio: crate::speed_audio::FastAudio::Mute,
+            video: Default::default(),
+            vfs: false,
+            sensors: crate::input::SensorSet::NONE,
+        };
+        let Err(e) = Session::start_with(opts, events, core) else {
+            panic!("the session started with a save it cannot read");
+        };
+        assert!(matches!(
+            e.into_code("mgba"),
+            ErrorCode::SaveReadFailed { .. }
+        ));
+        assert!(sav.is_dir());
     }
 
     #[test]

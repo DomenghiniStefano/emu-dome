@@ -277,6 +277,9 @@ pub enum ErrorCode {
     /// A save file could not be read, written, copied or deleted (`cause`; `Other` when no
     /// file was at fault, e.g. the emulation thread ended before its exit writes).
     SaveFileFailed { cause: IoCause },
+    /// The game's in-game save is there but could not be read: the game did not start, and the
+    /// file is left as it is.
+    SaveReadFailed { cause: IoCause },
     /// A save file to import, or the folder picked for imports, could not be read: `file` is its
     /// name (a document's display name; empty when none), `path` where it is (a document's URI,
     /// or the path on the desktop), `cause` why. The OS's text goes to the log only.
@@ -386,6 +389,8 @@ pub enum ErrorCode {
     /// A Drive read the interface waits for (the games on Drive, the folders) did not answer in
     /// time: nothing changed, «Riprova» asks again.
     CloudTimedOut,
+    /// A save changed while it was being sent to Drive: not everything went, it is tried again.
+    CloudSendIncomplete,
     /// A transfer the user stopped (its X): nothing was left half copied on either side. The
     /// commands answer it as done; the code exists so that no stop can read as a failure.
     CloudCancelled,
@@ -542,6 +547,7 @@ impl crate::StartError {
                 core: core.to_owned(),
             },
             crate::StartError::ThreadFailed { .. } => ErrorCode::OpenFailed,
+            crate::StartError::SaveReadFailed { cause, .. } => ErrorCode::SaveReadFailed { cause },
             crate::StartError::SaveFolderUnavailable { folder, cause, .. } => {
                 ErrorCode::SaveFolderUnavailable {
                     folder: folder.display().to_string(),

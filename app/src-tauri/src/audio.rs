@@ -135,7 +135,7 @@ pub fn is_output_key(key: &str) -> bool {
     key == keys::AUDIO_OUT.as_str() || key == keys::AUDIO_LATENCY.as_str()
 }
 
-/// `audio.out` or `audio.lat` changed (both per device, Â«Tutti i giochiÂ» only).
+/// `audio.out` or `audio.lat` changed (both per device, «Tutti i giochi» only).
 pub fn settings_changed(app: &tauri::AppHandle) {
     let Some(state) = app.try_state::<crate::AppState>() else {
         return;
@@ -145,7 +145,7 @@ pub fn settings_changed(app: &tauri::AppHandle) {
 }
 
 /// The names of the output devices the system lists now (`audio.out`'s options after
-/// Â«systemÂ»), each once, in the system's order.
+/// «system»), each once, in the system's order.
 pub fn output_names() -> anyhow::Result<Vec<String>> {
     let mut names: Vec<String> = Vec::new();
     for device in cpal::default_host().output_devices()? {
@@ -556,7 +556,7 @@ const REFILL_FADE_SECONDS: f64 = 0.005;
 ///
 /// An empty queue fades the sound out. Then, instead of playing each sample as it arrives (the
 /// queue would hover around empty, every late frame another fade and step: a crackle for the
-/// many seconds the Â±0.5 % control needs to refill it), the output stays silent until the
+/// many seconds the ±0.5 % control needs to refill it), the output stays silent until the
 /// queue holds its target again, then fades back in. A stall of the emulation thread (a 3DS
 /// quick save on Vulkan, Trello #98), a pause or a game's start is then one clean gap.
 struct Resampler {
@@ -739,7 +739,7 @@ impl Fill {
             return;
         };
         if shared.muted.load(std::sync::atomic::Ordering::Relaxed) {
-            // Â«MutoÂ»: the samples are dropped, so unmuting does not play stale sound.
+            // «Muto»: the samples are dropped, so unmuting does not play stale sound.
             reader.drain();
             out.fill(0.0);
             return;
@@ -758,7 +758,7 @@ impl Fill {
         };
         let queued = queued as f64;
         let fill_ms = queued / 2.0 / rate * 1000.0;
-        // Base ratio plus a correction proportional to the queue's fill level (Â±0.5%).
+        // Base ratio plus a correction proportional to the queue's fill level (±0.5%).
         let target = rate * target_seconds * 2.0;
         let fill_err = ((queued - target) / target).clamp(-1.0, 1.0);
         let ratio = 1.0 + 0.005 * fill_err;
@@ -914,7 +914,7 @@ fn build_stream(
     };
     let latency = prefs.latency();
     log::info!(
-        "audio: {} â€” {} Hz, {} channels, {:?}, buffer {}, queue target {} ms ({:?})",
+        "audio: {} — {} Hz, {} channels, {:?}, buffer {}, queue target {} ms ({:?})",
         info.name,
         out_rate,
         channels,

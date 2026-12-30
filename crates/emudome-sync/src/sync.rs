@@ -52,6 +52,7 @@ use std::time::{Duration, Instant};
 
 use emudome_core::core_profile::{CoreId, CoreProfile};
 use emudome_core::saves::{conflict_stamp, ON_DRIVE_NOTE, UNKNOWN_DEVICE};
+use emudome_core::settings::merge_files;
 use emudome_core::{GameKey, IoCause};
 use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
@@ -320,6 +321,11 @@ pub struct Outcome {
     /// Waiting for a run the other way, or changed while this one ran (the next sync takes
     /// them).
     pub waiting: Vec<String>,
+    /// A file this run was to send did not go (a side changed since the plan): the game stays
+    /// pending.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub unsent: bool,
 }
 
 /// One file's transfer in one direction (#197): what the log says about it, one line.
@@ -613,7 +619,12 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             .map(|rel| {
                 let l = local.get(rel);
                 let r = remote.get(rel);
-                let base = self.index.get(&format!("{prefix}{rel}"));
+                // Another file under the name, with other content (two devices that made it at
+                // once: Drive keeps both, the older is listed): what was synced says nothing
+                // about it, so a different copy here is a conflict.
+                let base = self.index.get(&format!("{prefix}{rel}")).filter(|b| {
+                    r.is_none_or(|r| r.id == b.id || r.md5.as_deref() == Some(b.md5.as_str()))
+                });
                 Step {
                     rel: rel.clone(),
                     decision: decide(
@@ -739,6 +750,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                         log::info!("{}", transfer.line());
                         out.pushed.push(path);
                     } else {
+                        out.unsent = true;
                         out.waiting.push(path);
                     }
                 }
@@ -784,6 +796,13 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         let result = self.push_marked(area, now).await;
         match result {
             Ok(out) => {
+                if out.unsent {
+                    // The other devices are told Drive's saves are older.
+                    if let Err(m) = self.mark_closed(area, now, false).await {
+                        log::info!("cloud: the «not uploaded» marker was not written: {m}");
+                    }
+                    return Ok(out);
+                }
                 self.release(area).await?;
                 Ok(out)
             }
@@ -890,6 +909,146 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         self.run(area, Direction::Push).await
     }
 
+    /// The settings' run (`area` is [`Area::settings`]): both ways, and a file changed on both
+    /// sides merged key by key, since nobody is asked about settings (G04 is about a game's
+    /// saves). `bases` keeps each file as it was last synced, under its index path: what the
+    /// next merge compares both sides with.
+    pub async fn sync_settings(
+        &mut self,
+        area: &Area,
+        bases: &Path,
+        now: u64,
+    ) -> Result<Outcome, SyncError> {
+        let result = self.run_and_merge(area, bases, now).await;
+        // Also after a run that failed half way: what did go through is a base too.
+        self.keep_bases(area, bases).await;
+        result
+    }
+
+    async fn run_and_merge(
+        &mut self,
+        area: &Area,
+        bases: &Path,
+        now: u64,
+    ) -> Result<Outcome, SyncError> {
+        let mut out = self.run(area, Direction::Both).await?;
+        if std::mem::take(&mut out.conflicts).is_empty() {
+            return Ok(out);
+        }
+        for step in self.plan(area).await? {
+            if self.cancelled() {
+                break;
+            }
+            if step.decision == Decision::Conflict {
+                self.merge_step(area, &step, bases, now, &mut out).await?;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Merges the two sides of a settings file in conflict ([`merge_files`]): the result comes
+    /// here and goes to Drive, this device's file kept under `conflicts/` when one of its values
+    /// is not in it. A side that is not a settings file, or that changed since the plan, is left
+    /// as it is.
+    async fn merge_step(
+        &mut self,
+        area: &Area,
+        step: &Step,
+        bases: &Path,
+        now: u64,
+        out: &mut Outcome,
+    ) -> Result<(), SyncError> {
+        let (Some(local), Some(remote)) = (&step.local, &step.remote) else {
+            return Ok(());
+        };
+        let logical = format!("{}{}", area.prefix(), step.rel);
+        let path = area.local_path(&step.rel);
+        let here = read_file(&path).await?;
+        let there = self.drive.download(&remote.id).await?;
+        let there_md5 = md5_hex(&there);
+        if remote.md5.as_deref() != Some(there_md5.as_str()) {
+            return Err(SyncError::Request(format!(
+                "{}: the download does not match Drive's checksum",
+                step.rel
+            )));
+        }
+        if md5_hex(&here) != local.md5 {
+            return Ok(());
+        }
+        // Only the copy the index names, of this Drive file, is the two sides' common one.
+        let base = match self.index.get(&logical) {
+            Some(entry) if entry.id == remote.id => tokio::fs::read(bases.join(&logical))
+                .await
+                .ok()
+                .filter(|b| md5_hex(b) == entry.md5),
+            Some(_) | None => None,
+        };
+        let Some(merged) = merge_files(base.as_deref(), &here, &there) else {
+            log::warn!("cloud: {logical} is not a settings file on both sides: not merged");
+            return Ok(());
+        };
+        if merged.local_overridden {
+            let stamp = conflict_stamp(now, &self.device.name);
+            keep_copy(area, &stamp, &step.rel, here).await?;
+        }
+        if md5_hex(&merged.bytes) == there_md5 {
+            if self.pull(area, step).await?.is_some() {
+                out.pulled.push(logical);
+            }
+            return Ok(());
+        }
+        // Written by the app while Drive's copy came down: left for the next sync.
+        if local_md5(&path).await?.as_deref() != Some(local.md5.as_str()) {
+            return Ok(());
+        }
+        let merged_file = LocalFile {
+            md5: md5_hex(&merged.bytes),
+            size: merged.bytes.len() as u64,
+            modified: now,
+        };
+        write_file(&path, merged.bytes).await?;
+        out.pulled.push(logical.clone());
+        let over = Step {
+            local: Some(merged_file),
+            ..step.clone()
+        };
+        if self.push(area, &over).await?.is_some() {
+            out.pushed.push(logical);
+        }
+        Ok(())
+    }
+
+    /// Copies each file of `area` that is as it was last synced into `bases`, under its index
+    /// path. A failure is logged: with no base the next merge lets Drive win, this device's file
+    /// kept.
+    async fn keep_bases(&mut self, area: &Area, bases: &Path) {
+        let files = match scan_local(&area.local, area.core).await {
+            Ok(files) => files,
+            Err(e) => {
+                log::warn!("cloud: no copy of the synced settings kept: {e}");
+                return;
+            }
+        };
+        for (rel, file) in files {
+            let logical = format!("{}{rel}", area.prefix());
+            if self.index.get(&logical).is_none_or(|e| e.md5 != file.md5) {
+                continue;
+            }
+            let target = bases.join(&logical);
+            if local_md5(&target).await.ok().flatten().as_ref() == Some(&file.md5) {
+                continue;
+            }
+            let kept = match read_file(&area.local_path(&rel)).await {
+                Ok(bytes) if md5_hex(&bytes) == file.md5 => write_file(&target, bytes).await,
+                Ok(_) => Ok(()),
+                Err(e) => Err(e),
+            };
+            if let Err(e) = kept {
+                log::warn!("cloud: no copy of the synced {logical} kept: {e}");
+            }
+        }
+    }
+
     /// Settles the conflict on `rel` keeping `keep`; the other side's content stays as a copy
     /// under `conflicts/<now>-<device>/<rel>`: this device's here, Drive's on Drive and here,
     /// whatever the file, so the game's backups list it. `Ok(false)`: the file is no longer in
@@ -902,9 +1061,22 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         now: u64,
     ) -> Result<bool, SyncError> {
         let steps = self.plan(area).await?;
-        let Some(step) = steps.into_iter().find(|s| s.rel == rel) else {
+        let Some(step) = steps.iter().find(|s| s.rel == rel) else {
             return Ok(false);
         };
+        self.resolve_step(area, step, keep, now).await
+    }
+
+    /// [`Syncer::resolve`] on a step already planned, so that the answer for several files plans
+    /// once; a side that changed since is still left alone.
+    pub async fn resolve_step(
+        &mut self,
+        area: &Area,
+        step: &Step,
+        keep: Keep,
+        now: u64,
+    ) -> Result<bool, SyncError> {
+        let rel = step.rel.as_str();
         let (Decision::Conflict, Some(local), Some(remote)) =
             (step.decision, step.local.as_ref(), step.remote.as_ref())
         else {
@@ -948,7 +1120,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 }
                 let stamp = conflict_stamp(now, &self.device.name);
                 keep_copy(area, &stamp, rel, bytes).await?;
-                let Some(transfer) = self.pull(area, &step).await? else {
+                let Some(transfer) = self.pull(area, step).await? else {
                     return Ok(false);
                 };
                 log::info!("{}", transfer.line());
@@ -1280,7 +1452,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             match sent {
                 // Not started: cancelled, or another file failed first.
                 Ok(None) => out.waiting.push(job.logical),
-                Ok(Some(Sent::Changed | Sent::Gone)) => {
+                Ok(Some(sent @ (Sent::Changed | Sent::Gone))) => {
+                    out.unsent |= matches!(sent, Sent::Changed);
                     out.waiting.push(job.logical.clone());
                     self.moved_one(done, total, &job);
                 }
@@ -1314,7 +1487,10 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     log::info!("{}", transfer.line());
                     out.pushed.push(path);
                 }
-                None => out.waiting.push(path),
+                None => {
+                    out.unsent = true;
+                    out.waiting.push(path);
+                }
             }
             *done += size;
             self.tell(*done, total);

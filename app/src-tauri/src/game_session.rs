@@ -143,6 +143,14 @@ impl GameSession {
         self.opening.lock().as_ref() == Some(game) || self.in_use.lock().as_ref() == Some(game)
     }
 
+    /// `saveGameOpen` while `game` [`Self::holds`]: nothing else may write its files then.
+    pub fn refuse_held(&self, game: &GameKey) -> Result<(), ErrorCode> {
+        if self.holds(game) {
+            return Err(ErrorCode::SaveGameOpen);
+        }
+        Ok(())
+    }
+
     /// The game opening, or else the one whose files are in use.
     pub fn held(&self) -> Option<GameKey> {
         let opening = self.opening.lock().clone();

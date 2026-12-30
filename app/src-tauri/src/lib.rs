@@ -76,7 +76,7 @@ use tauri::webview::Color;
 use tauri::{Emitter, Manager, WindowEvent};
 use ts_rs::TS;
 
-pub(crate) use crate::commands::unix_ms;
+pub(crate) use crate::commands::{now_ms, unix_ms};
 pub(crate) use crate::game::{open_library_game, GameInfo};
 use crate::game_session::{GameSession, Hooks};
 /// The app's GPU and a Vulkan session's video with no window, for the headless examples
@@ -356,6 +356,8 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
             // disk, its saves go to Drive (when sync is on), so the run is there even if the
             // system ends the process without another word.
             let game = state.games.in_use();
+            // Before the push below, which sends the play time with the saves.
+            library::flush_play(app);
             let (done, flushed) = std::sync::mpsc::channel();
             if state.games.send(Command::Flush(Some(done))).is_ok() {
                 log::info!("in background: the open game's saves are flushed");

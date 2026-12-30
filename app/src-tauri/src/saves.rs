@@ -22,12 +22,9 @@ use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
 use crate::library::PlatformDocuments;
+use crate::now_ms;
 use crate::settings::SettingsState;
 use crate::AppState;
-
-fn now_ms() -> u64 {
-    crate::unix_ms(SystemTime::now()).unwrap_or_default()
-}
 
 /// `saveFileFailed` for `e`: its cause for the interface, its text for the log.
 fn file_failed(e: std::io::Error) -> ErrorCode {
@@ -95,31 +92,35 @@ fn keep_backups(app: &AppHandle) -> usize {
 
 /// Refuses to change the saves of the game that is open: its session rewrites the `.sav`.
 fn ensure_closed(state: &AppState, game: &GameKey) -> Result<(), ErrorCode> {
-    match state.games.in_use().as_ref() {
-        Some(open) if open == game => Err(ErrorCode::SaveGameOpen),
-        Some(_) | None => Ok(()),
-    }
+    state.games.refuse_held(game)
 }
 
 // ---- Before a game opens ----
 
 /// E04 and the launch backup, before the session reads the in-game save: a broken one is moved
-/// aside and the open refused with `saveUnreadable`; a good one is copied into the backups.
+/// aside and the open refused with `saveUnreadable`; one that cannot be read is left as it is
+/// and the open refused with `saveReadFailed`; a good one is copied into the backups.
 pub fn before_open(app: &AppHandle, save_dir: &Path, game: &GameKey) -> Result<(), ErrorCode> {
+    check_save(save_dir, game, || keep_backups(app))
+}
+
+fn check_save(
+    save_dir: &Path,
+    game: &GameKey,
+    keep: impl FnOnce() -> usize,
+) -> Result<(), ErrorCode> {
     match saves::check_in_game(save_dir, game) {
         SaveHealth::Missing => Ok(()),
         SaveHealth::Fine => {
             // A backup that cannot be written must not stop the game: logged only.
-            if let Err(e) = saves::backup(
-                save_dir,
-                game,
-                BackupReason::Launch,
-                now_ms(),
-                keep_backups(app),
-            ) {
+            if let Err(e) = saves::backup(save_dir, game, BackupReason::Launch, now_ms(), keep()) {
                 log::warn!("launch backup not made: {e}");
             }
             Ok(())
+        }
+        SaveHealth::Unreadable { cause, detail } => {
+            log::warn!("in-game save of {game} not read: {detail}");
+            Err(ErrorCode::SaveReadFailed { cause })
         }
         SaveHealth::Broken(why) => {
             log::warn!("in-game save of {game} unusable: {why}");
@@ -750,4 +751,32 @@ pub async fn saves_import_many(
         done
     })
     .await?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{check_save, ErrorCode, GameKey, IoCause, Path};
+
+    #[test]
+    fn only_a_broken_save_is_moved_aside_before_a_game() {
+        let dir = std::env::temp_dir().join(format!("emudome-check-save-{}", std::process::id()));
+        let game = GameKey::parse("gba:1a").expect("a key");
+        let sav = dir.join("gba/1a/game.sav");
+        std::fs::create_dir_all(dir.join("gba/1a")).expect("the game's folder");
+        std::fs::write(&sav, b"").expect("an empty save");
+        assert!(matches!(
+            check_save(&dir, &game, || 3),
+            Err(ErrorCode::SaveUnreadable { .. })
+        ));
+        assert!(!sav.exists(), "moved aside");
+
+        // A NUL byte: a path no system can look at.
+        assert_eq!(
+            check_save(Path::new("sav\0es"), &game, || 3),
+            Err(ErrorCode::SaveReadFailed {
+                cause: IoCause::Other
+            })
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

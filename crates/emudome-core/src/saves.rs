@@ -29,7 +29,7 @@ use ts_rs::TS;
 use crate::core::GameFiles;
 use crate::session::{AUTO_KEEP_MAX, AUTO_SLOT, AUTO_SLOTS};
 use crate::settings::keys::{Reader, SAVES_AUTOSAVE};
-use crate::{write_atomic, GameKey};
+use crate::{write_atomic, GameKey, IoCause};
 
 /// The in-game save's file name, in a game's folder and in a conflict's copy of it.
 pub const IN_GAME_SAVE: &str = "game.sav";
@@ -854,19 +854,29 @@ const MAX_SAVE_BYTES: u64 = 16 * 1024 * 1024;
 pub enum SaveHealth {
     Missing,
     Fine,
-    /// Unreadable, empty, or far too large to be a save: the core would start from garbage.
+    /// Not a file, empty, or far too large to be a save: the core would start from garbage.
     Broken(String),
+    /// There, but it cannot be looked at (permission, held by another program, a disk error):
+    /// nothing says its content is wrong, so it stays as it is.
+    Unreadable {
+        cause: IoCause,
+        detail: String,
+    },
 }
 
 /// Checks the in-game save. The core reads it without telling whether it fits, so this only
-/// sees what is certainly wrong: a file that cannot be read, an empty one (an interrupted
+/// sees what is certainly wrong: something that is not a file, an empty one (an interrupted
 /// write), one larger than any cartridge save. A wrong but plausible size is not caught.
 pub fn check_in_game(save_dir: &Path, game: &GameKey) -> SaveHealth {
     let files = GameFiles::new(save_dir, game);
+    let unreadable = |e: io::Error| SaveHealth::Unreadable {
+        cause: IoCause::of(&e),
+        detail: e.to_string(),
+    };
     let meta = match std::fs::metadata(&files.sram) {
         Ok(m) => m,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return SaveHealth::Missing,
-        Err(e) => return SaveHealth::Broken(e.to_string()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return SaveHealth::Missing,
+        Err(e) => return unreadable(e),
     };
     if !meta.is_file() {
         return SaveHealth::Broken("not a file".into());
@@ -880,7 +890,7 @@ pub fn check_in_game(save_dir: &Path, game: &GameKey) -> SaveHealth {
     // Readable at all (a file locked or with bad sectors fails here).
     match std::fs::File::open(&files.sram) {
         Ok(_) => SaveHealth::Fine,
-        Err(e) => SaveHealth::Broken(e.to_string()),
+        Err(e) => unreadable(e),
     }
 }
 
@@ -1885,6 +1895,16 @@ mod tests {
         assert_eq!(game_saves(&save_dir, game, 3).broken, vec![name]);
         write(&dir, "saves/gba/1a/game.sav", &[0xFF; 64]);
         assert_eq!(check_in_game(&save_dir, game), SaveHealth::Fine);
+    }
+
+    #[test]
+    fn a_save_that_cannot_be_looked_at_is_not_called_broken() {
+        // A NUL byte: the one error every system gives for a path without setting permissions.
+        let save_dir = TestDir::new("saves-unreadable").path("sav\0es");
+        assert!(matches!(
+            check_in_game(&save_dir, &lanterna()),
+            SaveHealth::Unreadable { .. }
+        ));
     }
 
     fn dsv(data: &[u8]) -> Vec<u8> {

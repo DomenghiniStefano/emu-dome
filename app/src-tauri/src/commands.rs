@@ -54,6 +54,11 @@ pub(crate) fn unix_ms(t: std::time::SystemTime) -> Option<u64> {
         .and_then(|d| u64::try_from(d.as_millis()).ok())
 }
 
+/// Now, in Unix ms.
+pub(crate) fn now_ms() -> u64 {
+    unix_ms(std::time::SystemTime::now()).unwrap_or_default()
+}
+
 /// The auto quick save (slot 0) and slots `1..=count` of the open game.
 #[tauri::command]
 pub(crate) fn list_slots(state: tauri::State<'_, AppState>, count: u8) -> Vec<SlotDto> {

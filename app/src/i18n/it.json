@@ -909,6 +909,7 @@
     "saveGameOpen": "Il gioco è aperto. Prova a chiuderlo e a ripetere l’operazione.",
     "saveImportInvalid": "Formato di salvataggio non supportato. Formati accettati: .sav, .dsv, .duc.",
     "saveFileFailed": "Errore di accesso al file del salvataggio. {cause}",
+    "saveReadFailed": "Errore di lettura del salvataggio del gioco: gioco non avviato, il file resta com’è. {cause}",
     "saveSourceUnreadable": "{cause}",
     "gameUnidentified": "File non riconosciuto come gioco per questa console: potrebbe essere incompleto, danneggiato o rinominato. Prova con un’altra copia.",
     "gameEncrypted": "Il file è un gioco 3DS criptato, che EmuDome non può aprire.",
@@ -944,6 +945,7 @@
     "cloudQuotaFull": "Google Drive pieno: nessun file caricato. Prova a liberare spazio e a sincronizzare di nuovo.",
     "cloudDownloadNoRoom": "Spazio insufficiente su questo dispositivo per scaricare da Google Drive: servono {needed}, ne restano {free}. Prova a liberare spazio.",
     "cloudRequestFailed": "Richiesta rifiutata da Google Drive. Nessun dato perso. Prova più tardi.",
+    "cloudSendIncomplete": "Invio incompleto: un salvataggio è cambiato durante il caricamento. EmuDome riprova più tardi.",
     "cloudIndexReadFailed": "Errore durante la lettura dei dati di sincronizzazione. La sincronizzazione è in pausa e il file è invariato. {cause}",
     "cloudCredentialsUnavailable": "Accesso a Google non memorizzabile su questo computer. Prova ad attivare il portachiavi o il gestore delle password del sistema e ad accedere di nuovo.",
     "cloudLinkNotOpened": "Google Drive non si apre. Aprilo tu (drive.google.com o l’app) e cerca lì la cartella.",
@@ -1011,6 +1013,11 @@
       "notFound": "File del gioco non trovato. Prova a controllare che sia nella sua cartella o ad aggiungerla di nuovo.",
       "permissionDenied": "Accesso al file negato. Prova a scegliere di nuovo la sua cartella.",
       "other": "File del gioco illeggibile, forse danneggiato. Prova con un’altra copia."
+    },
+    "saveReadFailed": {
+      "notFound": "File del salvataggio non trovato. Prova ad aprire di nuovo il gioco.",
+      "permissionDenied": "Accesso al file del salvataggio negato. Prova a controllarne i permessi e ad aprire di nuovo il gioco.",
+      "other": "Forse il file è in uso da un altro programma o è danneggiato. Prova a chiudere quel programma e ad aprire di nuovo il gioco."
     },
     "saveFolderUnavailable": {
       "notFound": "Cartella dei dati di EmuDome non trovata. Se è su una scheda o un’unità esterna, prova a collegarla e ad aprire di nuovo il gioco.",
