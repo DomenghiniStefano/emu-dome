@@ -3,7 +3,8 @@
          compat library) is the first frame of the page's splash: Domì asleep (ic_splash, drawn
          by scripts/app-icons.mjs from index.html's #splash at the page's size) on its ground.
          MainActivity keeps it until the WebView has painted the page, then raises the icon to
-         where the page draws him and lets it go: Domì wakes up from there (StartSplash.vue).
+         where the page draws him and lets it go; the page's frame fades into the app (on the
+         first run Domì wakes up from there, FirstRun.vue).
          The launcher's own foreground is the graphite mark cut by the edge on amber, which would
          vanish on this ground. -->
     <style name="Theme.emudome" parent="Theme.Material3.DayNight.NoActionBar">

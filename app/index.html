@@ -19,16 +19,17 @@
     <!--
       The startup splash: the first frame of the Domì splash (design-system/components/onboarding/
       Splash.vue, DS.md «Onboarding»), Domì asleep on the splash's ground, from the first paint,
-      before any script runs. App.vue mounts the animated splash under it at the same place and
-      size (components/splash/StartSplash.vue) and fades this copy out (lib/splash.ts), so Domì
-      wakes up from where he already is. The drawing is design-system/brand/domiWakeMount.ts's
+      before any script runs, the frame Android's system splash shows too. It fades out once the app
+      is ready (App.vue, lib/splash.ts); on the first run the animated splash is under it at the same
+      place and size (FirstRun.vue), so Domì wakes up from where he already is. The drawing is
+      design-system/brand/domiWakeMount.ts's
       `asleep('asleep')`, copied here (lib/splash.test.ts keeps it equal).
 
       Plain CSS: the tokens are CSS variables Vite loads later, so the values are onboarding.css's
       `ed-splash` ones: the ground #0f0d0b, the stage `--w` square with the name's line under it
       (52.63px at line-height 1.2, raised by 4% of `--w`), the whole centred; `--w` 200px on a
-      phone upright, 172px on its side, 280px elsewhere (StartSplash picks its form by the same
-      media queries); 250ms with cubic-bezier(0.2, 0.8, 0.2, 1) the fade; z-index 100 above every
+      phone upright, 172px on its side, 280px elsewhere (the first run's splash takes the same
+      forms); 250ms with cubic-bezier(0.2, 0.8, 0.2, 1) the fade; z-index 100 above every
       layer of layers.css.
     -->
     <style>
