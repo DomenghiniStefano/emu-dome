@@ -13,6 +13,7 @@ import {
   type SettingLevel,
   type SettingsScope,
 } from '@/emu'
+import { reportError } from '@/lib/errors'
 import { gameScopeOf, type GameFocus } from '@/lib/gameDetails'
 import { library } from '@/lib/library'
 import { pageLevels } from '@/lib/settingsModel'
@@ -59,7 +60,10 @@ export function useSettingsScope(pageEntries: Ref<SettingEntry[]>, gameFocus: Ga
   )
 
   async function findContextConsole() {
-    const open = await emu.settings.gameScope().catch(() => null)
+    const open = await emu.settings.gameScope().catch((e: unknown) => {
+      reportError(e)
+      return null
+    })
     openConsole.value = open && open.level === 'game' ? open.console : null
     chosenConsole.value = gameFocus?.scope.console ?? openConsole.value ?? null
   }

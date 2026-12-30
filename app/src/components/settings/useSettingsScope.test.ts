@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import type { ConsoleId, LibraryGame, SettingEntry } from '@/emu'
 import { i18n } from '@/i18n'
+import { setErrorSink } from '@/lib/errors'
 import type { GameFocus } from '@/lib/gameDetails'
 import { library } from '@/lib/library'
 import { useSettingsScope } from './useSettingsScope'
@@ -64,6 +65,16 @@ describe('useSettingsScope', () => {
     const { scope } = setup([perConsole], focus)
     await scope.findContextConsole()
     expect(scope.contextConsole.value).toBe('nds')
+  })
+
+  it('says when the open game cannot be asked', async () => {
+    const sink = vi.fn()
+    setErrorSink(sink)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    bridge.gameScope.mockRejectedValue('boom')
+    await setup().scope.findContextConsole()
+    expect(sink).toHaveBeenCalledWith('boom')
+    setErrorSink(null)
   })
 
   it('starts on the open game’s console, offered even without games of it in the library', async () => {
