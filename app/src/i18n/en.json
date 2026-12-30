@@ -247,7 +247,6 @@
       "inLibrary": "In the Library",
       "playName": "Play this one: {title}, {region}",
       "pinName": "Show this one in the Library: {title}, {region}",
-      "separateName": "Separate from the group: {title}, {region}",
       "meta": "{region} · {played}",
       "noRegion": "Region unknown",
       "regionTag": {

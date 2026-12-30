@@ -3,11 +3,12 @@
 // game is one of several versions. A LabelledBlock with a List, one row per version in a fixed
 // order (by region, Rust's `group::region_rank`: choosing or launching another never moves a row):
 // that version's title, its region's tag and how much it was played («US · 12 h · 8 dic»). The
-// version the library's tile shows says «In libreria» (a Badge); every row has «Gioca questa»
-// (Medium icon: the library's version too, as before, though the frame draws only the Badge
-// there), each other one «Mostra questa in libreria» (Low icon: pins it, then the details switch
-// to it, `show`), each named with the version («Gioca questa: Dual Screen Tales, Europa»). Every
-// row keeps «Separa dal gruppo» (#192, a Low icon; the frame does not draw it).
+// version the library's tile shows says «In libreria» (a Badge) and nothing else (the hero plays
+// it); each other one «Gioca questa» (Medium icon) and «Mostra questa in libreria» (Low icon: pins
+// it, then the details switch to it, `show`), each named with the version («Gioca questa: Dual
+// Screen Tales, Europa»), at the icon buttons' size, as the frame draws them (a03-016 / 017): at
+// 360 the titles keep their room. «Separa dal gruppo» (#192) is the File tab's and the library
+// tile menu's, not a row's.
 //
 // A version whose file is missing keeps «Gioca questa»: its press asks the shell's question (why,
 // and the way back), as before.
@@ -15,13 +16,12 @@
 // Controller / keyboard: the rows' buttons are plain buttons in the details' nav section.
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Pin, Play, Ungroup } from '@lucide/vue'
+import { Pin, Play } from '@lucide/vue'
 import { Badge } from '@/design-system/components/badge'
-import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem } from '@/design-system/components/list'
 import { useErrorSink } from '@/composables/useToasts'
-import { useSeparateGame } from '@/composables/useSeparateGame'
 import { emu, type LibraryGame } from '@/emu'
 import { gamePlayedLabel } from '@/i18n/labels'
 import { library, libraryFamilies } from '@/lib/library'
@@ -37,10 +37,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const failWith = useErrorSink()
-const setSeparated = useSeparateGame()
-/** The version whose «Mostra questa in libreria» / «Separa dal gruppo» is running. */
+/** The version whose «Mostra questa in libreria» is running. */
 const pinning = ref<string | null>(null)
-const separating = ref<string | null>(null)
 
 const rows = computed(() =>
   versionRows(libraryFamilies.value.byGame.get(props.game.id), library.games),
@@ -66,16 +64,6 @@ async function show(g: LibraryGame) {
     pinning.value = null
   }
 }
-
-/** «Separa dal gruppo»: its row and the families come back as `library://changed`. */
-async function separate(g: LibraryGame) {
-  separating.value = g.id
-  try {
-    await setSeparated(g, true)
-  } finally {
-    separating.value = null
-  }
-}
 </script>
 
 <template>
@@ -90,29 +78,20 @@ async function separate(g: LibraryGame) {
       >
         <template #trail>
           <Badge v-if="r.inLibrary">{{ t('details.versions.inLibrary') }}</Badge>
-          <Button
-            :size="ButtonSize.Small"
-            :icon="Play"
-            :label="t('details.versions.playName', named(r.game))"
-            @click="emit('play', r.game)"
-          />
-          <Button
-            v-if="!r.inLibrary"
-            :emphasis="ButtonEmphasis.Low"
-            :size="ButtonSize.Small"
-            :icon="Pin"
-            :label="t('details.versions.pinName', named(r.game))"
-            :busy="pinning === r.game.id"
-            @click="show(r.game)"
-          />
-          <Button
-            :emphasis="ButtonEmphasis.Low"
-            :size="ButtonSize.Small"
-            :icon="Ungroup"
-            :label="t('details.versions.separateName', named(r.game))"
-            :busy="separating === r.game.id"
-            @click="separate(r.game)"
-          />
+          <template v-else>
+            <Button
+              :icon="Play"
+              :label="t('details.versions.playName', named(r.game))"
+              @click="emit('play', r.game)"
+            />
+            <Button
+              :emphasis="ButtonEmphasis.Low"
+              :icon="Pin"
+              :label="t('details.versions.pinName', named(r.game))"
+              :busy="pinning === r.game.id"
+              @click="show(r.game)"
+            />
+          </template>
         </template>
       </ListItem>
     </List>
