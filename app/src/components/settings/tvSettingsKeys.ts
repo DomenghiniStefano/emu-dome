@@ -4,7 +4,7 @@
 // setting rows (a schema page, «In primo piano», the search's results), X where a row can be
 // reset (not on «In primo piano», whose rows are compact, nor on the game folders), the level keys
 // where the scope bar has two levels or more (C02's own bar too, controls/remapSteps.ts).
-// «Spazio», the licences and «Novità» have none of them. SettingsView writes it as its page and
+// «Spazio», the licences and «Novità» have none of them. useTvKeys writes it as the page and
 // the focus change.
 import { ref } from 'vue'
 
