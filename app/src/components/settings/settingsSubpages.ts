@@ -1,5 +1,5 @@
 // The pages under Impostazioni › Salvataggi and › Cloud (#497's components), shown in the page's
-// place: which one a route, a row's jump or a found row opens. Pure; SettingsView carries them out.
+// place: which one a route, a row's jump or a found row opens. Pure; useSubpages carries them out.
 import type { SettingKey } from '@/emu'
 import type { CloudPage } from '@/components/cloud/CloudSettingsPage.vue'
 import { CLOUD_PAGE, SAVES_PAGE, type Jump, type SettingsSub } from '@/components/shell/route'
