@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { asleep } from '@/design-system/brand/domiWakeMount'
 import { hideSplash, SPLASH_REMOVE_AFTER_MS } from '@/lib/splash'
 
 function addSplash() {
@@ -42,5 +45,13 @@ describe('hideSplash', () => {
     hideSplash()
     vi.runAllTimers()
     expect(splash.isConnected).toBe(false)
+  })
+})
+
+describe('index.html', () => {
+  it('draws Domì asleep as the splash’s first frame does', () => {
+    const page = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
+    // On a failure, copy `asleep('asleep')` into #splash's stage again.
+    expect(page).toContain(`<div class="splash-stage">${asleep('asleep')}</div>`)
   })
 })

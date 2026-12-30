@@ -30,6 +30,20 @@ function markup(id: string): string {
 <g data-p="eyes" fill="${eye}" stroke="${eye}" stroke-linejoin="round"><g data-p="eg" filter="url(#${id}f)"><path data-p="e0"/><path data-p="e1"/></g><path data-p="e2"/><path data-p="e3"/></g></g></svg>`
 }
 
+/** Domì asleep, the splash's first frame, as markup: index.html draws this copy before any script
+ * runs, so the splash taking over does not jump (lib/splash.test.ts keeps the copy equal). */
+export function asleep(id: string): string {
+  const frame = wakeFrame(0)
+  return markup(id).replace(
+    /data-p="(\w+)"/g,
+    (part, name: string) =>
+      part +
+      Object.entries(frame[name] ?? {})
+        .map(([attr, value]) => ` ${attr}="${value}"`)
+        .join(''),
+  )
+}
+
 /**
  * Wakes Domì in `splash` (an `ed-splash`): draws him in place of its body and drives the splash's
  * own animations from his clock. With `still()` (the app's «Riduci le animazioni», asked again at

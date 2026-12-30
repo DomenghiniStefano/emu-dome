@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The first run (SCHERMATE.md «01 · Primo avvio», riferimento/ds/Onboarding.md; frames a01-100 …
 // a01-153), shown once per device (App.vue asks `emu.firstRun.show`):
-// - the splash (`ed-splash`: Domì waking up); in TV it is all there is, then the library (the first run is
-//   recorded as done);
+// - in TV nothing more: the app's startup splash (Domì waking up, components/splash/StartSplash.vue)
+//   was the first run, which is recorded as done and the library shows;
 // - the presentation: the welcome (the language in the corner), «I tuoi giochi», «Salvataggi»,
 //   «In gioco», with «Salta la presentazione» but on the last one;
 // - the setup: «Passo 1 di 3» the game folders, 2 the controller, 3 the saves of another emulator
@@ -28,13 +28,7 @@ import { library } from '@/lib/library'
 import { coverOf } from '@/components/cover/coverOf'
 import { AppBarBack } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
-import {
-  OnbForm,
-  OnboardingLayout,
-  Splash,
-  SplashForm,
-  type OnbWords,
-} from '@/design-system/components/onboarding'
+import { OnbForm, OnboardingLayout, type OnbWords } from '@/design-system/components/onboarding'
 import ControllerStep from './ControllerStep.vue'
 import FoldersStep from './FoldersStep.vue'
 import LanguageMenu from './LanguageMenu.vue'
@@ -88,13 +82,16 @@ const pads = ref<PadInfo[]>([])
 const tester = usePadTester(pads, () => step.value === Step.Controller, failWith)
 const imports = useFirstRunImports(failWith)
 
-// ---- The splash ----
-const splash = ref(true)
-/** The splash is over: in TV the first run is the splash alone, then the library. */
-function splashDone() {
-  if (uiMode.tv) void finish()
-  else splash.value = false
-}
+// ---- TV ----
+// The first run in TV is the startup splash alone: done before anything is chosen. Watched, since the
+// layout is read from the settings after the start.
+watch(
+  () => uiMode.tv,
+  tv => {
+    if (tv && step.value === Step.Welcome) void finish()
+  },
+  { immediate: true },
+)
 
 // ---- The step and its state ----
 const context = computed<StepContext>(() => ({
@@ -171,9 +168,8 @@ useNavScope(root, {
     if (step.value !== Step.Controller || !tester.pad.value) back()
   },
 })
-/** Each step (and the first one after the splash) focuses its first element: the High, or the
- * chosen A/B card. */
-watch([splash, step], async () => {
+/** Each step focuses its first element: the High, or the chosen A/B card. */
+watch(step, async () => {
   await nextTick()
   if (root.value) focusInitial(root.value)
 })
@@ -231,10 +227,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="fixed inset-0 isolate overflow-hidden bg-bg font-sans text-ink">
-    <!-- The splash covers the whole window, under the system bars too: its graphite never leaves
-         the insets as bands of the theme's background. -->
-    <Splash v-if="splash" :form="uiMode.tv ? SplashForm.Tv : form" @done="splashDone" />
-    <div v-else class="absolute top-(--safe-t) right-(--safe-r) bottom-0 left-(--safe-l)">
+    <div class="absolute top-(--safe-t) right-(--safe-r) bottom-0 left-(--safe-l)">
       <OnboardingLayout
         :form
         :scene

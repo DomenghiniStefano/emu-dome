@@ -955,11 +955,14 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          kept, limits clamped, top-left anchored; shared by C09 and C06, which clamp to their own
                          minimum and maximum: `dragCorner` for screens, `resizeFromHandle` for controls)),
                          first-run (FirstRun, once per device: marker `<app local data>/first-run/done`,
-                         src-tauri/src/first_run.rs; the splash, then the presentation (4 scenes, «Salta la
+                         src-tauri/src/first_run.rs; after the startup splash, the presentation (4 scenes, «Salta la
                          presentazione») and the setup: folders, controller, the saves of another emulator
                          (shown while the library has or may still get games: a search running counts) and
                          «Tutto pronto», on the design system's OnboardingLayout; steps.ts the order, scenes
-                         and foot, pure, tested; TV shows the splash only), cover (L12 CoverPicker, coverChoice.ts, coverOf.ts
+                         and foot, pure, tested; in TV the startup splash is all of it), splash (StartSplash: the
+                         startup splash, Domì waking up, at every start over the app while it loads, leaving once
+                         he is awake and App.vue has rendered the first run or the shell, or at once when a game
+                         starts), cover (L12 CoverPicker, coverChoice.ts, coverOf.ts
                          and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
                          pure, tested; CoverCropDialog for the screenshot toast's «Usa come copertina»,
                          useCoverRequest), toasts, closing (the loader while a game closes),
@@ -1042,17 +1045,21 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          zoomed / surface / texts, kit/ the Kit page #kit (sections found by file name),
                          components/ the components, one folder per Kit card, brand/ EmuDome's mark and
                          Domì's awakening from it (#503: domiWake.ts the designer's springs and timeline,
-                         pure, tested; domiWakeMount.ts draws it in the first run's `ed-splash`); imports
+                         pure, tested; domiWakeMount.ts draws it in the startup splash's `ed-splash`, and gives
+                         its first frame, Domì asleep, as markup for index.html); imports
                          nothing of the app but nav.ts and generated/; the only design system),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
                          lib/settingsModel.ts, lib/settingReaders.ts the settings only the interface reads),
                          i18n/ (index.ts vue-i18n setup and locale choice, en.json, it.json, labels.ts codes → text);
-                         the startup splash (#101) is plain HTML/CSS in
-                         app/index.html (the mark on graphite from the first paint, the bar after 2 s;
-                         its few values mirror the tokens), faded out by lib/splash.ts once App.vue has
-                         decided and rendered the first run or the shell; the window's own background is
-                         graphite (emudome-platform desktop.rs), Android 12+ shows the system splash
-                         (gen/android res/values-v31)
+                         the startup splash's first frame (#101) is plain HTML/CSS in
+                         app/index.html (Domì asleep on the splash's ground from the first paint, a copy
+                         lib/splash.test.ts keeps equal to `asleep()`; its few values mirror onboarding.css),
+                         faded out by lib/splash.ts once App.vue has mounted StartSplash under it at the same
+                         place; the window's own background is graphite (emudome-platform desktop.rs),
+                         Android 12+ shows the system splash with the same frame (gen/android res/values-v31,
+                         ic_splash from scripts/app-icons.mjs --splash), kept by MainActivity until the
+                         WebView has painted the page (2.5 s at most), its icon raised to the page's place as it
+                         leaves
 ```
 
 ## How the parts work together
