@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: what cloud backup and device-to-device transfer leave out (older:
+     backup_rules.xml, keep the lists the same; why each entry: there). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="sync" />
+        <exclude domain="root" path="local-settings" />
+        <exclude domain="root" path="library/held-trees.json" />
+        <exclude domain="sharedpref" path="emudome-cloud.xml" />
+        <exclude domain="sharedpref" path="emudome-notifications.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="sync" />
+        <exclude domain="root" path="local-settings" />
+        <exclude domain="root" path="library/held-trees.json" />
+        <exclude domain="sharedpref" path="emudome-cloud.xml" />
+        <exclude domain="sharedpref" path="emudome-notifications.xml" />
+    </device-transfer>
+</data-extraction-rules>

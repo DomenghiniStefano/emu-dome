@@ -132,3 +132,20 @@ current in the same commit.
   landscape, each following the sensor both ways up; `auto` leaves the system's choice), a hook of `game_hooks` reading
   the settings session, followed when the setting changes mid-game (`window::settings_changed`), and given back to the
   system (`UNSPECIFIED`) when the game closes. The shell outside a game is never locked.
+
+## Backup and device transfer
+
+Android's Auto Backup (to the user's Google account) and device-to-device transfer copy the app's data folder, which
+holds the saves, settings and library. What describes one device only is left out
+(`gen/android/app/src/main/res/xml/data_extraction_rules.xml` for Android 12+, `backup_rules.xml` before it, both named
+by the app's manifest; keep their lists the same):
+
+- `sync/`: the sync's device id, its index (the base of the conflict decision) and state. Restored on a second phone,
+  both would be one device to the «in use» markers, the conflict folders and the library lists. With no index a restored
+  device asks about every save that differs from Drive's, and overwrites none;
+- `local-settings/`: the per-device settings;
+- `library/held-trees.json`: folder permissions held on this device;
+- the preferences `emudome-cloud` (a Google grant was given) and `emudome-notifications` (the permission was asked).
+
+A new per-device file or folder in the app data is added to both files. No script checks it, and no backup or transfer
+has been run on a device.
