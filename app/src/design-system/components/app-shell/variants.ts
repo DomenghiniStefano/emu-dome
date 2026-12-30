@@ -54,7 +54,7 @@ export const shellNavVariants = cva('flex tv:col-start-2 tv:row-auto', {
 // bell), 8 above, the margin on the left; TV the head, 60 from the top on the TV margins, the tabs
 // in the middle and the controller at the end.
 export const shellBarVariants = cva(
-  'min-w-0 items-center justify-center gap-(--d-shell-bar-gap) px-3 touch:min-h-shell-bar-touch touch:justify-between touch:pt-2 touch:pr-1 touch:pl-layout-margin-touch tv:grid tv:grid-cols-shell-bar tv:px-layout-margin-tv tv:pt-layout-margin-y-tv',
+  'min-w-0 items-center justify-center gap-(--d-shell-bar-gap) px-3 touch:min-h-shell-bar-touch touch:justify-between touch:motion-ok:transition-colors touch:motion-ok:duration-panel touch:motion-ok:ease-out touch:pt-2 touch:pr-1 touch:pl-layout-margin-touch tv:grid tv:grid-cols-shell-bar tv:px-layout-margin-tv tv:pt-layout-margin-y-tv',
   {
     variants: {
       end: { true: 'grid grid-cols-shell-bar touch:flex', false: 'flex' },
@@ -62,7 +62,9 @@ export const shellBarVariants = cva(
       // lightness; in Chiaro the plain `surface`. Ridisegno 2 · 05: that bar holds the «Libreria»
       // pill, so 12 from the left on the phone (bundle.css 1937, `:has(> .ed-btn--back)`); through
       // `cn()`, it re-sets the bar's margin. The pill keeps its own width at the start, in the
-      // desktop's grid at the page's margin, 32 with the bar's 12 (bundle.css 1936, 2263).
+      // desktop's grid at the page's margin, 32 with the bar's 12 (bundle.css 1936, 2263). Its
+      // ground fades in and out (the base's `transition-colors`) while the details' page moves in
+      // or out under it, so the band does not jump to the game's colour over the page before.
       game: {
         true: 'touch:bg-game-card touch:in-data-[theme=light]:bg-surface touch:pl-3 [&>button]:mr-auto [&>button]:ml-5 [&>button]:justify-self-start touch:[&>button]:ml-0',
         false: '',

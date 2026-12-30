@@ -10,6 +10,9 @@
 // - `named`: the name on an icon's cover too, where it has no name beside it (an image choice).
 // - `missing` (the game cannot be reached) and `remote` (only on Google Drive): dimmed; the reason,
 //   or the Drive note, is the holder's to write.
+// - The hero's cover (`Hero`, `HeroCompact`) arrives with its page moving in: its picture, already
+//   loaded by the library's tile, is fetched at once and decoded before the frame that shows it,
+//   so the cover never shows its bare field for a moment and then the picture. Elsewhere lazy.
 // - `badges` slot: state badges (BadgeTone.Cover), after the generated cover's console Badge.
 import type { HTMLAttributes } from 'vue'
 import { computed, ref, watch } from 'vue'
@@ -58,6 +61,7 @@ const colours = computed(() => ({
   '--cover-mark': gameColour(props.color, COVER_MARK, 'var(--on-cover)'),
 }))
 const mark = computed(() => monogram(props.title))
+const hero = computed(() => props.size === CoverSize.Hero || props.size === CoverSize.HeroCompact)
 const faded = computed(() => (props.missing ? 'missing' : props.remote ? 'remote' : 'none'))
 </script>
 
@@ -73,8 +77,8 @@ const faded = computed(() => (props.missing ? 'missing' : props.remote ? 'remote
       v-if="picture"
       :src="picture"
       alt=""
-      loading="lazy"
-      decoding="async"
+      :loading="hero ? 'eager' : 'lazy'"
+      :decoding="hero ? 'sync' : 'async'"
       :class="COVER_IMAGE"
       @error="broken = true"
     />
