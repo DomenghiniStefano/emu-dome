@@ -1,4 +1,16 @@
 {
+  "0.1.2": {
+    "en": [
+      "The app opens faster: Domì asleep stays on screen while it loads, with no black screen in between.",
+      "On the phone, the system bars follow EmuDome's theme, and the game page's top bar takes the game's colour.",
+      "Spacing and colours closer to the design: game rows, filters, search, the game page, empty states that move at once."
+    ],
+    "it": [
+      "L’app si apre prima: Domì addormentato resta sullo schermo mentre carica, senza schermo nero in mezzo.",
+      "Sul telefono le barre di sistema seguono il tema di EmuDome e la barra in alto della scheda del gioco prende il colore del gioco.",
+      "Spazi e colori più vicini al disegno: righe dei giochi, filtri, ricerca, scheda del gioco, stati vuoti che si muovono subito."
+    ]
+  },
   "0.1.1": {
     "en": [
       "Domì and the scenes of opening and closing a game, the first start and the game search show in full again.",
