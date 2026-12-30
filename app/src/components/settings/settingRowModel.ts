@@ -12,7 +12,7 @@ import type {
 } from '@/emu'
 import { backendKey, type MessageKey } from '@/i18n/typed'
 import { lockReason, notYetWired, platformIncludes } from '@/lib/settingsModel'
-import { BUILTIN_BACKGROUNDS, SURROUND_CARDS } from '@/lib/surround'
+import { BUILTIN_BACKGROUNDS } from '@/lib/surround'
 import { nativeAvailable, pathOption, videoMode } from '@/lib/videoMode'
 
 export interface RowState {
@@ -110,11 +110,25 @@ export function chosenList(value: SettingValue | null): string[] {
   return Array.isArray(value) ? value : []
 }
 
-// The previews of choice cards: the background ones come from surround.ts, the others take a
-// colour from this round of hues (the board's), by position.
+/** A preview in two of the cover's colours (the design's previews, `--cover-1/2/3`). */
+const coverPair = (from: number, to: number) =>
+  `linear-gradient(135deg, var(--cover-${from}), var(--cover-${to}))`
+
+// «Sfondo ai lati del gioco» as a11-009 draws its cards: Nero the letterbox, the others the
+// cover's colours. «Sfocato» has no card in the frames: the pair the others leave.
+export const SURROUND_PREVIEWS = {
+  black: 'var(--letterbox)',
+  cover: coverPair(1, 3),
+  builtin: coverPair(3, 2),
+  image: coverPair(2, 1),
+  blur: coverPair(2, 3),
+}
+
+// The previews of choice cards: the background ones as the frames, a built-in background its own
+// picture (what is painted around the game), the others two of the cover's colours by position.
 const CARD_PREVIEWS: Record<string, string> = {
   ...Object.fromEntries(
-    Object.entries(SURROUND_CARDS).map(([id, bg]) => [`video.surround.${id}`, bg]),
+    Object.entries(SURROUND_PREVIEWS).map(([id, bg]) => [`video.surround.${id}`, bg]),
   ),
   ...Object.fromEntries(
     Object.entries(BUILTIN_BACKGROUNDS).map(([id, bg]) => [`video.surroundSet.${id}`, bg]),
@@ -129,17 +143,17 @@ const CARD_PREVIEWS: Record<string, string> = {
   'general.ui.desktop': 'linear-gradient(135deg, var(--cover-2), var(--cover-3))',
   'general.ui.tv': 'linear-gradient(135deg, var(--cover-3), var(--cover-1))',
 }
-const PREVIEW_HUES = ['#2f5d8a', '#4f6b2e', '#3d6b3a', '#8a3b2f', '#5b3f8c', '#245f7a']
+const PREVIEW_PAIRS = [coverPair(1, 2), coverPair(2, 3), coverPair(3, 1)]
 
 /**
  * The preview of option `id`, the `index`-th card of setting `key`. «Immagine tua» shows the
- * chosen image's thumbnail (`image`, a URL) over its stripes: where the image does not load (it
- * is not on this device) the stripes show through, as they did before a choice.
+ * chosen image's thumbnail (`image`, a URL) over its own preview: where the image does not load
+ * (it is not on this device) the preview shows through, as it did before a choice.
  */
 export function cardPreview(key: string, id: string, index: number, image?: string | null): string {
   if (image && key === 'video.surround' && id === 'image')
-    return `center / cover no-repeat url("${image}"), ${SURROUND_CARDS.image}`
-  return CARD_PREVIEWS[`${key}.${id}`] ?? PREVIEW_HUES[index % PREVIEW_HUES.length] ?? ''
+    return `center / cover no-repeat url("${image}"), ${SURROUND_PREVIEWS.image}`
+  return CARD_PREVIEWS[`${key}.${id}`] ?? PREVIEW_PAIRS[index % PREVIEW_PAIRS.length] ?? ''
 }
 
 /** i18n key of a swatch's name (`settings.general.accent.swatch.705de3`). */

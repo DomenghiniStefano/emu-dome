@@ -16,14 +16,9 @@ export const BUILTIN_BACKGROUNDS: Record<string, string> = {
   grid: 'repeating-linear-gradient(0deg, #ffffff0d 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, #ffffff0d 0 1px, transparent 1px 16px), #16181e',
 }
 
-/** The preview of each `video.surround` card (board), shown in the settings pages. */
-export const SURROUND_CARDS = {
-  black: '#000',
-  cover: 'radial-gradient(70% 90% at 30% 20%, #2f5d8a 0%, #12202e 70%)',
-  blur: 'radial-gradient(60% 80% at 50% 40%, #5f8fc4 0%, #3d6b3a 60%, #1e2129 100%)',
-  builtin: AURORA,
-  image: 'repeating-linear-gradient(45deg, #1e2129 0 8px, #262a33 8px 16px)',
-}
+/** «Colore della copertina» painted around a game whose cover has no colours yet. (The settings'
+ * card previews are the interface's, in the design's tokens: settingRowModel.ts.) */
+export const COVER_FALLBACK = 'radial-gradient(70% 90% at 30% 20%, #2f5d8a 0%, #12202e 70%)'
 
 /** «Colore della copertina»: the board card's gradient with the cover's colours. */
 export function coverBackground(light: string, dark: string): string {
