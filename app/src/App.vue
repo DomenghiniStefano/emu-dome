@@ -40,6 +40,7 @@ import CloudFlowOverlays from '@/components/cloud/CloudFlowOverlays.vue'
 import CloudFolderDialog from '@/components/cloud/CloudFolderDialog.vue'
 import { cloud } from '@/components/cloud/cloudState'
 import FirstRun from '@/components/first-run/FirstRun.vue'
+import StartSplash from '@/components/splash/StartSplash.vue'
 import GameCanvas from '@/components/game/GameCanvas.vue'
 import GameFlowOverlays from '@/components/game/GameFlowOverlays.vue'
 import GameSurround from '@/components/game/GameSurround.vue'
@@ -142,9 +143,12 @@ const keys = useGameKeys(session, {
 // Startup: the keys and the backend's events first, so the controller works whatever fails
 // after; each step on its own, a failed one reported (lib/errors.ts) and the next still run.
 // The game given at startup waits for the video mode and the events it needs. The startup splash
-// (index.html, #101) fades out once the first run or the shell is decided and rendered, before
-// the startup game, which shows its own starting scene.
+// (StartSplash, Domì waking up, mounted with the app) takes over from index.html's first frame at
+// once, and leaves once he is awake and the first run or the shell is decided and rendered
+// (`ready`), or when a game starts, which shows its own starting scene.
+const ready = ref(false)
 onMounted(async () => {
+  hideSplash()
   keys.listen()
   session.watchStats()
   await Promise.all([
@@ -159,7 +163,7 @@ onMounted(async () => {
     settle(session.loadDeviceState()),
   ])
   await nextTick()
-  hideSplash()
+  ready.value = true
   await settle(launch.openStartupGame())
 })
 </script>
@@ -341,6 +345,8 @@ onMounted(async () => {
     @wait="closing.wait"
     @close-anyway="closing.closeAnyway"
   />
+
+  <StartSplash :ready :cut="!!(flow.launching || flow.startError || game)" />
 
   <ToastStack :game="game?.id ?? null" />
   <!-- In game: one line, no actions (the shell has its own, with the jumps). -->

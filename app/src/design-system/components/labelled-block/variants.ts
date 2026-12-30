@@ -25,10 +25,12 @@ export const BLOCK_LINK = 'text-(length:--d-caption-fs) leading-(--d-caption-lh)
 
 // Ridisegno 2 · 03 (bundle.css additions). `ed-block__actions`: actions in the block's head, at its
 // end, 8 apart; with them the head centres its parts (in TV too, on one row). An icon button (named
-// by `aria-label`) 36 · 44 · 36 (the head's own size, not the Button's).
+// by `aria-label`) 36 · 44 · 36 (the head's own size, not the Button's), also as a Popover's
+// trigger (inside its `ed-popover-anchor`, a `contents` box: «Ordina e filtra»); never deeper (the
+// carousel's arrows keep their own size).
 export const BLOCK_HEAD_ACTIONS = 'items-center tv:flex-row tv:items-center'
 export const BLOCK_ACTIONS =
-  'ml-auto flex flex-none items-center gap-2 [&>[data-slot=ed-btn][aria-label]]:size-(--d-block-action)'
+  'ml-auto flex flex-none items-center gap-2 [&>[data-slot=ed-btn][aria-label]]:size-(--d-block-action) [&>[data-slot=ed-popover-anchor]>[data-slot=ed-btn][aria-label]]:size-(--d-block-action)'
 // `ed-block__sub` + `ed-block__subtitle`: a part inside a block, an h3 with its note, 12 (TV 20)
 // under what comes before; the subtitle the label's size at 600 (TV 500).
 export const BLOCK_SUB = 'mt-(--d-block-sub-mt) flex flex-col gap-0.5'

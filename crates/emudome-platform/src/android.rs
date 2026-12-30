@@ -505,6 +505,27 @@ pub fn set_immersive(on: bool) {
     }
 }
 
+/// `SystemBridge.setLightBars`: the system bars' icons dark over a light ground (`light`), light
+/// over a dark one, whatever the system's own dark mode.
+pub fn set_light_bars(light: bool) {
+    let result = with_java("system bars' icons", |env, activity, bridge| {
+        env.call_static_method(
+            bridge,
+            "setLightBars",
+            "(Landroid/app/Activity;Z)V",
+            &[JValue::Object(activity), JValue::Bool(u8::from(light))],
+        )
+        .map(|_| ())
+    });
+    match result {
+        Ok(()) => log::info!(
+            "android system bars for a {} ground",
+            if light { "light" } else { "dark" }
+        ),
+        Err(e) => log::warn!("{e}"),
+    }
+}
+
 /// `SystemBridge.setRequestedOrientation`: the screen locked to the game's `video.orient`
 /// while it is open, the system's choice (`Auto`) otherwise (Trello #313).
 pub fn set_orientation(orientation: crate::Orientation) {

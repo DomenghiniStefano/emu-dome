@@ -2,7 +2,8 @@
 // from the mark's SVGs (app/src/design-system/brand/): run it again when the mark changes. No image
 // library: a headless Chrome rasterizes each SVG at its own size, the ICO container is written here.
 //
-// Usage (from the repo root): node scripts/app-icons.mjs <cdpPort>
+// Usage (from the repo root): node scripts/app-icons.mjs <cdpPort> [--splash]
+// (`--splash`: only the Android splash icon, after index.html's Domì asleep changes.)
 // Chrome must already run with --headless=new --disable-gpu --remote-debugging-port=<cdpPort>
 // --user-data-dir=<a scratch folder>.
 //
@@ -12,8 +13,9 @@
 // Android (gen/android/app/src/main/res/mipmap-*/): the launcher's foreground is the mark flat in
 // graphite (its carvings kept, no glow), large and cut by the bottom-left edge; the legacy and
 // round PNGs are what a launcher shows of it, on the amber of values/ic_launcher_background.xml;
-// the themed (monochrome) layer is the whole mark, centred; ic_splash is the glowing mark for the
-// Android 12 system splash. mipmap-anydpi-v26/ic_launcher.xml, which names them, is written by hand.
+// the themed (monochrome) layer is the whole mark, centred; ic_splash is the Android 12 system
+// splash's icon: Domì asleep, the page's first frame (index.html's #splash), at the page's size.
+// mipmap-anydpi-v26/ic_launcher.xml, which names them, is written by hand.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { openTab } from "./headless/cdp.mjs";
@@ -24,8 +26,9 @@ const FAVICON = [16, 32];
 const PNGS = { "32x32": 32, "128x128": 128, "128x128@2x": 256, icon: 512, "app-icon": 1024 };
 
 const cdpPort = process.argv[2];
+const splashOnly = process.argv.includes("--splash");
 if (!cdpPort) {
-  console.error("usage: node scripts/app-icons.mjs <cdpPort>");
+  console.error("usage: node scripts/app-icons.mjs <cdpPort> [--splash]");
   process.exit(2);
 }
 
@@ -142,13 +145,22 @@ function canvas(size, svg, place, { crop = 0, mask = "", background = "" } = {})
 }
 
 const boxed = (place) => ({ ...place, h: place.w * (1024 / 1215) });
-// The glowing mark with its body 224 wide, centred.
-const k = 224 / 1215;
-const SPLASH = { x: 216 - (140 + 607.5) * k, y: 216 - (140 + 512) * k, w: 1495 * k, h: 1304 * k };
+
+// The system splash's icon is drawn 288 dp square, the middle 192 dp circle of it shown. Domì asleep
+// is the page's splash stage (onboarding.css `ed-splash--p`, 200 px), centred on the window; the
+// page's stage sits higher by half the name's line under it, where MainActivity raises the icon as
+// the system splash leaves. The stage on the 432 canvas: 200 of 288 dp.
+const asleep = readFileSync(app("index.html"), "utf8")
+  .match(/<div class="splash-stage">(<svg[\s\S]*?<\/svg>)<\/div>/)?.[1]
+  ?.replace(/ aria-hidden="true" style="[^"]*"/, "");
+if (!asleep) throw new Error("index.html no longer has Domì asleep in #splash's stage");
+const STAGE = { x: 66, y: 66, w: 300, h: 300 };
 
 for (const [density, scale] of Object.entries(DENSITIES)) {
   const out = (name, data) =>
     writeFileSync(app(`src-tauri/gen/android/app/src/main/res/mipmap-${density}/${name}.png`), data);
+  out("ic_splash", await canvas(288 * scale, asleep, STAGE));
+  if (splashOnly) continue;
   const layer = 108 * scale;
   const icon = 48 * scale;
   const shown = { crop: 72, background: AMBER };
@@ -156,7 +168,11 @@ for (const [density, scale] of Object.entries(DENSITIES)) {
   out("ic_launcher_monochrome", await canvas(layer, flat("#ffffff"), boxed(THEMED)));
   out("ic_launcher", await canvas(icon, flat(GRAPHITE), boxed(LAUNCHER), { ...shown, mask: "rounded" }));
   out("ic_launcher_round", await canvas(icon, flat(GRAPHITE), boxed(LAUNCHER), { ...shown, mask: "circle" }));
-  out("ic_splash", await canvas(layer, large, SPLASH));
+}
+if (splashOnly) {
+  await tab.close();
+  console.log("Android splash icon written");
+  process.exit(0);
 }
 
 for (const [name, size] of Object.entries(PNGS))

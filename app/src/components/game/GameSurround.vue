@@ -29,9 +29,9 @@ import {
 import {
   AURORA,
   BUILTIN_BACKGROUNDS,
+  COVER_FALLBACK,
   coverBackground,
   holesClipPath,
-  SURROUND_CARDS,
 } from '@/lib/surround'
 
 const props = defineProps<{
@@ -102,7 +102,7 @@ const background = computed<string | null>(() => {
   switch (kind.value) {
     case 'cover': {
       const c = colours.value
-      return c ? coverBackground(c[0], shiftLightness(c[0], -0.22)) : SURROUND_CARDS.cover
+      return c ? coverBackground(c[0], shiftLightness(c[0], -0.22)) : COVER_FALLBACK
     }
     case 'builtin':
       return BUILTIN_BACKGROUNDS[builtin.value] ?? AURORA

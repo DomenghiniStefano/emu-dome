@@ -247,7 +247,6 @@
       "inLibrary": "In Libreria",
       "playName": "Gioca questa: {title}, {region}",
       "pinName": "Mostra questa in Libreria: {title}, {region}",
-      "separateName": "Separa dal gruppo: {title}, {region}",
       "meta": "{region} · {played}",
       "noRegion": "Regione sconosciuta",
       "regionTag": {

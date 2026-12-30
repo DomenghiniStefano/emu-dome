@@ -17,27 +17,24 @@
          CSP refuses. Made by scripts/app-icons.mjs. -->
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32" />
     <!--
-      The startup splash (Trello #101, the owner's mockup, option A): the mark alone, centred on
-      the graphite ground with the amber glow, from the first paint, before any script runs;
-      lib/splash.ts fades it out when the app is ready (App.vue). Not ready after 2 s: the mark
-      rises 9 px and an indeterminate bar fades in under it. With reduced motion (the system's
-      before the app runs; «Riduci le animazioni», `data-motion`, after) the mark does not move
-      and the bar just appears.
+      The startup splash: the first frame of the Domì splash (design-system/components/onboarding/
+      Splash.vue, DS.md «Onboarding»), Domì asleep on the splash's ground, from the first paint,
+      before any script runs. App.vue mounts the animated splash under it at the same place and
+      size (components/splash/StartSplash.vue) and fades this copy out (lib/splash.ts), so Domì
+      wakes up from where he already is. The drawing is design-system/brand/domiWakeMount.ts's
+      `asleep('asleep')`, copied here (lib/splash.test.ts keeps it equal).
 
-      Plain CSS: the tokens are CSS variables Vite loads later, so the few values the splash needs
-      are written here, each the value of the look the splash was drawn with or the mockup's:
-      - #0e0f13 `--bg` (Scuro), whatever the theme: the window's own background is that graphite;
-      - the glow: 15% (#…26) of the default accent #faa40f, the mockup's;
-      - the mark 120px wide, 14px over the bar (the mockup's);
-      - the bar: the Progress look (ui/progress) at the mockup's 120 x 3 px: track
-        `--surface-raised` #1e2129, band `--accent-text` #faa40f, 30% wide, `progress-sweep`
-        1.4 s with `--ease-out`, full and half faded (`--opacity-dim`) with reduced motion;
-      - cubic-bezier(0.2, 0.8, 0.2, 1) `--ease-out` and 250ms `duration-panel` (motion.css);
-        the late reveal's 700ms and cubic-bezier(0.2, 0.7, 0.2, 1) are the mockup's;
-      - z-index 100: above every layer of layers.css (the toasts are 50).
+      Plain CSS: the tokens are CSS variables Vite loads later, so the values are onboarding.css's
+      `ed-splash` ones: the ground #0f0d0b, the stage `--w` square with the name's line under it
+      (52.63px at line-height 1.2, raised by 4% of `--w`), the whole centred; `--w` 200px on a
+      phone upright, 172px on its side, 280px elsewhere (StartSplash picks its form by the same
+      media queries); 250ms with cubic-bezier(0.2, 0.8, 0.2, 1) the fade; z-index 100 above every
+      layer of layers.css.
     -->
     <style>
       #splash {
+        --w: 280px;
+        --word: 78.95px;
         position: fixed;
         inset: 0;
         z-index: 100;
@@ -45,98 +42,48 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 14px;
-        background: radial-gradient(45% 40% at 50% 45%, #faa40f26 0, transparent 70%), #0e0f13;
+        background: #0f0d0b;
         transition: opacity 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @media (pointer: coarse) and (orientation: portrait) {
+        #splash {
+          --w: 200px;
+          --word: 52.63px;
+        }
+      }
+      @media (pointer: coarse) and (orientation: landscape) {
+        #splash {
+          --w: 172px;
+          --word: 52.63px;
+        }
       }
       #splash[data-state='out'] {
         opacity: 0;
         pointer-events: none;
       }
-      /* Lowered by half the bar and its gap, so the mark alone sits in the centre; it rises
-         into place when the bar shows. */
-      #splash .splash-mark {
-        display: block;
-        width: 120px;
-        height: auto;
-        transform: translateY(9px);
-        animation: splash-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 2s forwards;
+      #splash .splash-stage {
+        flex: none;
+        width: var(--w);
+        height: var(--w);
       }
-      #splash .splash-bar {
-        width: 120px;
-        height: 3px;
-        overflow: hidden;
-        border-radius: 9999px;
-        background: #1e2129;
-        opacity: 0;
-        transform: translateY(8px);
-        animation: splash-show 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 2s forwards;
-      }
-      #splash .splash-band {
-        display: block;
-        width: 30%;
-        height: 100%;
-        border-radius: 9999px;
-        background: #faa40f;
-        animation: splash-sweep 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
-      }
-      @keyframes splash-rise {
-        to {
-          transform: none;
-        }
-      }
-      @keyframes splash-show {
-        to {
-          opacity: 1;
-          transform: none;
-        }
-      }
-      @keyframes splash-sweep {
-        from {
-          transform: translateX(-100%);
-        }
-        to {
-          transform: translateX(340%);
-        }
-      }
-      /* Reduced motion: the mark sits in its place beside the bar from the start and never moves,
-         the bar appears at 2 s in place (styles.css also caps every animation at 1 ms under
-         `data-motion`), its band full and half faded. */
-      @media (prefers-reduced-motion: reduce) {
-        #splash .splash-mark {
-          transform: none;
-          animation: none;
-        }
-        #splash .splash-bar {
-          transform: none;
-          animation-duration: 0s;
-        }
-        #splash .splash-band {
-          width: 100%;
-          opacity: 0.5;
-          animation: none;
-        }
-      }
-      :root[data-motion='reduce'] #splash .splash-mark {
-        transform: none;
-        animation: none;
-      }
-      :root[data-motion='reduce'] #splash .splash-bar {
-        transform: none;
-        animation-duration: 0s;
-      }
-      :root[data-motion='reduce'] #splash .splash-band {
-        width: 100%;
-        opacity: 0.5;
-        animation: none;
+      #splash .splash-name {
+        height: calc(var(--word) * 1.2);
+        margin-top: calc(var(--w) * -0.04);
       }
     </style>
   </head>
   <body>
     <div id="app"></div>
     <div id="splash" aria-hidden="true">
-      <img class="splash-mark" src="/src/design-system/brand/emudome-mark.svg" alt="" />
-      <div class="splash-bar"><span class="splash-band"></span></div>
+      <!-- prettier-ignore -->
+      <div class="splash-stage"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-191.84 -191.84 1598.68 1598.68" aria-hidden="true" style="display:block;width:100%;height:100%;overflow:visible">
+<defs><radialGradient id="asleepg" gradientUnits="userSpaceOnUse" cx="607.5" cy="338" r="930"><stop offset="0" stop-color="#ffc847"/><stop offset=".55" stop-color="#faa40f"/><stop offset="1" stop-color="#cd860c"/></radialGradient>
+<radialGradient id="asleeps"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><filter id="asleepf" x="-1.5" y="-1.5" width="4" height="4"><feGaussianBlur stdDeviation="30"/></filter></defs>
+<ellipse data-p="sh" opacity="0.000" transform="translate(607.5 0) scale(1.00 1) translate(-607.5 0)" cx="607.5" cy="1103" rx="600" ry="62" fill="url(#asleeps)"/>
+<g data-p="fig" transform="translate(0 0.00) translate(607.5 1103) rotate(0.00) scale(1.0000 1.0000) translate(-607.5 -1103)"><g transform="translate(-191.84210526315792 -191.84210526315792) scale(15.986842105263158)"><g data-p="al" transform="translate(20 58) rotate(-80.00) translate(0 22.00)"><path d="M0 0V-19" stroke="#ef9b0d" stroke-width="8.2" stroke-linecap="round"/><circle cy="-19" r="5.3" fill="#ef9b0d"/><ellipse cx="-1.4" cy="-20.8" rx="2.2" ry="1.7" fill="#ffc23d" fill-opacity=".85"/></g><g data-p="ar" transform="translate(80 58) rotate(80.00) translate(0 22.00)"><path d="M0 0V-19" stroke="#ef9b0d" stroke-width="8.2" stroke-linecap="round"/><circle cy="-19" r="5.3" fill="#ef9b0d"/><ellipse cx="-1.4" cy="-20.8" rx="2.2" ry="1.7" fill="#ffc23d" fill-opacity=".85"/></g></g><path data-p="body" d="M120.01 970.00A607.5 607.5 0 1 1 1094.99 970.00A487.49 54.00 0 0 1 120.01 970.00Z" fill="url(#asleepg)"/><ellipse data-p="ap" cy="949.00" rx="476.00" ry="63.00" fill="rgb(15,13,11)" cx="607.5"/>
+<path data-p="gloss" stroke-opacity="0.000" transform="translate(-191.84210526315792 -191.84210526315792) scale(15.986842105263158)" d="M21.64 41.87A29.5 29.5 0 0 1 34.37 24.98" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path data-p="k0s" d="M386.34 703.81C385.67 696.10 391.37 689.31 399.07 688.64L430.95 685.85C438.65 685.18 445.44 690.87 446.12 698.58L448.73 728.46C449.40 736.17 456.19 741.86 463.90 741.19L493.78 738.58C501.49 737.90 508.28 743.60 508.95 751.30L511.74 783.18C512.41 790.88 506.71 797.67 499.01 798.35L469.13 800.96C461.42 801.64 455.73 808.43 456.40 816.13L459.01 846.01C459.69 853.72 453.99 860.51 446.29 861.18L414.41 863.97C406.71 864.64 399.92 858.95 399.24 851.24L396.63 821.36C395.95 813.66 389.16 807.96 381.46 808.63L351.58 811.25C343.87 811.92 337.08 806.22 336.41 798.52L333.62 766.64C332.95 758.94 338.64 752.15 346.35 751.47L376.23 748.86C383.93 748.19 389.63 741.40 388.96 733.69Z" fill="rgb(15,13,11)"/><path data-p="k0r" d="M386.34 679.81C385.67 672.10 391.37 665.31 399.07 664.64L430.95 661.85C438.65 661.18 445.44 666.87 446.12 674.58L448.73 704.46C449.40 712.17 456.19 717.86 463.90 717.19L493.78 714.58C501.49 713.90 508.28 719.60 508.95 727.30L511.74 759.18C512.41 766.88 506.71 773.67 499.01 774.35L469.13 776.96C461.42 777.64 455.73 784.43 456.40 792.13L459.01 822.01C459.69 829.72 453.99 836.51 446.29 837.18L414.41 839.97C406.71 840.64 399.92 834.95 399.24 827.24L396.63 797.36C395.95 789.66 389.16 783.96 381.46 784.63L351.58 787.25C343.87 787.92 337.08 782.22 336.41 774.52L333.62 742.64C332.95 734.94 338.64 728.15 346.35 727.47L376.23 724.86C383.93 724.19 389.63 717.40 388.96 709.69Z" stroke-width="16.00" fill="url(#asleepg)" stroke="url(#asleepg)" stroke-linejoin="round"/><path data-p="k0m" d="M386.34 679.81C385.67 672.10 391.37 665.31 399.07 664.64L430.95 661.85C438.65 661.18 445.44 666.87 446.12 674.58L448.73 704.46C449.40 712.17 456.19 717.86 463.90 717.19L493.78 714.58C501.49 713.90 508.28 719.60 508.95 727.30L511.74 759.18C512.41 766.88 506.71 773.67 499.01 774.35L469.13 776.96C461.42 777.64 455.73 784.43 456.40 792.13L459.01 822.01C459.69 829.72 453.99 836.51 446.29 837.18L414.41 839.97C406.71 840.64 399.92 834.95 399.24 827.24L396.63 797.36C395.95 789.66 389.16 783.96 381.46 784.63L351.58 787.25C343.87 787.92 337.08 782.22 336.41 774.52L333.62 742.64C332.95 734.94 338.64 728.15 346.35 727.47L376.23 724.86C383.93 724.19 389.63 717.40 388.96 709.69Z" fill="rgb(15,13,11)"/><path data-p="k1s" d="M692.11 777.69a43.00 43.00 0 1 0 86.00 0a43.00 43.00 0 1 0 -86.00 0Z" fill="rgb(15,13,11)"/><path data-p="k1r" d="M692.11 753.69a43.00 43.00 0 1 0 86.00 0a43.00 43.00 0 1 0 -86.00 0Z" stroke-width="16.00" fill="url(#asleepg)" stroke="url(#asleepg)" stroke-linejoin="round"/><path data-p="k1m" d="M692.11 753.69a43.00 43.00 0 1 0 86.00 0a43.00 43.00 0 1 0 -86.00 0Z" fill="rgb(15,13,11)"/><path data-p="k2s" d="M809.11 715.26a43.00 43.00 0 1 0 86.00 0a43.00 43.00 0 1 0 -86.00 0Z" fill="rgb(15,13,11)"/><path data-p="k2r" d="M809.11 691.26a43.00 43.00 0 1 0 86.00 0a43.00 43.00 0 1 0 -86.00 0Z" stroke-width="16.00" fill="url(#asleepg)" stroke="url(#asleepg)" stroke-linejoin="round"/><path data-p="k2m" d="M809.11 691.26a43.00 43.00 0 1 0 86.00 0a43.00 43.00 0 1 0 -86.00 0Z" fill="rgb(15,13,11)"/><path data-p="fs" d="M219.42 378.14C214.22 318.72 258.18 266.33 317.60 261.14L815.70 217.56C875.12 212.36 927.50 256.31 932.70 315.73L946.29 471.14C951.49 530.56 907.54 582.94 848.12 588.14L350.02 631.72C290.60 636.92 238.22 592.97 233.02 533.54Z" fill="rgb(15,13,11)"/><path data-p="fr" d="M229.42 326.14C224.22 266.72 268.18 214.33 327.60 209.14L825.70 165.56C885.12 160.36 937.50 204.31 942.70 263.73L956.29 419.14C961.49 478.56 917.54 530.94 858.12 536.14L360.02 579.72C300.60 584.92 248.22 540.97 243.02 481.54Z" stroke-width="30.00" fill="url(#asleepg)" stroke="url(#asleepg)"/><path data-p="fm" d="M229.42 326.14C224.22 266.72 268.18 214.33 327.60 209.14L825.70 165.56C885.12 160.36 937.50 204.31 942.70 263.73L956.29 419.14C961.49 478.56 917.54 530.94 858.12 536.14L360.02 579.72C300.60 584.92 248.22 540.97 243.02 481.54Z" fill="rgb(15,13,11)"/>
+<g data-p="eyes" transform="translate(592.86 372.64) rotate(-5) translate(0.00 0.00) scale(15.986842105263158)" stroke-width="1.500" opacity="0.000" fill="#ffd36b" stroke="#ffd36b" stroke-linejoin="round"><g data-p="eg" opacity="0.50" filter="url(#asleepf)"><path data-p="e0" d="M0.00 0.00Q0 1.50 0.00 0.00L0.00 0.00Q0 1.50 0.00 0.00Z" transform="translate(-9.5 0)"/><path data-p="e1" d="M0.00 0.00Q0 1.50 0.00 0.00L0.00 0.00Q0 1.50 0.00 0.00Z" transform="translate(9.5 0)"/></g><path data-p="e2" d="M0.00 0.00Q0 1.50 0.00 0.00L0.00 0.00Q0 1.50 0.00 0.00Z" transform="translate(-9.5 0)"/><path data-p="e3" d="M0.00 0.00Q0 1.50 0.00 0.00L0.00 0.00Q0 1.50 0.00 0.00Z" transform="translate(9.5 0)"/></g></g></svg></div>
+      <div class="splash-name"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

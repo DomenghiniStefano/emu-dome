@@ -598,7 +598,7 @@ pub fn run() {
             closing::close_anyway,
             game::abandon_game,
             // The phone (#29): E13's room left, Android's back at the shell's root, the system
-            // bars for the layout editors outside a game (#131).
+            // bars for the layout editors outside a game (#131) and their icons for the ground.
             storage::storage_status,
             storage::storage_breakdown,
             storage::storage_quick_saves,
@@ -609,6 +609,7 @@ pub fn run() {
             storage::storage_open_folder,
             hotkeys::leave_to_background,
             hotkeys::set_immersive,
+            hotkeys::set_light_bars,
             commands::list_slots,
             commands::set_speed,
             commands::set_paused,

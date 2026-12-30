@@ -10,6 +10,10 @@
 // the game's own settings, its controls at the end) and «File» (DetailsFiles). L12 «Scegli la
 // copertina» (CoverPicker) opens from «File».
 //
+// A change of tab on the phone slides what is under the tabs, from the side the new tab is on, with
+// the inner page's times (package ANIMAZIONI.md «Cambio di scheda»; shell/pageMotion.ts
+// `innerSlide`). On a computer and in TV nothing slides.
+//
 // The tab row stays at the top while the page scrolls (sticky). A change of tab never moves the
 // page (#191): the page is at least as tall as its window, so it is never shortened under its
 // scroll while the new tab is empty or loading, and the scroll is put back where the tab row was
@@ -44,6 +48,7 @@ import { library, unavailableError } from '@/lib/library'
 import { focusInitial, useEscapeBack, useNavSection } from '@/nav'
 import { coverOf } from '@/components/cover/coverOf'
 import CoverPicker from '@/components/cover/CoverPicker.vue'
+import { innerSlide } from '@/components/shell/pageMotion'
 import CheatsPanel from './CheatsPanel.vue'
 import DetailsFiles from './DetailsFiles.vue'
 import DetailsSaves from './DetailsSaves.vue'
@@ -160,6 +165,8 @@ const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const bar = ref<HTMLElement | null>(null)
 const current = ref<DetailsTab>('saves')
+/** The last change went to a tab further right: the new content comes in from the right. */
+const forward = ref(true)
 const tabList = () => root.value?.querySelector<HTMLElement>('[role="tablist"]') ?? null
 
 /** Where the tab row sits in the page when not stuck: right above the panel (the row is sticky,
@@ -178,6 +185,7 @@ function show(tab: DetailsTab) {
   const page = root.value
   const top = rowTop()
   const keep = page && top !== null ? keptScroll(page.scrollTop, top) : null
+  forward.value = DETAILS_TABS.indexOf(tab) > DETAILS_TABS.indexOf(current.value)
   current.value = tab
   void nextTick(() => {
     if (page && keep !== null) page.scrollTop = keep
@@ -222,12 +230,17 @@ async function resetAll() {
 }
 
 // The page's own margins, its top on the hero's foot (r03: the inner `ed-page`, padding-top 0);
-// it grows with its content, the root scrolls. «Versioni» has the same margins, its foot the
-// blocks' gap; the tab row and the panel stay together in PAGE, at least as tall as the view, so a
-// short or empty tab never shortens the page under the row's place (#191). Ridisegno 2 · 05: 16
-// (TV 24) between the hero band and the tabs (bundle.css `.ed-hero + .ed-page > .ed-seg--tabs`).
-const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-4 tv:pt-6')
-const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
+// it grows with its content, the root scrolls. The tab row and the panel stay together in PAGE, at
+// least as tall as the view, so a short or empty tab never shortens the page under the row's place
+// (#191). Ridisegno 2 · 05: 16 (TV 24) between the hero band and what follows it (bundle.css
+// `.ed-hero + .ed-page > .ed-seg--tabs`), in place of the shell's page top (`in-shell-main:`, 12 on
+// the phone, 40 in TV). «Versioni» has the page's margins and takes those 16
+// over it; under it the blocks' gap to the tabs (a03-016), so the page then has no top of its own.
+const PAGE = cn(
+  sectionPageVariants(),
+  'min-h-full shrink-0 overflow-visible in-shell-main:pt-4 tv:in-shell-main:pt-6 [[data-slot=ed-block]+&]:in-shell-main:pt-0',
+)
+const VERSIONS = 'shrink-0 px-(--d-page-x) pt-4 pb-(--d-block-gap) tv:pt-6'
 // The sticky part: the TV's compact head over the tab row, 16 (TV 24) apart as the page's blocks,
 // as wide as the page (no edges at its sides). Only while stuck does it take the page's ground, so
 // what scrolls under it is hidden: at rest the haze runs behind the tabs (a03-002). Two boxes: the
@@ -344,35 +357,43 @@ onMounted(async () => {
       <div
         ref="panel"
         role="tabpanel"
+        class="flex grow flex-col"
         :aria-label="t(`details.tabs.${current}`)"
         @focusin="onContentFocus"
       >
-        <DetailsSaves
-          v-if="current === 'saves'"
-          :game="game"
-          @play="slot => emit('play', game!, slot)"
-          @import="emit('import', game!)"
-          @changed="reloadResume"
-          @cloud="emit('cloud')"
-        />
-        <DetailsSettings
-          v-else-if="current === 'settings'"
-          :game="game"
-          :rows="overrides.rows.value"
-          :pointer="overrides.pointer.value"
-          @reset="overrides.reset"
-          @reset-all="resetAll"
-          @open="key => emit('settings', game!, key)"
-          @remap="emit('remap', game!)"
-        />
-        <CheatsPanel v-else-if="current === 'cheats'" :game-id="game.id" titled />
-        <DetailsFiles
-          v-else
-          :game="game"
-          :device="device"
-          @cover="openCover"
-          @cloud="emit('cloud')"
-        />
+        <!-- Out to the page's edges, so the tabs' contents slide across the whole screen. -->
+        <div class="relative -mx-(--d-page-x) flex grow flex-col overflow-x-clip">
+          <Transition v-bind="innerSlide(touchDensity, forward)">
+            <div :key="current" class="grow px-(--d-page-x)">
+              <DetailsSaves
+                v-if="current === 'saves'"
+                :game="game"
+                @play="slot => emit('play', game!, slot)"
+                @import="emit('import', game!)"
+                @changed="reloadResume"
+                @cloud="emit('cloud')"
+              />
+              <DetailsSettings
+                v-else-if="current === 'settings'"
+                :game="game"
+                :rows="overrides.rows.value"
+                :pointer="overrides.pointer.value"
+                @reset="overrides.reset"
+                @reset-all="resetAll"
+                @open="key => emit('settings', game!, key)"
+                @remap="emit('remap', game!)"
+              />
+              <CheatsPanel v-else-if="current === 'cheats'" :game-id="game.id" titled />
+              <DetailsFiles
+                v-else
+                :game="game"
+                :device="device"
+                @cover="openCover"
+                @cloud="emit('cloud')"
+              />
+            </div>
+          </Transition>
+        </div>
       </div>
     </div>
 

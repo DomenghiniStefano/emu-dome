@@ -10,4 +10,7 @@
     <!-- EmuDome: the design system's `bg` (#0e0f13, app/src/assets/theme/colors.css), the window
          behind the WebView and the system splash (Trello #101). -->
     <color name="emudome_bg">#FF0E0F13</color>
+    <!-- The Domì splash's ground (onboarding.css `ed-splash`, #0f0d0b): the Android 12+ system
+         splash, so it hands over to the page's splash (index.html) on the same colour. -->
+    <color name="emudome_splash">#FF0F0D0B</color>
 </resources>

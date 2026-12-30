@@ -358,7 +358,8 @@
    - `--d-hud-edge`: the GameHud's distance from the game's edge, 16 · 16 · 48 (GameHud README);
    - `--d-hud-gap`: between its badges, 4 · 4 · 8 (806);
    - `--d-palette-pad`, `--d-palette-in`, `--d-palette-gap`: the search's results, 8 · 8 · 12 around,
-     8 · 8 · 16 inside a row and a group label, 12 · 12 · 20 between a row's head and its text (1926-1928);
+     8 · 16 · 16 inside a row and a group label, 12 · 16 · 20 between a row's head and its text (1926-1928,
+     the phone's 2061); `--d-palette-row`, a row's least height: the large control, the phone's 64 (2061);
    - the gaps and paddings the Kit writes as fixed `spacing-*` steps, drawn for TV at 1920 × 1080
      and scaled by `--tv-scale` there (one name per role): `--d-page-head-gx` 16 and `--d-page-head-gy`
      8 (1157), `--d-page-lead-mt` 4 (1159), `--d-page-actions-gap` 8, `--d-page-scroll-t` 48 (1151),
@@ -383,6 +384,7 @@
   --d-palette-pad: var(--spacing-2);
   --d-palette-in: var(--spacing-2);
   --d-palette-gap: var(--spacing-3);
+  --d-palette-row: var(--d-ctl-lg);
   --d-page-head-gx: var(--spacing-4);
   --d-page-head-gy: var(--spacing-2);
   --d-page-lead-mt: var(--spacing-1);
@@ -407,6 +409,9 @@
   --d-title-fs: var(--text-title-touch);
   --d-title-lh: var(--text-title-touch--line-height);
   --d-palette-w: 100%;
+  --d-palette-in: var(--spacing-4);
+  --d-palette-gap: var(--spacing-4);
+  --d-palette-row: var(--spacing-16);
   --d-page-scroll-b: calc(var(--nav-h) + var(--safe-b) + var(--spacing-16));
 }
 [data-layout='tv'] {
@@ -916,6 +921,10 @@
    (`results-touch`). Names not in the package. */
 [data-density='touch'] {
   --d-palette-top-pt: calc(var(--spacing-safe-top-touch) + var(--spacing-2));
+  /* The phone's top bar (bundle.css 1168, 1476): its ground runs under the status bar, so the
+     system's top inset is its own padding, 8 under it, and its 60 start below it. */
+  --d-shell-bar-pt: calc(var(--spacing-safe-top-touch) + var(--spacing-2));
+  --d-shell-bar-min-h: calc(var(--spacing-safe-top-touch) + var(--spacing-shell-bar-touch));
   --d-results-cover-w: 30px;
   --d-results-cover-h: 40px;
   --d-results-cover-r: 6px;

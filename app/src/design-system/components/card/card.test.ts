@@ -148,6 +148,21 @@ describe('ChoiceGroup columns (Ridisegno 2 · 03, ed-choices)', () => {
     expect(value.value).toBe('b')
   })
 
+  it('chosen as the frames draw it: the ink edge in a strip in every theme, elsewhere only in Chiaro on `surface`', async () => {
+    const { cards } = await choices()
+    const classes = cards[3]!.className.split(' ')
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'data-[state=checked]:bg-selected',
+        'in-data-[slot=ed-choices]:data-[state=checked]:inset-ring-ink',
+        'light:data-[state=checked]:inset-ring-ink',
+        'light:not-in-data-[slot=ed-choices]:data-[state=checked]:bg-surface',
+      ]),
+    )
+    // No edge on every chosen card (DS.md's wording): Scuro and Nero outside a strip have none.
+    expect(classes).not.toContain('data-[state=checked]:inset-ring-ink')
+  })
+
   it('the group forwards `disabled` to Reka: no card is chosen by a press', async () => {
     const { value, cards } = await choices('all')
     cards[0]?.click()

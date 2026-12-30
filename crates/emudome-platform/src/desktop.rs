@@ -49,6 +49,9 @@ pub fn move_to_background() -> bool {
 /// No system bars to hide: the window's own full screen is `video.window`.
 pub fn set_immersive(_on: bool) {}
 
+/// No system bars to colour: the window's frame is the system's.
+pub fn set_light_bars(_light: bool) {}
+
 /// No screen orientation to lock.
 pub fn set_orientation(_orientation: crate::Orientation) {}
 

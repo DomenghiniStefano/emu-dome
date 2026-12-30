@@ -76,13 +76,15 @@ export const ChoiceCardLayout = {
 } as const
 export type ChoiceCardLayout = (typeof ChoiceCardLayout)[keyof typeof ChoiceCardLayout]
 
-// The tonal veil and the field's radius (12 · 16 · 20); padding 8 8 12 in every density. Chosen:
-// `selected` with an ink edge of 2 drawn inside (Ridisegno 2 · 03, DS.md «Card»: «velo `selected` +
-// bordo d'inchiostro 2 px (`inset`)», bundle.css `.ed-choices > .ed-card--choice:has(input:checked)`)
-// and its check. Under a pointer (never chosen, never unavailable): the hover veil.
+// The tonal veil and the field's radius (12 · 16 · 20); padding 8 8 12 in every density. Chosen,
+// as the frames draw it (a09-002, a11-006, a11-009, a06-019; bundle.css 1586, 2419, 2791): the
+// `selected` veil and its check; in an `ed-choices` strip an ink edge of 2 drawn inside too, in
+// every theme; outside a strip the edge only in Chiaro, on `surface`. (DS.md «Card» says «velo
+// `selected` + bordo d'inchiostro 2 px» for every chosen card: the frames win.) Under a pointer
+// (never chosen, never unavailable): the hover veil.
 // Unavailable (the native `disabled` of a form field): all but the reason fades.
 export const choiceCardVariants = cva(
-  'group/choice relative flex cursor-pointer gap-2 rounded-(--d-r-field) border border-transparent bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected data-[state=checked]:inset-ring-(length:--border-width-strong) data-[state=checked]:inset-ring-ink not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-button motion-ok:not-disabled:active:scale-(--scale-press)',
+  'group/choice relative flex cursor-pointer gap-2 rounded-(--d-r-field) border border-transparent bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected in-data-[slot=ed-choices]:data-[state=checked]:inset-ring-(length:--border-width-strong) in-data-[slot=ed-choices]:data-[state=checked]:inset-ring-ink light:data-[state=checked]:inset-ring-(length:--border-width-strong) light:data-[state=checked]:inset-ring-ink light:not-in-data-[slot=ed-choices]:data-[state=checked]:bg-surface light:not-in-data-[slot=ed-choices]:data-[state=checked]:text-ink not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-button motion-ok:not-disabled:active:scale-(--scale-press)',
   {
     variants: {
       layout: {

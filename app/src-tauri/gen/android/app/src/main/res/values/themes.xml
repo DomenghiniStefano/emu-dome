@@ -2,7 +2,8 @@
     <!-- Base application theme. One for day and night: the app draws its own themes.
          EmuDome (Trello #101): the window is graphite from the first frame, behind the WebView
          and its startup splash (index.html), so no white shows before the page paints. Android
-         12+ adds the system splash (values-v31); older versions show this graphite window. -->
+         12+ adds the system splash (values-v31); older versions show this graphite window until
+         the page has painted (MainActivity holds the first draw). -->
     <style name="Theme.emudome" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/emudome_bg</item>
     </style>

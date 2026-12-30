@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingEntry, SettingRow, SettingsSchema } from '@/emu'
-import { SURROUND_CARDS } from '@/lib/surround'
 import { nativeAvailable, videoMode } from '@/lib/videoMode'
 import {
   cardPreview,
@@ -14,6 +13,7 @@ import {
   rowState,
   rowValue,
   runtimeOptions,
+  SURROUND_PREVIEWS,
   swatchKey,
 } from './settingRowModel'
 
@@ -155,17 +155,28 @@ describe('row values', () => {
 })
 
 describe('card previews and swatches', () => {
-  it('takes a background card’s own preview', () => {
-    expect(cardPreview('video.surround', 'black', 3)).toBe(SURROUND_CARDS.black)
+  it('draws the background cards as a11-009: Nero the letterbox, the others the cover’s colours', () => {
+    expect(cardPreview('video.surround', 'black', 3)).toBe('var(--letterbox)')
+    expect(cardPreview('video.surround', 'cover', 0)).toBe(
+      'linear-gradient(135deg, var(--cover-1), var(--cover-3))',
+    )
+    expect(cardPreview('video.surround', 'builtin', 1)).toBe(
+      'linear-gradient(135deg, var(--cover-3), var(--cover-2))',
+    )
+    expect(cardPreview('video.surround', 'image', 2)).toBe(
+      'linear-gradient(135deg, var(--cover-2), var(--cover-1))',
+    )
+    // No colour of their own: every preview a token or the cover's colours.
+    for (const bg of Object.values(SURROUND_PREVIEWS)) expect(bg).not.toMatch(/#|rgb|hsl/)
   })
 
-  it('draws the chosen image over the stripes of «Immagine tua», the stripes alone without one', () => {
+  it('draws the chosen image over the preview of «La tua immagine», the preview alone without one', () => {
     const tile = cardPreview('video.surround', 'image', 4, 'http://emu.localhost/thumb.jpg')
     expect(tile).toContain('url("http://emu.localhost/thumb.jpg")')
-    expect(tile).toContain(SURROUND_CARDS.image)
-    expect(cardPreview('video.surround', 'image', 4)).toBe(SURROUND_CARDS.image)
+    expect(tile).toContain(SURROUND_PREVIEWS.image)
+    expect(cardPreview('video.surround', 'image', 4)).toBe(SURROUND_PREVIEWS.image)
     expect(cardPreview('video.surround', 'black', 0, 'http://emu.localhost/thumb.jpg')).toBe(
-      SURROUND_CARDS.black,
+      SURROUND_PREVIEWS.black,
     )
   })
 
@@ -176,9 +187,10 @@ describe('card previews and swatches', () => {
     expect(new Set(drawn).size).toBe(ids.length)
   })
 
-  it('gives other cards a hue by position, round the list', () => {
+  it('gives other cards two of the cover’s colours by position, round the list', () => {
     expect(cardPreview('fx.fxpick', 'crt', 0)).toBe(cardPreview('fx.fxpick', 'lcd', 6))
     expect(cardPreview('fx.fxpick', 'crt', 0)).not.toBe(cardPreview('fx.fxpick', 'crt', 1))
+    expect(cardPreview('fx.fxpick', 'crt', 4)).toContain('var(--cover-')
   })
 
   it('names a swatch by its hex without the #', () => {

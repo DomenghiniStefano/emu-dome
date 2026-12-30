@@ -31,6 +31,15 @@ describe('GameRow', () => {
     expect(onPlay).toHaveBeenCalledTimes(1)
   })
 
+  it('both kinds centre cover, text and end in the row (a02-000, a08-020), not top-aligned', async () => {
+    for (const kind of [GameRowKind.Game, GameRowKind.Saves]) {
+      const root = await scope(() => [h(GameRow, { ...game, kind })])
+      const row = root.querySelector<HTMLElement>('[data-slot="ed-item"]')!
+      expect(row.classList).toContain('items-center')
+      expect(row.classList).not.toContain('items-start')
+    }
+  })
+
   it('«Download» turning into «Cancel» is the same button, so the focus stays', async () => {
     const download = { name: 'Download: Pocket Quest', words: 'Download' }
     const moving = { ...download, stop: { name: 'Cancel: Pocket Quest', words: 'Cancel' } }

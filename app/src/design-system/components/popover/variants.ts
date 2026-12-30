@@ -47,9 +47,11 @@ export const POPOVER_BODY_NOTICES =
 export const POPOVER_FOOT = 'flex items-center gap-2 border-t border-outline-variant px-4 py-2'
 export const POPOVER_FOOT_ACTION = '-ml-(--d-pad-x-sm)'
 
-/** A group's label in a Popover's or a Dialog's body (`ed-group-label`, `overline` = `subhead`). */
+/** A group's label in a Popover's or a Dialog's body (`ed-group-label`, `overline` = `subhead`): 8
+ * above it, none as the first of a box; a group without a box (`contents`, the phone's «Ordina e
+ * filtra») is not one, so its label keeps the 8. */
 export const GROUP_LABEL =
-  'm-0 mt-2 text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted first:mt-0'
+  'm-0 mt-2 text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted [:not(.contents)>&]:first:mt-0'
 
 /** The panel under its button, 4 away, kept 8 from a window edge. */
 export const POPOVER_GAP = '--spacing-1'

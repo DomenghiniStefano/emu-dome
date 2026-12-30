@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
     :is="status ? 'section' : 'div'"
     ref="root"
     data-slot="ed-banner"
-    :data-surface="Surface.Overlay"
+    :data-surface="status ? undefined : Surface.Overlay"
     :class="cn(bannerVariants({ tone, layout }), props.class)"
   >
     <span data-slot="ed-banner__icon" :class="bannerIconVariants({ tone })">

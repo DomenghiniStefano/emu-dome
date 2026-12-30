@@ -3,8 +3,11 @@
 // Every state in Scuro / Nero / Chiaro at the smallest (1024 × 640) and a large (1920 × 1080)
 // window; the phone's bottom sheet at 390 × 844 in portrait.
 
-const escape = `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))`;
-const controllerMenu = `window.__emit('emu://menu')`;
+/** Waits (at most 8 s) for the game opened at startup to be past its opening scene (G01 dives into
+ * the cover for over 3 s): the menu does not open before the game runs. */
+const opened = `(async () => { const { flow } = await import('/src/components/game/gameFlow.ts'); for (let i = 0; i < 80 && flow.launching; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 300)); })()`;
+const escape = `${opened}.then(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })) })`;
+const controllerMenu = `${opened}.then(() => { window.__emit('emu://menu') })`;
 /** Clicks the first button whose text matches `re` (a regular expression source: the labels in
  * English and Italian, since headless Chrome takes the system's language). */
 const click = (re) =>

@@ -1,13 +1,14 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Android 12+ (Trello #101): the system splash (platform SplashScreen attributes, no
-         compat library), graphite with EmuDome's amber mark as its icon (ic_splash, the mark in
-         the 2/3 safe zone), not animated. The launcher's own foreground is the graphite mark cut
-         by the edge on amber (2026-11-22), which would vanish on graphite.
-         It lasts until the WebView's first frame, the page's own splash (index.html), which
-         looks the same and shows the bar after 2 s. -->
+         compat library) is the first frame of the page's splash: Domì asleep (ic_splash, drawn
+         by scripts/app-icons.mjs from index.html's #splash at the page's size) on its ground.
+         MainActivity keeps it until the WebView has painted the page, then raises the icon to
+         where the page draws him and lets it go: Domì wakes up from there (StartSplash.vue).
+         The launcher's own foreground is the graphite mark cut by the edge on amber, which would
+         vanish on this ground. -->
     <style name="Theme.emudome" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/emudome_bg</item>
-        <item name="android:windowSplashScreenBackground">@color/emudome_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/emudome_splash</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_splash</item>
     </style>
 </resources>

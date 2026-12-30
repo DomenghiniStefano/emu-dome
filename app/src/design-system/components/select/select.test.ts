@@ -270,7 +270,7 @@ describe('Select with the phone sheet (Ridisegno 25g)', () => {
     expect(triggers[1]!.find('svg').exists()).toBe(true)
   })
 
-  it('the phone row: the chevron alone, the row around it names it', async () => {
+  it('the phone row: the ⌄ alone, the row around it names it', async () => {
     const w = track(
       mount(Select, {
         props: {
@@ -285,6 +285,8 @@ describe('Select with the phone sheet (Ridisegno 25g)', () => {
     )
     const row = w.find<HTMLElement>('[data-slot="ed-select-row"]')
     expect(row.text()).toBe('')
+    // ⌄, it opens a choice (a11-037); › would say a page.
+    expect(row.find('svg').classes()).toContain('lucide-chevron-down')
     expect(row.attributes('data-ring')).toBe('inner')
     await row.trigger('click')
     await settle()
