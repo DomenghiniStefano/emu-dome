@@ -2,8 +2,8 @@ import { cva } from 'class-variance-authority'
 
 // Kit «ContinueCard» (DS v2, R8): «Continua a giocare», at the top of the Library: the last games,
 // their last moment's picture and the quickest way back in. The card takes the game's light (its
-// colour at a fixed lightness, `--game-card`) in the dark; in Chiaro and on the phone it is
-// `surface`, the colour only in the picture's well (`--game-well`).
+// colour at a fixed lightness, `--game-card`) in the dark, on the phone too (bundle.css 1635, a02-000);
+// in Chiaro it is `surface`, the colour only in the picture's well (`--game-well`).
 
 /** The row of cards (`ed-continues`): four columns in TV; on the phone a row that scrolls sideways
  * and stops on each card (on its side a column). Ridisegno 2 · 04: on the computer a carousel (bundle-aggiunte-dal-v2.2.css
@@ -20,7 +20,7 @@ export const CONTINUES =
 /** The card: picture and text side by side; in TV upright, the picture 16:9 at its edges. The
  * focus ring on the whole card while its link has the focus. */
 export const CONTINUE =
-  'relative box-border grid w-(--d-continue-w) min-w-0 grid-cols-(--media-cols) items-start gap-x-4 gap-y-1 rounded-(--d-r-card) bg-(--game-card) p-3 font-sans text-ink shadow-glass-edge light:bg-surface touch:flex-none touch:snap-start touch:bg-surface touch:shadow-none tv:flex tv:flex-col tv:gap-(--d-continue-gap) tv:overflow-hidden tv:p-0 tv:pb-(--d-continue-pb) continue-focus:outline-solid continue-focus:outline-(length:--d-ring) continue-focus:outline-offset-(--d-ring-off) continue-focus:outline-focus-ring ' +
+  'relative box-border grid w-(--d-continue-w) min-w-0 grid-cols-(--media-cols) items-start gap-x-4 gap-y-1 rounded-(--d-r-card) bg-(--game-card) p-3 font-sans text-ink shadow-glass-edge light:bg-surface touch:flex-none touch:snap-start touch:shadow-none tv:flex tv:flex-col tv:gap-(--d-continue-gap) tv:overflow-hidden tv:p-0 tv:pb-(--d-continue-pb) continue-focus:outline-solid continue-focus:outline-(length:--d-ring) continue-focus:outline-offset-(--d-ring-off) continue-focus:outline-focus-ring ' +
   // Ridisegno 2 · 04: in the computer's carousel (141-144) min(440, 42 %) wide, the picture 176
   // beside four rows, 4 · 16 apart, 16 inside.
   'in-continues-desk:w-auto in-continues-desk:flex-none in-continues-desk:basis-(--continue-desk-w) in-continues-desk:snap-start in-continues-desk:grid-cols-(--continue-desk-cols) in-continues-desk:grid-rows-(--continue-desk-rows) in-continues-desk:gap-x-4 in-continues-desk:gap-y-1 in-continues-desk:p-4'
