@@ -921,6 +921,10 @@
    (`results-touch`). Names not in the package. */
 [data-density='touch'] {
   --d-palette-top-pt: calc(var(--spacing-safe-top-touch) + var(--spacing-2));
+  /* The phone's top bar (bundle.css 1168, 1476): its ground runs under the status bar, so the
+     system's top inset is its own padding, 8 under it, and its 60 start below it. */
+  --d-shell-bar-pt: calc(var(--spacing-safe-top-touch) + var(--spacing-2));
+  --d-shell-bar-min-h: calc(var(--spacing-safe-top-touch) + var(--spacing-shell-bar-touch));
   --d-results-cover-w: 30px;
   --d-results-cover-h: 40px;
   --d-results-cover-r: 6px;

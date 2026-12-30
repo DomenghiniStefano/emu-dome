@@ -7,7 +7,8 @@
 // the Cloud's state and the bell above; TV's two tabs with L / R, no notifications, the Cloud's
 // label beside the controller. What follows is the earlier description, still true otherwise.
 // - Desktop: the side bar down the whole height; the top bar with the search everywhere in the
-//   middle (Ctrl K) and the bell at the end; the haze of the cover in front behind the page.
+//   middle (Ctrl K) and the bell at the end; the haze of the cover in front behind the Library
+//   (its root only, as the frames: not Settings, not a game's details).
 // - Phone upright: the bar with the place's title, the lens and the bell; the tab bar at the
 //   bottom. On its side: the Navigation a column on the left (`rail`). No haze.
 // - TV: the tabs in the head with the controller's shoulder keys at their sides (L / R step
@@ -162,10 +163,7 @@ const edge = computed(() =>
   !rail.value ? NavigationEdge.Bottom : railEnd.value ? NavigationEdge.Right : NavigationEdge.Left,
 )
 const insets = computed(() =>
-  cn(
-    'relative isolate flex h-full flex-col touch:pt-safe-top-touch',
-    !railEnd.value && 'touch:pr-safe-right-touch',
-  ),
+  cn('relative isolate flex h-full flex-col', !railEnd.value && 'touch:pr-safe-right-touch'),
 )
 // The Cloud's state (absent without a connected Cloud); a press opens the Cloud page.
 const cloudState = computed(() => cloudStateOf(cloud.status, cloud.progress))
@@ -392,8 +390,9 @@ const hints = computed(() =>
 </script>
 
 <template>
-  <!-- The system's insets on top and on the side of the notch (`insets`; 0 elsewhere); the
-       Navigation keeps its own on the camera's side and at the bottom. -->
+  <!-- The system's inset on the side of the notch (`insets`; 0 elsewhere); the top one is the
+       bar's own, so its ground runs under the status bar; the Navigation keeps its own on the
+       camera's side and at the bottom. -->
   <div ref="root" :class="insets">
     <!-- Always there, empty at first, so its first message is announced. -->
     <span role="status" class="sr-only">{{ cloudSaid }}</span>
@@ -405,6 +404,7 @@ const hints = computed(() =>
       :rail="rail"
       :rail-end="railEnd"
       :game="details !== null"
+      :haze="section === 'library' && details === null"
       @back="goBack"
     >
       <!-- The phone's Navigation only at the sections' roots: none on a game's details. -->

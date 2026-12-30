@@ -30,8 +30,10 @@
 // - `game`: the phone's bar in the game's light (`--game`), under the details' Scene.
 //
 // The haze of the cover in front (`cover-1/2/3` on an ancestor) lies behind the page on the
-// desktop and under the whole frame in TV. The focus follows the order on screen: Navigation, bar,
-// page, keys on the desktop and in TV; bar, page, Navigation on the phone upright.
+// desktop and under the whole frame in TV, where the page wants it (`haze`, on by default): the
+// frames draw it on the Library and what opens over it only, never on Settings or a game's details.
+// The focus follows the order on screen: Navigation, bar, page, keys on the desktop and in TV; bar,
+// page, Navigation on the phone upright.
 import { computed, ref, useSlots } from 'vue'
 import { Gamepad2 } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
@@ -54,14 +56,18 @@ import {
   shellNavVariants,
 } from './variants'
 
-const props = defineProps<{
-  title?: string
-  back?: boolean
-  device?: string
-  rail?: boolean
-  railEnd?: boolean
-  game?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    back?: boolean
+    device?: string
+    rail?: boolean
+    railEnd?: boolean
+    game?: boolean
+    haze?: boolean
+  }>(),
+  { haze: true },
+)
 const emit = defineEmits<{ back: [] }>()
 
 const slots = useSlots()
@@ -105,7 +111,7 @@ const frameClass = () =>
 const barClass = () =>
   cn(
     shellBarVariants({ end: !!slots.end, game: props.game, appbar: appbar.value }),
-    own.value && 'touch:min-h-0 touch:p-0',
+    own.value && 'touch:min-h-0 touch:p-0 touch:pt-safe-top-touch',
   )
 const mainClass = () => shellMainVariants({ bare: !hasNav() })
 </script>
@@ -142,7 +148,7 @@ const mainClass = () => shellMainVariants({ bare: !hasNav() })
       </span>
     </div>
     <div data-slot="ed-shell__main" :class="mainClass()">
-      <div data-slot="ed-haze" aria-hidden="true" :class="SHELL_HAZE" />
+      <div v-if="haze" data-slot="ed-haze" aria-hidden="true" :class="SHELL_HAZE" />
       <slot />
     </div>
     <div v-if="navLast && hasNav()" data-slot="ed-shell__nav" :class="navClass">

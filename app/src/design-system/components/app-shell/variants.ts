@@ -51,10 +51,11 @@ export const shellNavVariants = cva('flex tv:col-start-2 tv:row-auto', {
 
 // The top bar (`ed-shell__bar`): desktop the search in the middle and the bell at the end (with an
 // end, three columns, the middle one centred); phone 60 tall (title, a page action, the lens, the
-// bell), 8 above, the margin on the left; TV the head, 60 from the top on the TV margins, the tabs
+// bell), 8 above, the margin on the left, the system's top inset its own padding (its ground runs
+// under the status bar, `--d-shell-bar-pt`); TV the head, 60 from the top on the TV margins, the tabs
 // in the middle and the controller at the end.
 export const shellBarVariants = cva(
-  'min-w-0 items-center justify-center gap-(--d-shell-bar-gap) px-3 touch:min-h-shell-bar-touch touch:justify-between touch:motion-ok:transition-colors touch:motion-ok:duration-panel touch:motion-ok:ease-out touch:pt-2 touch:pr-1 touch:pl-layout-margin-touch tv:grid tv:grid-cols-shell-bar tv:px-layout-margin-tv tv:pt-layout-margin-y-tv',
+  'min-w-0 items-center justify-center gap-(--d-shell-bar-gap) px-3 touch:min-h-(--d-shell-bar-min-h) touch:justify-between touch:motion-ok:transition-colors touch:motion-ok:duration-panel touch:motion-ok:ease-out touch:pt-(--d-shell-bar-pt) touch:pr-1 touch:pl-layout-margin-touch tv:grid tv:grid-cols-shell-bar tv:px-layout-margin-tv tv:pt-layout-margin-y-tv',
   {
     variants: {
       end: { true: 'grid grid-cols-shell-bar touch:flex', false: 'flex' },

@@ -113,6 +113,24 @@ describe('AppShell', () => {
     expect(bar).toContain('[&>button]:justify-self-start')
   })
 
+  it('the haze only where the page wants it (the frames: the Library, not Settings)', async () => {
+    const root = await scope(() => [shell()])
+    expect(root.querySelector('[data-slot="ed-haze"]')).not.toBeNull()
+    const bare = await scope(() => [shell({ haze: false })])
+    expect(bare.querySelector('[data-slot="ed-haze"]')).toBeNull()
+  })
+
+  it('phone: the system’s top inset is the bar’s own padding, its ground under the status bar', async () => {
+    const root = await scope(() => [
+      h('div', { 'data-density': 'touch' }, [
+        h(AppShell, { game: true }, { bar: () => h('span'), default: () => h('p', 'x') }),
+      ]),
+    ])
+    const bar = root.querySelector('[data-slot="ed-shell__bar"]')?.className ?? ''
+    expect(bar).toContain('touch:pt-(--d-shell-bar-pt)')
+    expect(bar).toContain('touch:min-h-(--d-shell-bar-min-h)')
+  })
+
   it('phone on its side with no column: the frame keeps the notch’s side clear', async () => {
     const bare = (railEnd: boolean) =>
       scope(() => [
