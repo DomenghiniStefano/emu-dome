@@ -106,8 +106,9 @@ current in the same commit.
   Domì asleep on the splash's ground, `values-v31/themes.xml`, `ic_splash`) or the graphite window (older) hands over
   to the page's first frame (index.html) with no empty WebView between them. As the system splash leaves, its icon
   rises 27.58 dp to where the page draws Domì (the page's stage sits above the window's centre by half the name's
-  line), then the page's splash wakes him (`StartSplash.vue`). Its icon is drawn for the phone upright: on its
-  side the page's stage is 172 px and the hand-over moves him.
+  line); the page's static frame then fades into the app once it is ready (the first run's splash wakes him from
+  there instead). Its icon is drawn for the phone upright: on its side the page's stage is 172 px and the hand-over
+  moves him.
 - Android's system bars (#131, `emudome_platform::set_immersive` → `SystemBridge.setImmersive`): shown in the shell,
   which is edge-to-edge (`enableEdgeToEdge`) and keeps inside the bars through the `safe-*` spacing tokens
   (`env(safe-area-inset-*)`, which the WebView reports); hidden (a swipe shows them for a moment) while a game is

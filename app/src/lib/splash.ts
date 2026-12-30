@@ -1,7 +1,7 @@
 // index.html's startup splash: Domì asleep, the first frame of the Domì splash, drawn from the first
-// paint before any script runs. It fades out and is removed once the app has mounted: App.vue's
-// animated splash (components/splash/StartSplash.vue) is under it at the same place by then; the
-// Kit page has none.
+// paint before any script runs. It fades out and is removed once the app is ready (App.vue: the
+// first run or the shell decided and rendered; the first run's own splash, Domì waking up, is
+// under it at the same place by then; the Kit page once mounted).
 
 /** How long the fade may take before the splash is removed anyway (no `transitionend`: a
  *  hidden window, or a style that did not load). Longer than its 250 ms fade. */

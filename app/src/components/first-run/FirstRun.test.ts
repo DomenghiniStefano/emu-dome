@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { library } from '@/lib/library'
 import { dispatchNav } from '@/nav'
+import { WAKE_MS } from '@/design-system/brand/domiWake'
 import { track, useNavHarness, settle } from '@/design-system/components/navHarness'
 import FirstRun from './FirstRun.vue'
 
@@ -15,7 +16,9 @@ const bridge = vi.hoisted(() => ({
   unlisten: () => Promise.resolve(() => {}),
   /** The pad the mocked tester has (set by the test: a controller connecting or leaving). */
   pad: null as { value: unknown } | null,
+  splashGone: vi.fn(),
 }))
+vi.mock('@/lib/theme', () => ({ splashGone: bridge.splashGone }))
 vi.mock('@/emu', () => ({
   emu: {
     firstRun: { done: bridge.done },
@@ -66,6 +69,8 @@ const press = (words: string) =>
 async function start() {
   const w = track(mount(FirstRun, { global: { plugins: [i18n] }, attachTo: document.body }))
   await settle()
+  vi.advanceTimersByTime(WAKE_MS + 100) // the splash
+  await settle()
   return w
 }
 
@@ -88,10 +93,15 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('FirstRun', () => {
-  it('opens on the welcome (the splash is the app’s) with the focus on «Continue»', async () => {
+  it('opens on the splash, hands the system bars over at its end, then the welcome with the focus on «Continue»', async () => {
     const w = track(mount(FirstRun, { global: { plugins: [i18n] }, attachTo: document.body }))
     await settle()
-    expect(document.querySelector('[data-slot="ed-splash"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-splash"]')).not.toBeNull()
+    expect(title()).toBeUndefined()
+    expect(bridge.splashGone).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(WAKE_MS + 100) // the splash
+    await settle()
+    expect(bridge.splashGone).toHaveBeenCalledOnce()
     expect(title()).toBe('Meet EmuDome')
     expect(focused()).toBe('Continue')
     w.unmount()
@@ -227,9 +237,10 @@ describe('FirstRun', () => {
     expect(document.body.textContent).toContain('1 game in the Library.')
   })
 
-  it('in TV the startup splash is all: the first run is recorded and the library shows', async () => {
+  it('in TV the splash is all: then the first run is recorded and the library shows', async () => {
     bridge.mode.tv = true
     const w = await start()
+    expect(title()).toBeUndefined()
     expect(bridge.done).toHaveBeenCalledOnce()
     expect(w.emitted('done')).toHaveLength(1)
   })

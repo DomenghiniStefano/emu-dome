@@ -336,7 +336,7 @@ before working on any area listed here, and update it in the same commit as a ch
   pinned v1.4.0 source (`cores-melondsds-f394adb`, 16 KB-aligned).
 - The new mark's Android launcher icon and themed icon (#503) were not tried on a phone yet, nor the startup's
   hand-over: the system splash (Domì asleep) kept until the WebView has painted, its icon raised to the page's
-  splash, and whether the page's Domì clock waits while the first draw is held (MainActivity.kt).
+  splash (MainActivity.kt), and on the first run whether the page's Domì clock waits while the first draw is held.
 - Releases (`docs/release.md`, Trello #44 / #50): no `main` branch and no tag yet, no release built. Windows: a
   per-user NSIS installer, data kept on uninstall unless the uninstaller's box is ticked, unsigned (SmartScreen).
   Linux: AppImage and deb targets, never built (no Linux here; mGBA for Linux unpinned, #92). Android: `-Bundle`
