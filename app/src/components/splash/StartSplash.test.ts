@@ -2,7 +2,10 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { WAKE_MS } from '@/design-system/brand/domiWake'
+import { splashGone } from '@/lib/theme'
 import StartSplash from './StartSplash.vue'
+
+vi.mock('@/lib/theme', () => ({ splashGone: vi.fn() }))
 
 const shown = () => document.querySelector('[data-slot="ed-splash"]') !== null
 
@@ -19,6 +22,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.mocked(splashGone).mockClear()
   document.body.replaceChildren()
 })
 
@@ -51,5 +55,19 @@ describe('StartSplash', () => {
     expect(shown()).toBe(false)
     await w.setProps({ cut: false })
     expect(shown()).toBe(false)
+  })
+
+  it("hands the system bars to the theme's ground once gone, not before", async () => {
+    // The real Transition (test-utils stubs it): the bars change once the fade has ended.
+    const w = mount(StartSplash, {
+      props: { ready: false, cut: false },
+      attachTo: document.body,
+      global: { stubs: { transition: false } },
+    })
+    await w.setProps({ cut: true })
+    expect(splashGone).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    await nextTick()
+    expect(splashGone).toHaveBeenCalledOnce()
   })
 })

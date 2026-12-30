@@ -705,6 +705,10 @@ export const emu = {
   /** Android's system bars hidden / shown for a layout editor outside a game (#131); nothing on
    * the desktop. A game holds them hidden by itself. */
   setImmersive: (on: boolean) => invoke<void>('set_immersive', { on }),
+  /** Android's system bars' icons for the ground under them: dark over a light one (`light`), light
+   * over a dark one, whatever the system's dark mode (`lib/theme.ts` decides); nothing on the
+   * desktop. */
+  setLightBars: (light: boolean) => invoke<void>('set_light_bars', { light }),
   /** The «Informazioni» page's actions (`about.rs`). */
   about: {
     /** `about.lic`: EmuDome, the shipped cores and the other components, with their licences. */

@@ -114,6 +114,13 @@ current in the same commit.
   open, the quick menu and its editors included (a hook of `game_hooks`), and while C06 / C09 are open from Settings
   (`set_immersive` command, `composables/useImmersive.ts`), so the editors place things as a game is placed. Applied
   again each time the window gets the focus back.
+- The bars' look follows the app, not the system's dark mode: `enableEdgeToEdge` with `SystemBarStyle.dark(TRANSPARENT)`
+  for both bars (no scrim, no contrast scrim on the 3-button navigation, light icons from the start for the splash's
+  graphite), then the page says which icons its ground needs (`emudome_platform::set_light_bars` →
+  `SystemBridge.setLightBars`, the `set_light_bars` command): light icons while the startup splash is shown, then
+  dark icons for Chiaro and light ones for Scuro / Nero, sent again when the theme changes (`lib/theme.ts`, the rule
+  in `lib/systemBars.ts`). Android 11+ through `WindowInsetsController.setSystemBarsAppearance`, before it the decor
+  view's light-bar flags.
 - No long-press buzz: `NativeSurface.attach` turns the WebView's own haptics off (`isHapticFeedbackEnabled = false`,
   not long-clickable) and the touch layer cancels `contextmenu` (`TouchLayer.vue`), so a held touch control does not
   buzz about a second in as Chromium's long press. A touch control's press vibration (`touch.thapt`) goes through the

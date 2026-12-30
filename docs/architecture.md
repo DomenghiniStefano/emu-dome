@@ -349,6 +349,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          `move_to_background` (Android's back at the shell's root: `SystemBridge.moveToBack`;
                          false on the desktop), `set_immersive` (Android's system bars hidden while
                          a game is open, `SystemBridge.setImmersive`; nothing on the desktop),
+                         `set_light_bars` (their icons for the interface's ground, light or dark,
+                         `SystemBridge.setLightBars`; nothing on the desktop),
                          `set_orientation` (`video.orient`: the screen locked while a game is open,
                          `SystemBridge.setRequestedOrientation`; nothing on the desktop);
                          android/ is the Gradle library (Kotlin NativeSurface: SurfaceView under the WebView,
@@ -1048,7 +1050,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          pure, tested; domiWakeMount.ts draws it in the startup splash's `ed-splash`, and gives
                          its first frame, Domì asleep, as markup for index.html); imports
                          nothing of the app but nav.ts and generated/; the only design system),
-                         composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
+                         composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html> and
+                         Android's bar icons for it, lib/systemBars.ts,
                          lib/settingsModel.ts, lib/settingReaders.ts the settings only the interface reads),
                          i18n/ (index.ts vue-i18n setup and locale choice, en.json, it.json, labels.ts codes → text);
                          the startup splash's first frame (#101) is plain HTML/CSS in

@@ -1,6 +1,7 @@
 package it.domehub.emudome
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -9,6 +10,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.view.animation.PathInterpolator
 import android.webkit.WebView
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 
 class MainActivity : TauriActivity() {
@@ -21,7 +23,13 @@ class MainActivity : TauriActivity() {
     // The activity's life in logcat (Trello #215: after Google Play's restart the new process
     // ended itself two seconds in; these lines say how the activity was started and ended).
     Log.i(TAG, "activity created (restored ${savedInstanceState != null}, intent ${intent?.action}, flags 0x${Integer.toHexString(intent?.flags ?: 0)})")
-    enableEdgeToEdge()
+    // Transparent bars with no scrim, whatever the system's dark mode: the page draws under them
+    // (the `safe-*` tokens) and says which icons its ground needs (SystemBridge.setLightBars).
+    // Light icons until then, for the startup splash's graphite.
+    enableEdgeToEdge(
+      statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+      navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+    )
     super.onCreate(savedInstanceState)
     holdFirstDrawUntilPagePainted()
     raiseSplashIconOnExit()

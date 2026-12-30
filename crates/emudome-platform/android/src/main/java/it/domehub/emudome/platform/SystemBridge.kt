@@ -14,6 +14,8 @@ import android.os.VibratorManager
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
+import android.view.View
+import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
@@ -123,6 +125,35 @@ object SystemBridge {
                 }
             }
             applyBars(activity)
+        }
+    }
+
+    /**
+     * The bars' icons for the ground the page draws under them (Rust's `set_light_bars`): dark icons
+     * over a light ground ([light], the Chiaro theme), light icons over a dark one (the startup
+     * splash, Scuro, Nero), whatever the system's own dark mode says. The bars themselves stay
+     * transparent with no scrim (MainActivity's `enableEdgeToEdge`, which starts with light icons
+     * for the splash): the contrast scrim of the 3-button navigation is kept off here too. Called
+     * from any thread.
+     */
+    @JvmStatic
+    fun setLightBars(activity: Activity, light: Boolean) {
+        activity.runOnUiThread { applyBarIcons(activity.window, light) }
+    }
+
+    // Before Android 11 the icons are the decor view's flags (deprecated since, still honoured there).
+    @Suppress("DEPRECATION")
+    private fun applyBarIcons(window: Window, light: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val controller = window.insetsController ?: return
+            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            controller.setSystemBarsAppearance(if (light) mask else 0, mask)
+        } else {
+            val view = window.decorView
+            val flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            view.systemUiVisibility = if (light) view.systemUiVisibility or flags else view.systemUiVisibility and flags.inv()
         }
     }
 

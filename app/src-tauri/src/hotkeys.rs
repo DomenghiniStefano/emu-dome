@@ -481,6 +481,14 @@ pub(crate) fn set_immersive(on: bool) {
     emudome_platform::set_immersive(on);
 }
 
+/// Android's system bars' icons for the interface's ground: dark over a light one (`light`, the
+/// Chiaro theme), light over a dark one (the startup splash, Scuro, Nero); `lib/theme.ts` decides.
+/// The desktop: nothing.
+#[tauri::command]
+pub(crate) fn set_light_bars(light: bool) {
+    emudome_platform::set_light_bars(light);
+}
+
 #[cfg(test)]
 mod tests {
     use super::{back_route, BackRoute, Holders, Origin};

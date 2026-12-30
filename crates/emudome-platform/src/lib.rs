@@ -167,6 +167,14 @@ pub fn set_immersive(on: bool) {
     imp::set_immersive(on);
 }
 
+/// The system bars' icons for the ground the interface draws under them: dark icons over a light
+/// ground (`light`: the Chiaro theme), light icons over a dark one (the startup splash, Scuro,
+/// Nero), whatever the system's own dark mode says. Android only (its bars are transparent over
+/// the page); returns at once, a failure only logs. The desktop: nothing.
+pub fn set_light_bars(light: bool) {
+    imp::set_light_bars(light);
+}
+
 /// The screen orientation a game asks for (`video.orient`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Orientation {
