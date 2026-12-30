@@ -1,5 +1,5 @@
-// «Preset» in «Schermi e immagine» (frame a06-019): each sets image size, smoothing and the screen
-// effect together, for the open game.
+// «Preset» in «Schermi e immagine» (frame a06-019): each sets smoothing and the screen effect
+// together, for the open game. A pick never changes the image size.
 import type { MessageKey } from '@/i18n/typed'
 import type { SettingKey, SettingValue } from '@/emu'
 
@@ -13,10 +13,10 @@ export type ScreenPickId = (typeof ScreenPickId)[keyof typeof ScreenPickId]
 
 /** The values each pick sets, by setting key. */
 export const SCREEN_PICKS: Record<ScreenPickId, Partial<Record<SettingKey, string>>> = {
-  [ScreenPickId.Sharp]: { 'video.scale': 'integer', 'video.filter': 'none', 'fx.fxpick': 'none' },
-  [ScreenPickId.Soft]: { 'video.scale': 'fit', 'video.filter': 'soft', 'fx.fxpick': 'none' },
-  [ScreenPickId.Lcd]: { 'video.scale': 'integer', 'video.filter': 'none', 'fx.fxpick': 'lcd' },
-  [ScreenPickId.Crt]: { 'video.scale': 'fit', 'video.filter': 'none', 'fx.fxpick': 'crt' },
+  [ScreenPickId.Sharp]: { 'video.filter': 'none', 'fx.fxpick': 'none' },
+  [ScreenPickId.Soft]: { 'video.filter': 'soft', 'fx.fxpick': 'none' },
+  [ScreenPickId.Lcd]: { 'video.filter': 'none', 'fx.fxpick': 'lcd' },
+  [ScreenPickId.Crt]: { 'video.filter': 'none', 'fx.fxpick': 'crt' },
 }
 
 export interface ScreenPick {
@@ -39,7 +39,7 @@ export interface ScreenPick {
 
 export interface ScreenPickInput {
   value: (key: SettingKey) => SettingValue | null
-  /** Why the setting cannot change here (`lockReason`, or held), null when it can. */
+  /** Why the setting cannot change here (`lockReason`), null when it can. */
   locked: (key: SettingKey) => MessageKey | null
 }
 
@@ -75,7 +75,7 @@ export function screenPicks(c: ScreenPickInput): ScreenPick[] {
 }
 
 /** The settings the picks set. */
-export const PICK_KEYS: readonly SettingKey[] = ['video.scale', 'video.filter', 'fx.fxpick']
+export const PICK_KEYS: readonly SettingKey[] = ['video.filter', 'fx.fxpick']
 
 /** No pick is on and a value one of them sets was set by the user (a11-039): nothing changed yet
  * matches no card either, and is not a change by hand. `source`: where the value comes from. */

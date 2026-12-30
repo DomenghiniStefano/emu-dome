@@ -87,11 +87,11 @@ const layout = computed(() =>
 )
 
 /** Why a setting cannot change here: not on this page for this game, locked at the game's level
- * (`lockReason`: the effects on the Compatible method), or held (`heldWhy`). */
+ * (`lockReason`: the effects on the Compatible method). */
 function lockOf(key: SettingKey): MessageKey | null {
   const e = entries.value.find(x => x.key === key)
   if (!e || !props.schema) return 'settingsUi.lockedConsole'
-  return heldWhy(key) ?? lockReason(e, props.schema, 'game', props.game.consoleId)
+  return lockReason(e, props.schema, 'game', props.game.consoleId)
 }
 /** The image size while the touch layout places the screens: it has no effect (SCHERMATE). */
 const heldWhy = (key: SettingKey): MessageKey | null =>
@@ -190,7 +190,7 @@ onMounted(load)
 
 <template>
   <FieldNote>{{ t('qm.screensNote') }}</FieldNote>
-  <template v-if="dualScreen && placedByTouch">
+  <template v-if="placedByTouch">
     <FieldNote>{{ t('qm.layoutPhone.why') }}</FieldNote>
     <Button :icon="Rows2" v-bind="openerMark('touch-edit')" @click="emit('touchEdit', $event)">{{
       t('qm.editLayout')

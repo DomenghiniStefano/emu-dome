@@ -411,7 +411,7 @@ const hasCustomLayout = computed(() => {
   return !!e && chosenList(rowValue(e, values[e.page]?.[e.key])).length > 0
 })
 /** «Schermi e immagine»'s «Preset» (the quick menu's, screenPicks.ts): at the level edited, each
- * card setting size, smoothing and effect together; a card that would change a locked setting
+ * card setting smoothing and effect together; a card that would change a locked setting
  * says why. Shown before the effect's block, not in a search. */
 const SCREENS = 'screens'
 const PRESETS_BEFORE = 'effect'

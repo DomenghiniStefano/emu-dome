@@ -282,9 +282,18 @@ describe('screen picks', () => {
   it('changes only the values that differ', () => {
     expect(pickChanges(ScreenPickId.Lcd, value)).toEqual([['fx.fxpick', 'lcd']])
     expect(pickChanges(ScreenPickId.Sharp, value)).toEqual([])
-    expect(pickChanges(ScreenPickId.Crt, value)).toEqual([
-      ['video.scale', 'fit'],
-      ['fx.fxpick', 'crt'],
-    ])
+    expect(pickChanges(ScreenPickId.Crt, value)).toEqual([['fx.fxpick', 'crt']])
+  })
+
+  it('never touches the image size: every pick works with the size held', () => {
+    const at = (key: string) => (key === 'video.scale' ? 'fill' : value(key))
+    const picks = screenPicks({
+      value: at,
+      locked: key => (key === 'video.scale' ? 'qm.layoutPhone.why' : null),
+    })
+    expect(picks.every(p => p.available)).toBe(true)
+    expect(picks[0]?.on).toBe(true)
+    for (const id of Object.values(ScreenPickId))
+      expect(pickChanges(id, at).map(([key]) => key)).not.toContain('video.scale')
   })
 })

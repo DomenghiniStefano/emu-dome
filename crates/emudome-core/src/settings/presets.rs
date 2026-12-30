@@ -10,8 +10,9 @@
 //!   Global level (all or nothing; a per-device key goes to the device file, as any write does).
 //!
 //! A bundle holds only keys that the Global level accepts and that something reads. The one row
-//! left out on purpose is `perf.shcache` (Console only, the 3DS' shader cache). A test holds every
-//! value of every bundle valid against its entry at Global.
+//! left out on purpose is `perf.shcache` (Console only, the 3DS' shader cache). No bundle holds
+//! `video.scale`: a preset never changes the image size. A test holds every value of every bundle
+//! valid against its entry at Global.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -79,8 +80,7 @@ impl Item {
     }
 }
 
-static FAITHFUL: [Item; 7] = [
-    Item::Choice(keys::VIDEO_SCALE, "integer"),
+static FAITHFUL: [Item; 6] = [
     Item::Choice(keys::VIDEO_ASPECT, "original"),
     Item::Choice(keys::VIDEO_FILTER, "none"),
     Item::Choice(keys::FX_PICK, "lcd"),
@@ -243,7 +243,7 @@ mod tests {
         let nothing = |_: &str| None;
         let faithful = plan(Preset::Faithful, nothing);
         let keys: Vec<&str> = faithful.iter().map(|c| c.key).collect();
-        // `video.scale`, `video.aspect` already integer / original, `perf.frameskip` auto.
+        // `video.aspect` already original, `perf.frameskip` auto.
         assert_eq!(keys, ["video.filter", "fx.fxpick", "perf.frameskip"]);
         assert_eq!(faithful[0].from, Value::Text("light".into()));
         assert_eq!(faithful[0].to, Value::Text("none".into()));
@@ -289,7 +289,7 @@ mod tests {
     fn a_per_device_value_goes_to_the_device_file_with_the_rest_in_one_apply() {
         let dir = TestDir::new("preset-device");
         let mut s = settings(&dir, Device::Desktop);
-        // `video.filter` and `video.scale` are not per device ... `perf.frameskip` is.
+        // `video.filter` is not per device ... `perf.frameskip` is.
         assert!(entry("perf.frameskip").unwrap().per_device);
         assert!(!entry("video.filter").unwrap().per_device);
         s.preset_apply(Preset::Faithful).unwrap();
@@ -307,18 +307,13 @@ mod tests {
     }
 
     #[test]
-    fn a_phone_sees_the_scale_default_as_a_change() {
-        let dir = TestDir::new("preset-phone");
-        let mut s = settings(&dir, Device::Phone);
-        let keys: Vec<&str> = s
-            .preset_plan(Preset::Faithful)
-            .unwrap()
-            .iter()
-            .map(|c| c.key)
-            .collect();
-        assert!(keys.contains(&"video.scale"), "{keys:?}");
-        s.preset_apply(Preset::Faithful).unwrap();
-        assert_eq!(global(&mut s, "video.scale"), Value::Text("integer".into()));
+    fn no_preset_changes_the_image_size() {
+        for preset in Preset::ALL {
+            assert!(
+                bundle(preset).iter().all(|i| i.key() != "video.scale"),
+                "{preset:?}"
+            );
+        }
     }
 
     #[test]
