@@ -62,6 +62,9 @@ struct State {
     hung: usize,
     /// The method whose calls fail with a Drive error ([`FakeDrive::fail_on`]).
     fail_on: Option<&'static str>,
+    /// New content the file of this id gets just before its next `get`
+    /// ([`FakeDrive::change_before_get`]).
+    change_on_get: Option<(String, Vec<u8>)>,
     limit: Option<u64>,
     /// What [`DriveApi::trash`] moved to the trash, oldest first.
     trashed: Vec<RemoteFile>,
@@ -167,6 +170,12 @@ impl FakeDrive {
             e.file.modified = now;
         }
         state.log.push((id.to_owned(), false));
+    }
+
+    /// Another device's write landing right before the next `get` of `id`: between a plan and
+    /// its upload.
+    pub fn change_before_get(&self, id: &str, content: &[u8]) {
+        self.state.lock().change_on_get = Some((id.to_owned(), content.to_vec()));
     }
 
     /// Damages what a download of `id` gives: new bytes, the listed checksum unchanged.
@@ -477,6 +486,14 @@ impl DriveApi for FakeDrive {
     }
 
     async fn get(&self, id: &str) -> Result<RemoteFile, SyncError> {
+        let change = self
+            .state
+            .lock()
+            .change_on_get
+            .take_if(|(target, _)| target == id);
+        if let Some((id, content)) = change {
+            self.overwrite(&id, &content);
+        }
         let state = self.enter("get").await?;
         state
             .files

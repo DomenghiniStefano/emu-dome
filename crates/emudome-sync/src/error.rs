@@ -60,6 +60,8 @@ pub enum SyncError {
     /// A read the interface waits for (the games on Drive, the folders) took longer than its
     /// limit; what it named.
     TimedOut(String),
+    /// A save to send changed (here or on Drive) while the push ran: not everything went.
+    ChangedWhileSending,
 }
 
 impl SyncError {
@@ -128,6 +130,7 @@ impl fmt::Display for SyncError {
             SyncError::Credentials(d) => write!(f, "credential store: {d}"),
             SyncError::Cancelled => f.write_str("stopped by the user"),
             SyncError::TimedOut(d) => write!(f, "no answer in time: {d}"),
+            SyncError::ChangedWhileSending => f.write_str("a save changed while it was sent"),
         }
     }
 }
@@ -167,6 +170,7 @@ impl From<SyncError> for ErrorCode {
             | SyncError::NotSignedIn
             | SyncError::SignInUnsupported
             | SyncError::AccessExpired
+            | SyncError::ChangedWhileSending
             | SyncError::QuotaFull { .. }
             | SyncError::NoRoom { .. }
             | SyncError::Cancelled => {}
@@ -195,6 +199,7 @@ impl From<SyncError> for ErrorCode {
             SyncError::Credentials(_) => ErrorCode::CloudCredentialsUnavailable,
             SyncError::Cancelled => ErrorCode::CloudCancelled,
             SyncError::TimedOut(_) => ErrorCode::CloudTimedOut,
+            SyncError::ChangedWhileSending => ErrorCode::CloudSendIncomplete,
         }
     }
 }

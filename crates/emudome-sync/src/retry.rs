@@ -49,7 +49,8 @@ pub fn wait_after(e: &SyncError) -> Wait {
         | SyncError::Local(..)
         | SyncError::GameUnreadable { .. }
         | SyncError::IndexReadFailed(..)
-        | SyncError::Credentials(_) => Wait::Backoff,
+        | SyncError::Credentials(_)
+        | SyncError::ChangedWhileSending => Wait::Backoff,
         SyncError::QuotaFull { needed, .. } => Wait::Room { needed: *needed },
         SyncError::NotConfigured
         | SyncError::NotSignedIn

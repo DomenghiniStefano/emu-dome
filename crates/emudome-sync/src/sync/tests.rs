@@ -812,6 +812,27 @@ async fn a_file_changed_between_plan_and_transfer_waits_for_the_next_sync() {
 }
 
 #[tokio::test]
+async fn another_file_under_the_name_is_a_conflict_not_a_pull_over_what_was_synced() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    let (a, b) = (pc.game(), phone.game());
+    pc.save("game.sav", b"pc");
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    // The listed file is no longer the one this PC made (another device's, made at once).
+    let path = ["EmuDome", "Game Boy Advance", "My Game", "game.sav"];
+    drive.remove(&drive.at(&path).unwrap().id);
+    phone.save("game.sav", b"phone");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
+    let steps = pc.syncer(&drive).plan(&a).await.unwrap();
+    assert_eq!(steps[0].decision, Decision::Conflict);
+}
+
+#[tokio::test]
 async fn deleted_on_one_side_comes_back_from_the_other() {
     let drive = FakeDrive::new();
     let mut pc = Phone::new("pc");

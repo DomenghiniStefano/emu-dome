@@ -31,7 +31,8 @@ pub enum Activity {
 /// Where the activity goes.
 pub type Record = Arc<dyn Fn(Activity) + Send + Sync>;
 
-/// What `e` is to the user; `None`: not a failure (stopped by the user).
+/// What `e` is to the user; `None`: not a failure (stopped by the user, or a save that changed
+/// while it was sent, which stays pending and is sent again).
 pub fn problem_of(e: &SyncError) -> Option<SyncProblem> {
     match e {
         SyncError::Offline(_) | SyncError::TimedOut(_) => Some(SyncProblem::Unreachable),
@@ -47,7 +48,7 @@ pub fn problem_of(e: &SyncError) -> Option<SyncProblem> {
         | SyncError::GameUnreadable { .. }
         | SyncError::IndexReadFailed(..)
         | SyncError::Credentials(_) => Some(SyncProblem::Device),
-        SyncError::Cancelled => None,
+        SyncError::Cancelled | SyncError::ChangedWhileSending => None,
     }
 }
 
