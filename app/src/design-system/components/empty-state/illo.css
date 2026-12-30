@@ -1,9 +1,10 @@
 /* The illustrated empty states (DS.md §4 «EmptyState», illustrazioni/ILLUSTRAZIONI.md), loaded
    with Illo (Vite splits it out of the startup CSS). Exact slices of the package: the bundle's
    `ed-illo` sizes (bundle-aggiunte-dal-v2.2.css 1693-1707, 1714-1715; its still, image-drawn version
-   left out, its `::before` front picture with it: every scene is the live markup, `is-live`) and scenes.css's live scenes (519-854). The
-   one change: the `@media (prefers-reduced-motion)` block is the same rule under
-   `[data-motion="reduce"]` (the app's choice), and the design system's parts are found by their
+   left out, its `::before` front picture with it: every scene is the live markup, `is-live`) and scenes.css's live scenes (519-854). What
+   changes: the `@media (prefers-reduced-motion)` block is the same rule under
+   `[data-motion="reduce"]` (the app's choice), the quiet scenes' start at the end (EmuDome's own,
+   commented there), and the design system's parts are found by their
    `data-slot` (`.ed-palette`, `.ed-empty__title` written `[data-slot="ed-…"]`). Domì in them is `ed-domi` (components/domi/domi.css).
    Not Prettier-formatted. */
 .ed-illo{--ed-illo-w:176px;position:relative;display:block;flex:none;width:var(--ed-illo-w);aspect-ratio:4 / 3;isolation:isolate;
@@ -357,6 +358,23 @@
 @keyframes ed-illo-settings-q-knob2{0%,43.333%,57.5%,100%{transform:translate(0,0)}50%{transform:translate(16.25%,0)}54.167%{transform:translate(16.25%,0);animation-timing-function:cubic-bezier(.3,1.7,.5,1)}}
 .ed-illo.is-live.is-still *,.ed-illo.is-live.is-still *::before,.ed-illo.is-live.is-still *::after{animation:none!important;transition:none!important}
 [data-motion="reduce"] .ed-illo.is-live *,[data-motion="reduce"] .ed-illo.is-live *::before,[data-motion="reduce"] .ed-illo.is-live *::after{animation:none!important;transition:none!important}
+
+/* EmuDome's own: the quiet scene (compact shape, `--sm`) opens on its gesture. As the package
+   writes them, its loop keeps Domì still for 3 to 6 s before the gesture, so an inner page's empty
+   state came in frozen and moved only later; the full scene acts within 0.7 s. `--ed-illo-t0`
+   (the package's start of every part and of Domì) starts each quiet loop that far in, so its
+   gesture comes when its full scene's does: t0 = full gesture start - quiet gesture start (the
+   `fig` part; `bell` for notifications, whose Domì sleeps). Same loop and rhythm after. */
+.ed-illo.is-live.ed-illo--library:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-4.35s}
+.ed-illo.is-live.ed-illo--cloud:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-5.35s}
+.ed-illo.is-live.ed-illo--drop:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-.65s}
+.ed-illo.is-live.ed-illo--filters:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-4.5s}
+.ed-illo.is-live.ed-illo--saves:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-3.55s}
+.ed-illo.is-live.ed-illo--cheats:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-4.15s}
+.ed-illo.is-live.ed-illo--controller:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-4.5s}
+.ed-illo.is-live.ed-illo--search:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-4.9s}
+.ed-illo.is-live.ed-illo--notifications:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-3.05s}
+.ed-illo.is-live.ed-illo--settings:is(.ed-illo--sm,.ed-empty--compact *):not(.ed-illo--lg,.ed-illo--xl){--ed-illo-t0:-4.1s}
 
 /* Ridisegno 2 · 04: in TV the package's px (kept as written) grow with the TV sizes, the scene
    zoomed by `--tv-scale` as one piece; the words around it already take the TV tokens. */
