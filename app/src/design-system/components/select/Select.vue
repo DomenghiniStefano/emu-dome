@@ -10,12 +10,13 @@
 // (SelectSheet, named by `title`, required with it) instead of the list; the caller says where
 // (the Settings rows on the phone). Unavailable, it does not open. With `form` `Row` it is the
 // Kit's phone row: the row around it draws the name and the value under it, the Select only the
-// chevron at the right (SettingRow `chosen`, `as="label"`: a press anywhere on the row opens it).
+// ⌄ at the right, as it opens a choice (DS.md «Segni in coda alla riga»; › opens a page)
+// (SettingRow `chosen`, `as="label"`: a press anywhere on the row opens it).
 // A long name is cut in the field and whole in its title. Attributes (`id`, `aria-describedby`)
 // go to the field.
 import type { HTMLAttributes } from 'vue'
 import { computed, ref, useTemplateRef, watchEffect } from 'vue'
-import { Check, ChevronRight } from '@lucide/vue'
+import { Check, ChevronDown } from '@lucide/vue'
 import {
   SelectContent,
   SelectItem,
@@ -123,7 +124,7 @@ function openSheet(e: MouseEvent) {
       :class="cn(selectVariants({ form }), props.class)"
       @click.capture="openSheet"
     >
-      <ChevronRight v-if="row" :class="SELECT_ROW_CHEVRON" aria-hidden="true" />
+      <ChevronDown v-if="row" :class="SELECT_ROW_CHEVRON" aria-hidden="true" />
       <SelectValue v-else :option="chosenOption" :inline />
     </button>
     <SelectSheet v-model="model" v-model:open="sheetOpen" :title="title ?? ''" :note :options />
