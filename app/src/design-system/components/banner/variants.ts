@@ -4,7 +4,8 @@ import { cva } from 'class-variance-authority'
 // Kit «Banner» (DS v2): a message that stays in the page until the situation changes or the user
 // closes it. Only for persistent states: a success is never a Banner (it is a Snackbar). The
 // state's container as ground (neutral: `surface`), the card's radius, no edge, the card's
-// padding. Its Medium buttons take the overlay's ink veil (`data-surface`, lib/surface.ts).
+// padding. Its Medium buttons take the overlay's ink veil (`data-surface`, lib/surface.ts); a
+// status card's keep `tonal` (frame a10-003).
 
 // The tone, each with its icon (the colour alone is not enough).
 export const BannerTone = {

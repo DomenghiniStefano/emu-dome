@@ -12,7 +12,7 @@ import { CardText, CardTextKind } from '@/design-system/components/card'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { uiMode } from '@/composables/useUiMode'
 import { accountLine } from './cloud'
-import { ACCOUNT_ID, ACCOUNT_ROW, ACCOUNT_WHO } from './variants'
+import { ACCOUNT_ID, ACCOUNT_WHO } from './variants'
 
 const props = defineProps<{
   account: CloudAccount | null
@@ -24,19 +24,19 @@ const streamer = useStreamerMode()
 const who = computed(() => (uiMode.tv ? null : accountLine(props.account, streamer.on.value)))
 </script>
 
+<!-- The words and «Esci» are the foot's own children (`ed-banner__foot`), so it lays them out and
+pulls «Esci» to the card's optical edge. -->
 <template>
-  <div :class="ACCOUNT_ROW">
-    <div :class="ACCOUNT_WHO">
-      <CardText>{{ t('cloud.page.account') }}</CardText>
-      <CardText v-if="who" :kind="CardTextKind.Value" :class="ACCOUNT_ID">{{ who }}</CardText>
-    </div>
-    <Button
-      :emphasis="ButtonEmphasis.Low"
-      :size="uiMode.tv ? ButtonSize.Medium : ButtonSize.Small"
-      :icon="LogOut"
-      :busy="signingOut"
-      @click="emit('signOut')"
-      >{{ t('cloud.header.signOut') }}</Button
-    >
+  <div :class="ACCOUNT_WHO">
+    <CardText>{{ t('cloud.page.account') }}</CardText>
+    <CardText v-if="who" :kind="CardTextKind.Value" :class="ACCOUNT_ID">{{ who }}</CardText>
   </div>
+  <Button
+    :emphasis="ButtonEmphasis.Low"
+    :size="uiMode.tv ? ButtonSize.Medium : ButtonSize.Small"
+    :icon="LogOut"
+    :busy="signingOut"
+    @click="emit('signOut')"
+    >{{ t('cloud.header.signOut') }}</Button
+  >
 </template>

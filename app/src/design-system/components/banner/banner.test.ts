@@ -98,11 +98,14 @@ describe('Banner', () => {
     )
   })
 
-  it('gives its Medium buttons the overlay veil', async () => {
-    const root = await scope(() => [h(Banner, { title: 't' })])
-    expect(root.querySelector('[data-slot="ed-banner"]')?.getAttribute('data-surface')).toBe(
-      'overlay',
-    )
+  it('gives its Medium buttons the overlay veil; a status card keeps them tonal (a10-003)', async () => {
+    const root = await scope(() => [
+      h(Banner, { title: 't' }),
+      h(Banner, { title: 's', layout: BannerLayout.Status }),
+    ])
+    const [notice, status] = root.querySelectorAll('[data-slot="ed-banner"]')
+    expect(notice?.getAttribute('data-surface')).toBe('overlay')
+    expect(status?.hasAttribute('data-surface')).toBe(false)
   })
 
   it('without a title, only its text: no empty heading', async () => {

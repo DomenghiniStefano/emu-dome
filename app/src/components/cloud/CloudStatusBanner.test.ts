@@ -68,6 +68,13 @@ describe('CloudStatusBanner', () => {
     w.unmount()
   })
 
+  it('puts «Sign out» straight in the foot, last, so the foot pulls it to the edge (a10-003)', () => {
+    const w = banner(status())
+    const foot = w.find('[data-slot="ed-banner__foot"]').element
+    expect(foot.lastElementChild?.textContent).toBe('Sign out')
+    w.unmount()
+  })
+
   it('offers only the new sign-in while access expired', () => {
     const w = banner(status({ error: { code: 'cloudAccessExpired' } as CloudStatus['error'] }))
     expect(syncNow(w)).toBeUndefined()
