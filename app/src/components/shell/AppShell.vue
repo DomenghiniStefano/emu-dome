@@ -60,6 +60,7 @@ import GameDetails from '@/components/details/GameDetails.vue'
 import type { StartAt } from '@/components/game/useGameLaunch'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
+import { library } from '@/lib/library'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import { tvCheatAt, tvSlotAt } from '@/components/details/tvSlotAt'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
@@ -128,7 +129,10 @@ const { t } = useI18n()
 
 const section = computed(() => route.value.section)
 const details = computed(() => (showingDetails(route.value) ? route.value.details : null))
-const hazeStyle = useCoverHaze(section)
+const hazeStyle = useCoverHaze(
+  section,
+  () => library.games.find(g => g.id === details.value)?.colour,
+)
 
 const root = ref<HTMLElement | null>(null)
 // The phone (#29): upright the tab bar at the bottom, on its side the column on the left.

@@ -161,6 +161,14 @@ describe('hazeStyle', () => {
   it('sets nothing without colours: the fallback spots show', () => {
     expect(hazeStyle(null)).toEqual({})
   })
+
+  it("on a game's details adds that game's colour, the phone's bar's ground", () => {
+    expect(hazeStyle(['#111111', '#222222', '#333333'], '#7a3b8c')).toMatchObject({
+      '--cover-1': '#111111',
+      '--game': '#7a3b8c',
+    })
+    expect(hazeStyle(null, '')).toEqual({})
+  })
 })
 
 describe('tvHints on a button row of C02 (a09-016)', () => {
