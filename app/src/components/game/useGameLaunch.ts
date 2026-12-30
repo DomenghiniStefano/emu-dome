@@ -31,14 +31,16 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   let broken: { launch: Launch; game: GameId } | null = null
 
   // One launch at a time: a second one (a double click, the startup game still opening) is
-  // dropped rather than racing the first to the core.
-  let starting = false
+  // dropped rather than racing the first to the core. Settles when the one under way ends
+  // (a game arriving from outside waits for it); null with none.
+  let starting: Promise<void> | null = null
 
   /** Opens the game; resolves whether it runs. `before`: a question first (G05), inside the one
    * launch at a time and under G01; false opens nothing. */
   async function start(launch: Launch, before?: () => Promise<boolean>): Promise<boolean> {
     if (starting) return false
-    starting = true
+    let ended!: () => void
+    starting = new Promise<void>(resolve => (ended = resolve))
     try {
       const info = await load(launch, before)
       if (!info) return false
@@ -53,7 +55,8 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
       }
       return true
     } finally {
-      starting = false
+      starting = null
+      ended()
     }
   }
 
@@ -218,7 +221,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
 
   /**
    * A game that reached the running app from outside (Android's «Open with», `emu://open-game`):
-   * opened as the startup game is. With a game open its close question comes first (the same as
+   * opened as the startup game is, once a launch under way has ended. With a game open its close question comes first (the same as
    * another game from the search); «Annulla» drops the request. A newer arrival while the
    * question is up replaces the older one (rule 7): the question is asked once, for the latest.
    */
@@ -227,6 +230,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     if (asking) return
     asking = true
     try {
+      while (starting) await starting
       if (session.game.value && !(await session.requestClose())) {
         arrived = null
         return
