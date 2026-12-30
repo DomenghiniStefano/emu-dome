@@ -222,12 +222,16 @@ async function resetAll() {
 }
 
 // The page's own margins, its top on the hero's foot (r03: the inner `ed-page`, padding-top 0);
-// it grows with its content, the root scrolls. «Versioni» has the same margins, its foot the
-// blocks' gap; the tab row and the panel stay together in PAGE, at least as tall as the view, so a
-// short or empty tab never shortens the page under the row's place (#191). Ridisegno 2 · 05: 16
-// (TV 24) between the hero band and the tabs (bundle.css `.ed-hero + .ed-page > .ed-seg--tabs`).
-const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-4 tv:pt-6')
-const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
+// it grows with its content, the root scrolls. The tab row and the panel stay together in PAGE, at
+// least as tall as the view, so a short or empty tab never shortens the page under the row's place
+// (#191). Ridisegno 2 · 05: 16 (TV 24) between the hero band and what follows it (bundle.css
+// `.ed-hero + .ed-page > .ed-seg--tabs`). «Versioni» has the page's margins and takes those 16
+// over it; under it the blocks' gap to the tabs (a03-016), so the page then has no top of its own.
+const PAGE = cn(
+  sectionPageVariants(),
+  'min-h-full shrink-0 overflow-visible pt-4 tv:pt-6 [[data-slot=ed-block]+&]:pt-0',
+)
+const VERSIONS = 'shrink-0 px-(--d-page-x) pt-4 pb-(--d-block-gap) tv:pt-6'
 // The sticky part: the TV's compact head over the tab row, 16 (TV 24) apart as the page's blocks,
 // as wide as the page (no edges at its sides). Only while stuck does it take the page's ground, so
 // what scrolls under it is hidden: at rest the haze runs behind the tabs (a03-002). Two boxes: the
