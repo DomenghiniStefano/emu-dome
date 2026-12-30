@@ -41,6 +41,11 @@ export function removed(list: readonly Cheat[], index: number): Cheat[] {
   return list.filter((_, i) => i !== index)
 }
 
+/** `list` with `cheat`, removed from `index`, back there (at the end of a shorter list). */
+export function restored(list: readonly Cheat[], cheat: Cheat, index: number): Cheat[] {
+  return [...list.slice(0, index), cheat, ...list.slice(index)]
+}
+
 /**
  * A typed code with one line per row: each line trimmed, blank lines dropped, CRLF and a pasted
  * `+` kept as the user wrote them (the backend's `core_code` joins the lines with `+`, RetroArch's
