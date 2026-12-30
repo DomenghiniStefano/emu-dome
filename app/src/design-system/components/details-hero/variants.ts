@@ -20,18 +20,19 @@ export const HeroForm = {
 export type HeroForm = (typeof HeroForm)[keyof typeof HeroForm]
 
 // Never shrunk by a column that scrolls (the TV Library: a shelf made the page scroll and the head
-// fell to 108, cutting the cover and hiding the name).
+// fell to 108, cutting the cover and hiding the name). On the computer 32 between the bar and the
+// head (DS.md «DetailsHero», bundle.css `.ed-hero:not([data-density=touch] *, …)`).
 export const heroVariants = cva(
-  'relative isolate flex shrink-0 flex-col overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-(--d-hero-pb)',
+  'relative isolate flex shrink-0 flex-col overflow-hidden bg-bg px-layout-margin pt-8 pb-6 font-sans text-ink touch:px-layout-margin-touch tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-(--d-hero-pb)',
   {
     // cva does not merge: a property a form changes is written in each form, never in the base
     // (two classes of one variant and one property both apply, the stylesheet's order decides).
     variants: {
       form: {
         [HeroForm.Plain]: 'gap-(--d-hero-gap) touch:pt-2 touch:pb-4',
-        // The phone's band: 4 above, 24 below (bundle.css `.ed-hero--game`).
+        // The phone's band: 20 above (the frames' own, a03-000 …), 24 below (bundle.css `.ed-hero--game`).
         [HeroForm.Game]:
-          'gap-(--d-hero-gap) touch:rounded-b-2xl touch:bg-(--game-card) touch:pt-1 touch:pb-6 light:touch:bg-surface',
+          'gap-(--d-hero-gap) touch:rounded-b-2xl touch:bg-(--game-card) touch:pt-5 touch:pb-6 light:touch:bg-surface',
         // 16 apart in every density (README «Al centro»).
         [HeroForm.Center]: 'items-center justify-center gap-4 text-center touch:pt-2 touch:pb-4',
       },

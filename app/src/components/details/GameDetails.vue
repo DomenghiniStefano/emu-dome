@@ -233,11 +233,12 @@ async function resetAll() {
 // it grows with its content, the root scrolls. The tab row and the panel stay together in PAGE, at
 // least as tall as the view, so a short or empty tab never shortens the page under the row's place
 // (#191). Ridisegno 2 · 05: 16 (TV 24) between the hero band and what follows it (bundle.css
-// `.ed-hero + .ed-page > .ed-seg--tabs`). «Versioni» has the page's margins and takes those 16
+// `.ed-hero + .ed-page > .ed-seg--tabs`), in place of the shell's page top (`in-shell-main:`, 12 on
+// the phone, 40 in TV). «Versioni» has the page's margins and takes those 16
 // over it; under it the blocks' gap to the tabs (a03-016), so the page then has no top of its own.
 const PAGE = cn(
   sectionPageVariants(),
-  'min-h-full shrink-0 overflow-visible pt-4 tv:pt-6 [[data-slot=ed-block]+&]:pt-0',
+  'min-h-full shrink-0 overflow-visible in-shell-main:pt-4 tv:in-shell-main:pt-6 [[data-slot=ed-block]+&]:in-shell-main:pt-0',
 )
 const VERSIONS = 'shrink-0 px-(--d-page-x) pt-4 pb-(--d-block-gap) tv:pt-6'
 // The sticky part: the TV's compact head over the tab row, 16 (TV 24) apart as the page's blocks,
