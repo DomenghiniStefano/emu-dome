@@ -2538,6 +2538,58 @@ fn reset_game_removes_every_value_of_that_game_only_in_one_write() {
 }
 
 #[test]
+fn reset_level_removes_every_value_of_that_level_only_this_devices_too() {
+    let dir = TestDir::new("reset-level");
+    let mut s = settings(&dir);
+    let key = "video.scale";
+    let per_device = "video.vsync";
+    assert!(entry(per_device).unwrap().per_device);
+    s.set(key, &Scope::Global, option(key, 0)).unwrap();
+    s.set(per_device, &Scope::Global, Value::Bool(false))
+        .unwrap();
+    s.set(key, &console_scope(), option(key, 2)).unwrap();
+    s.set(key, &game_scope(), option(key, 0)).unwrap();
+
+    let mut keys = s.reset_level(&Scope::Global).unwrap();
+    keys.sort_unstable();
+    assert_eq!(keys, vec![key, per_device]);
+    assert_eq!(value_of(&mut s, key, &Scope::Global).1, Level::Default);
+    assert_eq!(
+        value_of(&mut s, per_device, &Scope::Global).1,
+        Level::Default
+    );
+    // The console and the game keep theirs, on disk too.
+    let mut again = settings(&dir);
+    assert_eq!(
+        value_of(&mut again, key, &console_scope()),
+        (Some(option(key, 2)), Level::Console)
+    );
+    assert_eq!(
+        value_of(&mut again, key, &game_scope()),
+        (Some(option(key, 0)), Level::Game)
+    );
+    // Nothing left: nothing to write, nothing said.
+    assert!(again.reset_level(&Scope::Global).unwrap().is_empty());
+
+    // The console's level: the game's value stays.
+    assert_eq!(again.reset_level(&console_scope()).unwrap(), vec![key]);
+    assert_eq!(
+        value_of(&mut again, key, &console_scope()).1,
+        Level::Default
+    );
+    assert_eq!(value_of(&mut again, key, &game_scope()).1, Level::Game);
+
+    // The session's level, in memory.
+    again.begin_session(ConsoleId::Gba, game());
+    again.set(key, &Scope::Session, option(key, 2)).unwrap();
+    assert_eq!(again.reset_level(&Scope::Session).unwrap(), vec![key]);
+    assert_eq!(
+        value_of(&mut again, key, &Scope::Session),
+        (Some(option(key, 0)), Level::Game)
+    );
+}
+
+#[test]
 fn game_overrides_say_what_the_game_gets_without_its_value_down_to_the_default() {
     let dir = TestDir::new("overrides-without");
     let mut s = settings(&dir);
