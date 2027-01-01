@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- Owner, 2026-11-22: the launcher icon is amber with the mark large in graphite, cut by the
-       bottom-left edge (ic_launcher_foreground). The splash keeps the amber mark (ic_splash). -->
-  <color name="ic_launcher_background">#FAA40F</color>
+  <!-- The launcher icon is the one mark, only scaled (ic_launcher_foreground), on the splash's
+       ground (colors.xml emudome_splash): solid, since One UI fills a transparent one with black. -->
+  <color name="ic_launcher_background">#FF0F0D0B</color>
 </resources>

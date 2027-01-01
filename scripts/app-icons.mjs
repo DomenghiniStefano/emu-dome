@@ -7,21 +7,21 @@
 // Chrome must already run with --headless=new --disable-gpu --remote-debugging-port=<cdpPort>
 // --user-data-dir=<a scratch folder>.
 //
-// Sizes 16 · 20 · 24 · 32 · 40 are the versions redrawn on the pixel grid; larger ones are the
-// glowing mark, which is not square: it is centred, with its margin.
+// One mark, one drawing: every icon is emudome-mark.svg as it is, only scaled (never redrawn for a
+// size nor recoloured). It is not square: it is centred, with its glow's margin.
 //
-// Android (gen/android/app/src/main/res/mipmap-*/): the launcher's foreground is the mark flat in
-// graphite (its carvings kept, no glow), large and cut by the bottom-left edge; the legacy and
-// round PNGs are what a launcher shows of it, on the amber of values/ic_launcher_background.xml;
-// the themed (monochrome) layer is the whole mark, centred; ic_splash is the Android 12 system
+// Android (gen/android/app/src/main/res/mipmap-*/): the launcher's foreground is the same mark,
+// centred in the adaptive icon's safe zone; the legacy and round PNGs are what a launcher shows of
+// it, on the splash's ground of values/ic_launcher_background.xml (a solid colour: One UI fills a
+// transparent one with black); the themed (monochrome) layer is the mark's shape in one colour,
+// as Android requires of that layer; ic_splash is the Android 12 system
 // splash's icon: Domì asleep, the page's first frame (index.html's #splash), at the page's size.
 // mipmap-anydpi-v26/ic_launcher.xml, which names them, is written by hand.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { openTab } from "./headless/cdp.mjs";
 
-const REDRAWN = [16, 20, 24, 32, 40];
-const ICO = [...REDRAWN, 48, 64, 256];
+const ICO = [16, 20, 24, 32, 40, 48, 64, 256];
 const FAVICON = [16, 32];
 const PNGS = { "32x32": 32, "128x128": 128, "128x128@2x": 256, icon: 512, "app-icon": 1024 };
 
@@ -33,11 +33,7 @@ if (!cdpPort) {
 }
 
 const app = (path) => fileURLToPath(new URL(`../app/${path}`, import.meta.url));
-const mark = (size) =>
-  readFileSync(
-    app(`src/design-system/brand/emudome-mark${REDRAWN.includes(size) ? `-${size}` : ""}.svg`),
-    "utf8",
-  );
+const MARK = readFileSync(app("src/design-system/brand/emudome-mark.svg"), "utf8");
 
 const tab = await openTab(cdpPort);
 
@@ -60,7 +56,7 @@ const svgUrl = (svg, w, h) =>
 
 /** The mark for `size`, as PNG bytes of a `size` x `size` transparent square. */
 async function png(size) {
-  const svg = mark(size);
+  const svg = MARK;
   const [, , boxW, boxH] = svg.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
   const scale = Math.min(size / boxW, size / boxH);
   const [w, h] = [boxW * scale, boxH * scale];
@@ -101,17 +97,17 @@ const icoOf = async (sizes) => ico(await Promise.all(sizes.map(async (s) => [s, 
 
 // Android. Positions are on the 108 dp adaptive canvas at xxxhdpi (432 px), of which a launcher
 // shows the middle 72 dp.
-const AMBER = "#FAA40F";
-const GRAPHITE = "#0e0f13";
+// The splash's ground (values/colors.xml `emudome_splash`), also the launcher's background.
+const GROUND = "#0F0D0B";
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
-const LAUNCHER = { x: 7, y: 100, w: 316 };
+// The whole mark with its glow, 300 of 432 wide: its body (1215 of 1495) is 61 dp, inside the
+// 66 dp safe zone every launcher's mask keeps.
+const LAUNCHER = { x: 66, y: 216 - (300 * (1304 / 1495)) / 2, w: 300, h: 300 * (1304 / 1495) };
 const THEMED = { x: 96, y: 216 - (240 * (1024 / 1215)) / 2, w: 240 }; // inside the 66 dp safe zone
-
-const large = mark();
 
 /** The mark in one colour: its body's gradient and glow taken off, the box cut to its own bounds. */
 function flat(colour) {
-  let svg = large;
+  let svg = MARK;
   for (const [from, to] of [
     ['fill="url(#em-g)"', `fill="${colour}"`],
     [' filter="url(#em-glow)"', ""],
@@ -163,11 +159,11 @@ for (const [density, scale] of Object.entries(DENSITIES)) {
   if (splashOnly) continue;
   const layer = 108 * scale;
   const icon = 48 * scale;
-  const shown = { crop: 72, background: AMBER };
-  out("ic_launcher_foreground", await canvas(layer, flat(GRAPHITE), boxed(LAUNCHER)));
+  const shown = { crop: 72, background: GROUND };
+  out("ic_launcher_foreground", await canvas(layer, MARK, LAUNCHER));
   out("ic_launcher_monochrome", await canvas(layer, flat("#ffffff"), boxed(THEMED)));
-  out("ic_launcher", await canvas(icon, flat(GRAPHITE), boxed(LAUNCHER), { ...shown, mask: "rounded" }));
-  out("ic_launcher_round", await canvas(icon, flat(GRAPHITE), boxed(LAUNCHER), { ...shown, mask: "circle" }));
+  out("ic_launcher", await canvas(icon, MARK, LAUNCHER, { ...shown, mask: "rounded" }));
+  out("ic_launcher_round", await canvas(icon, MARK, LAUNCHER, { ...shown, mask: "circle" }));
 }
 if (splashOnly) {
   await tab.close();
