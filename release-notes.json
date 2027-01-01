@@ -1,16 +1,20 @@
 {
   "0.1.4": {
     "en": [
-      "A save that cannot be read is never overwritten: the game says why instead of starting empty.",
-      "A save that cannot be written is reported and retried; play time is kept when Android closes the app.",
-      "Google Drive merges settings changed on two devices one by one; an unsent file stays waiting.",
-      "Undo works again for deleted cheats and the screen layout."
+      "A save that cannot be read is never overwritten; one that cannot be written is reported and retried.",
+      "Play time is kept when Android closes the app.",
+      "Google Drive merges settings changed on two devices one by one.",
+      "Undo works again for deleted cheats and the screen layout.",
+      "Settings show only “Reset” on a changed row, and “Reset all” for a whole level.",
+      "One EmuDome icon everywhere: the new mark."
     ],
     "it": [
-      "Un salvataggio che non si legge non viene mai sovrascritto: il gioco dice perché invece di partire vuoto.",
-      "Un salvataggio non scritto viene segnalato e riprovato; il tempo di gioco resta se Android chiude l’app.",
-      "Google Drive unisce una per una le impostazioni cambiate su due dispositivi; un file non inviato resta in attesa.",
-      "«Annulla» funziona di nuovo per i trucchi eliminati e la disposizione degli schermi."
+      "Un salvataggio che non si legge non viene mai sovrascritto; uno non scritto viene segnalato e riprovato.",
+      "Il tempo di gioco resta se Android chiude l’app.",
+      "Google Drive unisce una per una le impostazioni cambiate su due dispositivi.",
+      "«Annulla» funziona di nuovo per i trucchi eliminati e la disposizione degli schermi.",
+      "Le Impostazioni mostrano solo «Ripristina» sulle voci cambiate, e «Ripristina tutte» per un intero livello.",
+      "Una sola icona di EmuDome ovunque: il nuovo marchio."
     ]
   },
   "0.1.3": {
