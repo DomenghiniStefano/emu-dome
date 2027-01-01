@@ -347,6 +347,28 @@ pub fn settings_reset_game(
     Ok(())
 }
 
+/// Settings › «Ripristina tutte»: every value stored at the scope's level removed in one write
+/// (`settings://changed` for its keys, at that level).
+#[tauri::command]
+pub fn settings_reset_level(
+    app: AppHandle,
+    state: State<'_, SettingsState>,
+    scope: Scope,
+) -> Result<(), ErrorCode> {
+    let level = match &scope {
+        Scope::Global => Level::Global,
+        Scope::Console { .. } => Level::Console,
+        Scope::Game { .. } => Level::Game,
+        Scope::Session => Level::Session,
+    };
+    let keys = state.0.lock().reset_level(&scope)?;
+    emit_changed(&app, &keys, level);
+    for key in &keys {
+        crate::library::on_setting_changed(&app, key);
+    }
+    Ok(())
+}
+
 /// Stores a value at the scope's level (`{ level: 'session' }`: «in prova», in memory).
 #[tauri::command]
 pub fn settings_set(

@@ -75,8 +75,8 @@ design-system/
                      dialog, menu, select… every Kit card); `tag.ts` what Badge and Kbd share;
                      `navHarness.ts` the tests' stubbed layout, keyboard and nav scope
   brand/             the mark, «Domì spento»: `emudome-mark.svg` (with its glow, above 40 px; the startup
-                     splash in index.html) and `-40` … `-16.svg`, redrawn for those sizes; the desktop
-                     and Android icons and the favicon come from them (scripts/app-icons.mjs). domiWake.ts
+                     splash in index.html), the one drawing: the desktop and Android icons and the
+                     favicon are it, only scaled (scripts/app-icons.mjs). domiWake.ts
                      (pure: springs, timeline) and domiWakeMount.ts wake it into Domì in the first run's
                      splash
 ```
@@ -271,8 +271,8 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
 <!-- Ridisegno 07 -->
 ## Settings components (Trello «Ridisegno 07»)
 
-- `components/setting-row/`: SettingRow (a setting's row: name, description, «Modificato», the
-  origin line, the control in its slot, beside / under / kept beside by `SettingLayout`; a `label`
+- `components/setting-row/`: SettingRow (a setting's row: name, description, the
+  origin line («Ripristina» when changed, no «Modificato» mark), the control in its slot, beside / under / kept beside by `SettingLayout`; a `label`
   row for a Switch or a phone list's Select `Row` (`chosen` under the name); locked, «Prossimamente»,
   highlighted, a game's summary; in TV ◀ ▶ choose among
   the control's radios and X resets, through a capture keydown on the row (the arrow nav.ts sends a
@@ -283,7 +283,7 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   the voices `Tutti i giochi · <Console ⌄> · Un gioco ⌄` as radios, a second press on the chosen
   console or game opens its list under the voice (ScopeMenu) or a sheet on the phone; the note
   under them; «Solo le modificate»; the row with no levels; `step(dir)` for L2 / R2).
-- `components/setting.ts`: what SettingRow and BindingRow share (the name's line, «Modificato», the
+- `components/setting.ts`: what SettingRow and BindingRow share (the name's line, the
   origin line and its Button).
 - A slot whose name has `__` is selected in index.css (`lead-after-lead:`, `in-popover-body:`),
   never inside a class's brackets (#460: the escape makes Tailwind generate a class the element does

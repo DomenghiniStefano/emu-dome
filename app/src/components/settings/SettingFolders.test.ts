@@ -36,14 +36,13 @@ beforeEach(() => {
   ] as LibraryGame[]
 })
 
-function show(props: { folders?: string[]; modified?: boolean } = {}) {
+function show(props: { folders?: string[] } = {}) {
   return track(
     mount(SettingFolders, {
       props: {
         settingKey: 'library.folders',
         title: 'Chosen folders',
         folders: props.folders ?? ['A', 'B', 'C'],
-        modified: props.modified ?? false,
         disabled: false,
       },
       global: { plugins: [i18n] },
@@ -80,11 +79,5 @@ describe('SettingFolders (#471)', () => {
   it('no folder: «No folders» alone, no count of games', () => {
     const w = show({ folders: [] })
     expect(w.get('[data-slot="ed-item__sub"]').text()).toBe(t('library.folders.count', { n: 0 }, 0))
-  })
-
-  it('changed: «Modificato» after its name, the setting rows’ mark', () => {
-    expect(show().find('[data-slot="ed-setting__mark"]').exists()).toBe(false)
-    const mark = show({ modified: true }).get('[data-slot="ed-setting__mark"]')
-    expect(mark.text()).toBe(t('ds.setting.modified'))
   })
 })

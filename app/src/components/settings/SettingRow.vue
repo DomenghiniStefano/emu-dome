@@ -2,7 +2,7 @@
 // One setting on a settings page, on the Kit's SettingRow (Ridisegno 24; Screens r11
 // «Controlli di riga», «Livelli delle impostazioni», «Righe che aprono gli editor»): the name,
 // what it does, the control for its kind, and its state at the page's level, which the Kit row
-// draws: «Modificato» with «Ripristina» or «Usa il valore di «…»», «Come in «…»», the lock with
+// draws: «Ripristina» or «Usa il valore di «…»» when changed (no «Modificato» mark), «Come in «…»», the lock with
 // why it cannot change here, «Prossimamente», a Badge for a row of one device only, the ring of
 // a search's arrival. A row that leads to another place (a binding list, a jump, the Google
 // account) is a ListItem `--jump` instead (rowJumps.ts).
@@ -317,7 +317,6 @@ function setSwatch(id: string) {
     :setting-key="key"
     :title="name"
     :folders="chosenList(value)"
-    :modified="state.changedHere && !compact"
     :disabled="disabled"
     @manage="emit('choose')"
   />

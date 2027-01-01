@@ -61,7 +61,7 @@ function segRow(props: Record<string, unknown>, value = ref('int')) {
 }
 
 describe('SettingRow', () => {
-  it('a Switch row is its label: named by the title, described by mark, text and origin; a press anywhere changes it', async () => {
+  it('a Switch row is its label: named by the title, described by text and origin, no «Modificato» mark; a press anywhere changes it', async () => {
     const on = ref(false)
     const root = await scope(() => [switchRow({ modified: true }, on)])
     const input = root.querySelector<HTMLInputElement>('input[role="switch"]')!
@@ -74,7 +74,8 @@ describe('SettingRow', () => {
       .getAttribute('aria-describedby')!
       .split(' ')
       .map(i => document.getElementById(i)!.textContent!.trim())
-    expect(described).toEqual(['Changed', 'A counter in a corner.', 'Reset'])
+    expect(described).toEqual(['A counter in a corner.', 'Reset'])
+    expect(root.querySelector('[data-slot="ed-setting__mark"]')).toBeNull()
     // The browser sends a press anywhere on a <label> to its control (happy-dom does not).
     expect((row as HTMLLabelElement).control).toBe(input)
     input.focus()
@@ -700,7 +701,7 @@ describe('SettingRow parts (Ridisegno 2 · 03)', () => {
     expect(control.className).toContain('opacity-disabled')
   })
 
-  it('«Chi vince» describes the row; «Modificato» is in danger', async () => {
+  it('«Chi vince» describes the row', async () => {
     const root = await scope(() => [
       switchRow({ override: 'Pocket Quest Advance usa «Morbida».', modified: true }),
     ])
@@ -708,7 +709,6 @@ describe('SettingRow parts (Ridisegno 2 · 03)', () => {
     const input = root.querySelector<HTMLInputElement>('input[role="switch"]')!
     expect(input.getAttribute('aria-describedby')!.split(' ')).toContain(p.id)
     expect(p.textContent).toBe('Pocket Quest Advance usa «Morbida».')
-    expect(root.querySelector('[data-slot="ed-setting__mark"]')!.className).toContain('text-danger')
   })
 
   it('`highlighted` rings the row for 2 s, then the ring goes', async () => {

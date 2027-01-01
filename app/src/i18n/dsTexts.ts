@@ -17,7 +17,6 @@ export const dsTexts = (): DsTexts => ({
   close: t('ds.overlay.close'),
   bannersMore: (n: number) => t('ds.banners.more', { n }, n),
   // Ridisegno 08
-  settingModified: t('ds.setting.modified'),
   settingReset: t('ds.setting.reset'),
   settingResetName: t('ds.setting.resetName', { name: '{name}' }),
   bindHeadGame: t('ds.bind.head.game'),
@@ -149,8 +148,6 @@ export const dsTexts = (): DsTexts => ({
   speedNormal: t('ds.speed.normal'),
   speedFast: t('ds.speed.fast'),
   speedOf: t('ds.speed.of', { mode: '{mode}' }),
-  modCount: (n: number) => t('ds.modCount.shown', { n }, n),
-  modCountName: (n: number) => t('ds.modCount.name', { n }, n),
   // Ridisegno 2 · 14
   palettePlaceholderTouch: t('ds.palette.placeholderTouch'),
   qmExpand: t('ds.qm.expand'),

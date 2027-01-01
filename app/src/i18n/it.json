@@ -2619,6 +2619,14 @@
     }
   },
   "settingsUi": {
+    "resetAll": {
+      "button": "Ripristina tutte",
+      "title": "Ripristinare tutte le impostazioni?",
+      "global": "Tutte le impostazioni di «Tutti i giochi» tornano ai valori predefiniti, in ogni pagina. Le console e i giochi con un’impostazione propria la mantengono.",
+      "console": "Le impostazioni scelte per i giochi {console} tornano a quelle di «Tutti i giochi», in ogni pagina.",
+      "game": "Le impostazioni scelte per «{title}» tornano a quelle degli altri giochi {console}, in ogni pagina.",
+      "cancel": "Annulla"
+    },
     "openingLayout": "Disposizione degli schermi",
     "title": "Impostazioni",
     "autoqSheet": "EmuDome usa uno slot a parte e non tocca i tuoi slot.",
@@ -3681,7 +3689,6 @@
       "close": "Chiudi"
     },
     "setting": {
-      "modified": "Modificato",
       "reset": "Ripristina",
       "resetName": "Ripristina: {name}",
       "inherited": "Come in «{level}»",
@@ -3725,10 +3732,6 @@
       "normal": "Normale",
       "fast": "Veloce",
       "of": "Velocità di {mode}"
-    },
-    "modCount": {
-      "shown": "1 modificata | {n} modificate",
-      "name": "1 impostazione modificata | {n} impostazioni modificate"
     },
     "bind": {
       "head": {

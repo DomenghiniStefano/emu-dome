@@ -40,7 +40,7 @@ export function undoSteps(
   })
 }
 
-/** The words of a level on a row of the page (its «Modificato · Ripristina» names the value it goes
+/** The words of a level on a row of the page (its «Ripristina» names the value it goes
  * back to): «Questo gioco», its console's games, every game. */
 export function levelWords(
   level: SettingLevel,

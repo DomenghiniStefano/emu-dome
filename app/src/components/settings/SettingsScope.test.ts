@@ -112,3 +112,48 @@ describe('SettingsScope, «Un gioco» and the pages with one level', () => {
     expect(w.find('[data-slot="ed-scope__opts"]').exists()).toBe(false)
   })
 })
+
+describe('SettingsScope, «Ripristina tutte»', () => {
+  const show = (resettable: boolean, at: EditLevel = 'console') => {
+    i18n.global.locale.value = 'en'
+    return mount(SettingsScope, {
+      props: {
+        scopeBar: scopeBar(at),
+        levelNotes: false,
+        filter: true,
+        onlyChanged: false,
+        resettable,
+      },
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+      attachTo: document.body,
+    })
+  }
+  const t = i18n.global.t
+
+  it('is offered only while the level has a value of its own', () => {
+    const none = show(false)
+    expect(none.find('[data-slot="ed-scope__actions"]').exists()).toBe(false)
+    none.unmount()
+    const some = show(true)
+    expect(some.get('[data-slot="ed-scope__actions"]').text()).toBe(t('settingsUi.resetAll.button'))
+    some.unmount()
+  })
+
+  it('asks first, naming the level; resets only once confirmed', async () => {
+    const w = show(true, 'console')
+    await w.get('[data-slot="ed-scope__actions"] button').trigger('click')
+    await settle()
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"], [role="dialog"]')!
+    expect(dialog.textContent).toContain(
+      t('settingsUi.resetAll.console', { console: t('console.gba') }),
+    )
+    expect(w.emitted('resetAll')).toBeUndefined()
+    const confirm = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
+      b => b.textContent?.trim() === t('settingsUi.resetAll.button'),
+    )!
+    confirm.click()
+    await settle()
+    expect(w.emitted('resetAll')).toHaveLength(1)
+    w.unmount()
+  })
+})

@@ -30,8 +30,7 @@ export interface DsTexts {
   /** A BannerStack's «N altri avvisi» for `n` notices not shown. */
   bannersMore: (n: number) => string
   // Ridisegno 08: the controls' words.
-  /** A setting row changed from its default: «Modificato», and its «Ripristina» (BindingRow). */
-  settingModified: string
+  /** A setting row changed from its default: its «Ripristina» (BindingRow). */
   settingReset: string
   /** «Ripristina»'s accessible name, the row's name in `{name}`: «Ripristina: B». */
   settingResetName: string
@@ -214,10 +213,6 @@ export interface DsTexts {
   speedNormal: string
   speedFast: string
   speedOf: string
-  // Ridisegno 2 · 03: a category's count of changed settings, shown («2 modificate») and read
-  // («2 impostazioni modificate»).
-  modCount: (n: number) => string
-  modCountName: (n: number) => string
   // Ridisegno 2 · 14: the phone's search field says less than its name (a13-000: «Cerca giochi e
   // impostazioni», named «Cerca giochi, azioni e impostazioni», `palettePlaceholder`).
   palettePlaceholderTouch: string

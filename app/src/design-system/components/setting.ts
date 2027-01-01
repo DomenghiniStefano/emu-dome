@@ -1,14 +1,15 @@
 // What a setting's row says beside its name, shared by SettingRow and BindingRow (bundle.css
-// `.ed-setting__head`, `__mark`, `__origin`): the name's line, «Modificato», the line under the
+// `.ed-setting__head`, `__mark`, `__origin`): the name's line, the line under the
 // name and the small Button in it («Ripristina», «Usa il valore di…»); and the arrival from a
 // search (`is-found`), shared with ListItem.
 import { onBeforeUnmount, ref, watch } from 'vue'
 
-// The name's line: the name, «Modificato» and a Badge, wrapping; the Badge centred on the line.
+// The name's line: the name and a Badge, wrapping; the Badge centred on the line.
 export const SETTING_HEAD = 'flex flex-wrap items-baseline gap-x-2 gap-y-1'
 export const SETTING_BADGE = 'self-center'
-// «● Modificato» (Ridisegno 2 · 03, DS.md «● Modificato»): text and dot in `danger`, never a ground
-// nor an icon.
+// A mark after the name, text and dot in `danger`, never a ground nor an icon: the quick menu's «In
+// prova» (QuickSetting). A setting row shows no «Modificato»: a change is saved at once, and the
+// row's «Ripristina» is the only sign of it.
 export const SETTING_MARK =
   'inline-flex items-center gap-1.5 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium text-danger before:size-(--d-dot) before:rounded-full before:bg-current'
 // The line under the name: where the value comes from, the lock and why, or the way back. 400 in

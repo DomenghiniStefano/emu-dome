@@ -671,6 +671,7 @@ pub fn run() {
             settings::settings_set,
             settings::settings_reset,
             settings::settings_reset_game,
+            settings::settings_reset_level,
             settings::settings_preset_plan,
             settings::settings_preset_apply,
             effects::effects_choose_file,

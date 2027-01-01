@@ -1386,14 +1386,18 @@ before changing it, and keep it current in the same commit.
   two-screen ones, `TWO_SCREENS`)); the interface builds its
   pages from `settings_schema` and never lists settings by hand. A page's console level offers only the consoles
   of its per-console rows (`pageConsoles`, `settingsPage.ts`); a row locked at a level names the levels it accepts
-  (`levelsReason`, `lib/settingsModel.ts`); the page list's counters and «Mostra solo le impostazioni modificate»
-  count a row changed at the level it is set at while a level is edited (`rowLevel`: the level itself, else the
-  strongest weaker one it accepts, so a row only «Tutti i giochi» sets counts at a console too). A key the interface names is a `SettingKey`
+  (`levelsReason`, `lib/settingsModel.ts`); «Mostra solo le impostazioni modificate»
+  shows a row changed at the level it is set at while a level is edited (`rowLevel`: the level itself, else the
+  strongest weaker one it accepts, so a row only «Tutti i giochi» sets shows at a console too). A change is saved at
+  once, so a changed row carries no «Modificato» mark and the page list no count: the row shows only its «Ripristina»,
+  and the levels bar «Ripristina tutte» (asked first) while the level edited has a value of its own on any page
+  (`anyStoredAt`), which removes them all in one write (`settings_reset_level`, `Settings::reset_level`; a game's
+  details use `settings_reset_game`). A key the interface names is a `SettingKey`
   (generated union); one the Rust code reads is a typed constant of `settings/keys.rs`, its default the catalogue's. Levels Default → Global → Console → Game →
   Session; `resolve` returns the value and the level it comes from; a level the entry does not accept is refused
   (`settingLevelRefused`). A value written at a level (or committed from the session) that equals what the weaker
   levels give there, the Default with its `default_rules` included, removes the key at that level instead of
-  storing it, so a row set back to its default is no longer «Modificato»; one that differs (a game back to the
+  storing it, so a row set back to its default no longer offers «Ripristina»; one that differs (a game back to the
   default while its console has another value) is stored. Files: `<app data>/settings/{global,console/<id>,game/<console>-<hex>}.json` (synced later),
   per-device values in `<app local data>/local-settings/device.json` (never synced: the DS / 3DS screens'
   `screens.cycle` / `custom` / `ratio` / `gap` / `rot`, `video.scale`, `video.aspect`, the touch layouts and the

@@ -77,6 +77,8 @@ export function useSettingsValues(
   const set = (key: SettingKey, value: SettingValue) =>
     attempt(() => emu.settings.set(key, scope.value, value))
   const reset = (key: SettingKey) => attempt(() => emu.settings.reset(key, scope.value))
+  /** «Ripristina tutte», confirmed: every value of the level edited removed, in one write. */
+  const resetLevel = () => attempt(() => emu.settings.resetLevel(scope.value))
   /** «Scegli un’immagine…» (`video.surroundImg`): the picker, then the value at this scope. */
   const chooseBackground = () => attempt(() => emu.settings.chooseBackground(scope.value))
 
@@ -88,5 +90,15 @@ export function useSettingsValues(
     void loadRecent()
   }
 
-  return { values, recent, loadAll, loadRecent, set, reset, chooseBackground, onChanged }
+  return {
+    values,
+    recent,
+    loadAll,
+    loadRecent,
+    set,
+    reset,
+    resetLevel,
+    chooseBackground,
+    onChanged,
+  }
 }

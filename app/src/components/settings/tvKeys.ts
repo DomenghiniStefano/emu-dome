@@ -40,7 +40,7 @@ export function focusInfo(el: Element | null, entries: readonly SettingEntry[]):
   return {
     inNav: !!el?.closest('[data-slot="ed-sidenav"]'),
     atConsole: !!el?.closest('[data-slot="ed-scope__name"]'),
-    atBind: bind ? { changed: !!bind.querySelector('[data-slot="ed-setting__mark"]') } : undefined,
+    atBind: bind ? { changed: bind.hasAttribute('data-changed') } : undefined,
     go: !!el?.closest('[data-slot="ed-setting"]')?.querySelector('[data-slot="ed-setting__go"]'),
     atRow: !!key,
     atNeverReset: !!entry && neverReset(entry),

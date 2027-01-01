@@ -12,8 +12,9 @@
 // - `as="label"`: the row is its Switch's label (a `Switch` with `labelledby`): a press anywhere on
 //   it changes it, the hover and the ring on the whole row; the Switch takes the slot's `controlId`
 //   (the label's `for`: a «Ripristina» before it in the row must not take the press).
-// - `modified`: «Modificato» after the name and, under it, «Ripristina» or, with `resetTo` (the
-//   first level above with a value), «Usa il valore di «…»» (`reset`); neither with `noReset`. `inherited`: the level the
+// - `modified`: under the name «Ripristina» or, with `resetTo` (the first level above with a
+//   value), «Usa il valore di «…»» (`reset`); nothing with `noReset`. No «Modificato» mark: a change
+//   is saved at once, so the way back is all the row shows. `inherited`: the level the
 //   value comes from («Come in «Nintendo DS»»). `locked`: why it cannot change here, after a lock;
 //   the name in `ink-muted`, the control at `opacity-muted`.
 // - `soon`: not there yet: «Prossimamente», name, description and control at `opacity-disabled`.
@@ -40,7 +41,6 @@ import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/b
 import {
   SETTING_BADGE,
   SETTING_HEAD,
-  SETTING_MARK,
   SETTING_ORIGIN,
   SETTING_RESET,
   useFound,
@@ -77,7 +77,7 @@ const props = withDefaults(
     modified?: boolean
     /** The first level above with a value: «Usa il valore di «…»» in place of «Ripristina». */
     resetTo?: string
-    /** `modified` with no way back: «Modificato» alone, X in TV does nothing. */
+    /** `modified` with no way back: nothing shown, X in TV does nothing. */
     noReset?: boolean
     /** The level an inherited value comes from: «Come in «…»». */
     inherited?: string
@@ -125,7 +125,6 @@ const texts = useDsTexts()
 const id = useId()
 const ids = {
   title: `${id}-title`,
-  mark: `${id}-mark`,
   chosen: `${id}-chosen`,
   soon: `${id}-soon`,
   desc: `${id}-desc`,
@@ -165,7 +164,6 @@ const describedby = computed(
   () =>
     [
       props.chosen !== undefined && ids.chosen,
-      props.modified && !summary.value && ids.mark,
       props.soon && ids.soon,
       (props.desc || slots.desc) && ids.desc,
       props.override && ids.override,
@@ -319,13 +317,6 @@ function stepChoice(dir: -1 | 1): boolean {
           data-slot="ed-setting__title"
           :class="settingTitleVariants({ locked: locked !== undefined, soon })"
           >{{ title }}</span
-        >
-        <span
-          v-if="modified && !summary"
-          :id="ids.mark"
-          data-slot="ed-setting__mark"
-          :class="SETTING_MARK"
-          >{{ texts.settingModified }}</span
         >
         <Badge v-if="soon" :id="ids.soon" :class="SETTING_BADGE">{{ texts.bindSoon }}</Badge>
         <Badge v-if="badge" :class="SETTING_BADGE">{{ badge }}</Badge>

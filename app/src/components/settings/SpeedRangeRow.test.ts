@@ -51,12 +51,11 @@ describe('SpeedRangeRow', () => {
     )
     vi.advanceTimersByTime(600)
     expect(w.emitted('set')).toEqual([['speed.ffval', 'max']])
-    expect(w.find('[data-slot="ed-setting__mark"]').exists()).toBe(false)
+    expect(w.find('[data-slot="ed-setting__origin"] button').exists()).toBe(false)
   })
 
-  it('set at the page’s level: «Modificato»; its reset resets only what was set there', async () => {
+  it('set at the page’s level: «Ripristina»; its reset resets only what was set there', async () => {
     const w = show(row('speed.slow', '0.75', 'global'), row('speed.ffval', '2', 'default'))
-    expect(w.find('[data-slot="ed-setting__mark"]').exists()).toBe(true)
     const reset = w.find('[data-slot="ed-setting__origin"] button')
     expect(reset.exists()).toBe(true)
     await reset.trigger('click')

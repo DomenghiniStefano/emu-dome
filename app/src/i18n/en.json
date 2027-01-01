@@ -2619,6 +2619,14 @@
     }
   },
   "settingsUi": {
+    "resetAll": {
+      "button": "Reset all",
+      "title": "Reset all the settings?",
+      "global": "Every setting of “All games” goes back to its default, on every page. Consoles and games with a setting of their own keep it.",
+      "console": "The settings chosen for {console} games go back to those of “All games”, on every page.",
+      "game": "The settings chosen for “{title}” go back to those of the other {console} games, on every page.",
+      "cancel": "Cancel"
+    },
     "openingLayout": "Screen layout",
     "title": "Settings",
     "autoqSheet": "EmuDome uses a separate slot and never touches yours.",
@@ -3681,7 +3689,6 @@
       "close": "Close"
     },
     "setting": {
-      "modified": "Changed",
       "reset": "Reset",
       "resetName": "Reset: {name}",
       "inherited": "As in “{level}”",
@@ -3725,10 +3732,6 @@
       "normal": "Normal",
       "fast": "Fast",
       "of": "{mode} speed"
-    },
-    "modCount": {
-      "shown": "{n} changed | {n} changed",
-      "name": "1 setting changed | {n} settings changed"
     },
     "bind": {
       "head": {

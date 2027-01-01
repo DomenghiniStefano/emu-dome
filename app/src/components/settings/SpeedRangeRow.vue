@@ -2,7 +2,7 @@
 // «Lento e Veloce (scorciatoie)» (SCHERMATE.md «Velocità di gioco», frames a11-049, a11-050,
 // a11-002): `speed.slow` and `speed.ffval` on one SpeedSlider `range`, Lento's knob below 1×,
 // Veloce's above, the stops from the two settings' options and their texts. Each knob writes its
-// own setting at once; «Modificato · Ripristina» resets both (the page's `reset` per key).
+// own setting at once; «Ripristina» resets both (the page's `reset` per key).
 import { useI18n } from '@/i18n/typed'
 import type {
   SettingEntry,
@@ -21,7 +21,7 @@ const props = defineProps<{
   fast: SettingEntry
   slowRow: SettingRowData | undefined
   fastRow: SettingRowData | undefined
-  /** The page's level: a knob set there shows «Modificato · Ripristina». */
+  /** The page's level: a knob set there shows «Ripristina». */
   level: SettingLevel
   /** «Impostazioni più usate»: the page the whole row opens, named (`ed-setting--go`). */
   go?: string

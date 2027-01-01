@@ -504,6 +504,39 @@ impl Settings {
         Ok(changes.iter().map(|c| c.key).collect())
     }
 
+    /// Settings' «Ripristina tutte»: every value stored at `scope`'s level (this device's own
+    /// included) removed, in one write of its file, so the weaker levels show through. Returns
+    /// the keys that had one (none: nothing written). The session's level is emptied in memory.
+    pub fn reset_level(&mut self, scope: &Scope) -> Result<Vec<&'static str>, ErrorCode> {
+        let level = level_of(scope);
+        let Some(file) = file_of(scope) else {
+            let session = self.session_mut()?;
+            let keys = session.values.keys().copied().collect();
+            session.values.clear();
+            return Ok(keys);
+        };
+        let at = (self.clock)();
+        let mut changes = Vec::new();
+        for entry in catalog::ENTRIES
+            .iter()
+            .filter(|e| e.has_value() && e.levels.accepts(level))
+        {
+            if self.stored(entry, level, Some(&file)).is_some() {
+                changes.push(Change {
+                    key: entry.key,
+                    per_device: entry.per_device,
+                    value: None,
+                    at: Some(at),
+                });
+            }
+        }
+        if changes.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.store.apply(&file, &changes)?;
+        Ok(changes.iter().map(|c| c.key).collect())
+    }
+
     /// The value `entry` would have for the game of `scope` with nothing stored at the Game level,
     /// and the level it would come from: the Console and Global levels the entry accepts, then
     /// the Default as seen from the game (its console's and this device's rules).

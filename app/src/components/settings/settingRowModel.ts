@@ -22,7 +22,7 @@ export interface RowState {
   notYet: boolean
   /** Shown faded, its controls disabled: locked here, or not wired yet. */
   disabled: boolean
-  /** Changed at this level (not merely different from the default): dot, «Modificato», reset. */
+  /** Changed at this level (not merely different from the default): its «Ripristina». */
   changedHere: boolean
   /** The row offers no way back: `neverReset`. */
   noReset: boolean

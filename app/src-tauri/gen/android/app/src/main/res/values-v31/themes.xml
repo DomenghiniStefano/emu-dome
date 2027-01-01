@@ -5,8 +5,7 @@
          MainActivity keeps it until the WebView has painted the page, then raises the icon to
          where the page draws him and lets it go; the page's frame fades into the app (on the
          first run Domì wakes up from there, FirstRun.vue).
-         The launcher's own foreground is the graphite mark cut by the edge on amber, which would
-         vanish on this ground. -->
+         The launcher's icon is the mark itself, on this same ground. -->
     <style name="Theme.emudome" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/emudome_bg</item>
         <item name="android:windowSplashScreenBackground">@color/emudome_splash</item>
