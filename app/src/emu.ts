@@ -483,6 +483,8 @@ export const emu = {
     /** «Ripristina tutte»: every value stored for one game removed, in one write. */
     resetGame: (scope: Extract<SettingsScope, { level: 'game' }>) =>
       invoke<void>('settings_reset_game', { console: scope.console, game: scope.game }),
+    /** Settings › «Ripristina tutte»: every value stored at `scope`'s level removed, in one write. */
+    resetLevel: (scope: SettingsScope) => invoke<void>('settings_reset_level', { scope }),
     /** Settings › Preimpostazioni: what applying `preset` would change at «Tutti i giochi» (only the
      * values that really change), for its confirmation. */
     presetPlan: (preset: Preset) => invoke<PresetChange[]>('settings_preset_plan', { preset }),

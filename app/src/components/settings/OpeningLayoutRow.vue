@@ -4,7 +4,7 @@
 // start there, its order kept (screenCards.ts `cycleStartingAt`, as G09 does). «Personalizzata» only
 // with a custom layout saved at this scope: without one the game skips it (Rust
 // `ScreenSettings::from_settings`), so it is neither offered nor shown as the opening one.
-// Everything else (level, «Modificato», the lock, the phone's sheet) is the Settings row's.
+// Everything else (level, «Ripristina», the lock, the phone's sheet) is the Settings row's.
 import { computed } from 'vue'
 import type {
   ConsoleId,

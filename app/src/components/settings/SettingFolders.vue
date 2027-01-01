@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// The game folders' row of Settings › Libreria (`library.folders`, #471): «Cartelle scelte» with
-// «Modificato» after it when changed (the setting rows' mark, SettingRow's), how many folders and
+// The game folders' row of Settings › Libreria (`library.folders`, #471): «Cartelle scelte», how many folders and
 // games («Nessuna cartella» alone when none), «N cartelle non raggiungibili» when any is, and
 // «Gestisci cartelle» («Gestisci» on the phone, `touchDensity` as FoldersPage reads it), which
 // opens the page «Cartelle dei giochi» (FoldersPage) where they are added, searched again, chosen
@@ -13,7 +12,6 @@ import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { ListItem } from '@/design-system/components/list'
-import { SETTING_HEAD, SETTING_MARK } from '@/design-system/components/setting'
 import { useFocusKeptOnUnmount } from '@/design-system/components/setting-row'
 import { library } from '@/lib/library'
 
@@ -22,8 +20,6 @@ const props = defineProps<{
   title: string
   /** The paths chosen (the setting's value). */
   folders: string[]
-  /** Changed at the level edited: «Modificato» (no way back: the folders change on their page). */
-  modified: boolean
   disabled: boolean
 }>()
 const emit = defineEmits<{ manage: [] }>()
@@ -55,14 +51,6 @@ const unreachable = computed(
     :title="title"
     :sub="summary"
   >
-    <template #title>
-      <span :class="SETTING_HEAD">
-        <span>{{ title }}</span>
-        <span v-if="modified" data-slot="ed-setting__mark" :class="SETTING_MARK">{{
-          t('ds.setting.modified')
-        }}</span>
-      </span>
-    </template>
     <template v-if="unreachable" #below>
       <FieldNote :tone="NoteTone.Warning">{{
         t('library.folders.unreachable', { n: unreachable }, unreachable)

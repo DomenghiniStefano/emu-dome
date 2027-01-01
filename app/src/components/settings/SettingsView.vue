@@ -139,13 +139,12 @@ const {
   sideGroups,
   folded,
   parent,
-  changedOn,
   pageLabel,
   cloudLine,
   schemaPage,
   pageTitle,
   pageLead,
-} = useSettingsCategories(place, schema, values, effective, () => !!subpage.value)
+} = useSettingsCategories(place, schema, () => !!subpage.value)
 
 // ---- The moves between places (the callbacks reach the composables made further down)
 const shell = {
@@ -344,7 +343,6 @@ const { trackFocus } = useTvKeys(schema, () => ({
             :groups="groups"
             :page="page"
             :label="pageLabel"
-            :changed-on="changedOn"
             :cloud-line="cloudLine"
             @pick="pickFromList"
           />

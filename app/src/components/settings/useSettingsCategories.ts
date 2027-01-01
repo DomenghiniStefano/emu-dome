@@ -1,4 +1,4 @@
-// The categories (the SideNav's groups, the phone's list) with their changed counts, the folded
+// The categories (the SideNav's groups, the phone's list), the folded
 // group's row the page opens from, and the page's title and lead.
 import { computed, type Ref } from 'vue'
 import { CLOUD_PAGE } from '@/components/shell/route'
@@ -7,7 +7,7 @@ import type { SideNavGroup } from '@/design-system/components/sidenav'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { useI18n } from '@/i18n/typed'
 import { msg } from '@/lib/settingsModel'
-import { changedCount, OVERVIEW, type EditLevel, type PageValues } from './settingsPage'
+import { OVERVIEW } from './settingsPage'
 import { foldedParent, foldedRow, navGroups, PAD, SPACE, type NavPage } from './settingsNav'
 import { useCloudNavLine } from './useCloudNavLine'
 import type { SettingsPlace } from './useSettingsPlace'
@@ -15,8 +15,6 @@ import type { SettingsPlace } from './useSettingsPlace'
 export function useSettingsCategories(
   place: SettingsPlace,
   schema: Ref<SettingsSchema | null>,
-  values: Record<string, PageValues>,
-  level: Ref<EditLevel>,
   hasSubpage: () => boolean,
 ) {
   const { t } = useI18n()
@@ -30,13 +28,6 @@ export function useSettingsCategories(
   /** The folded row the page opens from: lit in the column, and where Back leads (a11-104). */
   const parent = computed(() => foldedParent(groups.value, page.value))
 
-  const changedOn = (p: string): number => {
-    const s = schema.value
-    if (!s) return 0
-    const row = foldedRow(groups.value, p)
-    if (row) return (row.pages ?? []).reduce((n, c) => n + changedOn(c.id), 0)
-    return changedCount(s, p, values[p], level.value)
-  }
   function pageLabel(p: NavPage): string {
     if (p.id === OVERVIEW) return t('settingsUi.overview.name')
     if (p.id === SPACE) return t('storage.page.title')
@@ -53,7 +44,6 @@ export function useSettingsCategories(
         id: p.id,
         label: pageLabel(p),
         sub: p.soon ? texts.value.bindSoon : p.id === CLOUD_PAGE ? cloudLine.value : undefined,
-        count: changedOn(p.id) || undefined,
       })),
     })),
   )
@@ -96,7 +86,6 @@ export function useSettingsCategories(
     sideGroups,
     folded,
     parent,
-    changedOn,
     pageLabel,
     cloudLine,
     schemaPage,

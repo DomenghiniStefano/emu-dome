@@ -26,7 +26,7 @@ const groups: SideNavGroup[] = [
     id: 'game',
     label: 'Gioco',
     items: [
-      { id: 'video', label: 'Video', count: 1 },
+      { id: 'video', label: 'Video' },
       { id: 'fx', label: 'Effetti schermo' },
       { id: 'audio', label: 'Audio' },
       { id: 'speed', label: 'Velocità di gioco' },

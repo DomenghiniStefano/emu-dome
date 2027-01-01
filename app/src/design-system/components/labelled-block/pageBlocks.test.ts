@@ -5,7 +5,6 @@ import { CloudUpload, RefreshCw } from '@lucide/vue'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import { Input, InputType, TextArea } from '@/design-system/components/input'
 import { HowTo, List } from '@/design-system/components/list'
-import { ModCount } from '@/design-system/components/setting-row'
 import BlockSub from './BlockSub.vue'
 import LabelledBlock from './LabelledBlock.vue'
 import Note from './Note.vue'
@@ -63,14 +62,6 @@ describe('page blocks (Ridisegno 2 · 03)', () => {
     expect(w.element.tagName).toBe('ASIDE')
     expect(w.attributes('aria-label')).toBe('Preview')
     expect(w.get('img').attributes('alt')).toBe('Soft LCD')
-  })
-
-  it('the count of changed settings says it short and reads it whole', () => {
-    const w = track(mount(ModCount, { props: { count: 2 } }))
-    expect(w.get('[aria-hidden="true"]').text()).toBe('2 changed')
-    expect(w.get('.sr-only').text()).toBe('2 settings changed')
-    const none = track(mount(ModCount, { props: { count: 0 } }))
-    expect(none.find('[data-slot="ed-modcount"]').exists()).toBe(false)
   })
 
   it('«How it works»: rows that do nothing, a focus stop each only in TV', () => {

@@ -784,7 +784,6 @@ describe('SettingsView', () => {
     ['TV', { phone: false, tv: true }],
   ])('%s: the game folders offer no reset, another changed row does', async (_, density) => {
     const { w, folders, other } = await showLibrary(density)
-    expect(folders.textContent).toContain(i18n.global.t('ds.setting.modified'))
     expect(folders.querySelector(WAY_BACK)).toBeNull()
     expect(other.querySelector(WAY_BACK)).not.toBeNull()
     // X, from every control of the row.

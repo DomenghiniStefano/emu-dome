@@ -156,7 +156,7 @@ const NO_SECOND_FADE =
   '[&_:is(:disabled,[aria-disabled=true],[data-slot=ed-slider],[data-slot=ed-choice])]:opacity-100 [&_*]:cursor-not-allowed'
 
 // The control: never shrunk, at most 55 % of the row, as tall as a name and its line so it does not
-// move when «Modificato» and «Ripristina» come; under the name, the whole width.
+// move when «Ripristina» comes; under the name, the whole width.
 export const settingControlVariants = cva(`flex flex-none items-center gap-2 ${FIELDS}`, {
   variants: {
     layout: {
@@ -201,8 +201,3 @@ export const SWATCH_TICK =
 // 400 in TV too: bundle.css 1227 sets no weight, not in the TV 500 list (1640).
 export const SWATCH_NAME =
   'min-w-swatch-name text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
-
-// Ridisegno 2 · 03: `ed-modcount` (bundle.css additions): the caption at 500 in `danger`, its dot
-// (`--d-dot`) in the same colour, 6 apart, on one line.
-export const MOD_COUNT =
-  'inline-flex items-center gap-1.5 font-sans text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium whitespace-nowrap text-danger before:size-(--d-dot) before:flex-none before:rounded-full before:bg-current'

@@ -124,7 +124,7 @@ function recentLine(r: SettingRecent): string {
   </LabelledBlock>
 
   <!-- r11 «Impostazioni» -d: a change at «Tutti i giochi» is its full row, changed in place
-       («Modificato», «Ripristina»), the page as its description; a change made for a console or a
+       («Ripristina»), the page as its description; a change made for a console or a
        game keeps its line (page · level · when) and opens its page at that level, since the
        values here are «Tutti i giochi»'s. -->
   <LabelledBlock v-if="recent.length" :title="t('settingsUi.overview.recent')">

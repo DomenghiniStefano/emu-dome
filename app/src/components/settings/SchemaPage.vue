@@ -17,7 +17,15 @@ import ElsewhereBlock from './ElsewhereBlock.vue'
 import ScreensPreview from './ScreensPreview.vue'
 import SectionRows from './SectionRows.vue'
 import SettingsScope from './SettingsScope.vue'
-import { ELSEWHERE, INTROS, NO_FILTER, pageNote, shownOn, type ShownSection } from './settingsPage'
+import {
+  anyStoredAt,
+  ELSEWHERE,
+  INTROS,
+  NO_FILTER,
+  pageNote,
+  shownOn,
+  type ShownSection,
+} from './settingsPage'
 import type { Subpage } from './settingsSubpages'
 import { PRESETS_BEFORE, SCREENS, useScreenPresets } from './useScreenPresets'
 import type { useSettingsScope } from './useSettingsScope'
@@ -67,6 +75,11 @@ const { picks, byHand, previewBeside, preview, applyPick } = useScreenPresets(
   props.store,
 )
 
+/** The level edited has a value of its own on some page: «Ripristina tutte» is offered. */
+const resettable = computed(() =>
+  anyStoredAt(props.schema, props.store.values, props.scopeBar.effective.value),
+)
+
 const scopeRef = ref<InstanceType<typeof SettingsScope> | null>(null)
 /** L2 / R2: the level before or after. */
 defineExpose({ step: (dir: -1 | 1) => scopeRef.value?.step(dir) ?? false })
@@ -85,6 +98,8 @@ defineExpose({ step: (dir: -1 | 1) => scopeRef.value?.step(dir) ?? false })
       :level-notes="oneColumn"
       :filter="!NO_FILTER.has(page)"
       :page-note="noteKey ? t(noteKey) : undefined"
+      :resettable="resettable"
+      @reset-all="store.resetLevel"
     />
     <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
     <Banner v-if="intro">{{ t(intro) }}</Banner>

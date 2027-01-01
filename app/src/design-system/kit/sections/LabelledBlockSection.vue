@@ -9,7 +9,6 @@ import { Kbd, KbdRow, KbdShape } from '@/design-system/components/kbd'
 import { BlockSub, LabelledBlock, Note, Preview } from '@/design-system/components/labelled-block'
 import { Link, LinkPlacement } from '@/design-system/components/link'
 import { HowTo, List, ListItem, ListItemTrail } from '@/design-system/components/list'
-import { ModCount } from '@/design-system/components/setting-row'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -225,10 +224,6 @@ const howto = [
           </Preview>
         </div>
         <span :class="cap">ed-preview (immagine vuota nel Kit)</span>
-      </div>
-      <div :class="ex">
-        <ModCount :count="2" />
-        <span :class="cap">ed-modcount</span>
       </div>
       <div :class="ex">
         <div :style="size(640)">

@@ -11,7 +11,6 @@
 // The default slot is the header above the groups (the section's title, its search on the
 // desktop), 12 above them.
 import { nextTick, ref, watch } from 'vue'
-import { ModCount } from '@/design-system/components/setting-row'
 import {
   SIDENAV,
   SIDENAV_FADE,
@@ -88,9 +87,6 @@ watch(
             <span :class="SIDENAV_TEXT">
               <span :class="SIDENAV_TITLE">{{ item.label }}</span>
               <span v-if="item.sub" :class="SIDENAV_SUB">{{ item.sub }}</span>
-              <span v-if="item.count" :class="SIDENAV_SUB">
-                <ModCount :count="item.count" />
-              </span>
             </span>
           </button>
         </div>

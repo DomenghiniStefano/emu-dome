@@ -317,7 +317,22 @@ export function changedAt(entry: SettingEntry, rows: PageValues, level: EditLeve
   return at !== null && rows[entry.key]?.source === at
 }
 
-/** How many shown rows of `page` are changed at `level` (the counters of the category list). */
+/**
+ * Whether any value is stored at `level` itself, on any page: what Settings' «Ripristina tutte»
+ * removes (`settings_reset_level`), so it is offered only then. A row that writes a weaker level
+ * here («Tutti i giochi» while a console is edited) is not counted: that level keeps its value.
+ */
+export function anyStoredAt(
+  schema: SettingsSchema,
+  values: Record<string, PageValues>,
+  level: EditLevel,
+): boolean {
+  return schema.entries.some(
+    e => e.levels.includes(level) && values[e.page]?.[e.key]?.source === level,
+  )
+}
+
+/** How many shown rows of `page` are changed at `level` (what «Mostra solo le modificate» shows). */
 export function changedCount(
   schema: SettingsSchema,
   page: string,

@@ -20,6 +20,8 @@
 //   keyboard's ← → move and choose (never «Un gioco» with no game, which needs its picker), never
 //   open; the controller's move the focus, A chooses.
 // - `step(dir)`: L2 / R2 in TV, the level before or after without opening, false at an end.
+// - `#actions`: the screen's actions on the bar's line, after the filter (Settings' «Ripristina
+//   tutte»); on the phone under the filter.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { Check, ChevronDown, Info } from '@lucide/vue'
 import { Dialog } from '@/design-system/components/dialog'
@@ -47,7 +49,9 @@ import {
 } from './scopeBar'
 import {
   BAR,
+  BAR_ACTIONS,
   BAR_CARET,
+  BAR_END,
   BAR_FILTER,
   BAR_HIT,
   BAR_LABEL,
@@ -83,7 +87,7 @@ const props = withDefaults(
 const level = defineModel<ScopeKind>({ default: ScopeKind.All })
 const consoleValue = defineModel<string>('console', { default: '' })
 const changedOnly = defineModel<boolean>('changedOnly', { default: false })
-defineSlots<{ game?: (p: { close: () => void }) => unknown }>()
+defineSlots<{ game?: (p: { close: () => void }) => unknown; actions?: () => unknown }>()
 const texts = useDsTexts()
 
 const id = useId()
@@ -238,10 +242,15 @@ defineExpose({ step })
       <p v-else :id="ids.label" data-slot="ed-scope__label" :class="BAR_LABEL">
         {{ texts.scopeFor }}
       </p>
-      <label v-if="filter" data-slot="ed-scope__filter" :class="BAR_FILTER">
-        <span :id="ids.filter">{{ texts.scopeShowChanged }}</span>
-        <Switch v-model="changedOnly" :labelledby="ids.filter" />
-      </label>
+      <div data-slot="ed-scope__end" :class="BAR_END">
+        <label v-if="filter" data-slot="ed-scope__filter" :class="BAR_FILTER">
+          <span :id="ids.filter">{{ texts.scopeShowChanged }}</span>
+          <Switch v-model="changedOnly" :labelledby="ids.filter" />
+        </label>
+        <div v-if="$slots.actions" data-slot="ed-scope__actions" :class="BAR_ACTIONS">
+          <slot name="actions" />
+        </div>
+      </div>
     </div>
     <div
       v-if="!none"

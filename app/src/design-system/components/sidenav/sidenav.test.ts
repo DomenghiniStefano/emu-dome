@@ -15,7 +15,7 @@ const groups: SideNavGroup[] = [
     id: 'game',
     label: 'Game',
     items: [
-      { id: 'video', label: 'Video', count: 1 },
+      { id: 'video', label: 'Video' },
       { id: 'audio', label: 'Audio' },
     ],
   },
@@ -59,13 +59,6 @@ describe('SideNav', () => {
     ])
     const current = [...root.querySelectorAll('[aria-current]')]
     expect(current.map(e => e.getAttribute('aria-current'))).toEqual(['true'])
-    // The changed settings under the name: the short words on screen, the whole ones for a screen
-    // reader («1 impostazione modificata»).
-    const count = current[0]?.querySelector('[data-slot="ed-modcount"]')
-    expect(count?.querySelector('[aria-hidden="true"]')?.textContent).toBe('1 changed')
-    expect(count?.querySelector('.sr-only')?.textContent).toBe('1 setting changed')
-    // No count, no line.
-    expect(root.querySelectorAll('[data-slot="ed-modcount"]')).toHaveLength(1)
   })
 
   it('scrolls only its own list to the current item, never the page', async () => {

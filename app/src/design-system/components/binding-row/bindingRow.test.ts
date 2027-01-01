@@ -84,7 +84,6 @@ describe('BindingRow', () => {
     ])
     const described = f.getAttribute('aria-describedby')!.split(' ')
     expect(described.map(id => document.getElementById(id)!.textContent!.trim())).toEqual([
-      'Changed',
       'L is also used by Select.',
       'Reset',
     ])

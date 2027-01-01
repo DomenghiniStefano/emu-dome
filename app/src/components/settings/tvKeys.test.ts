@@ -29,7 +29,7 @@ describe('focusInfo', () => {
     expect(focusInfo(at(go), []).go).toBe(true)
   })
   it('tells a changed button row of C02', () => {
-    const bind = '<div data-slot="ed-bind"><b id="f"></b><i data-slot="ed-setting__mark"></i></div>'
+    const bind = '<div data-slot="ed-bind" data-changed><b id="f"></b></div>'
     expect(focusInfo(at(bind), []).atBind).toEqual({ changed: true })
   })
   it('is nothing with no element', () => {

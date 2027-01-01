@@ -4,6 +4,7 @@ import type { LibraryGame, SettingEntry, SettingKey, SettingsSchema } from '@/em
 import catalog from '@/generated/settings-catalog.json'
 import {
   aboutOtherConsoles,
+  anyStoredAt,
   changedCount,
   effectiveLevel,
   lastPlayedConsole,
@@ -138,6 +139,15 @@ describe('searchSections', () => {
   it('finds nothing for an empty query or a word nobody has', () => {
     expect(searchSections(schema, '  ', {}, byKey, words)).toEqual([])
     expect(searchSections(schema, 'zzzz', {}, byKey, words)).toEqual([])
+  })
+})
+
+describe('anyStoredAt', () => {
+  it('is true only for a value stored at the level itself, on any page', () => {
+    const values = { video: rows({ 'video.fps': { source: 'global' } }) }
+    expect(anyStoredAt(schema, values, 'global')).toBe(true)
+    expect(anyStoredAt(schema, values, 'console')).toBe(false)
+    expect(anyStoredAt(schema, {}, 'global')).toBe(false)
   })
 })
 

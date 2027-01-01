@@ -10,6 +10,10 @@ export const BAR =
 export const BAR_TOP = 'flex items-center justify-between gap-4 pr-(--d-ring-room) touch:contents'
 export const BAR_LABEL =
   'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium text-ink-muted touch:-order-1 touch:font-normal'
+// The line's end: the filter and the screen's actions (`#actions`), in the page's column on the
+// phone, the actions under the filter.
+export const BAR_END = 'flex items-center gap-4 touch:contents'
+export const BAR_ACTIONS = 'flex items-center touch:order-2'
 // The filter: the label's size on the caption's line, `ink-muted`; its press area at least the
 // target tall (`ed-hit`).
 export const BAR_FILTER =

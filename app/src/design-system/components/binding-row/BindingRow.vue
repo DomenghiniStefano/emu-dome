@@ -8,7 +8,7 @@
 // - A press on the field (A, Enter, a click) emits `capture`; while `listening`, Esc emits `abort`
 //   (with the controller Home cancels, in the screen's listener: B can be assigned too). The line
 //   under the name says how: `controller` picks Home over Esc.
-// - `modified`: «Modificato» after the name and «Ripristina» under it (`reset`).
+// - `modified`: «Ripristina» under the name (`reset`); no «Modificato» mark, a change is saved at once.
 // - `warning`: two rows on the same key, the field in conflict and the warning under the name.
 // - `resolve`: the key just pressed is another row's. A Banner under the row says so and takes the
 //   focus on «Sposta qui»; `move`, `swap`, `cancel`, and the focus goes back to the field.
@@ -29,7 +29,6 @@ import { Kbd } from '@/design-system/components/kbd'
 import {
   SETTING_BADGE,
   SETTING_HEAD,
-  SETTING_MARK,
   SETTING_ORIGIN,
   SETTING_RESET,
 } from '@/design-system/components/setting'
@@ -88,7 +87,6 @@ const id = useId()
 const ids = {
   title: `${id}-title`,
   field: `${id}-field`,
-  mark: `${id}-mark`,
   badge: `${id}-badge`,
   desc: `${id}-desc`,
   warning: `${id}-warning`,
@@ -114,7 +112,6 @@ const origin = computed(() => props.listening || showReset.value)
 const describedby = computed(
   () =>
     [
-      props.modified && ids.mark,
       badge.value && ids.badge,
       props.desc && ids.desc,
       props.warning && ids.warning,
@@ -162,6 +159,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
   <div
     data-slot="ed-bind"
     :data-soon="soon ? 'true' : undefined"
+    :data-changed="modified ? '' : undefined"
     :class="bindingVariants({ fixed: fixed !== undefined })"
     @contextmenu="more"
   >
@@ -173,9 +171,6 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
         <div data-slot="ed-setting__head" :class="SETTING_HEAD">
           <span :id="ids.title" data-slot="ed-setting__title" :class="BINDING_TITLE">{{
             title
-          }}</span>
-          <span v-if="modified" :id="ids.mark" data-slot="ed-setting__mark" :class="SETTING_MARK">{{
-            texts.settingModified
           }}</span>
           <Badge v-if="badge" :id="ids.badge" :class="SETTING_BADGE">{{ badge }}</Badge>
         </div>

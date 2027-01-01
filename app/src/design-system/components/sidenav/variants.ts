@@ -1,10 +1,9 @@
 /** A category in the column (Kit «SideNav»): its name, translated; a line under it («Prossimamente»,
- * the Cloud's state); how many settings are changed in it (`ed-modcount` on the line under it). */
+ * the Cloud's state). No count of changed settings: a change is saved at once. */
 export interface SideNavItem {
   id: string
   label: string
   sub?: string
-  count?: number
 }
 
 /** A group of categories under its quiet title; with no `label`, items before the groups («In primo

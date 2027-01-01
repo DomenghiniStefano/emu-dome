@@ -44,7 +44,6 @@ export const TEST_TEXTS: DsTexts = {
   close: 'Close',
   bannersMore: (n: number) => `${n} more notices`,
   // Ridisegno 08
-  settingModified: 'Changed',
   settingReset: 'Reset',
   settingResetName: 'Reset: {name}',
   bindHeadGame: 'In the game',
@@ -170,8 +169,6 @@ export const TEST_TEXTS: DsTexts = {
   speedNormal: 'Normal',
   speedFast: 'Fast',
   speedOf: '{mode} speed',
-  modCount: (n: number) => `${n} changed`,
-  modCountName: (n: number) => (n === 1 ? '1 setting changed' : `${n} settings changed`),
   // Ridisegno 2 · 14
   palettePlaceholderTouch: 'Search games and settings',
   qmExpand: 'Expand the menu',
